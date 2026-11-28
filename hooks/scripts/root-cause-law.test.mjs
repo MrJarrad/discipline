@@ -26,13 +26,20 @@ test("doer-rules tie-break: a fix that conflicts with a ruling raises one decisi
   const rule = d.slice(d.indexOf("**Fix the cause, never patch the symptom.**"));
   for (const s of [
     "conflicts with an existing ruling or decision is neither patched silently nor stalled",
-    "raise one decision card naming the conflict, the proper fix, the patch and your recommendation",
+    "return the conflict, the proper fix, the patch and your recommendation",
+    "for the parent to raise as one decision card; never address the operator",
     "patch now, log a rebuild row with a trigger date",
   ]) assert.ok(rule.includes(s), s);
 });
 
-test("doer-rules: the reviewer marks a symptom patch a finding, and the reviewer and ux-designer read doer-rules whole", () => {
-  assert.ok(flat("doer-rules.md").includes("A reviewer marks a symptom patch a finding."));
+test("reviewer Structure check: a symptom-hiding change is red unless labelled temporary with its replacing row", () => {
+  const r = flat("agents/reviewer.md");
+  assert.ok(r.includes("A change that hides the symptom rather than fixing the cause is red unless labelled temporary with its replacing row."));
+  assert.ok(r.indexOf("A change that hides the symptom") > r.indexOf("### Structure check"));
   for (const a of ["agents/reviewer.md", "agents/ux-designer.md", "agents/engineer.md"])
     assert.ok(flat(a).includes("`doer-rules.md`"), a);
+});
+
+test("cloud-dispatch no longer cites three standing footnotes", () => {
+  assert.ok(!flat("skills/cloud-dispatch/SKILL.md").includes("three standing footnotes"));
 });
