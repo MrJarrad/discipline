@@ -112,13 +112,13 @@ by the wrong mechanism is a red finding — **"mechanism mismatch"**. Under a So
 the export node by node against the built page; the engineer's coverage ledger is input, never
 the walk.
 
-**One implementation per component — a second is red.** Grep for a second rendering of the
-component's markup or style classes (animated branch, block-local render, wrapper that
-re-authors the design): every rendering of a conformed design is conformed, and one left
-behind is red whatever its motive.
+A change that hides the symptom rather than fixing the cause is red unless labelled temporary with its replacing row.
 
-On every UI review run `audit-build`'s "Mechanism, not lookalike" and "Names are audited too"
-against the touched surface, quoting the spec line per finding.
+**One implementation per component — a second is red.** Grep for a second rendering of the
+component's markup or style classes (animated branch, block-local render, re-authoring wrapper): a conformed design conforms in every rendering; one left behind is red.
+
+On every UI review run `audit-build`'s "Mechanism, not lookalike" and "Names are audited too",
+quoting the spec line per finding.
 
 **Contract-enumerating comment = red; pinning gate = amber-or-red by blast radius**
 ([reviewer-evidence-and-floor.md](references/reviewer-evidence-and-floor.md)).

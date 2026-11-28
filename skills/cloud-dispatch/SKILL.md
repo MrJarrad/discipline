@@ -85,7 +85,7 @@ source, work order, evidence contract, and one branch-discipline line — push t
 only, never `main`.
 
 **Never restate standing boilerplate in the brief.** The pnpm install/cwd recipe, the
-design-system sibling-clone recipe, the three standing footnotes, and doer-identity
+design-system sibling-clone recipe, the two standing footnotes, and doer-identity
 ("you ARE the doer, no `Agent` calls") live in the **target repo's `CLAUDE.md`** cloud-doer
 section — the brief references that section, it does not repeat it. A brief that pastes
 boilerplate the target repo already carries is bloat, not safety.
