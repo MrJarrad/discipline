@@ -125,9 +125,9 @@ test("(e) walk-backs lead with 'Correction:'", () => {
 });
 
 // 1.81.0 (`operator-queue-visible-2026-09-16`): the bare "one next-action
-// sentence" was superseded — a status ends with the operator queue printed in
-// full, because a back-reference is what got lost in the thread.
-test("(f) every status ends with the operator queue printed in full", () => {
+// sentence" was superseded — a status ends with the Needed-from-you asks (DISC-288: new
+// asks plus the Status-doc link), because a back-reference is what got lost in the thread.
+test("(f) every status ends with the Needed-from-you asks, never a back-reference", () => {
   assert.match(style, /Needed from you/i);
   assert.match(coordinator, /operator-queue\.md/, "queue mechanics moved to routing (DISC-351)");
   assert.match(style, /never a back-reference/i);
