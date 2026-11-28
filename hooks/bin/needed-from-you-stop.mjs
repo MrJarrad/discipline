@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Stop — DISC-179(1), lesson 2026-10-16-status-drift-drop-miss-unseen-ready
    (operator: "needed from you has become not the way you combine things").
-   The rule "every status reply ends with the full Needed-from-you block, built
+   The rule "every status reply ends with the Needed-from-you block, built
    by needed-from-you.mjs" existed and nothing checked it. This hook does, at
    stop, on the final assistant message of the turn:
 
