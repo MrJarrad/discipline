@@ -51,8 +51,8 @@ test("s81 (review NOTE): the Stop fallback link text reads [Status] and no messa
 // DISC-307: one item format, one home (HARD-RULES), emitted by queue-page-sync.
 test("DISC-307: the Status item format is defined once in HARD-RULES and pointed at from the output style", () => {
   const h = flat("skills/routing/references/HARD-RULES.md");
-  for (const s of ["**One Status item format** (",     "Every item on the Status doc is bold \"(ID) Title.\" plus one bold state line", "**Problem:**, **Solution:**, **Decision:**", "**Recommended:** and **Alternative:** are each their own nested bullet",
+  for (const s of ["**One Status item format** (",     "Every item on the Status doc is bold \"(ID) Title.\" plus one plain line", "**Problem:**, **Solution:**, **Decision:**", "**Recommended:** and **Alternative:** are each their own nested bullet",
     "**Look:** (a link and what to do, ending \"Say yes, or what's off.\")", "A short item is bold \"(ID) Title.\" and one plain line",
-    "`queue-page-sync.mjs` emits this shape for every `toAdd` item"]) assert.ok(h.includes(s), s);
+    "`queue-page-sync.mjs` still emits a state line (DISC-411)"]) assert.ok(h.includes(s), s);
   assert.ok(flat("skills/routing/references/OPERATOR-REPLIES.md").includes("(DISC-307, `routing` HARD-RULES)"));
 });
