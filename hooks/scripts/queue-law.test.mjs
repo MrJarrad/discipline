@@ -407,12 +407,10 @@ const carries = (file, sentence) =>
 
 // --- review-after-sign-off-2026-09-19 ---------------------------------------
 
-test("routing's Baton table sends a look-judged engineer landing to the operator, then merge, then a trailing reviewer", () => {
-  // Superseded at 1.94.0 by `review-trails-the-operator-2026-09-20` (row 130
-  // item 10): review no longer waits after landing to run as a pre-merge
-  // gate on the operator's yes — it runs trailing, on the merged sha, in
-  // the background, never queued in front of the look. The row still keeps
-  // the operator first and the reviewer off look judgment.
+test("routing's Baton table sends a look-judged engineer landing to the operator, then his yes, a reviewer on that head, then merge on merge: yes", () => {
+  // Order per `2026-11-26-s115-approved-work-merges-without-second-ask`: the
+  // operator's look and yes come first; the reviewer runs on the approved head,
+  // never queued in front of the look; the merge follows `merge: yes`.
   const routing = flat(read("skills/routing/SKILL.md"));
   assert.match(
     routing,
