@@ -5,7 +5,7 @@ Moved verbatim from `skills/routing/SKILL.md` (DISC-351 step 8); the skill point
 | Just finished | Next owner (on the completion notification) |
 |---|---|
 | **Doer read-back returned** | **Parent** answers or says go — same agent, same context, continues |
-| Engineer landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); proof, merge on yes → **Reviewer trailing** |
+| Engineer landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); his yes is the merge go → **Reviewer** on that head; merge on `merge: yes` (`2026-11-26-s115-approved-work-merges-without-second-ask`) |
 | Engineer landed (behaviour / plugin / product) | **Reviewer**, once gates are green |
 | Engineer landed, **small fix** (single file, gates green) | **Reviewer** (LIGHT) like any other change — every merge has a reviewer verdict first, however small (`2026-10-09-every-merge-reviewed`; notes-only vault PRs excepted, `2026-10-18-coordinator-merges-own-vault-notes`); brief **states the review record** |
 | **Operator says yes to a try-out** | Yes first (`reviewer.md` precondition 3), then **Reviewer** gates merge, or park aloud, before that slot reopens (rule 17) |

@@ -49,18 +49,20 @@ over-reviewing this cap exists to stop (operator, 2026-09-07: *"way too much age
 reviewing going on generally"*).
 
 
-## Look-judged work runs trailing, not gating (`review-trails-the-operator`, 2026-09-20)
+## Look-judged work: the review follows the yes, never gates the look (`review-trails-the-operator`, 2026-09-20; order `2026-11-26-s115-approved-work-merges-without-second-ask`)
 
 **Operator:** "this suite review process is ridiculous" · "several hours of review is just
 not a functional process." One look-judged hoverboard change cost four full suite runs and
 three reviewer rounds, most of it waiting in front of a look the operator had already
 approved.
 
-1. **The operator's yes merges immediately.** Review and the suite never queue in front of
-   the operator's look.
-2. **One review, trailing.** The single LIGHT review runs on the merged sha, in the
-   background; a red becomes a follow-up fix, never a round two or a fresh round on a
-   re-bake. Round 2 stays reserved for mechanism-only work.
+1. **The operator's yes is the merge go, never the merge itself.** No merge without a
+   `merge: yes` on the head (`merge-review-gate.mjs`). The reviewer is solicited after his
+   yes and never queues in front of his look.
+2. **One review, after the yes.** The single LIGHT review runs on the head he approved; the
+   merge follows its `merge: yes` with no second ask. A red becomes a fix that goes back to
+   him only if it changes pixels, never a round two or a fresh round on a re-bake. Round 2
+   stays reserved for mechanism-only work.
 3. **The suite runs once, at merge.** Iterations run only the gates that read the change; a
    re-bake on the same lane does not re-run the suite.
 4. **Slow gates are a merge-only tier**, split from the fast per-lane tier (< 5 min).

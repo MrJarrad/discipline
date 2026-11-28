@@ -41,8 +41,7 @@ touched*, never a fresh sweep; **amber and note are follow-ups** (fixed in-sessi
 from memory of writing them. **There is no round 3**: at the cap the loop
 **halts** — return the open findings, **next: operator** (`lean-lane-cadence`, 2026-09-16).
 
-**Look-judged work runs trailing, not gating** — reviews the merged sha, background, red =
-follow-up fix, never round 2 ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
+**Look-judged work reviews after the operator's yes**; merge on `merge: yes`, red = fix, no round 2 ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
 
 ## Review tier — LIGHT is the default
 

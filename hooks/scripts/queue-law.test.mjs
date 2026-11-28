@@ -416,7 +416,7 @@ test("routing's Baton table sends a look-judged engineer landing to the operator
   const routing = flat(read("skills/routing/SKILL.md"));
   assert.match(
     routing,
-    /Engineer landed, \*\*look-judged\*\* \| \*\*Operator\*\*: link when preview opens \(`link-first-look-rounds`\); proof, merge on yes → \*\*Reviewer trailing\*\*/i,
+    /Engineer landed, \*\*look-judged\*\* \| \*\*Operator\*\*: link when preview opens \(`link-first-look-rounds`\); his yes is the merge go → \*\*Reviewer\*\* on that head; merge on `merge: yes`/i,
   );
   assert.doesNotMatch(routing, /preview link first; review is concurrent/i);
 });
