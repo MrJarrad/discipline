@@ -20,14 +20,17 @@
    Prints {"vaultCardCheck":{ok,mode,...}}; exit 0 pass, 1 fail, 2 usage. Pure functions are exported for the tests.
    Matching is by name: an inventory row's backticked tokens (`src/clean-model/`, `viewer.ts`, `commit-gate`,
    `loader*.css`) claim code files by directory, path suffix, basename or basename without extension. A card counts
-   when it is in the vault diff; whether it says the right thing is the reviewer's read.                      */
+   when it is in the vault diff; whether it says the right thing is the reviewer's read.
+   Scope: code files only (.md and .json are out of scope), so edits to skills/*.md, agents/*.md and doer-rules.md
+   demand no card here. A directory token (`companion/`) claims every file under it, new ones included, and a file
+   named by several rows needs each of those cards. A row under a heading naming another repo claims nothing here. */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /* Per project: where its features live in the vault, the code repo it describes and the roots that must be claimed. */
 export const PROJECTS = {
-  ht: { dir: "handoff-toolkit", repo: "handoff-css", roots: ["src/", "bin/"] },
+  ht: { dir: "handoff-toolkit", repo: "handoff-css", roots: ["src/", "bin/"], other: ["figma-plugins", "jhd-design-system"] },
   dc: { dir: "jhd-discipline", repo: "discipline", roots: ["skills/", "agents/", "hooks/bin/", "hooks/scripts/"] },
   ds: { dir: "jhd-design-system", repo: "jhd-design-system", roots: ["src/"] },
   hb: { dir: "hoverboard", repo: "jhd-hoverboard", roots: ["src/"] },
@@ -56,16 +59,20 @@ export function parseChecked(value) {
   return [...String(value || "").matchAll(/([a-z][a-z-]*)\s+([0-9a-f]{7,40})\b/g)].map((m) => ({ repo: m[1], sha: m[2] }));
 }
 
-/* Inventory rows -> [{tokens, cards}]: every table row naming a card claims the backticked tokens before its card links. */
-export function parseInventory(md) {
+/* Inventory rows -> [{tokens, cards, other}]: every table row naming a card claims the backticked tokens before its card
+   links. A row under a `##` heading that names another repo (`other`, e.g. `figma-plugins/handoff/`) describes that repo's
+   files: it keeps its cards (they exist) but claims nothing in this one, so its `src/` is never this repo's `src/`. */
+export function parseInventory(md, other = []) {
   const rows = [];
+  let foreign = false;
   for (const line of String(md).split("\n")) {
+    if (/^#{1,6}\s/.test(line)) { foreign = other.some((r) => line.includes(r)); continue; }
     if (!line.startsWith("|")) continue;
     const cards = [...line.matchAll(/\[\[([a-z]+-card-[a-z0-9-]+)(?:\|[^\]]*)?\]\]/g)].map((m) => m[1]).filter((c) => !c.endsWith("-card-template"));
     if (!cards.length) continue;
     const head = line.slice(0, line.indexOf("[[")); // tokens in the card column's own prose do not claim files
     const tokens = [...head.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter(Boolean);
-    rows.push({ tokens, cards });
+    rows.push({ tokens: foreign ? [] : tokens, cards, ...(foreign ? { other: true } : {}) });
   }
   return rows;
 }
@@ -87,8 +94,8 @@ export function claim(files, rows) {
 }
 
 /* Pure audit over already-read inputs: cards = {name: md}, inventory md, files = code files under the roots. */
-export function audit({ cards, inventory, files, stale = new Map() }) {
-  const rows = parseInventory(inventory);
+export function audit({ cards, inventory, files, stale = new Map(), other = [] }) {
+  const rows = parseInventory(inventory, other);
   const inInventory = new Set(rows.flatMap((r) => r.cards));
   const claimed = claim(files, rows);
   const structure = [];
@@ -144,7 +151,7 @@ export function runAudit({ vault, project, repos }) {
   const ls = git(clone, "ls-files");
   if (!ls.ok) return { ok: false, mode: "audit", project, reason: `cannot list ${p.repo}: ${ls.err}` };
   const files = ls.out.split("\n").filter((f) => inScope(f, p.roots));
-  const rows = parseInventory(inventory);
+  const rows = parseInventory(inventory, p.other);
   const stale = new Map();
   const unreadable = [];
   for (const [name, md] of Object.entries(cards)) {
@@ -155,7 +162,7 @@ export function runAudit({ vault, project, repos }) {
     const mine = d.out.split("\n").filter((f) => inScope(f, p.roots) && claim([f], rows).get(f).includes(name));
     stale.set(name, { checked: st.sha, files: mine });
   }
-  const a = audit({ cards, inventory, files, stale });
+  const a = audit({ cards, inventory, files, stale, other: p.other });
   return { ok: !a.structure.length && !a.unclaimed.length, mode: "audit", project, ...a, unreadable };
 }
 
@@ -172,7 +179,7 @@ export function runChange({ vault, project, repos, base, head, vaultFiles }) {
   const files = rows.map((r) => r[1]).filter((f) => inScope(f, p.roots));
   const log = git(clone, "log", "--format=%B", `${base}..${head}`);
   const exempt = EXEMPT.exec(log.out || "")?.[1];
-  const v = changeCheck({ files, rows: parseInventory(inventory), vaultFiles, exempt });
+  const v = changeCheck({ files, rows: parseInventory(inventory, p.other), vaultFiles, exempt });
   // A deleted file is claimed by its row but needs no new card line of its own; it still names the card to update.
   return { mode: "change", project, ...v };
 }

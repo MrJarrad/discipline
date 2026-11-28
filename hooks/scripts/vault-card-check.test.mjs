@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { audit, changeCheck, parseInventory, parseChecked, tokenMatcher, cardName, SECTIONS } from "./vault-card-check.mjs";
+import { audit, claim, changeCheck, parseInventory, parseChecked, tokenMatcher, cardName, SECTIONS } from "./vault-card-check.mjs";
 
 const cli = join(dirname(fileURLToPath(import.meta.url)), "vault-card-check.mjs");
 const card = (name, checked = "ds-repo abc1234") => `---\nname: ${name}\nchecked: ${checked}\n---\n# Card\n\n${SECTIONS.map((s) => `## ${s}\n\nx\n`).join("\n")}`;
@@ -34,6 +34,15 @@ test("a token matches by directory, basename, extensionless name, suffix and glo
   assert.ok(tokenMatcher("loader*.css")("src/loader-dark.css"));
   assert.ok(!tokenMatcher("badge.tsx")("src/badge-extra.tsx"));
   assert.ok(!tokenMatcher("action.tsx")("src/reaction.tsx"));
+});
+
+test("a row under a heading that names another repo claims nothing in this one", () => {
+  const inv = ["## Plugins (`figma-plugins/handoff/`)", "| `src/`, `ui.html` | [[ht-card-plugin]] |", "## Module index", "| `cli.mjs` | [[ht-card-validate]] |"].join("\n");
+  const rows = parseInventory(inv, ["figma-plugins"]);
+  assert.deepEqual(rows[0], { tokens: [], cards: ["ht-card-plugin"], other: true });
+  const claimed = claim(["src/brief.mjs", "src/cli.mjs", "src/new.mjs"], rows);
+  assert.deepEqual([...claimed], [["src/brief.mjs", []], ["src/cli.mjs", ["ht-card-validate"]], ["src/new.mjs", []]]);
+  assert.deepEqual(audit({ cards: {}, inventory: inv, files: ["src/new.mjs"], other: ["figma-plugins"] }).unclaimed, ["src/new.mjs"]);
 });
 
 test("checked stamps read repo and sha pairs, prose ignored", () => {
