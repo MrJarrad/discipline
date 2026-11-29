@@ -13,7 +13,7 @@
    case), so it is only the offline fallback. Unreadable -> silent, nothing claimed.
    SELF-HEAL (operator 2026-11-29: "we can't force coordinators to load the most up to date versions of the plugin"): when stale and
    the newest release is not yet on disk, start runs `claude plugin update discipline@discipline` itself (child process, 40 s,
-   DISCIPLINE_FRESHNESS_UPDATING guards recursion, one attempt per latest version), then injects the CHANGED.txt entries newer than
+   DISCIPLINE_FRESHNESS_UPDATING guards recursion, one attempt per latest version plus one retry after 30 min), then injects the CHANGED.txt entries newer than
    the loaded version and the on-disk path of the release's doer-rules.md and HARD-RULES.md. No restart is needed or asked: the loaded
    copy is only the session's default; these rules are markdown the session reads on demand, so the files it reads from the newer
    directory take effect the moment it reads them, and the injected text says the newer files win. The full delta is injected once
@@ -77,8 +77,11 @@ const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } ca
 /* Put the newest release on disk once per latest version; every failure leaves the stale line to carry the fix command. */
 function ensureOnDisk(latest) {
   if (existsSync(join(CACHE(latest), "CHANGED.txt"))) return true;
-  if (process.env.DISCIPLINE_FRESHNESS_UPDATING || readJson(GUARD()).latest === latest) return false;
-  try { mkdirSync(dirname(GUARD()), { recursive: true }); writeFileSync(GUARD(), JSON.stringify({ latest })); } catch { return false; }
+  /* one attempt per latest version, plus one retry after 30 minutes while the dir is still absent (DISCIPLINE_NOW_MS = test clock) */
+  const g = readJson(GUARD()), now = Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
+  const seen = g.latest === latest ? g : { attempts: 0, at: 0 };
+  if (process.env.DISCIPLINE_FRESHNESS_UPDATING || (g.latest === latest && (seen.attempts >= 2 || now - seen.at < 18e5))) return false;
+  try { mkdirSync(dirname(GUARD()), { recursive: true }); writeFileSync(GUARD(), JSON.stringify({ latest, at: now, attempts: (seen.attempts || 0) + 1 })); } catch { return false; }
   const r = spawnSync("claude", ["plugin", "update", "discipline@discipline"], { stdio: "ignore", timeout: Number(process.env.DISCIPLINE_UPDATE_TIMEOUT_MS) || 40000, env: { ...process.env, DISCIPLINE_FRESHNESS_UPDATING: "1" } });
   return !r.error && r.status === 0 && existsSync(join(CACHE(latest), "CHANGED.txt"));
 }
@@ -86,7 +89,7 @@ function ensureOnDisk(latest) {
 /* CHANGED.txt entries newer than `loaded`, newest first, each cut to its first 3 lines (<= 600 chars), the whole under 3500. */
 function delta(loaded, latest) {
   let text; try { text = readFileSync(join(CACHE(latest), "CHANGED.txt"), "utf8"); } catch { return ""; }
-  const entries = text.split(/\n(?=\d+\.\d+\.\d+ — )/).map((e) => ({ v: e.match(/^(\d+\.\d+\.\d+) — /)?.[1], e })).filter((x) => x.v && older(loaded, x.v) && !older(latest, x.v));
+  const entries = text.split(/\n(?=\d+\.\d+\.\d+ — )/).map((e) => ({ v: e.match(/^(\d+\.\d+\.\d+) — /)?.[1], e })).filter((x) => x.v && older(loaded, x.v) && !older(latest, x.v)).sort((a, b) => (older(a.v, b.v) ? 1 : older(b.v, a.v) ? -1 : 0));
   let out = "", used = 0;
   for (const { e } of entries) {
     let t = e.trim().split("\n").slice(0, 3).join("\n");

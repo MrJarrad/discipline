@@ -244,7 +244,29 @@ test("self-heal: the update fails -> still the stale line with the fix command, 
   assert.match(ctx, /next fresh session/);
   assert.doesNotMatch(ctx, /already on disk/i);
   ctxOf(start(e));
-  assert.equal(calls().length, 1, "no retry for the same latest version");
+  assert.equal(calls().length, 1, "no retry for the same latest version within 30 minutes");
+  e.env.DISCIPLINE_NOW_MS = String(Date.now() + 31 * 60000);
+  ctxOf(start(e));
+  assert.equal(calls().length, 2, "one retry after 30 minutes while the dir is still absent");
+  e.env.DISCIPLINE_NOW_MS = String(Date.now() + 120 * 60000);
+  ctxOf(start(e));
+  assert.equal(calls().length, 2, "never a third attempt for the same latest version");
+});
+
+test("self-heal: versions compare numerically and entries are injected newest first whatever the file order; the count wording is pinned", () => {
+  const e = env("1.9.0", "1.10.0");
+  release(e, "1.10.0", ["1.9.0", "1.9.5", "1.10.0"]);
+  const ctx = ctxOf(start(e));
+  assert.ok(ctx.includes("entry for 1.10.0") && ctx.includes("entry for 1.9.5"));
+  assert.ok(!ctx.includes("entry for 1.9.0"), "1.9.0 is the loaded version, not newer");
+  assert.ok(ctx.indexOf("entry for 1.10.0") < ctx.indexOf("entry for 1.9.5"));
+  assert.match(ctx, /What changed since 1\.9\.0 \(2 of 2 release notes, newest first;/);
+});
+
+test("self-heal: when the cap drops entries the count says how many of how many were shown", () => {
+  const e = env("1.181.0", "1.215.0");
+  release(e, "1.215.0", Array.from({ length: 34 }, (_, i) => `1.${215 - i}.0`));
+  assert.match(ctxOf(start(e)), /\((\d+) of 34 release notes, newest first;/);
 });
 
 test("self-heal: an update that hangs is killed at the timeout and the stale line still prints", () => {
