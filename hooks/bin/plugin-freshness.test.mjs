@@ -144,3 +144,147 @@ test("DISC-299: the stale warning says vault rulings win over the loaded output 
   const ctx = JSON.parse(start(env("1.184.0", "1.199.0")).stdout).hookSpecificOutput.additionalContext;
   assert.match(ctx, /vault rulings win over the loaded (output )?style/i);
 });
+
+// Self-heal (operator 2026-11-29: "we can't force coordinators to load the most up to date versions of the plugin"): a stale session
+// gets the release put on disk by the hook and the delta injected, so it acts on the new rules without a restart.
+import { chmodSync, readFileSync } from "node:fs";
+const CHANGED = (vs) => vs.map((v) => `${v} — entry for ${v} (DISC-${v.replace(/\./g, "")}):\n(A) first line of ${v}.\n(B) second line of ${v}.\nTests: pass.\nencoded: ${v}`).join("\n\n") + "\n";
+const cacheOf = (e, v) => join(e.env.HOME, ".claude", "plugins", "cache", "discipline", "discipline", v);
+function release(e, v, versions) {
+  const d = cacheOf(e, v);
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, "CHANGED.txt"), CHANGED(versions));
+}
+/* A fake `claude` on PATH: logs each call; `plugin update` lands SHIM_RELEASE on disk like the real one; exits SHIM_EXIT. */
+function shim(e, { latest, versions, exit = 0, sleep = 0, recurse = false } = {}) {
+  const bin = join(e.dir, "bin");
+  mkdirSync(bin, { recursive: true });
+  const log = join(e.dir, "claude-calls.log");
+  const d = cacheOf(e, latest || "0");
+  writeFileSync(join(bin, "claude"), `#!${process.execPath}
+const fs = require("node:fs"), cp = require("node:child_process");
+fs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(" ") + " guard=" + (process.env.DISCIPLINE_FRESHNESS_UPDATING || "") + "\\n");
+if (${sleep}) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${sleep});
+if (${recurse}) cp.spawnSync(process.execPath, [${JSON.stringify(hook)}, "start"], { input: "{}", env: process.env });
+if (${exit} === 0) { fs.mkdirSync(${JSON.stringify(d)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(join(d, "CHANGED.txt"))}, ${JSON.stringify(CHANGED(versions || []))}); }
+process.exit(${exit});
+`);
+  chmodSync(join(bin, "claude"), 0o755);
+  e.env.PATH = `${bin}:${process.env.PATH}`;
+  return () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
+}
+const ctxOf = (r) => JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+const ALL = ["1.215.0", "1.214.0", "1.213.0", "1.212.0", "1.211.0", "1.210.0", "1.209.0"];
+
+test("self-heal: stale and the newest release absent from disk -> runs the update once and injects the delta of the versions after the loaded one, newest first, nothing older", () => {
+  const e = env("1.211.0", "1.215.0");
+  const calls = shim(e, { latest: "1.215.0", versions: ALL });
+  const r = start(e);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(calls().map((c) => c.split(" guard")[0]), ["plugin update discipline@discipline"]);
+  const ctx = ctxOf(r), path = cacheOf(e, "1.215.0");
+  assert.match(ctx, /1\.211\.0 is loaded but 1\.215\.0 is released/);
+  assert.match(ctx, /already on disk/i);
+  assert.ok(ctx.includes(`${path}/doer-rules.md`) && ctx.includes(`${path}/skills/routing/references/HARD-RULES.md`));
+  assert.match(ctx, /newer (files|text) win/i);
+  assert.match(ctx, /no restart/i);
+  for (const v of ["1.215.0", "1.214.0", "1.213.0", "1.212.0"]) assert.ok(ctx.includes(`entry for ${v}`), v);
+  for (const v of ["1.211.0", "1.210.0"]) assert.ok(!ctx.includes(`entry for ${v}`), `${v} is not newer than the loaded one`);
+  assert.ok(ctx.indexOf("entry for 1.215.0") < ctx.indexOf("entry for 1.214.0"), "newest first");
+  assert.ok(ctx.includes(`full text: ${path}/CHANGED.txt`));
+  assert.doesNotMatch(ctx, /Tests: pass/, "each entry is trimmed to its first lines");
+});
+
+test("self-heal: the injected delta is capped near 3500 characters however many versions are missed", () => {
+  const e = env("1.181.0", "1.215.0");
+  const many = Array.from({ length: 34 }, (_, i) => `1.${215 - i}.0`);
+  shim(e, { latest: "1.215.0", versions: many });
+  const ctx = ctxOf(start(e));
+  assert.ok(ctx.length < 5200, `context length ${ctx.length}`);
+  assert.ok(ctx.includes("entry for 1.215.0"));
+  assert.match(ctx, /full text:/);
+});
+
+test("self-heal: stale but the newest release already on disk -> no update run, delta still injected once, later wakes get the short line with the path", () => {
+  const e = env("1.211.0", "1.215.0");
+  const calls = shim(e, { latest: "1.215.0", versions: ALL });
+  release(e, "1.215.0", ALL);
+  const first = ctxOf(start(e));
+  assert.deepEqual(calls(), []);
+  assert.ok(first.includes("entry for 1.214.0"));
+  const later = ctxOf(start(e));
+  assert.ok(!later.includes("entry for 1.214.0"), "the full delta is injected once per latest version");
+  assert.ok(later.includes(`${cacheOf(e, "1.215.0")}/doer-rules.md`), "the short line still names the path (compaction safe)");
+  assert.match(later, /1\.211\.0 is loaded but 1\.215\.0 is released/);
+});
+
+test("self-heal: a newer release after the delta was injected injects its own delta again", () => {
+  const e = env("1.211.0", "1.215.0");
+  release(e, "1.215.0", ALL);
+  start(e);
+  e.env.DISCIPLINE_LATEST_VERSION = "1.216.0";
+  release(e, "1.216.0", ["1.216.0", ...ALL]);
+  assert.ok(ctxOf(start(e)).includes("entry for 1.216.0"));
+});
+
+test("self-heal: current -> silent, no update run", () => {
+  const e = env("1.215.0", "1.215.0");
+  const calls = shim(e, { latest: "1.215.0", versions: ALL });
+  const r = start(e);
+  assert.equal(r.stdout, "");
+  assert.deepEqual(calls(), []);
+});
+
+test("self-heal: the update fails -> still the stale line with the fix command, and one attempt only per latest version", () => {
+  const e = env("1.211.0", "1.215.0");
+  const calls = shim(e, { latest: "1.215.0", versions: ALL, exit: 1 });
+  const ctx = ctxOf(start(e));
+  assert.match(ctx, /1\.211\.0 is loaded but 1\.215\.0 is released/);
+  assert.match(ctx, /claude plugin update discipline@discipline/);
+  assert.match(ctx, /next fresh session/);
+  assert.doesNotMatch(ctx, /already on disk/i);
+  ctxOf(start(e));
+  assert.equal(calls().length, 1, "no retry for the same latest version");
+});
+
+test("self-heal: an update that hangs is killed at the timeout and the stale line still prints", () => {
+  const e = env("1.211.0", "1.215.0");
+  e.env.DISCIPLINE_UPDATE_TIMEOUT_MS = "300";
+  shim(e, { latest: "1.215.0", versions: ALL, sleep: 5000 });
+  const t = Date.now();
+  const r = start(e);
+  assert.ok(Date.now() - t < 4000, "returned near the timeout, not after the sleep");
+  assert.match(ctxOf(r), /claude plugin update discipline@discipline/);
+});
+
+test("self-heal: an update that triggers its own SessionStart does not recurse (guard env var), and the child is told", () => {
+  const e = env("1.211.0", "1.215.0");
+  const calls = shim(e, { latest: "1.215.0", versions: ALL, recurse: true });
+  start(e);
+  assert.equal(calls().length, 1);
+  assert.match(calls()[0], /guard=1/);
+  const g = env("1.211.0", "1.215.0");
+  g.env.DISCIPLINE_FRESHNESS_UPDATING = "1";
+  const c2 = shim(g, { latest: "1.215.0", versions: ALL });
+  assert.match(ctxOf(start(g)), /1\.215\.0 is released/);
+  assert.deepEqual(c2(), []);
+});
+
+test("self-heal: no claude binary on PATH -> silent about it, the stale line prints", () => {
+  const e = env("1.211.0", "1.215.0");
+  e.env.PATH = join(e.dir, "empty");
+  assert.match(ctxOf(start(e)), /claude plugin update discipline@discipline/);
+});
+
+test("self-heal: the status-reply hold still names the loaded and released versions once the release is on disk", () => {
+  const e = env("1.211.0", "1.215.0");
+  release(e, "1.215.0", ALL);
+  start(e);
+  assert.match(stop(e, STATUS)?.reason, /1\.211\.0/);
+});
+
+test("self-heal: hooks.json gives the SessionStart freshness hook a timeout longer than the update's", () => {
+  const h = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8")).hooks.SessionStart;
+  const fresh = h.flatMap((g) => g.hooks).find((x) => x.command.includes("plugin-freshness.mjs\" start"));
+  assert.ok(fresh.timeout >= 60, `timeout ${fresh.timeout}s must exceed the 40 s update plus the 4 s fetch`);
+});
