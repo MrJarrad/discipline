@@ -109,15 +109,17 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         skills: [],
         maxTurns: agentMaxTurns,
         maxTurnsOverride: true,
+        strictMcpConfig: true,
         // Probes run in bypassPermissions against the real tree; a haiku probe
         // once edited skills/design-system/SKILL.md mid-run. File-writing tools are
-        // blocked on every probe; MCP write tools, subagents and hooks are not, so
-        // "read-only" holds for the tree only as far as the connected servers go.
+        // blocked on every probe, MCP servers are not loaded (strictMcpConfig) and
+        // subagents are blocked; hooks still run, so "read-only" holds as far as the
+        // plugin's hooks go.
         // route / behaviour probes answer from the prompt alone: no reading tools,
         // so they finish inside the turn cap instead of exploring (run 2: 24 of 60 capped).
         disallowedTools: c.type === "route" || c.type === "behavior"
           ? "Edit Write NotebookEdit Bash Read Glob Grep WebFetch WebSearch Agent"
-          : "Edit Write NotebookEdit Bash",
+          : "Edit Write NotebookEdit Bash Agent",
       };
       if (c.type === "route") agent.jsonSchema = ROUTE_JSON_SCHEMA;
       if (pluginDir) agent.pluginDir = pluginDir;
@@ -286,7 +288,7 @@ function isMainModule() {
   return Boolean(invoked) && realpath(fileURLToPath(import.meta.url)) === realpath(invoked);
 }
 
-function discoverSkillNames(discRoot) {
+export function discoverSkillNames(discRoot) {
   const skillsDir = join(discRoot, "skills");
   try {
     return readdirSync(skillsDir).filter((n) => !n.startsWith("."));
@@ -311,7 +313,7 @@ async function main() {
   let cases = loadCases(casesPath);
   if (tag) cases = cases.filter((c) => c.type === tag);
 
-  const discRoot = join(new URL(".", import.meta.url).pathname, "..");
+  const discRoot = join(new URL(".", import.meta.url).pathname, "..", "..");
   const skillNames = discoverSkillNames(discRoot);
   const lint = lintCaseFixtures(cases, skillNames);
   if (!lint.ok) {
