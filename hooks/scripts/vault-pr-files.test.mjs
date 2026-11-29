@@ -123,6 +123,11 @@ test("gate: a result for another head is not proof", () => {
   assert.equal(decide(transcript(RUN, stamp({ head: "a".repeat(40) }))).permissionDecision, "deny");
 });
 
+test("2026-11-29: a result naming text agents follow (CLAUDE.md, a ruling, a brief, CONTRACT) needs a verdict", () => {
+  for (const f of ["CLAUDE.md", "fleet/rulings/2026-11-29-x.md", "projects/p/p-brief.md", "coordinator/CONTRACT.md"])
+    assert.equal(decide(transcript(RUN, stamp({ files: ["projects/p/a.md", f] }))).permissionDecision, "deny", f);
+});
+
 test("gate: a result naming a non-notes path still needs a verdict", () => {
   assert.equal(decide(transcript(RUN, stamp({ files: ["projects/p/a.md", "scripts/x.mjs"] }))).permissionDecision, "deny");
 });

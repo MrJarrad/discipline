@@ -47,7 +47,7 @@ test("L6: the helper's own vault branch is named in the brief", () => {
 test("L7: a Mac job's PR merges in the same turn it is filed — HARD-RULES 9, the one home", () => {
   const s = flat("skills/routing/references/HARD-RULES.md");
   assert.ok(s.includes("**Queuing a Mac job merges the vault branch to main in the same action**"));
-  assert.ok(s.includes("The notes-only PR that files the job is the parent's own merge, that turn."));
+  assert.ok(s.includes("The PR that files the job carries a reviewer's `merge: yes` on its head (`MAC-JOBS.md`); the parent merges it that turn."));
   assert.ok(!read("doer-rules.md").includes("Queuing a Mac job merges"), "one home: HARD-RULES 9");
 });
 
