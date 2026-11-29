@@ -261,6 +261,16 @@ test("classifyOutcome: truth table", () => {
   }
 });
 
+test("classifyOutcome: an answer delivered on the last turn is a success, not capped (DISC-353)", () => {
+  assert.equal(classifyOutcome({ code: 0, parsed: { subtype: "success", is_error: false, num_turns: 10 }, maxTurns: 10 }), OUTCOME.SUCCESS);
+  assert.equal(classifyOutcome({ code: 0, parsed: { subtype: "error_max_turns", num_turns: 10 }, maxTurns: 10 }), OUTCOME.CAPPED);
+});
+
+test("buildArgs: strictMcpConfig adds --strict-mcp-config (DISC-353)", () => {
+  assert.ok(buildArgs({ prompt: "p", strictMcpConfig: true }).includes("--strict-mcp-config"));
+  assert.ok(!buildArgs({ prompt: "p" }).includes("--strict-mcp-config"));
+});
+
 test("classifyOutcome: capped is never folded into failed even on nonzero exit", () => {
   const out = classifyOutcome({ code: 1, parsed: { num_turns: 60 }, maxTurns: 60 });
   assert.equal(out, OUTCOME.CAPPED);

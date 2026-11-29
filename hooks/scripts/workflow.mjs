@@ -143,7 +143,9 @@ export const OUTCOME = {
 export function classifyOutcome({ code, parsed, maxTurns }) {
   if (code == null) return OUTCOME.SPAWN_ERROR;
   const numTurns = parsed?.num_turns;
-  if (parsed?.subtype === "error_max_turns" || (maxTurns != null && numTurns != null && numTurns >= maxTurns)) {
+  // An explicit "success" subtype means the answer arrived, even on the last turn.
+  const spentTurns = parsed?.subtype !== "success" && maxTurns != null && numTurns != null && numTurns >= maxTurns;
+  if (parsed?.subtype === "error_max_turns" || spentTurns) {
     return OUTCOME.CAPPED;
   }
   if (code === 0 && parsed && !parsed.is_error) return OUTCOME.SUCCESS;
@@ -338,7 +340,7 @@ const spawnEnv = {
 export function buildArgs({
   prompt, model = "sonnet", allowedTools, disallowedTools,
   jsonSchema, effort, permissionMode = "bypassPermissions", maxTurns, maxBudgetUsd, fallbackModel,
-  sessionId, pluginDir,
+  sessionId, pluginDir, strictMcpConfig,
 }) {
   const args = [
     "-p", prompt,
@@ -361,6 +363,8 @@ export function buildArgs({
   // invocation at a different skills/ tree. Used by skill-eval.mjs's
   // baseline arm to dispatch against a pre-change plugin worktree.
   if (pluginDir) args.push("--plugin-dir", pluginDir);
+  // Only MCP servers named by --mcp-config load (none here): no connector write tools reach the run.
+  if (strictMcpConfig) args.push("--strict-mcp-config");
   return args;
 }
 
@@ -377,7 +381,7 @@ export const STDERR_TAIL_BYTES = 64 * 1024;
 export function runClaude({
   prompt, model = "sonnet", cwd = process.cwd(), allowedTools, disallowedTools, persona, skills,
   jsonSchema, effort, permissionMode = "bypassPermissions", maxTurns, maxBudgetUsd, fallbackModel,
-  sessionId, label, pluginDir, sessionSalt, rulings,
+  sessionId, label, pluginDir, sessionSalt, rulings, strictMcpConfig,
 }, specName, { spawnImpl = spawn, timeoutMs } = {}) {
   return new Promise((resolve) => {
     const finalPrompt = composePrompt(prompt, persona, skills, rulings);
@@ -391,7 +395,7 @@ export function runClaude({
     const resolvedSessionId = sessionId ?? (label ? deterministicSessionId(seed) : undefined);
     const args = buildArgs({
       prompt: finalPrompt, model, allowedTools, disallowedTools, jsonSchema, effort,
-      permissionMode, maxTurns, maxBudgetUsd, fallbackModel, sessionId: resolvedSessionId, pluginDir,
+      permissionMode, maxTurns, maxBudgetUsd, fallbackModel, sessionId: resolvedSessionId, pluginDir, strictMcpConfig,
     });
 
     const startedAt = Date.now();

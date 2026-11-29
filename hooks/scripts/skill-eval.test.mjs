@@ -5,12 +5,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   loadCases, lintCaseFixtures, assertSkillsGuard, compileSpec, slugifyCwd,
   transcriptPath, normalizeSkillName, extractFiredSkills, readTranscript,
   sampleOutcome, scoreCase, VERDICT, discriminate, DISCRIMINATION, runArms,
-  parseRouteResult, helperMarkerPath,
+  parseRouteResult, helperMarkerPath, discoverSkillNames,
 } from "./skill-eval.mjs";
 
 // ---- compileSpec / S1 guard ----------------------------------------------
@@ -236,6 +237,20 @@ test("runArms feeds each agent's result text into text scoring", async () => {
 });
 
 // ---- probes never touch the tree -------------------------------------------
+
+test("every probe loads no MCP servers and cannot spawn a subagent (DISC-353)", () => {
+  for (const type of ["trigger", "fence", "route", "behavior"]) {
+    for (const a of compileSpec([{ id: "a", type, prompt: "p", samples: 1 }]).phases[0].agents) {
+      assert.equal(a.strictMcpConfig, true, type);
+      assert.match(a.disallowedTools, /\bAgent\b/, type);
+    }
+  }
+});
+
+test("discoverSkillNames reads the repo's skills directory, so the CLI fixture lint can fire (DISC-353)", () => {
+  const names = discoverSkillNames(join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
+  assert.ok(names.includes("routing") && names.includes("quality"));
+});
 
 test("compileSpec disallows every writing tool on every probe agent", () => {
   const spec = compileSpec([{ id: "a", type: "trigger", prompt: "p", samples: 2 }]);
