@@ -21,6 +21,7 @@ is the 1.78.0 table, moved, carrying the 1.79.0 rows for the previously unrouted
 | Brand video / motion content | remotion, ffmpeg, playwright-recording, elevenlabs/acestep, runpod |
 | Apple platform project | the Apple suite (swift/swiftui/ios/macos, testing, security, release-review) — never cross-load with web |
 | Meetings / ops, transcripts | ops-inbox, which chains summarise-meeting |
+| A project's Status Board (create, update all, comments not waking) | status-board |
 | Prior decisions, learnings | vault-recall before deriving; vault-write to land |
 | Requirements still forming | discover-scope |
 | Shape a settled idea, or stress a plan | shape-stress (chains grilling) |

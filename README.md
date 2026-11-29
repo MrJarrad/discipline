@@ -22,7 +22,7 @@ routes to `ux-designer`. No agent names, no menus.
 
 ## What's inside
 
-**48 skills** — craft and delivery discipline that any agent can draw on.
+**49 skills** — craft and delivery discipline that any agent can draw on.
 
 **Dispatch** — who does the work, on what model, in what brief:
 
@@ -40,7 +40,7 @@ routes to `ux-designer`. No agent names, no menus.
 
 **Research & knowledge** — `research-synthesis` · `vault-recall` · `vault-write`
 
-**Ops & meta** — `ops-inbox` · `summarise-meeting` · `brand-voice` · `agent-ops` · `wrap` · `skill-review`
+**Ops & meta** — `ops-inbox` · `status-board` · `summarise-meeting` · `brand-voice` · `agent-ops` · `wrap` · `skill-review`
 
 **6 agents** — doer personas you can dispatch as Claude Code subagents (the coordinator
 is the main session itself, not an agent):

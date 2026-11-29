@@ -1,3 +1,8 @@
+1.214.0 — a status-board skill: project sessions build and update their own Status Boards (operator 2026-11-29):
+`skills/status-board` says how a board works (one master artifact holds `board.js` and `board.css`; each project's board is a small shell that copies them with a publish and sets its own project and comment task), how to create a board, how to push a change to every board by re-publishing each shell, and how to fix a board whose comments do not wake an agent. References: the shell page and the comment task prompt. The board source holds licensed code and lives in a private repo recorded in the vault registry, never here. README count 48 to 49; listing budget 11787 to 11986 (the new line); trigger phrases pinned.
+Tests: full plugin suite 2637 pass, 0 fail, 2 skipped.
+encoded: 1.214.0 — backlog DISC-415 (Status Board emitters, id to confirm); vault `references/2026-11-29-status-board-mcp-idea.md`.
+
 1.213.0 — projects and threads replace sessions (DISC-416; discipline #289):
 (A) `wrap` opens with a Thread close-out path for a project thread: file results with `vault-write`, update its Status row where `coordinator/status-doc.md` says, resolve; a handover only when work continues with no owner. The seven sections stay as the coordinator's wrap with every hook gate untouched. `pause-resume` gains a one-line thread pause. `routing` says thread start (vault CLAUDE.md, then the project brief) and coordinator start (brief, goals, Status).
 (B) Retired for budget: wrap's coordinator self-check block and "Claude note" paragraph, pause-resume's preamble and long "Not wrap" prose, routing's read-back parenthetical's neighbour pointer, the operator-queue index parenthetical. Pinned in `skill-ceilings.test.mjs`.
