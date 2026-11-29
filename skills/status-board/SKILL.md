@@ -17,11 +17,11 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 
 ## Create a board (run from a session in that project, so its task's threads land there)
 
-1. Read the registry. Do not create a second board for a project already listed.
-2. Publish the shell ([shell template](references/shell.html)) with the two files copied from the master and the standard capabilities (`db` rules: cards and meta admin-write, comments interact-write; `mcp`: Claude Code Remote, tool `fire_trigger`). Keep the returned URL.
+1. Read the registry (in the vault; ask the operator for the master URL if the session has no vault). Do not create a second board for a project already listed.
+2. Publish the shell ([shell template](references/shell.html); leave the task id as `PENDING` until step 5) with the two files copied from the master and the standard capabilities (`db` rules: cards and meta admin-write, comments interact-write; `mcp`: Claude Code Remote, tool `fire_trigger`). Keep the returned URL.
 3. Seed `cards` from the project's backlog rows (one document per row: id, title, line, project, status, assignee, order, body); the `project` value must match one in the board's project map.
 4. Create the project's comment task from [the task prompt](references/comment-task-prompt.md): a scheduled task, no schedule, a fresh thread per run, with the board URL in the prompt. Keep its id.
-5. Re-publish the shell with the task id in `BOARD_CONFIG.tasks` (edit, same file path).
+5. Re-publish the shell with the task id in `BOARD_CONFIG.tasks` (an `edits` publish on the same file path; omit `capabilities` so the first publish's stay, because `{}` clears them).
 6. Press Comment on a card once and read the store: the reply and the answered flag must be there before you call it done.
 7. Write the board URL and task id into the registry and the project brief; say where status lives in `coordinator/status-doc.md` only when the operator has said the board replaces the doc.
 
