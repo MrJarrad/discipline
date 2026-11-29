@@ -1,8 +1,8 @@
 ---
 name: wrap
 description: >-
-  Use when a thread or coordination session ends, or asked to hand over, wrap
-  up or close out, or context fill reaches 70%: file results, update Status,
+  Use when a thread ends, or ending a coordination session, or asked to hand over,
+  wrap up or close out, or context fill reaches 70%: file results, update Status,
   resolve. A quick stop is pause-resume.
 ---
 

@@ -163,7 +163,7 @@ export const TRIGGER_PHRASES = {
   "vault-write": ["vault", "decision", "ruling"],
   "verify-finding": ["does X exist", "what calls Y"],
   "webapp-testing": ["Playwright", "screenshot"],
-  "wrap": ["wrap up", "close out", "hand over"],
+  "wrap": ["wrap up", "close out", "hand over", "ending a coordination session"],
   "agents/reviewer.md": ["ready to merge", "check before shipping"],
   "agents/ux-designer.md": ["match the figma", "discrepancies", "animation feels off"],
 };
@@ -281,7 +281,7 @@ test("wrap names the thread close-out path ahead of the coordinator's wrap", () 
 });
 test("wrap and pause-resume still fire for their trigger words", () => {
   const d = (n) => /description:\s*>-\s*([\s\S]*?)\n---/.exec(read(`skills/${n}/SKILL.md`))[1].replace(/\s+/g, " ").toLowerCase();
-  for (const p of ["wrap up", "close out", "hand over"]) assert.ok(d("wrap").includes(p), p);
+  for (const p of ["wrap up", "close out", "hand over", "ending a coordination session"]) assert.ok(d("wrap").includes(p), p);
   for (const p of ["pause", "resume", "pick up where we left off"]) assert.ok(d("pause-resume").includes(p), p);
   assert.match(read("skills/pause-resume/SKILL.md").replace(/\s+/g, " "), /A thread pauses by saying in one line what it waits on and who owns the next step/);
 });
