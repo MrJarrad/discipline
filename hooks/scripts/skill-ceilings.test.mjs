@@ -243,7 +243,8 @@ export const BUDGETS = [
   { file: "skills/routing/references/HARD-RULES.md", words: 6098, target: 2500 },
   // OPERATOR-REPLIES 2255 -> 2393: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review.
   { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2393, lines: 132, target: 1500 },
-  { file: "doer-rules.md", words: 3885, lines: 334, target: 2500 },
+  // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+124 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.
+  { file: "doer-rules.md", words: 4005, lines: 334, target: 2500 },
   { file: "skills/dispatch-brief/references/HOUSE-RULES.md", words: 734, target: 400 },
   // Intake step 1: a file with no budget row earns one at measured size. This clause earned its own file this row.
   { file: "skills/skill-authoring/SKILL.md", words: 1011, target: 1011 },

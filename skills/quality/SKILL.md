@@ -26,6 +26,7 @@ appearance, feel) — explicit **design-review** owns experience judgment. Named
 1. **Best-in-class is the bar.** Measure every output against the best current
    example in its category. Ship at that level, or flag the gap with a one-line
    statement when routing to review. Never silently ship "good enough."
+   Judge it against the goal behind the ask, not only the ask (`doer-rules.md` § Work from the goal).
 2. **Verify before claiming.** Run the build, read the output, open the URL. No
    "should work." Attach the evidence to the work product — the claim and
    its proof travel together. **Engineer self-report is not verify** — a change is
