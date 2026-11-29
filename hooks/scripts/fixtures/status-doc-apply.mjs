@@ -60,6 +60,8 @@ export function applyOps(m, ops) {
     else if (o.op === "removeNode") { const f = find(o.id); if (!f || f.q === undefined) throw new Error(`no paragraph ${o.id}`); f.x.paras.splice(f.q, 1); }
     else if (o.op === "setUpNext") { const p = proj(o.section, o.project); p.items = o.lines.map((l) => ({ id: nid("i"), text: l.replace(/^- /, ""), ticked: false, chip: null, kids: [], listKind: "bullet", comments: [] })); if (!p.listIds.length) p.listIds.push(nid("l")); }
     else if (o.op === "setLaunchLine") { const p = proj(o.section, o.project), q = p.paras.find((x) => x.text.startsWith("Launch:")); if (q) q.text = o.text; else p.paras.push({ id: nid("p"), text: o.text }); }
+    else if (o.op === "moveSection") { const i = m.sections.findIndex((x) => x.name === o.name); m.sections.unshift(...m.sections.splice(i, 1)); }
+    else if (o.op === "insertGoal") { const g = sec(o.section), q = o.afterId ? g.paras.findIndex((x) => x.id === o.afterId) : -1; g.paras.splice(q + 1, 0, { id: nid("p"), text: o.markdown }); }
     else if (o.op === "removeSection") m.sections.splice(m.sections.findIndex((s) => s.name === o.name), 1);
     else if (o.op === "setBacklogLinks") { const s = sec("Backlogs"); s.items = o.links.map((l) => ({ id: nid("i"), text: `[${l.label}](${l.url})`, ticked: false, chip: null, kids: [], listKind: "bullet", comments: [] })); if (!s.listIds.length) s.listIds.push(nid("l")); }
     else throw new Error(`the applier does not know ${o.op}`);

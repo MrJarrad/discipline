@@ -95,3 +95,13 @@ test("DISC-415: the row-level sync ignores the Goals section and its goal paragr
   const p = syncPlan({ vault: v, prefixes: ["PF"], docText: doc });
   assert.deepEqual([p.toAdd, p.toTick, p.answered, p.clearAtWrap], [[], [], [], []]);
 });
+
+test("DISC-415: the Goals ops converge: apply them to a doc, plan again, and no goal op remains", async () => {
+  const { applyToXml } = await import("./fixtures/status-doc-apply.mjs");
+  const v = vault({ pf: PF, disc: DISC });
+  const first = plan(v, layoutDoc({ base: BASE }));
+  const next = applyToXml(layoutDoc({ base: BASE }), first.ops.filter((o) => ["insertSection", "insertGoal", "moveSection"].includes(o.op) && (o.name === "Goals" || o.section === "Goals")));
+  const again = plan(v, next);
+  assert.deepEqual(again.ops.filter((o) => o.op === "insertGoal" || o.op === "moveSection" || (o.op === "insertSection" && o.name === "Goals")), []);
+  assert.deepEqual(again.goals.map((g) => g.onDoc), [true, true]);
+});

@@ -5,7 +5,7 @@
      # Status / date · you / ## Ready for you / ## You're on it / ## Claude's on it / ## Up next / ## Done this session (each: one ### heading per session
      project, "Nothing." when empty; Up next ### Portfolio also carries "Launch: N of M done · link"; ticked items MOVE to Done, no note line) / ## Backlogs.
    Ops (the session applies each with the Claude Docs connector, in order): setDate, insertSection, insertProjectHeading (a run of missing headings is emitted last-wanted first), ensureList (a project with a heading but no list), insertItem, move, replaceItem, removeDuplicate, insertNothing, removeNode,
-   setUpNext, setLaunchLine, removeSection, setBacklogLinks.
+   setUpNext, setLaunchLine, removeSection, setBacklogLinks; Goals (DISC-415): moveSection (a Goals section out of place goes to the front) and insertGoal (a paragraph in Goals; for a Goals section that insertSection makes in the same plan, `afterId` is null: put it straight after that new heading, last-wanted first).
    Op and output fields, defined:
      `move` — a section move with the connector's own move, which keeps block ids, children and comment threads.
      `replaceItem` — delete plus insert carrying the whole item and every child; used only where the item must be re-written (`--set`, a dropped top-level chip,
@@ -156,7 +156,7 @@ export function layoutPlan({ vault, prefixes, docXml, today, base = vaultBlobBas
   for (const [id, s] of Object.entries(set)) {
     if (!SET_STATES[s.state]) throw new Error(`--set ${id}=${s.state}: the state is one of ${Object.keys(SET_STATES).join(", ")}`);
     if (!known.has(id) || !byPrefix(prefixOf(id))) throw new Error(`--set ${id}: no such row in this vault checkout (or not a session project's row)`);
-    /* the item format is the chip, the bold "(ID) Title. <state>." and ONE plain line: done and claude have no row text to take it from, nor does a ready or yours row that is not an open ask */
+    /* the item format is the chip, the bold "(ID) Title." and ONE plain line: done and claude have no row text to take it from, nor does a ready or yours row that is not an open ask */
     if (!s.line && (s.state === "done" || s.state === "claude" || !formatted.has(id))) throw new Error(`--set ${id}=${s.state} needs its one plain line: add --line ${id}="<what happened, in one sentence>"`);
   }
   /* DISC-329: the item the SCRIPT writes for a row set to a state. The parent supplies a state and at most one plain line; every other word is the row's own title and the item format. */
