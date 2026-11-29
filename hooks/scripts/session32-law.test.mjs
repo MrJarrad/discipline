@@ -62,8 +62,12 @@ test("(B2) records-only means markdown records outside the text agents follow; a
   assert.equal(notesOnly([]), false);
 });
 
+test("2026-11-29: cockpit and state records stay records-only", () => {
+  for (const p of ["coordinator/cockpit.md", "projects/p/p-status.md", "projects/p/decisions/d.md", "projects/p/briefs-notes.md"]) assert.equal(notesOnly([p]), true, p);
+});
+
 test("2026-11-29: a vault PR touching text agents follow is not records-only", () => {
-  for (const p of ["CLAUDE.md", "fleet/rulings/x.md", "projects/portfolio/portfolio-brief.md", "coordinator/CONTRACT.md", "coordinator/status-doc.md", ".claude/x.md", "scripts/README.md", "hooks/notes.md"]) {
+  for (const p of ["CLAUDE.md", "fleet/rulings/x.md", "projects/portfolio/portfolio-brief.md", "coordinator/CONTRACT.md", "coordinator/status-doc.md", ".claude/x.md", "scripts/README.md", "hooks/notes.md", "coordinator/neutral-briefs-never-steer.md", "coordinator/intake-discipline.md", "CONTEXT.md", "projects/portfolio/decisions/sub/x-brief.md", "claude.md", "Fleet/Rulings/x.md", "projects/p/P-Brief.md"]) {
     assert.equal(notesOnly(["projects/portfolio/portfolio-queue.md", p]), false, p);
   }
 });
@@ -192,6 +196,6 @@ test("2026-11-29: no plugin text tells an agent to merge its own vault PR with n
     assert.doesNotMatch(t, /except(ed)? (your own )?notes-only vault/i, f);
   }
   const hr = readFileSync(join(root, "skills/routing/references/HARD-RULES.md"), "utf8").replace(/\s+/g, " ");
-  assert.match(hr, /Vault PRs \(`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`\):\*\* a PR changing text agents follow \(CLAUDE\.md, `fleet\/rulings\/`, briefs, `coordinator\/CONTRACT\.md`, `status-doc\.md`.*needs a reviewer's `merge: yes` on the pinned head; pure records .*merge themselves/);
+  assert.match(hr, /Vault PRs \(`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`\):\*\* a PR changing text agents follow \(CLAUDE\.md, CONTEXT\.md, `fleet\/rulings\/`, briefs, `coordinator\/` CONTRACT, status-doc, neutral-briefs and intake-discipline.*needs a reviewer's `merge: yes` on the pinned head; pure records .*merge themselves/);
   assert.match(hr, /Asks to the operator are limited to looks, laptop time and releases \(what he sees; no-visible-effect calls are the agents', never a card\)/);
 });

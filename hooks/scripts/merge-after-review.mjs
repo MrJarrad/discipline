@@ -105,10 +105,10 @@ export function reviewVerdict(items, headSha, trusted = []) {
 
 /* Records-only vault PR (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`, which narrows
    `2026-10-18-coordinator-merges-own-vault-notes`): every changed path is a markdown record and none is text agents
-   follow: CLAUDE.md, `fleet/rulings/`, a project brief, `coordinator/CONTRACT.md` or `status-doc.md`, `scripts/`, `hooks/`,
+   follow (matched case-insensitively): CLAUDE.md, CONTEXT.md, `fleet/rulings/`, a project brief at any depth under `projects/`, `coordinator/` CONTRACT, status-doc, neutral-briefs-never-steer or intake-discipline, `scripts/`, `hooks/`,
    `.github/` and `.claude/` (CI, settings), or `queue/mac/` (DISC-289: a Mac job is markdown the runner executes once the
    PR merges). Those need a reviewer's `merge: yes` on the pinned head. The name stays `notesOnly`. */
-const AGENT_FOLLOWED = /(^|\/)CLAUDE\.md$|^fleet\/rulings\/|^projects\/[^/]+\/[^/]*-brief\.md$|^coordinator\/(CONTRACT|status-doc)\.md$|^(scripts|hooks)\/|^\.(github|claude)\//;
+const AGENT_FOLLOWED = /(^|\/)(CLAUDE|CONTEXT)\.md$|^fleet\/rulings\/|^projects\/(.+\/)?[^/]*-brief\.md$|^coordinator\/(CONTRACT|status-doc|neutral-briefs-never-steer|intake-discipline)\.md$|^(scripts|hooks)\/|^\.(github|claude)\//i;
 export function notesOnly(paths) {
   return paths.length > 0 && paths.every((p) => /\.md$/i.test(p) && !AGENT_FOLLOWED.test(p) && !/^queue\/mac\//.test(p));
 }
