@@ -73,7 +73,7 @@ export function checkIdeaSheets(vault) {
         rest = [...body.slice(0, at), ...body.slice(end)];
       }
       const ideas = rest.filter((l) => /^#{2,3}\s+\d+\.\s/.test(l) || /^\d+\.\s+\*\*/.test(l)).length;
-      if (at === -1) { flag("no `Idea rows` section: every idea needs its own backlog row (row-add.mjs, status `waiting on operator`) cited here"); continue; }
+      if (at === -1) { flag("no `Idea rows` section: every idea needs its own backlog row (row-add.mjs, status `idea`) cited here"); continue; }
       const missing = cited.filter((id) => !known.has(id));
       if (missing.length) flag(`Idea rows cites ${missing.join(", ")}, which is in no backlog or queue`);
       if (!cited.length) flag("`Idea rows` cites no row ID");

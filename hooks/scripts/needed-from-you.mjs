@@ -61,13 +61,23 @@ export function neededFromYou(vault, prefixes) {
       backlog.head = head(text);
       for (const r of parseBacklog(text)) {
         if (r.prefix !== prefix) return { ok: false, reason: `${e.backlog} holds ${r.id}, which is not a ${prefix} row; run list-drift-check` };
-        if (!r.struck && r.section !== "done" && parseStatus(r.status)?.kind === "waiting" && !releaseOnly(lines[r.lineIndex])) backlog.rows.push({ id: r.id, line: lines[r.lineIndex] });
+        const kind = parseStatus(r.status)?.kind;
+        const staleIdea = (kind === "idea" || kind === "explored") && ideaAgeDays(r.cells?.[2]) >= IDEA_OFFER_DAYS;
+        if (!r.struck && r.section !== "done" && (kind === "waiting" || staleIdea) && !releaseOnly(lines[r.lineIndex])) backlog.rows.push({ id: r.id, line: staleIdea ? `${lines[r.lineIndex]} (idea untouched ${IDEA_OFFER_DAYS}+ days: keep or drop)` : lines[r.lineIndex] });
       }
     }
     out.push({ prefix, project: e.project, queue, backlog });
   }
   return { ok: true, projects: out };
 }
+
+/* Idea lifecycle (2026-11-29): an idea (status `idea` or `explored`) stays off Needed from you until it has sat
+   30 days since its Raised date; then it prints once, tagged keep-or-drop. Promotion to `open` is the operator's go. */
+const IDEA_OFFER_DAYS = 30;
+const ideaAgeDays = (raised) => {
+  const m = /\d{4}-\d{2}-\d{2}/.exec(raised || "");
+  return m ? Math.floor((Date.now() - Date.parse(m[0])) / 864e5) : -1;
+};
 
 /* DISC-273 (operator 2026-11-08 s67: "always a sentence a bullets with a status"): a row whose item cell
    lists several items as `<br>- item — status` prints as one sentence, then one bullet per item. Returns

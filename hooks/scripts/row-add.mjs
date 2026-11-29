@@ -4,7 +4,7 @@
 
    Usage: node row-add.mjs --vault <root> --prefix PF --to backlog|queue \
             --text "<item or need>" [--raised YYYY-MM-DD]          (backlog)
-            [--status "waiting on operator"]  (backlog; an idea is added so)
+            [--status open|"waiting on operator"|idea]  (backlog; an idea is added as `idea`)
             [--owner Agent|Mac|Operator]      (backlog, status open: who does it; written as the Item cell's trailing label)
             [--where "<w>"] [--why "<y>"] [--recommended "<r>"]    (queue)
             [--merge-into <ID>]  fold the text into that open row instead (dated; backlog Notes, queue Needed)
@@ -14,7 +14,7 @@
             [--distinct]     add the row even though it resembles an open one
             [--offline]      skip the origin/main check (tests, no network)
    An open backlog row names its owner (DISC-336): the text ends `Agent.`, `Mac.` or `Operator.`, or --owner adds it, so
-   next-row.mjs can rank it; an unlabelled one is refused. A `waiting on operator` idea needs none (its status says who).
+   next-row.mjs can rank it; an unlabelled one is refused. A `waiting on operator` row or an `idea` needs none (its status says who).
    A new row that resembles an open backlog row or unstruck queue row (shared
    content words) is refused, naming the rows, unless --merge-into or --distinct
    says which (DISC-189, decision 2026-10-18-orderly-backlogs).
@@ -116,7 +116,7 @@ export function rowAdd({ vault, prefix, to, text, raised, where, why, recommende
   if (!/^[A-Z]{2,4}$/.test(String(prefix || ""))) return fail(`--prefix must be a project prefix like PF, got "${prefix ?? ""}"`);
   if (to !== "queue" && to !== "backlog") return fail("--to must be queue or backlog");
   if (!clean(text)) return fail("--text is required");
-  if (status !== undefined && (to !== "backlog" || !["open", "waiting on operator"].includes(status))) return fail("--status applies to a backlog row and is `open` or `waiting on operator` (an idea is `waiting on operator`)");
+  if (status !== undefined && (to !== "backlog" || !["open", "waiting on operator", "idea"].includes(status))) return fail("--status applies to a backlog row and is `open`, `waiting on operator` or `idea` (an idea is `idea`; it becomes `open` only on the operator's go)");
   // DISC-178: an ask the operator can act on is a row; "release?" is not (ruling 2026-10-15-release-follows-merge).
   if ((to === "queue" || status === "waiting on operator") && isReleaseOnlyAsk(clean(text), [where, why, recommended].map(clean).join(" "))) return fail(`release-only ask refused — ${RELEASE_REFUSAL}`);
   // DISC-272: a link/file/node ask is raised only after the vault was searched.
