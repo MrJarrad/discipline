@@ -25,6 +25,10 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 6. Press Comment on a card once and read the store: the reply and the answered flag must be there before you call it done.
 7. Write the board URL and task id into the registry and the project brief; say where status lives in `coordinator/status-doc.md` only when the operator has said the board replaces the doc.
 
+## Ideas and promotion
+
+Every board has an **Ideas** column (status `idea`). A card's stage: **Idea**, then **Explored** (card field `explored` true: research and a rough scope attached), then **Promoted** only on the operator's "go": a written goal is added, the row's status becomes `open` and the card moves to Backlog. A brand-new idea with no project goes on the Ideas board only; on "go" it becomes its own project and board (`new-product`, then "Create a board"). An idea untouched for 30 days shows a keep-or-drop line on its card and is offered to the operator as keep or drop (`needed-from-you.mjs` prints it until he decides; keeping refreshes the Raised date, exploring does too). Seeding: a backlog row with status `idea` or `explored` becomes an `idea` card.
+
 ## Update every board
 
 Build the board source (`vite build -c vite.shared.config.ts`), put the two output files in the master and re-publish it, then for each board in the registry re-publish its shell so `board.js` and `board.css` are copied afresh. Config and data are not touched. Check one board loads before the next. Do not edit a board's copied files by hand.

@@ -167,13 +167,18 @@ test("row-add rolls the write back when the new ID would appear twice (seen !== 
   assert.equal(existsSync(lockPath(v)), false);
 });
 
-test("an idea row is added as `waiting on operator` and prints under Needed from you (DISC-168)", async () => {
+test("an idea row is added as `idea` and stays off Needed from you until 30 days old (idea lifecycle)", async () => {
   const v = mkVault();
-  const r = rowAdd({ vault: v, prefix: "ZZ", to: "backlog", owner: "Agent", text: "idea: a lightning strike", status: "waiting on operator", offline: true });
+  const r = rowAdd({ vault: v, prefix: "ZZ", to: "backlog", owner: "Agent", text: "idea: a lightning strike", status: "idea", offline: true });
   assert.equal(r.ok, true);
-  assert.match(readFileSync(join(v, "projects/zz/zz-backlog.md"), "utf8"), new RegExp(`\\| ${r.id} \\| idea: a lightning strike \\| [^|]+\\| waiting on operator \\|`));
+  const file = join(v, "projects/zz/zz-backlog.md");
+  assert.match(readFileSync(file, "utf8"), new RegExp(`\\| ${r.id} \\| idea: a lightning strike \\| [^|]+\\| idea \\|`));
   const { neededFromYou, render } = await import("./needed-from-you.mjs");
-  assert.match(render(neededFromYou(v, ["ZZ"])), /idea: a lightning strike/);
+  assert.doesNotMatch(render(neededFromYou(v, ["ZZ"])), /idea: a lightning strike/);
+  // the same row raised 40 days ago is offered once, tagged keep or drop
+  const old = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+  writeFileSync(file, readFileSync(file, "utf8").replace(/\| \d{4}-\d{2}-\d{2} \| idea \|/, `| ${old} | idea |`));
+  assert.match(render(neededFromYou(v, ["ZZ"])), /idea: a lightning strike[\s\S]*keep or drop/);
 });
 
 test("row-add refuses a status outside open / waiting on operator, and --status on a queue row", () => {
@@ -450,4 +455,9 @@ test("DISC-374: a thin --searched does not satisfy a link ask; a real one does",
     assert.match(r.reason, /searched/);
   }
   assert.equal(rowAdd({ ...ASKROW, ...base, vault: mkVault(), searched: "grep references/ + projects/zz/ for wild figma: nothing" }).ok, true);
+});
+
+test("an `idea` row needs no owner label (idea lifecycle)", () => {
+  const v = mkVault();
+  assert.equal(rowAdd({ vault: v, prefix: "ZZ", to: "backlog", text: "idea: a lightning strike", status: "idea", offline: true }).ok, true);
 });

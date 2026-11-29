@@ -13,7 +13,7 @@
      no-backlog  a project folder has a handover but no `*-backlog.md`
      duplicate   a project has more than one `*-backlog.md`
      idea-unrowed an idea sheet in evidence whose ideas lack backlog rows (lib/idea-sheets.mjs; DISC-168)
-   Fixed status set: open · waiting on operator · in flight (<PR>) ·
+   Fixed status set: open · waiting on operator · idea · explored (idea lifecycle, 2026-11-29) · in flight (<PR>) ·
    done (<PR> <sha>[, <PR> <sha>]...) or done (<sha>) when no PR exists (DISC-263) · moot (<reason>). <PR> is `#n`,
    `owner/repo#n` or `<name> #n`; a bare name resolves against the --repo
    basenames (`hoverboard` = jhd-hoverboard; alias `DS` = jhd-design-system).
@@ -73,6 +73,8 @@ const PAIR = `(?:${PRN} )?${SHA}`;
 const STATUS = [
   ["open", /^open$/],
   ["waiting", /^waiting on operator$/],
+  ["idea", /^idea$/],
+  ["explored", /^explored$/],
   ["in-flight", new RegExp(`^in flight \\((${PRN})\\)$`)],
   ["done", new RegExp(`^done \\(((?:${PAIR})(?:, (?:${PAIR}))*)\\)$`)],
   ["moot", /^moot \((.+)\)$/],
