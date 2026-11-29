@@ -27,7 +27,7 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 
 ## Ideas and promotion
 
-Every board has an **Ideas** column (status `idea`). A card's stage: **Idea**, then **Explored** (card field `explored` true: research and a rough scope attached), then **Promoted** only on the operator's "go": a written goal is added, the row's status becomes `open` and the card moves to Backlog. A brand-new idea with no project goes on the Ideas board only; on "go" it becomes its own project and board (`new-product`, then "Create a board"). An idea untouched for 30 days shows a keep-or-drop line on its card and is offered to the operator once (`needed-from-you.mjs` prints it). Seeding: a backlog row with status `idea` or `explored` becomes an `idea` card.
+Every board has an **Ideas** column (status `idea`). A card's stage: **Idea**, then **Explored** (card field `explored` true: research and a rough scope attached), then **Promoted** only on the operator's "go": a written goal is added, the row's status becomes `open` and the card moves to Backlog. A brand-new idea with no project goes on the Ideas board only; on "go" it becomes its own project and board (`new-product`, then "Create a board"). An idea untouched for 30 days shows a keep-or-drop line on its card and is offered to the operator as keep or drop (`needed-from-you.mjs` prints it until he decides; keeping refreshes the Raised date, exploring does too). Seeding: a backlog row with status `idea` or `explored` becomes an `idea` card.
 
 ## Update every board
 

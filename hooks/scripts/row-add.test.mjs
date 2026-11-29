@@ -456,3 +456,8 @@ test("DISC-374: a thin --searched does not satisfy a link ask; a real one does",
   }
   assert.equal(rowAdd({ ...ASKROW, ...base, vault: mkVault(), searched: "grep references/ + projects/zz/ for wild figma: nothing" }).ok, true);
 });
+
+test("an `idea` row needs no owner label (idea lifecycle)", () => {
+  const v = mkVault();
+  assert.equal(rowAdd({ vault: v, prefix: "ZZ", to: "backlog", text: "idea: a lightning strike", status: "idea", offline: true }).ok, true);
+});

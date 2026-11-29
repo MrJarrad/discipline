@@ -63,7 +63,7 @@ export function neededFromYou(vault, prefixes) {
         if (r.prefix !== prefix) return { ok: false, reason: `${e.backlog} holds ${r.id}, which is not a ${prefix} row; run list-drift-check` };
         const kind = parseStatus(r.status)?.kind;
         const staleIdea = (kind === "idea" || kind === "explored") && ideaAgeDays(r.cells?.[2]) >= IDEA_OFFER_DAYS;
-        if (!r.struck && r.section !== "done" && (kind === "waiting" || staleIdea) && !releaseOnly(lines[r.lineIndex])) backlog.rows.push({ id: r.id, line: staleIdea ? `${lines[r.lineIndex]} (idea untouched ${IDEA_OFFER_DAYS}+ days: keep or drop)` : lines[r.lineIndex] });
+        if (!r.struck && r.section !== "done" && (kind === "waiting" || staleIdea) && !releaseOnly(lines[r.lineIndex])) backlog.rows.push({ id: r.id, line: staleIdea ? lines[r.lineIndex].replace(/\s*\|\s*$/, ` (idea untouched ${IDEA_OFFER_DAYS}+ days: keep or drop) |`) : lines[r.lineIndex] });
       }
     }
     out.push({ prefix, project: e.project, queue, backlog });
@@ -72,7 +72,7 @@ export function neededFromYou(vault, prefixes) {
 }
 
 /* Idea lifecycle (2026-11-29): an idea (status `idea` or `explored`) stays off Needed from you until it has sat
-   30 days since its Raised date; then it prints once, tagged keep-or-drop. Promotion to `open` is the operator's go. */
+   30 days since its Raised date; then it prints, tagged keep-or-drop, until the operator keeps or drops it. Promotion to `open` is the operator's go. */
 const IDEA_OFFER_DAYS = 30;
 const ideaAgeDays = (raised) => {
   const m = /\d{4}-\d{2}-\d{2}/.exec(raised || "");

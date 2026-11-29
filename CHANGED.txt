@@ -1,9 +1,9 @@
-1.217.0 — idea lifecycle: an idea is `idea`, then `explored`, then `open` only on the operator's go (backlog DISC-415, id to confirm; discipline #295):
+1.217.0 — idea lifecycle: an idea is `idea`, then `explored`, then `open` only on the operator's go (backlog DISC-421; discipline #295):
 (A) New backlog row status `idea` (and `explored`, research and rough scope attached). `row-add.mjs --status idea` adds one; `list-drift-check.mjs` accepts both; the idea-sheet guard, `doer-rules.md`, routing, vault-write, wrap, engineer, ux-designer and prototype now say `--status idea` instead of `waiting on operator`.
-(B) `needed-from-you.mjs` no longer prints ideas: an `idea` or `explored` row prints once, tagged keep or drop, only after 30 days since its Raised date. Promotion is the operator's "go" with a written goal; the row becomes `open`.
+(B) `needed-from-you.mjs` no longer prints ideas: an `idea` or `explored` row prints under Needed from you, tagged keep or drop, only once 30 days have passed since its Raised date, and until he keeps it (Raised date refreshed) or drops it (`moot`). Promotion is the operator's "go" with a written goal; the row becomes `open`.
 (C) `status-board` skill: every board has an Ideas column; a brand-new idea with no project goes on the Ideas board only and becomes its own project and board on "go".
 Ceiling: doer-rules +22 words (4027, measured). Tests: full plugin suite 2667 pass, 0 fail, 2 skipped. Eval gate not run (no skill trigger text changed).
-encoded: 1.217.0 — backlog DISC-415 (id to confirm); rulings [[2026-10-15-ideas-are-rows]] (updated).
+encoded: 1.217.0 — backlog DISC-421; rulings [[2026-10-15-ideas-are-rows]] (updated).
 
 1.216.0 — vault merges reviewed when agents follow the text; a stale plugin updates itself (DISC-419, DISC-420; discipline #293, #294):
 (A) #293: a vault PR that changes text agents follow (CLAUDE.md, CONTEXT.md, fleet/rulings, project briefs at any depth, coordinator CONTRACT, status-doc, neutral-briefs-never-steer and intake-discipline, .claude, scripts, hooks, settings, CI) needs a reviewer's `merge: yes` on the pinned head; records (handovers, backlog and queue rows, evidence, references, decision notes) still merge themselves; a PR adding a `queue/mac/` job needs a verdict. One statement in HARD-RULES 6; vault-write, quality, BATON, release-deploy, releaseops, reviewer and OPERATOR-REPLIES point to it; `merge-after-review.mjs` enforces it (case-insensitive). Calls with no visible effect are never put to the operator as cards (HARD-RULES 25).
