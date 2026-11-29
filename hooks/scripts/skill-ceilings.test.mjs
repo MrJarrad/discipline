@@ -247,7 +247,8 @@ export const BUDGETS = [
   // HARD-RULES 6152 -> 6205 (2026-11-29 vault-PR review rule; +25 first, +28 in review round 1 for the wider path list, the Mac-job PR sentence and the claim/done-commit clause; measured with bodyWords): rule 6 holds the one statement of which vault PRs need a reviewer (replaces the notes-only parenthetical, no new rule) and rule 25's asks sentence says no-visible-effect calls are never a card; the restatements in quality, BATON, release-deploy, releaseops, reviewer, vault-write and OPERATOR-REPLIES became pointers (OPERATOR-REPLIES 2385 -> 2393, at its ceiling, from the one reworded "choice" row; releaseops -4, reviewer -11 words).
   { file: "skills/routing/references/HARD-RULES.md", words: 6205, target: 2500 },
   // OPERATOR-REPLIES 2255 -> 2393: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review.
-  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2393, lines: 132, target: 1500 },
+  // OPERATOR-REPLIES 2393 -> 2396 (idea lifecycle follow-up 1.217.1): the Needed-from-you line names the 30-day idea rule (+3 words, measured).
+  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2396, lines: 132, target: 1500 },
   // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+120 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.
   // doer-rules 4005 -> 4027 (idea lifecycle, operator 2026-11-29): the ideas-are-rows entry now names the idea status and the 30-day offer (+22 words, measured with this test's bodyWords).
   { file: "doer-rules.md", words: 4027, lines: 334, target: 2500 },
