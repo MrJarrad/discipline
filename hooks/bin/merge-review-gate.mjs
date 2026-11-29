@@ -9,8 +9,10 @@
    persisted-output stub is read from its saved file). The merge must pin
    `expectedHeadSha`, and a verdict on that head in the shape `agents/reviewer.md`
    § Verdict defines must say `merge: yes` (`reviewVerdict`).
-   Notes-only MrJarrad/jhd-vault PRs are the coordinator's own merge
-   (`2026-10-18-coordinator-merges-own-vault-notes`), proven by a `get_files`
+   Records-only MrJarrad/jhd-vault PRs (handovers, queue rows, evidence, references: no text agents follow) are the
+   coordinator's own merge; a vault PR touching CLAUDE.md, fleet/rulings/, a brief, CONTRACT/status-doc, scripts, hooks,
+   .claude or CI needs a reviewer's merge: yes on the pinned head (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`).
+   Records-only is proven by a `get_files`
    read in the session (`notesOnly`) that listed every page, page 1 through a
    short one (a full page may hide more files), and the merge still pins
    `expectedHeadSha`. Limit: a `get_files` result carries no sha, so the pin
@@ -230,7 +232,7 @@ function check(input, { notesOnly, reviewVerdict }) {
     if (cleared && (!reads.files || !reads.filesComplete)) clear();
     /* A vault-pr-files result on the pinned head proves notes-only without get_files (DISC-224). */
     if (pinned && reads.stamps.some((v) => v.complete === true && v.head === t.expectedHeadSha && Array.isArray(v.files) && notesOnly(v.files))) clear();
-    if (!reads.files) deny(`merge-review-gate: ${pr} — a vault merge skips review only when notes-only; prove it with \`node ${OWN_SCRIPT} --vault <vault> --pr ${t.pullNumber}\` (that absolute path, run plain, exactly as printed: no pipe, no redirect; names only, at the head you pin), or read its files with pull_request_read get_files, or get a reviewer verdict.`);
+    if (!reads.files) deny(`merge-review-gate: ${pr} — a vault merge skips review only when records-only (no text agents follow); prove it with \`node ${OWN_SCRIPT} --vault <vault> --pr ${t.pullNumber}\` (that absolute path, run plain, exactly as printed: no pipe, no redirect; names only, at the head you pin), or read its files with pull_request_read get_files, or get a reviewer verdict.`);
     if (!reads.filesComplete) deny(`merge-review-gate: ${pr} — the get_files reads do not cover every page (page 1 through a page shorter than perPage, which GitHub caps at 100, every page at the same perPage), so a file may be missing; read the pages in order before merging.`);
     if (notesOnly(reads.files)) {
       if (!pinned) deny(`merge-review-gate: ${pr} — pass expectedHeadSha (the 40-hex head you are merging) so the merge lands only that head.`);
@@ -238,7 +240,7 @@ function check(input, { notesOnly, reviewVerdict }) {
     }
     const other = reads.files.filter((f) => !notesOnly([f]));
     if (!other.length) deny(`merge-review-gate: ${pr} — the get_files read listed no files; re-read it before merging.`);
-    if (!pinned) deny(`merge-review-gate: ${pr} is not notes-only (${other.join(", ")}); it needs a reviewer verdict and a pinned expectedHeadSha.`);
+    if (!pinned) deny(`merge-review-gate: ${pr} is not records-only (${other.join(", ")}); it needs a reviewer verdict and a pinned expectedHeadSha.`);
   }
   if (!pinned) {
     deny(`merge-review-gate: ${pr} — pass expectedHeadSha (the 40-hex head the reviewer verdict names) so the merge lands only the reviewed head.`);

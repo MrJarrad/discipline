@@ -55,11 +55,21 @@ test("(B2) the latest verdict on the head wins, by posting time when given; merg
   assert.equal(reviewVerdict([review, comment], HEAD, ["MrJarrad"])?.verdict, "yes");
 });
 
-test("(B2) notes-only means markdown records outside .github and .claude; anything else needs a reviewer", () => {
-  assert.equal(notesOnly(["projects/portfolio/portfolio-queue.md", "fleet/rulings/x.md"]), true);
+test("(B2) records-only means markdown records outside the text agents follow; anything else needs a reviewer", () => {
+  assert.equal(notesOnly(["projects/portfolio/portfolio-queue.md", "projects/portfolio/handovers/h.md", "references/r.md", "fleet/rulings-evidence/x.md"]), true);
   assert.equal(notesOnly(["projects/x.md", "scripts/cloud-start.sh"]), false);
   assert.equal(notesOnly([".github/workflows/notes.md"]), false);
   assert.equal(notesOnly([]), false);
+});
+
+test("2026-11-29: cockpit and state records stay records-only", () => {
+  for (const p of ["coordinator/cockpit.md", "projects/p/p-status.md", "projects/p/decisions/d.md", "projects/p/briefs-notes.md"]) assert.equal(notesOnly([p]), true, p);
+});
+
+test("2026-11-29: a vault PR touching text agents follow is not records-only", () => {
+  for (const p of ["CLAUDE.md", "fleet/rulings/x.md", "projects/portfolio/portfolio-brief.md", "coordinator/CONTRACT.md", "coordinator/status-doc.md", ".claude/x.md", "scripts/README.md", "hooks/notes.md", "coordinator/neutral-briefs-never-steer.md", "coordinator/intake-discipline.md", "CONTEXT.md", "projects/portfolio/decisions/sub/x-brief.md", "claude.md", "Fleet/Rulings/x.md", "projects/p/P-Brief.md"]) {
+    assert.equal(notesOnly(["projects/portfolio/portfolio-queue.md", p]), false, p);
+  }
 });
 
 /* Hook seam: PreToolUse on mcp__github__merge_pull_request, reading the session transcript for the
@@ -122,11 +132,11 @@ test("(B2) comments fetched for another PR do not count", () => {
   assert.equal(runGate(pr(), transcript([comments(360, [REAL.d107r3(S7)])])).permissionDecision, "deny");
 });
 
-test("(B2) the vault carve-out is notes-only MrJarrad/jhd-vault, proven by get_files in the session", () => {
+test("(B2) the vault carve-out is records-only MrJarrad/jhd-vault, proven by get_files in the session", () => {
   const files = (names) => ({ input: { method: "get_files", owner: "MrJarrad", repo: "jhd-vault", pullNumber: 9 }, items: names.map((filename) => ({ filename })) });
   const vault = pr({ repo: "jhd-vault", pullNumber: 9 });
   assert.equal(runGate(vault, transcript([files(["projects/portfolio/portfolio-queue.md"])])).permissionDecision, "allow");
-  assert.match(runGate({ ...vault, expectedHeadSha: undefined }, transcript([files(["projects/x.md", "scripts/cloud-start.sh"])])).permissionDecisionReason, /not notes-only.*scripts\/cloud-start\.sh/);
+  assert.match(runGate({ ...vault, expectedHeadSha: undefined }, transcript([files(["projects/x.md", "scripts/cloud-start.sh"])])).permissionDecisionReason, /not records-only.*scripts\/cloud-start\.sh/);
   assert.match(runGate(vault, transcript([files(["projects/x.md", "scripts/cloud-start.sh"])])).permissionDecisionReason, /no reviewer verdict/);
   assert.match(runGate(vault, transcript([])).permissionDecisionReason, /get_files/);
   assert.equal(runGate(pr({ owner: "someone", repo: "jhd-vault", pullNumber: 1 }), transcript([])).permissionDecision, "deny");
@@ -173,4 +183,19 @@ test("(A) interactive or motion look links wait on a live walk with real gesture
   assert.match(m, /## Live walk/);
   assert.match(m, /trackpad stream with momentum.*reading pace.*mouse notches.*pointer over each region.*start → end → back.*close and reopen/);
   assert.match(m, /2026-10-18-notes-r16-live-walk/);
+});
+
+// 2026-11-29 (vault PRs reviewed when agents follow the text): one rule everywhere, so the 2026-10-18 wording must not return.
+test("2026-11-29: no plugin text tells an agent to merge its own vault PR with no reviewer, or excepts all notes-only vault PRs", () => {
+  const files = ["skills/vault-write/SKILL.md", "skills/quality/SKILL.md", "skills/release-deploy/SKILL.md", "skills/routing/SKILL.md", "skills/routing/references/HARD-RULES.md", "skills/routing/references/BATON.md", "skills/routing/references/OPERATOR-REPLIES.md", "skills/vault-write/references/DOS-AND-DONTS.md", "agents/releaseops.md", "agents/reviewer.md"];
+  for (const f of files) {
+    const t = readFileSync(join(root, f), "utf8").replace(/\s+/g, " ");
+    assert.doesNotMatch(t, /merge your own, no reviewer/i, f);
+    assert.doesNotMatch(t, /notes-only vault PRs? (excepted|\(jhd-vault)/i, f);
+    assert.doesNotMatch(t, /own notes-only vault PRs|coordinator's own merge, `2026-10-18/i, f);
+    assert.doesNotMatch(t, /except(ed)? (your own )?notes-only vault/i, f);
+  }
+  const hr = readFileSync(join(root, "skills/routing/references/HARD-RULES.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(hr, /Vault PRs \(`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`\):\*\* a PR changing text agents follow \(CLAUDE\.md, CONTEXT\.md, `fleet\/rulings\/`, briefs, `coordinator\/` CONTRACT, status-doc, neutral-briefs and intake-discipline.*needs a reviewer's `merge: yes` on the pinned head; pure records .*merge themselves/);
+  assert.match(hr, /Asks to the operator are limited to looks, laptop time and releases \(what he sees; no-visible-effect calls are the agents', never a card\)/);
 });
