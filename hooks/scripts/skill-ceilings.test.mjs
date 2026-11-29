@@ -112,7 +112,8 @@ for (const { skill, ceiling } of RATCHETS) {
 // each skill fire, so length is never bought out of the trigger.
 export const DESCRIPTION_CHARS = 300;
 // This plugin's listing lines (`- discipline:<name>: <description>`), held at measured size: only shrinks.
-export const LISTING_CHARS = 11787;
+// 11787 -> 11986: the status-board skill's listing line (operator 2026-11-29: project sessions build and update their own boards).
+export const LISTING_CHARS = 11986;
 
 // skill (or agents/<name>.md) -> phrases that must survive in its description, case-insensitive.
 export const TRIGGER_PHRASES = {
@@ -145,6 +146,7 @@ export const TRIGGER_PHRASES = {
   "new-product": ["new app in the fleet"],
   "nextjs": ["Next.js", "App Router"],
   "ops-inbox": ["what's on my plate", "draft my standup"],
+  "status-board": ["Status Board", "board comment"],
   "pause-resume": ["pause", "pick up where we left off"],
   "present-for-review": ["preview link", "send him the link", "present it"],
   "prompt-craft": ["task prompt", "brief"],
