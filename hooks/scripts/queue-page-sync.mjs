@@ -20,6 +20,8 @@
               no longer open (DISC-290; a ticked one still open is in `answered`, banked first): at wrap the session deletes each, so the
               section starts empty next session (the vault keeps the record; operator s77: "clear it
               at each sessions end").
+   Goals (DISC-415): the doc's `## Goals` section is the layout script's (status-layout.mjs reads each project's brief); this row-level step ignores it, as it ignores any
+   section that holds no `(ID)` item.
    DISC-310 / DISC-312: the whole-doc layout (sections, project headings and where an item sits, Up next, Done moves) is status-layout.mjs; this script is the
    row-level step and reads the layout's sections: Ready for you and You're on it mirror the queue, Claude's on it lists the lanes (the old Waiting on you and
    Running now names still read the same way).
@@ -30,9 +32,9 @@ import { neededFromYou } from "./needed-from-you.mjs";
 
 const cells = (line) => line.split("|").slice(1, -1).map((x) => x.trim());
 /* DISC-307 (operator s81: "ideally though we would consistently format things like i've done for pf-15131"; Recommended and Alternative are
-   each their own nested bullet): one item format. No chip (DISC-334), bold "(ID) Title." plus one bold state line, then nested bullets in fixed order
+   each their own nested bullet): one item format. No chip (DISC-334) and no state line (DISC-411: the section an item sits in is its status), bold "(ID) Title.", then nested bullets in fixed order
    Problem, Solution, Decision (Recommended, Alternative nested; only when there is a choice), Look (link + steps, ends "Say yes, or what's
-   off."). A short item is the chip, the bold line and one plain line. Built from a queue row's cells: needed, where, why, recommended. */
+   off."). A short item is the bold line and one plain line. Built from a queue row's cells: needed, where, why, recommended. */
 const sentence = (t) => { const x = String(t || "").trim().replace(/\s+/g, " "); return x && /[.!?…]$/.test(x) ? x : x ? `${x}.` : ""; };
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const POINTER = /^(?:the\s+)?(?:pinned doc|status doc|status|reply here|reply|drop|claude app|here)\b/i;
@@ -78,8 +80,7 @@ export function formatItem({ id, needed = "", where = "", why = "", recommended 
   const choice = clean(recommended);
   const alt = /\bAlternative:?\s*(.*)$/i.exec(choice)?.[1]?.trim();
   const decision = !!alt;
-  const state = decision ? "Needs your decision." : look ? "Ready for your look." : "Waiting on you.";
-  const lines = [`- [ ] **(${id}) ${title}. ${state}**`];
+  const lines = [`- [ ] **(${id}) ${title}.**`];
   if (problem) lines.push(`  - **Problem:** ${problem}`);
   if (solution) lines.push(`  - **Solution:** ${solution}`);
   if (caveat && !solution) lines.push(`  - **Caveat:** ${caveat}`);
