@@ -42,7 +42,7 @@ test("open queue and waiting-backlog rows become checklist lines, row id first i
 });
 test("against the live doc: missing open rows to add, landed rows to tick, his ticks to bank as answers", () => {
   const p = syncPlan({ vault: vault(), prefixes: ["PF"], docText: DOC });
-  assert.deepEqual(p.toAdd, ["- [ ] **(PF-8) Idea. Waiting on you.**\n  - Needs your answer."], "DISC-307: toAdd emits the item format");
+  assert.deepEqual(p.toAdd, ["- [ ] **(PF-8) Idea.**\n  - Needs your answer."], "DISC-307: toAdd emits the item format");
   assert.deepEqual(p.toTick, ["PF-4"], "unticked on the page but no longer open in the queue");
   assert.deepEqual(p.answered, ["PF-6"], "ticked on the page while the queue row is still open");
 });
@@ -196,13 +196,13 @@ test("DISC-305: fromDocsRead reads the real heading shape at levels 1-3 and leav
 import { formatItem, fromDocsRead as fromDocsReadSync } from "./queue-page-sync.mjs";
 test("DISC-307: a short item is chip + bold (ID) Title. state + one plain line", () => {
   assert.equal(formatItem({ id: "PF-5", needed: "look at footer", why: "the spacing changed" }),
-    "- [ ] **(PF-5) Look at footer. Waiting on you.**\n  - the spacing changed.");
-  assert.equal(formatItem({ id: "PF-5", needed: "look at footer" }), "- [ ] **(PF-5) Look at footer. Waiting on you.**\n  - Needs your answer.");
+    "- [ ] **(PF-5) Look at footer.**\n  - the spacing changed.");
+  assert.equal(formatItem({ id: "PF-5", needed: "look at footer" }), "- [ ] **(PF-5) Look at footer.**\n  - Needs your answer.");
 });
 test("DISC-307: a fix carries Problem, Solution, then Look (link + steps, ending 'Say yes, or what's off.') in that order", () => {
   const out = formatItem({ id: "PF-1598", needed: "Header flicker fix. Problem: the title caught the pointer. Solution: it no longer catches it.", where: "scroll so the header hides, rest the cursor on a card under it", why: "https://p.example/preview" });
   assert.equal(out, [
-    "- [ ] **(PF-1598) Header flicker fix. Ready for your look.**",
+    "- [ ] **(PF-1598) Header flicker fix.**",
     "  - **Problem:** the title caught the pointer.",
     "  - **Solution:** it no longer catches it.",
     "  - **Look:** [Open the preview](https://p.example/preview) scroll so the header hides, rest the cursor on a card under it. Say yes, or what's off.",
@@ -211,7 +211,7 @@ test("DISC-307: a fix carries Problem, Solution, then Look (link + steps, ending
 test("DISC-307: a choice carries Decision with Recommended and Alternative as their own nested bullets, before Look", () => {
   const out = formatItem({ id: "PF-7", needed: "Pick the hero crop", recommended: "Recommended: the tight crop. Alternative: the wide crop (a bigger change)." });
   assert.equal(out, [
-    "- [ ] **(PF-7) Pick the hero crop. Needs your decision.**",
+    "- [ ] **(PF-7) Pick the hero crop.**",
     "  - **Decision:** Pick the hero crop",
     "    - **Recommended:** the tight crop.",
     "    - **Alternative:** the wide crop (a bigger change).",
@@ -220,9 +220,9 @@ test("DISC-307: a choice carries Decision with Recommended and Alternative as th
 });
 test("DISC-307: toAdd emits the new shape, items keeps the one-line form, and the parser reads the (ID) form", () => {
   const p = syncPlan({ vault: vault(), prefixes: ["PF"], docText: DOC });
-  assert.deepEqual(p.toAdd, ["- [ ] **(PF-8) Idea. Waiting on you.**\n  - Needs your answer."]);
+  assert.deepEqual(p.toAdd, ["- [ ] **(PF-8) Idea.**\n  - Needs your answer."]);
   assert.deepEqual(p.items[2], "- [ ] **(PF-8)** idea");
-  const doc = "## Waiting on you\n\n- [x] [Done] **(PF-6) Pick hero. Waiting on you.**\n  - Needs your answer.\n- [ ] **(PF-5) Look at footer. Waiting on you.**\n  - Needs your answer.\n";
+  const doc = "## Waiting on you\n\n- [x] [Done] **(PF-6) Pick hero.**\n  - Needs your answer.\n- [ ] **(PF-5) Look at footer.**\n  - Needs your answer.\n";
   const q = syncPlan({ vault: vault(), prefixes: ["PF"], docText: doc });
   assert.deepEqual(q.answered, ["PF-6"], "the (ID) form is read as the row id");
   assert.deepEqual(q.toAdd.map((l) => l.split("\n")[0].match(/PF-\d+/)[0]), ["PF-8"]);
@@ -235,7 +235,7 @@ const ROW_1596 = { id: "PF-1596", needed: "Look at board sharpness, try-out (pf 
 const ROW_65 = { id: "PF-65", needed: "Project media per case study: all media (every previous file replaced), the grid row (from the Glimpse order) and the share image (file labelled \"share\"). Operator 2026-11-08, verbatim: \"i will adding the media for each project\"." };
 test("DISC-307 r2 (real PF-1585): the title stops at the first colon, no link or URL in it; Problem, Solution (no duplicated Say yes), Look with its steps; no Decision for a bare 'yes (halo cut)'", () => {
   const out = formatItem(ROW_1585).split("\n");
-  assert.equal(out[0], "- [ ] **(PF-1585) Look at the Time Circuits glow on images, round 3 (PF-1531, pf #592). Ready for your look.**");
+  assert.equal(out[0], "- [ ] **(PF-1585) Look at the Time Circuits glow on images, round 3 (PF-1531, pf #592).**");
   assert.match(out[1], /^ {2}- \*\*Problem:\*\* images in dark mode change the colours inside them.*most visibly on arrival\.$/);
   assert.match(out[2], /^ {2}- \*\*Solution:\*\* the glow now takes its colour from the page itself.*to see it spill\.$/);
   assert.ok(!out[2].includes("Say yes"), "the closing line lives in Look only");
@@ -245,20 +245,20 @@ test("DISC-307 r2 (real PF-1585): the title stops at the first colon, no link or
 });
 test("DISC-307 r2 (real PF-1596): 'Solution (try-out):' is split, the title is not cut inside a link or parenthesis, the row's own closing 'Say which looks right.' ends Look", () => {
   const out = formatItem(ROW_1596).split("\n");
-  assert.equal(out[0], "- [ ] **(PF-1596) Look at board sharpness, try-out (pf #597). Ready for your look.**");
+  assert.equal(out[0], "- [ ] **(PF-1596) Look at board sharpness, try-out (pf #597).**");
   assert.match(out[2], /^ {2}- \*\*Solution:\*\* \?board=fine draws the board alone at 4x/);
   assert.ok(!out.some((l) => l.includes("Solution (try-out)")));
   assert.match(out[3], /^ {2}- \*\*Look:\*\* Compare \[default\]\(https:\/\/preview-board-fine-jhd-preview-staging\.jh-229\.workers\.dev\/\) with \[sharper\]\(.*\?board=fine\), Time Circuits on\. Say which looks right\.$/);
 });
 test("DISC-307 r2 (real PF-65, a backlog row): the title is a clean cut and the row's text stays as its plain line, no placeholder", () => {
   const out = formatItem(ROW_65).split("\n");
-  assert.equal(out[0], "- [ ] **(PF-65) Project media per case study. Waiting on you.**");
+  assert.equal(out[0], "- [ ] **(PF-65) Project media per case study.**");
   assert.match(out[1], /^ {2}- all media \(every previous file replaced\), the grid row/);
   assert.ok(!out.join("\n").includes("Needs your answer"));
 });
 test("DISC-307 r2: a title over 90 characters is cut at a word boundary, never inside a parenthesis or link, and carries no URL", () => {
   const long = "Look at the extremely long named thing that goes on and on (with a long parenthetical aside that runs past the limit) https://x.example/a/very/long/url ok";
-  const t = /\*\*\(PF-9\) (.*?)\. (?:Ready for your look|Waiting on you)\.\*\*/.exec(formatItem({ id: "PF-9", needed: long }))[1];
+  const t = /\*\*\(PF-9\) (.*?)\.\*\*/.exec(formatItem({ id: "PF-9", needed: long }))[1];
   assert.ok(t.length <= 90, t);
   assert.ok(!t.includes("http"), t);
   assert.ok(!/\([^)]*$/.test(t), "no half-open parenthesis: " + t);
@@ -271,10 +271,10 @@ test("DISC-307 r2: `items` use the (ID) form too", () => {
   assert.equal(syncPlan({ vault: vault(), prefixes: ["PF"] }).items[0], "- [ ] **(PF-5)** look at footer");
 });
 test("DISC-307 r2: a nested listItem in the real Claude Docs shape reads back as an indented bullet under its item, and the id still parses", () => {
-  const nested = "&lt;listItem id='.1'&gt;&lt;paragraph&gt;&lt;dropdown id='.2' enum='e' index='0'&gt;Ready for you&lt;/dropdown&gt;&lt;text&gt; **(PF-5) Look at footer. Ready for your look.**&lt;/text&gt;&lt;/paragraph&gt;&lt;listItem id='.3'&gt;&lt;paragraph&gt;&lt;text&gt;**Problem:** the gap.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;listItem id='.4'&gt;&lt;paragraph&gt;&lt;text&gt;**Look:** &lt;link href='https://p.example/x'&gt;the preview&lt;/link&gt;. Say yes, or what's off.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;/listItem&gt;";
+  const nested = "&lt;listItem id='.1'&gt;&lt;paragraph&gt;&lt;dropdown id='.2' enum='e' index='0'&gt;Ready for you&lt;/dropdown&gt;&lt;text&gt; **(PF-5) Look at footer.**&lt;/text&gt;&lt;/paragraph&gt;&lt;listItem id='.3'&gt;&lt;paragraph&gt;&lt;text&gt;**Problem:** the gap.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;listItem id='.4'&gt;&lt;paragraph&gt;&lt;text&gt;**Look:** &lt;link href='https://p.example/x'&gt;the preview&lt;/link&gt;. Say yes, or what's off.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;/listItem&gt;";
   const doc = [heading("Waiting on you"), nested].join("\n");
   const lines = fromDocsReadSync(doc).split("\n").filter(Boolean);
-  assert.ok(lines.some((l) => l.startsWith("- [ ] **(PF-5) Look at footer. Ready for your look.** [Ready for you]")), lines.join("|"));
+  assert.ok(lines.some((l) => l.startsWith("- [ ] **(PF-5) Look at footer.** [Ready for you]")), lines.join("|"));
   assert.ok(lines.includes("  - **Problem:** the gap."), lines.join("|"));
   assert.ok(lines.some((l) => l.startsWith("  - **Look:** the preview https://p.example/x.")), lines.join("|"));
   const p = syncPlan({ vault: vault(), prefixes: ["PF"], docText: doc });
@@ -286,8 +286,8 @@ test("DISC-307 r2: a nested listItem in the real Claude Docs shape reads back as
 const bold = (t) => `&lt;bold&gt;${t}&lt;/bold&gt;`;
 const liB = (chip, boldText, rest = "", extra = "") => `&lt;listItem id='.1'${extra}&gt;&lt;paragraph&gt;${chip === null ? "" : `&lt;dropdown id='.2' enum='e' index='0'&gt;${chip}&lt;/dropdown&gt;`}&lt;text&gt; &lt;/text&gt;${bold(boldText)}&lt;text&gt;${rest}&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;`;
 test("DISC-307 r3 RED: <bold> reads back as ** **, so the real doc's (ID) titles are seen: nothing is re-added and a tick is banked", () => {
-  const doc = [heading("Waiting on you"), liB("Ready for you", "(PF-5) Look at footer. Ready for your look."), liB("Done", "(PF-6) Pick hero. Waiting on you.", "", " checked='true'")].join("\n");
-  assert.match(fromDocsReadSync(doc), /^- \[ \] \*\*\(PF-5\) Look at footer\. Ready for your look\.\*\* \[Ready for you\]$/m);
+  const doc = [heading("Waiting on you"), liB("Ready for you", "(PF-5) Look at footer."), liB("Done", "(PF-6) Pick hero.", "", " checked='true'")].join("\n");
+  assert.match(fromDocsReadSync(doc), /^- \[ \] \*\*\(PF-5\) Look at footer\.\*\* \[Ready for you\]$/m);
   const p = syncPlan({ vault: vault(), prefixes: ["PF"], docText: doc });
   assert.deepEqual(p.answered, ["PF-6"], "his tick on the open row PF-6 is seen");
   assert.deepEqual(p.toAdd.map((l) => /\(PF-\d+\)/.exec(l)[0]), ["(PF-8)"], "PF-5 and PF-6 are already on the doc, only PF-8 is added");
@@ -299,7 +299,7 @@ test("DISC-307 r3 AMBER: a row's Caveat is kept, inside Solution when there is o
   assert.match(noSol, /  - \*\*Problem:\*\* it is off\.\n  - \*\*Caveat:\*\* only on Safari\./);
 });
 test("DISC-307 r3 NOTE: no stray </list>, a nested bullet's own children keep their extra indent, and a very long plain line is cut at a word boundary", () => {
-  const nested = "&lt;listItem id='.1'&gt;&lt;paragraph&gt;&lt;text&gt;**(PF-7) Pick. Needs your decision.**&lt;/text&gt;&lt;/paragraph&gt;&lt;list&gt;&lt;listItem id='.2'&gt;&lt;paragraph&gt;&lt;text&gt;**Decision:** pick one&lt;/text&gt;&lt;/paragraph&gt;&lt;list&gt;&lt;listItem id='.3'&gt;&lt;paragraph&gt;&lt;text&gt;**Recommended:** A.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;listItem id='.4'&gt;&lt;paragraph&gt;&lt;text&gt;**Alternative:** B.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;/list&gt;&lt;/listItem&gt;&lt;/list&gt;&lt;/listItem&gt;";
+  const nested = "&lt;listItem id='.1'&gt;&lt;paragraph&gt;&lt;text&gt;**(PF-7) Pick.**&lt;/text&gt;&lt;/paragraph&gt;&lt;list&gt;&lt;listItem id='.2'&gt;&lt;paragraph&gt;&lt;text&gt;**Decision:** pick one&lt;/text&gt;&lt;/paragraph&gt;&lt;list&gt;&lt;listItem id='.3'&gt;&lt;paragraph&gt;&lt;text&gt;**Recommended:** A.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;listItem id='.4'&gt;&lt;paragraph&gt;&lt;text&gt;**Alternative:** B.&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;&lt;/list&gt;&lt;/listItem&gt;&lt;/list&gt;&lt;/listItem&gt;";
   const out = fromDocsReadSync(nested);
   assert.ok(!out.includes("</list>") && !out.includes("<list"), out);
   const lines = out.split("\n").filter(Boolean);

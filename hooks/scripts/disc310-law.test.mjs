@@ -51,7 +51,7 @@ test("an open queue row lands in Ready for you in the item format, with no chip;
   const p = plan();
   const item = p.ops.find((o) => o.op === "insertItem");
   assert.equal(item.section, "Ready for you");
-  assert.match(item.markdown, /^- \[ \] \*\*\(PF-5\) Look at footer\. Waiting on you\.\*\*/);
+  assert.match(item.markdown, /^- \[ \] \*\*\(PF-5\) Look at footer\.\*\*/);
   assert.doesNotMatch(item.markdown, /Ready for you|You're on it/, "the section is the status; the item carries no chip");
   assert.deepEqual(p.ops.filter((o) => o.op === "insertNothing").map((o) => o.section), ["You're on it", "Claude's on it", "Done this session"]);
 });
@@ -62,7 +62,7 @@ test("Up next is the backlog's ordered ## Up next, in order, capped at five of s
 });
 
 test("an item whose id the vault does not hold is reported unknown and never moved to Done", () => {
-  const ghost = "<paragraph id='h2' heading='2'><text id='t'>Ready for you</text></paragraph><paragraph id='h3' heading='3'><text id='t'>Portfolio</text></paragraph><list id='l1' kind='check'><listItem id='g'><paragraph id='pg'><text id='tg'><bold>(PF-777) Ghost. Waiting on you.</bold></text></paragraph></listItem></list>";
+  const ghost = "<paragraph id='h2' heading='2'><text id='t'>Ready for you</text></paragraph><paragraph id='h3' heading='3'><text id='t'>Portfolio</text></paragraph><list id='l1' kind='check'><listItem id='g'><paragraph id='pg'><text id='tg'><bold>(PF-777) Ghost.</bold></text></paragraph></listItem></list>";
   const p = plan(ghost);
   assert.deepEqual(p.unknown, ["PF-777"]);
   assert.equal(p.ops.filter((o) => JSON.stringify(o).includes("PF-777")).length, 0);

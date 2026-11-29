@@ -71,7 +71,7 @@ test("running lines: a ticked one goes to Done; one with no chip lands in Claude
 test("an open row the doc lacks is inserted under Ready for you in the item format; one already on the doc with its bold id in runs is not", () => {
   const p = plan();
   assert.deepEqual(ops(p, "insertItem").map((o) => [o.section, o.project, o.rowId]), [["Ready for you", "Portfolio", "PF-1600"]]);
-  assert.match(ops(p, "insertItem")[0].markdown, /^- \[ \] \*\*\(PF-1600\) Look at the new header\. Waiting on you\.\*\*/);
+  assert.match(ops(p, "insertItem")[0].markdown, /^- \[ \] \*\*\(PF-1600\) Look at the new header\.\*\*/);
 });
 test("an empty project in a section gets Nothing.", () => {
   const p = plan();
@@ -125,8 +125,8 @@ test("a doc already in the layout produces no ops (a second run is empty)", () =
   const list = (id, kind, ...items) => `<list id='${id}' kind='${kind}'>${items.join("")}</list>`;
   const projs = (sec, byProject) => ["Portfolio", "Discipline", "Handoff toolkit"].map((n) => h(n, 3) + (byProject[n] || plain(`n${sec}${n}`, "Nothing."))).join("");
   const ok = `<doc node='n'><paragraph id='h1' heading='1'><text id='t'>Status</text></paragraph><paragraph id='d'><date id='dd' value='2026-11-12'/><text id='t'> · </text></paragraph>`
-    + h("Ready for you", 2) + projs("r", { Portfolio: list("lr1", "check", chipLi("a", 0, "Ready for you", "(PF-1585) Look at glow round 4. Waiting on you."), chipLi("b", 0, "Ready for you", "(PF-797) Your final review before the holding screen lifts. Waiting on you."), chipLi("e", 0, "Ready for you", "(PF-1600) Look at the new header. Waiting on you.")), Discipline: list("lr2", "check", chipLi("f", 0, "Ready for you", "(DISC-311) One short extra round on the Status item fix. Waiting on you.")), "Handoff toolkit": list("lr3", "check", chipLi("g", 0, "Ready for you", "(HT-95) Invite your friend to the toolkit. Waiting on you.")) })
-    + h("You're on it", 2) + projs("y", { Portfolio: list("ly1", "check", chipLi("m", 1, "You're on it", "(PF-65) Media for each case study. Waiting on you.")) })
+    + h("Ready for you", 2) + projs("r", { Portfolio: list("lr1", "check", chipLi("a", 0, "Ready for you", "(PF-1585) Look at glow round 4."), chipLi("b", 0, "Ready for you", "(PF-797) Your final review before the holding screen lifts."), chipLi("e", 0, "Ready for you", "(PF-1600) Look at the new header.")), Discipline: list("lr2", "check", chipLi("f", 0, "Ready for you", "(DISC-311) One short extra round on the Status item fix.")), "Handoff toolkit": list("lr3", "check", chipLi("g", 0, "Ready for you", "(HT-95) Invite your friend to the toolkit.")) })
+    + h("You're on it", 2) + projs("y", { Portfolio: list("ly1", "check", chipLi("m", 1, "You're on it", "(PF-65) Media for each case study.")) })
     + h("Claude's on it", 2) + projs("c", {})
     + h("Up next", 2) + h("Portfolio", 3) + plain("l", `Launch: 2 of 8 done · [Full go-live list](${BASE}/projects/portfolio/portfolio-go-live.md)`)
     + list("u1", "bullet", ...["(PF-1505) Time Circuits still laggy", "(PF-1531) Glow sits on each piece of media", "(PF-1475) Grid on a phone: one image paints late", "(PF-1464) Import checklist records film length", "(PF-1391) Safari and iPhone"].map((t, i) => li(`u1${i}`, t)))
@@ -223,13 +223,13 @@ test("a backlog row marked done counts as known and landed", () => {
 });
 
 // DISC-314 (first live apply, doc rev 345->359). Seam: layoutPlan / the CLI, on docs in the real xml shape.
-const READY = { Portfolio: [{ id: "a", chip: 0, text: "(PF-1585) Look at glow round 4. Waiting on you." }, { id: "b", chip: 0, text: "(PF-797) Your final review before the holding screen lifts. Waiting on you." }, { id: "e", chip: 0, text: "(PF-1600) Look at the new header. Waiting on you." }], Discipline: [{ id: "f", chip: 0, text: "(DISC-311) One short extra round on the Status item fix. Waiting on you." }], "Handoff toolkit": [{ id: "g", chip: 0, text: "(HT-95) Invite your friend to the toolkit. Waiting on you." }] };
-const doc = (o = {}) => layoutDoc({ base: BASE, ...o, sections: { "Ready for you": READY, "You're on it": { Portfolio: [{ id: "m", chip: 1, text: "(PF-65) Media for each case study. Waiting on you." }] }, ...(o.sections || {}) } });
+const READY = { Portfolio: [{ id: "a", chip: 0, text: "(PF-1585) Look at glow round 4." }, { id: "b", chip: 0, text: "(PF-797) Your final review before the holding screen lifts." }, { id: "e", chip: 0, text: "(PF-1600) Look at the new header." }], Discipline: [{ id: "f", chip: 0, text: "(DISC-311) One short extra round on the Status item fix." }], "Handoff toolkit": [{ id: "g", chip: 0, text: "(HT-95) Invite your friend to the toolkit." }] };
+const doc = (o = {}) => layoutDoc({ base: BASE, ...o, sections: { "Ready for you": READY, "You're on it": { Portfolio: [{ id: "m", chip: 1, text: "(PF-65) Media for each case study." }] }, ...(o.sections || {}) } });
 /* a temp vault has no git remote, so the CLI prints the launch line without a link and never plans backlog links */
 const cliDoc = (o = {}) => doc({ launch: "Launch: 2 of 8 done · full list in the vault", ...o });
 const runCli = (xml, extra = []) => { const v = vault(); return spawnSync("node", [fileURLToPath(new URL("./status-layout.mjs", import.meta.url)), "--vault", v, "--projects", "PF,DISC,HT", "--today", "2026-11-12", ...extra], { encoding: "utf8", input: xml }); };
 test("DISC-314 1: a ticked item already in Done stays; a conformant doc prints zero ops on a second run (convergence), through the CLI", () => {
-  const done = { "Done this session": { Discipline: [{ id: "x", chip: 2, ticked: true, text: "(DISC-303) One tap per release. Done." }] } };
+  const done = { "Done this session": { Discipline: [{ id: "x", chip: 2, ticked: true, text: "(DISC-303) One tap per release." }] } };
   assert.deepEqual(plan({ docXml: doc({ sections: done }) }).ops, []);
   const r = runCli(cliDoc({ sections: done }), ["--doc", "-"]);
   assert.equal(r.status, 0, r.stderr);
@@ -259,11 +259,11 @@ test("DISC-314 4: every item that goes to Done is ticked (landed ones too), in t
   const ready = plan().ops.find((o) => o.id === ".32090");
   assert.notEqual(ready.ticked, true, "a move to an open section is not ticked");
 });
-test("DISC-314 5: a stale in-flight lane text going to Done is its headline rewritten to the row's title and 'Done.' (children travel with it)", () => {
+test("DISC-314 5: a stale in-flight lane text going to Done is its headline rewritten to the row's title (children travel with it)", () => {
   const building = plan({ docXml: LIVE.replace("<listItem id='.42857' rev='309' h='f01939b7'>", "<listItem id='.42857' rev='309' h='f01939b7' checked='true'>") });
   const o = building.ops.find((x) => x.id === ".42857");
   assert.equal(o.op, "replaceItem");
-  assert.match(o.markdown, /^- \[x\] \*\*\(PF-1496\) [^\n]*\. Done\.\*\*$/, o.markdown);
+  assert.match(o.markdown, /^- \[x\] \*\*\(PF-1496\) [^\n]*\.\*\*$/, o.markdown);
   assert.ok(!/building|helper session/i.test(o.markdown), o.markdown);
 });
 test("DISC-314 6: Up next titles keep a whole sentence up to 120 characters, else cut at a word before 120", () => {
@@ -318,19 +318,19 @@ test("DISC-314 review RED: an item naming several rows (rowId null) keeps its ow
   const o = plan({ docXml: multi }).ops.find((x) => x.id === ".39877");
   assert.equal(o.op, "replaceItem");
   assert.ok(!o.markdown.includes("null"), o.markdown);
-  assert.match(o.markdown, /^- \[x\] \*\*Latest plugin in every session \(DISC-299\/303\)\. Done\.\*\*$/, o.markdown);
+  assert.match(o.markdown, /^- \[x\] \*\*Latest plugin in every session \(DISC-299\/303\)\.\*\*$/, o.markdown);
 });
 test("DISC-314 review 2: the rewritten headline is the item's short own title: no trailing …, no doubled period, no queue-ask detail, cut at the in-flight clause", () => {
   const o = plan({ docXml: LIVE.replace("<listItem id='.42857' rev='309' h='f01939b7'>", "<listItem id='.42857' rev='309' h='f01939b7' checked='true'>") }).ops.find((x) => x.id === ".42857");
-  assert.equal(o.markdown, "- [x] **(PF-1496) Copying a text page leaves out the nav labels. Done.**");
+  assert.equal(o.markdown, "- [x] **(PF-1496) Copying a text page leaves out the nav labels.**");
   const cut = (text) => plan({ docXml: LIVE.replace("<listItem id='.42857' rev='309' h='f01939b7'>", "<listItem id='.42857' rev='309' h='f01939b7' checked='true'>").replace("Copying a text page leaves out the nav labels", text) }).ops.find((x) => x.id === ".42857").markdown;
   const long = cut("Copying a text page leaves out the nav labels after the import step in a very long sentence with plenty more words added so it runs past one hundred and twenty characters in total");
-  assert.ok(!/(?:…|\.\.)\. Done|\.\. Done/.test(long) && /\*\*[^*]*\. Done\.\*\*$/.test(long), long);
+  assert.ok(!/(?:…|\.\.)\. Done|\.\. Done/.test(long) && /\*\*[^*]*\.\*\*$/.test(long), long);
 });
 test("DISC-314 review: a rewritten headline still carries the item's children (PF-1598's Problem and Decision)", () => {
   const o = plan().ops.find((x) => x.id === ".40753");
   assert.equal(o.op, "replaceItem");
-  assert.ok(o.markdown.startsWith("- [x] **(PF-1598) Header flicker fix. Done.**\n"), o.markdown);
+  assert.ok(o.markdown.startsWith("- [x] **(PF-1598) Header flicker fix.**\n"), o.markdown);
   for (const t of ["\n  - **Problem:**", "\n  - **Decision:**", "\n    - **Recommended:**"]) assert.ok(o.markdown.includes(t), t);
 });
 test("DISC-314 review: 'running' alone in a finished title is not an in-flight clause; 'still running' is", () => {
@@ -344,19 +344,19 @@ const TICK399 = (text) => LIVE.replace("<listItem id='.39877'", "<listItem id='.
 test("DISC-314 follow-up 2: 'writing' is an in-flight cue: the live DISC-299/303 lane text 'writing the step into the rules' is rewritten on its way to Done", () => {
   const o = plan({ docXml: TICK399("writing the step into the rules") }).ops.find((x) => x.id === ".39877");
   assert.equal(o.op, "replaceItem");
-  assert.equal(o.markdown, "- [x] **Latest plugin in every session (DISC-299/303). Done.**");
+  assert.equal(o.markdown, "- [x] **Latest plugin in every session (DISC-299/303).**");
 });
-test("DISC-314 follow-up 1: a headline is never left with an open parenthesis: it is cut at the last unbalanced '(' (no '(#188. Done.')", () => {
+test("DISC-314 follow-up 1: a headline is never left with an open parenthesis: it is cut at the last unbalanced '(' (no '(#188.')", () => {
   const o = plan({ docXml: TICK399("writing the step into the rules").replace("Latest plugin in every session (DISC-299/303)", "Latest plugin in every session (follow-up to #188. Then the rest) and more (see #188. Other") }).ops.find((x) => x.id === ".39877");
-  assert.equal(o.markdown, "- [x] **Latest plugin in every session. Done.**");
+  assert.equal(o.markdown, "- [x] **Latest plugin in every session.**");
   assert.ok((o.markdown.match(/\(/g) || []).length === (o.markdown.match(/\)/g) || []).length, o.markdown);
 });
 test("DISC-314 follow-up review: 'writing' inside a finished title is not an in-flight cue; only the verb form is ('writing the…', 'now/still writing')", () => {
   const item = (t) => plan({ docXml: LIVE.replace("<listItem id='.42857' rev='309' h='f01939b7'>", "<listItem id='.42857' rev='309' h='f01939b7' checked='true'>").replace("Copying a text page leaves out the nav labels (PF-1496): building, helper session_019vvsL33CSwXZah39dApWeL.", t) }).ops.find((x) => x.id === ".42857");
   const done = item("Brand writing guide for the footer, published (PF-1496).");
-  assert.deepEqual([done.op, done.staleText], ["move", false], "a finished title is not re-written ('Brand. Done.'): the chip-less item moves whole with its own words");
+  assert.deepEqual([done.op, done.staleText], ["move", false], "a finished title is not re-written ('Brand.'): the chip-less item moves whole with its own words");
   assert.equal(item("Footer copy (PF-1496): still writing the guide.").op, "replaceItem");
-  assert.match(item("Footer copy (PF-1496): writing the guide.").markdown, /^- \[x\] \*\*\(PF-1496\) Footer copy\. Done\.\*\*$/);
+  assert.match(item("Footer copy (PF-1496): writing the guide.").markdown, /^- \[x\] \*\*\(PF-1496\) Footer copy\.\*\*$/);
 });
 
 // DISC-328 (operator s88: "I still don't feel like we're cleanly, consistently and dependably using the status doc."): one Up next source,
@@ -371,7 +371,7 @@ test("DISC-328 a: Up next is the backlog's ordered ## Up next for every project,
   const none = layoutPlan({ vault: v, prefixes: ["PF", "DISC", "HT"], docXml: LIVE, today: "2026-11-12", base: BASE });
   assert.deepEqual(ops(none, "setUpNext").find((o) => o.project === "Portfolio").lines, ["Nothing."], "no ## Up next in the backlog: Nothing., never the go-live lines");
 });
-const CHIPLESS_ASK = { id: "a", chip: 0, text: "(PF-1585) Look at glow round 4. Waiting on you." };
+const CHIPLESS_ASK = { id: "a", chip: 0, text: "(PF-1585) Look at glow round 4." };
 const chipless = () => layoutDoc({ base: BASE, sections: { "Ready for you": { Portfolio: [CHIPLESS_ASK] } } }).replace("<dropdown id='da' enum='e' index='0'>Ready for you</dropdown>", "");
 // DISC-329 (operator s88: "the formatting for the status doc seems to keep getting dropped. this needs to be bullet proof so it's alway formatted
 // correctly"): the script owns every item's text and chip. Seam: layoutPlan's returned plan (and its `set` input), and the CLI's --set flag.
@@ -388,7 +388,7 @@ test("DISC-329 3a: Up next skips a row whose backlog status is done or moot; the
   assert.deepEqual(lines, ["- (DISC-306) Plugin stale: more clearly", "- (DISC-309) Another item"]);
 });
 test("DISC-329 3b: a row struck in the queue sends its item to Done from You're on it (a stale chip), not only from Ready for you; a live lane in Claude's on it stays until its backlog row closes", () => {
-  const x = ops(plan({ docXml: doc({ sections: { "You're on it": { Portfolio: [{ id: "z", chip: 1, text: "(PF-1598) Header flicker. Waiting on you." }] } } }) }), "replaceItem").find((o) => o.id === "z");
+  const x = ops(plan({ docXml: doc({ sections: { "You're on it": { Portfolio: [{ id: "z", chip: 1, text: "(PF-1598) Header flicker." }] } } }) }), "replaceItem").find((o) => o.id === "z");
   assert.ok(x, "PF-1598 is struck, so the You're on it item is re-created");
   assert.deepEqual([x.to.section, topChips(x.markdown), x.reason, x.ticked], ["Done this session", [], "landed", true]);
   assert.match(x.markdown, /^- \[x\] /);
@@ -409,20 +409,20 @@ test("DISC-329 1+2: --set done re-creates the item with script text and chip Don
   const x = itemOp(p, "a");
   assert.equal(x.op, "replaceItem");
   assert.deepEqual([x.to.section, x.reason, x.ticked], ["Done this session", "set", true]);
-  assert.equal(x.markdown, "- [x] **(PF-1585) Look at glow round 4. Done.**\n  - Glow round 4 looked at and approved.");
+  assert.equal(x.markdown, "- [x] **(PF-1585) Look at glow round 4.**\n  - Glow round 4 looked at and approved.");
   assert.ok(p.answered.includes("PF-1585"), "the row is still open in the queue: it is banked as answered");
 });
 test("DISC-329 1+2: --set claude and --set yours: section and chip change together; the one plain line the parent gives is the only prose it supplies", () => {
   const c = itemOp(plan({ docXml: doc(), set: setOf("claude", "Engineer is fixing the glow.") }), "a");
   assert.deepEqual([c.to.section, c.reason], ["Claude's on it", "set"]);
-  assert.equal(c.markdown, "- [ ] **(PF-1585) Look at glow round 4. Claude's on it.**\n  - Engineer is fixing the glow.");
+  assert.equal(c.markdown, "- [ ] **(PF-1585) Look at glow round 4.**\n  - Engineer is fixing the glow.");
   const y = itemOp(plan({ docXml: doc(), set: setOf("yours") }), "a");
   assert.equal(y.to.section, "You're on it");
   assert.match(y.markdown, /^- \[ \] \*\*\(PF-1585\) Look at glow round 4\./);
 });
 test("DISC-329 1+2: --set on a row the doc does not hold inserts the script's item; an unknown row id is refused", () => {
   const p = plan({ docXml: LIVE, set: { "PF-1600": { state: "claude", line: "Engineer on it." } } });
-  assert.ok(p.ops.some((o) => (o.op === "insertItem" || o.op === "replaceItem") && /^- \[ \] \*\*\(PF-1600\) .*Claude's on it\./.test(o.markdown)));
+  assert.ok(p.ops.some((o) => (o.op === "insertItem" || o.op === "replaceItem") && /^- \[ \] \*\*\(PF-1600\) .*\.\*\*\n  - /.test(o.markdown)));
   assert.throws(() => plan({ docXml: LIVE, set: { "PF-99999": { state: "done" } } }), /PF-99999/);
 });
 test("DISC-329 1+2: --set converges: apply the ops, plan again with no --set, nothing is left to do for that item", () => {
@@ -442,7 +442,7 @@ test("DISC-329 1: an item in Ready, You're on it or Done whose bold line is not 
 test("DISC-329 CLI: --set ROW=state and --line ROW=text reach the plan", () => {
   const r = runCli(doc(), ["--doc", "-", "--set", "PF-1585=claude", "--line", "PF-1585=Engineer on it."]);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(JSON.parse(r.stdout).ops.find((o) => o.id === "a").markdown, /^- \[ \] \*\*\(PF-1585\)[^\n]*Claude's on it\.\*\*\n  - Engineer on it\.$/);
+  assert.match(JSON.parse(r.stdout).ops.find((o) => o.id === "a").markdown, /^- \[ \] \*\*\(PF-1585\)[^\n]*\.\*\*\n  - Engineer on it\.$/);
   assert.notEqual(runCli(doc(), ["--doc", "-", "--set", "PF-1585=bogus"]).status, 0);
 });
 
@@ -455,7 +455,7 @@ test("DISC-329 amber 2: --set done and --set claude need their one plain line (t
 test("DISC-329 amber 2: --set ready or yours on a row that is not an open ask needs its line too, so no item is ever the bare 'Waiting on you.'", () => {
   assert.throws(() => plan({ docXml: LIVE, set: { "PF-1598": { state: "yours" } } }), /--line PF-1598/);
   const x = plan({ docXml: LIVE, set: { "PF-1598": { state: "yours", line: "Your call on the header." } } }).ops.find((o) => /\(PF-1598\)/.test(o.markdown || ""));
-  assert.equal(x.markdown, "- [ ] **(PF-1598) Header flicker. Waiting on you.**\n  - Your call on the header.");
+  assert.equal(x.markdown, "- [ ] **(PF-1598) Header flicker.**\n  - Your call on the header.");
 });
 const withThread = (xml) => xml.replace("<paragraph id='pa'>", "<paragraph id='pa'><comment id='c1' to='claude'/>");
 const handItem = [{ id: "a", chip: 0, text: "(PF-1585) my own wording of the ask" }];
@@ -510,7 +510,7 @@ test("DISC-334 review amber 2: --set on an item with an unanswered thread moves 
   const x = p.ops.filter((o) => o.id === "a");
   assert.deepEqual(x.map((o) => [o.op, o.from.section, o.to.section, o.reason, o.ticked]), [["move", "Ready for you", "Done this session", "set", true]]);
   assert.ok(!x[0].markdown, "a move carries no re-written text");
-  assert.deepEqual(p.staleChips.map((s) => [s.id, s.rowId, s.to, s.text]), [["a", "PF-1585", "Done this session", "**(PF-1585) Look at glow round 4. Waiting on you.**"]]);
+  assert.deepEqual(p.staleChips.map((s) => [s.id, s.rowId, s.to, s.text]), [["a", "PF-1585", "Done this session", "**(PF-1585) Look at glow round 4.**"]]);
   assert.ok(!p.refused.some((r) => r.id === "a") && !p.droppedComments.some((c) => c.item === "a"), "the thread is neither refused nor dropped");
   assert.ok(p.answered.includes("PF-1585"), "the open row is still banked as answered");
   const claude = plan({ docXml: withThread(doc()), set: setOf("claude", "Engineer is fixing the glow.") }).ops.find((o) => o.id === "a");
@@ -551,6 +551,6 @@ test("DISC-385 e: a row already in Claude's on it, or with a queued Mac job, or 
   writeFileSync(join(v, "projects/portfolio/portfolio-backlog.md"), `${FM("PF", "backlog")}## Up next\n\n1. PF-2\n2. PF-3\n3. PF-4\n\n## Open\n\n${B}| PF-2 | Started. Agent. | d | open |\n| PF-3 | Shipped. Agent. | d | done (abc1234) |\n| PF-4 | Queued. Mac. | d | open |\n`);
   mkdirSync(join(v, "queue/mac/pending"), { recursive: true });
   writeFileSync(join(v, "queue/mac/pending/20261125T000000Z-pf4.md"), "---\nrepo: x\n---\nDo PF-4.\n");
-  const xml = doc({ sections: { "Claude's on it": { Portfolio: [{ id: "h", chip: 3, text: "(PF-2) Started. Claude's on it." }] } } });
+  const xml = doc({ sections: { "Claude's on it": { Portfolio: [{ id: "h", chip: 3, text: "(PF-2) Started." }] } } });
   assert.deepEqual(layoutPlan({ vault: v, prefixes: ["PF"], docXml: xml, today: "2026-11-12", base: BASE }).idleUpNext, []);
 });

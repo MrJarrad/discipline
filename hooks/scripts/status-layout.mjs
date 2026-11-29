@@ -5,7 +5,7 @@
      # Status / date · you / ## Ready for you / ## You're on it / ## Claude's on it / ## Up next / ## Done this session (each: one ### heading per session
      project, "Nothing." when empty; Up next ### Portfolio also carries "Launch: N of M done · link"; ticked items MOVE to Done, no note line) / ## Backlogs.
    Ops (the session applies each with the Claude Docs connector, in order): setDate, insertSection, insertProjectHeading (a run of missing headings is emitted last-wanted first), ensureList (a project with a heading but no list), insertItem, move, replaceItem, removeDuplicate, insertNothing, removeNode,
-   setUpNext, setLaunchLine, removeSection, setBacklogLinks.
+   setUpNext, setLaunchLine, removeSection, setBacklogLinks; Goals (DISC-415): moveSection (a Goals section out of place goes to the front) and insertGoal (a paragraph in Goals; for a Goals section that insertSection makes in the same plan, `afterId` is null: put it straight after that new heading, last-wanted first).
    Op and output fields, defined:
      `move` — a section move with the connector's own move, which keeps block ids, children and comment threads.
      `replaceItem` — delete plus insert carrying the whole item and every child; used only where the item must be re-written (`--set`, a dropped top-level chip,
@@ -23,7 +23,11 @@
    DISC-334 (operator s90): no top-level item carries a chip; the section an item sits in is its status. Only the per-project checklist nested under a You're on it item keeps its chips (toMarkdown prints a chip at depth > 0 only). An old top-level chip is dropped when the item is re-written anyway (a move that would have changed its chip, --set, a stale lane text); an item with an unanswered thread is moved whole and listed in `staleChips`.
    DISC-329 (operator s88: "this needs to be bullet proof so it's alway formatted correctly"): the script owns every item's text and chip. `--set ROW=ready|yours|claude|done` (repeatable; `--line ROW=<one plain
    line>` required for done, claude and any row that is not an open ask) re-creates that row's item with the new chip, tick and section together and the script's own text; Up next skips done and moot rows; a struck or closed row's item goes to Done from You're on it,
-   Ready for you or Waiting (a live lane in Claude's on it waits for its backlog row to close); `handWritten` lists Ready / You're on it / Done items whose bold line is not "(ID) Title. <state>.".
+   Ready for you or Waiting (a live lane in Claude's on it waits for its backlog row to close); `handWritten` lists Ready / You're on it / Done items whose bold line is not "(ID) Title." (an old trailing state line counts as not matching).
+   Goals first (DISC-415, operator 29 Nov: goals are part of status; coordinator/status-doc.md): `## Goals` is the first section, straight after the date line. Each project's goals are read from
+   its brief's **Goals.** block (`<project>-brief.md` beside the backlog; "None written yet." means none). A goal the doc does not show gets an `insertGoal` op in neutral wording
+   (bold name, Target, Now), no chart: the coordinator adds the chart and the line on what moved it and what is next. A doc goal is matched by the brief's goal name or by the first
+   four words of its target, so a re-worded heading never gets a second copy. A Goals section that is not first gets a `moveSection`. `goals` lists every goal read, with `onDoc`.
    Usage: node status-layout.mjs --vault <root> --projects PF,DISC,HT --doc <file with the xml of the doc's body node, or - for stdin> | --doc-json <the connector's JSON result, file or ->  [--today YYYY-MM-DD]  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, basename, join } from "node:path";
@@ -72,6 +76,30 @@ const rowTitle = (text, id) => shortTitle(new RegExp(`^\\|\\s*(?:~~)?${id}(?:~~)
 /* DISC-310 amendment (operator s82: "would it be better to perhaps group by status and sub group by project? ... we don't really need running now as a
    specific section if there's a claude's on it status"): the top-level sections ARE the chip values. An item's section always matches its chip. */
 export const SECTIONS = ["Ready for you", "You're on it", "Claude's on it", "Up next", "Done this session"];
+/* DISC-415: the goals of one project brief. The brief's **Goals.** block is a numbered list, `1. **Name.** Target: ... Number now: ... Next: ...`; none written reads "None written yet.". */
+/* the text up to the first sentence end that is outside brackets and followed by a capital: "26 rules at 1.216.0 (29 Nov). Counted by x." reads "26 rules at 1.216.0 (29 Nov)." */
+const firstSentence = (t) => { let d = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === "(" || c === "[") d++; else if (c === ")" || c === "]") d = Math.max(0, d - 1); else if (d === 0 && /[.!?]/.test(c) && /\s[A-Z]/.test(t.slice(i + 1, i + 3))) return t.slice(0, i + 1); } return t; };
+export function parseGoals(text) {
+  const lines = String(text).split(/\r?\n/), at = lines.findIndex((l) => /^\*\*Goals\.\*\*/.test(l));
+  if (at === -1) return [];
+  const block = [];
+  for (const l of lines.slice(at + 1)) { if (!l.trim()) break; block.push(l); }
+  const goals = [];
+  for (const l of block) {
+    const m = /^\s*\d+\.\s+\*\*(.+?)\*\*\s*(.*)$/.exec(l);
+    if (m) goals.push({ name: m[1].replace(/[.:\s]+$/, ""), rest: m[2] });
+    else if (goals.length) goals.at(-1).rest += ` ${l.trim()}`;
+  }
+  const plain = (t) => t.replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, "$2").replace(/\[\[([^\]]*)\]\]/g, "$1").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  return goals.map(({ name, rest }) => {
+    const t = plain(rest), tgt = /\bTarget:\s*(.*?)(?=\s(?:Number now|Now)\b|$)/i.exec(t)?.[1]?.trim() ?? "", now = /\b(?:Number now|Now):\s*(.*?)(?=\s(?:Next|Moved by):|$)/i.exec(t)?.[1]?.trim() ?? "";
+    return { name, target: tgt.replace(/[\s.]+$/, ""), now: firstSentence(now).replace(/[\s.]+$/, "") };
+  });
+}
+const squash = (t) => String(t).toLowerCase().replace(/\*\*/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const goalOnDoc = (g, text) => { const d = squash(text); return d.includes(squash(g.name)) || (!!g.target && d.includes(squash(g.target).split(" ").slice(0, 4).join(" "))); };
+const goalLine = (g) => `**${g.name}.**${g.target ? ` Target: ${g.target}.` : ""}${g.now ? ` Now: ${g.now}.` : ""}`;
+
 /* the chip of an item still in an OLD section (Waiting on you, Running now) is the only status it carries: read once, to place it in the new layout */
 const CHIP_SECTION = { 0: "Ready for you", 1: "You're on it", 2: "Done this session", 3: "Claude's on it" };
 const OLD_SECTIONS = ["Waiting on you", "Running now", "Go-live"];
@@ -79,8 +107,10 @@ const OLD_SECTION_HOME = { "Waiting on you": "Ready for you", "Running now": "Cl
 
 /* DISC-329: the states the session may SET on a row (--set ROW=state). The script writes the item for it: section, chip, tick and text move together. */
 export const SET_STATES = { ready: "Ready for you", yours: "You're on it", claude: "Claude's on it", done: "Done this session" };
-/* the script's own bold line: "(ID) Title. <state>." A Ready, You're on it or Done item that is not in this form was hand-written (a Claude's on it lane line is the lane's own prose). */
-const SCRIPT_LINE = (id) => new RegExp(`^\\(${id}\\) .+\\. (?:Needs your decision|Ready for your look|Waiting on you|Done)\\.$`);
+/* the script's own bold line: "(ID) Title." with no state line (DISC-411: the section is the status). A Ready, You're on it or Done item that is not in this form was hand-written
+   (a Claude's on it lane line is the lane's own prose); an item still ending in an old state line ("Title. Waiting on you.") is listed too, so --set rewrites it. */
+const OLD_STATE_LINE = /\. (?:Needs your decision|Ready for your look|Waiting on you|Claude's on it|Done)\.$/;
+const SCRIPT_LINE = (id) => ({ test: (t) => new RegExp(`^\\(${id}\\) .+\\.$`).test(t) && !OLD_STATE_LINE.test(t) });
 const LIVE_SECTIONS = ["Running now", "Claude's on it", "You're on it"];
 const STALE = /\b(building|measuring|being built|in review|helper session_[A-Za-z0-9]+|fixing review|writing (?:the|a|an|up)|(?:is|are|now|still) (?:running|writing)|running now)\b/i;
 const MAC_DIRS = ["queue/mac/pending", "queue/mac/review", "queue/mac/running"];
@@ -126,16 +156,16 @@ export function layoutPlan({ vault, prefixes, docXml, today, base = vaultBlobBas
   for (const [id, s] of Object.entries(set)) {
     if (!SET_STATES[s.state]) throw new Error(`--set ${id}=${s.state}: the state is one of ${Object.keys(SET_STATES).join(", ")}`);
     if (!known.has(id) || !byPrefix(prefixOf(id))) throw new Error(`--set ${id}: no such row in this vault checkout (or not a session project's row)`);
-    /* the item format is the chip, the bold "(ID) Title. <state>." and ONE plain line: done and claude have no row text to take it from, nor does a ready or yours row that is not an open ask */
+    /* the item format is the chip, the bold "(ID) Title." and ONE plain line: done and claude have no row text to take it from, nor does a ready or yours row that is not an open ask */
     if (!s.line && (s.state === "done" || s.state === "claude" || !formatted.has(id))) throw new Error(`--set ${id}=${s.state} needs its one plain line: add --line ${id}="<what happened, in one sentence>"`);
   }
   /* DISC-329: the item the SCRIPT writes for a row set to a state. The parent supplies a state and at most one plain line; every other word is the row's own title and the item format. */
   const scriptItem = (rowId, state, line) => {
     const title = itemTitle(cell1.get(rowId) || rowId);
-    if (state === "done") return `- [x] **(${rowId}) ${title}. Done.**\n  - ${line}`;
-    if (state === "claude") return `- [ ] **(${rowId}) ${title}. Claude's on it.**\n  - ${line}`;
+    if (state === "done") return `- [x] **(${rowId}) ${title}.**\n  - ${line}`;
+    if (state === "claude") return `- [ ] **(${rowId}) ${title}.**\n  - ${line}`;
     if (formatted.has(rowId)) return formatted.get(rowId);
-    return `- [ ] **(${rowId}) ${title}. Waiting on you.**\n  - ${line}`;
+    return `- [ ] **(${rowId}) ${title}.**\n  - ${line}`;
   };
   /* 1. every existing item: where it is, where its chip (or tick, or closed row) says it belongs */
   const itemSections = [...SECTIONS.filter((n) => n !== "Up next"), "Waiting on you", "Running now"];
@@ -219,7 +249,7 @@ export function layoutPlan({ vault, prefixes, docXml, today, base = vaultBlobBas
     if (!recreate) work.push({ op: "move", id: it.id, rowId: it.rowId, from, to: dest, reason, kids: it.kids.length, ...(isDone ? { staleText: false, ticked: true } : {}) });
     else {
       /* DISC-314 4: everything that enters Done is ticked, the ones the operator did not tick (landed) included */
-      const body = rewrite ? { ...it, text: `**${headline(it)}. Done.**` } : it;
+      const body = rewrite ? { ...it, text: `**${headline(it)}.**` } : it;
       work.push({ op: "replaceItem", id: it.id, rowId: it.rowId, from, to: dest, reason, markdown: toMarkdown({ ...body, ticked: isDone || it.ticked, listKind: "check" }), comments: it.comments, ...(isDone ? { staleText: STALE.test(it.text), ticked: true } : {}) });
       drop(it.comments, "replaceItem", it.id);
     }
@@ -243,6 +273,21 @@ export function layoutPlan({ vault, prefixes, docXml, today, base = vaultBlobBas
 
   /* 2. structure: every section, and a heading per session project in it; "Nothing." for the empty ones */
   let prevName = null;
+  /* DISC-415: Goals come first. Read each project's brief; the section is inserted first (and Ready for you follows it) when the doc lacks it or holds it out of place. */
+  const goals = [];
+  for (const x of names) {
+    const dir = x.backlog ? dirname(x.backlog) : null, brief = dir ? join(vault, dir, `${basename(dir)}-brief.md`) : null;
+    if (brief && existsSync(brief)) for (const g of parseGoals(readFileSync(brief, "utf8"))) goals.push({ project: x.name, ...g });
+  }
+  const goalsSec = section("Goals");
+  if (goals.length || goalsSec) {
+    const there = goalsSec ? [...goalsSec.paras, ...goalsSec.items].map((q) => q.text) : [];
+    for (const g of goals) g.onDoc = there.some((t) => goalOnDoc(g, t));
+    if (!goalsSec) structure.push({ op: "insertSection", name: "Goals", afterSection: null, projects: [], why: "goals come first, straight after the date line" });
+    else if (doc.sections[0] !== goalsSec) structure.push({ op: "moveSection", name: "Goals", id: goalsSec.id, nodeIds: goalsSec.nodeIds, to: "first", why: "goals come first, straight after the date line" });
+    for (const g of goals.filter((q) => !q.onDoc).reverse()) structure.push({ op: "insertGoal", section: "Goals", project: g.project, name: g.name, afterId: goalsSec?.last ?? null, markdown: goalLine(g), why: "the brief names this goal and the doc does not show it; add its chart and what moved it" });
+    prevName = "Goals";
+  }
   for (const sname of SECTIONS) {
     const sec = section(sname);
     if (!sec) structure.push({ op: "insertSection", name: sname, afterSection: prevName, projects: names.map((x) => x.name) });
@@ -342,7 +387,7 @@ export function layoutPlan({ vault, prefixes, docXml, today, base = vaultBlobBas
     const have = (bk?.items || []).map((i) => i.text);
     if (!bk || have.length !== links.length || have.some((t, i) => t !== `[${links[i].label}](${links[i].url})`)) clean.push({ op: "setBacklogLinks", id: bk?.listIds[0] ?? null, links, dropped: droppedLinks });
   }
-  return { ops: [...dateOps, ...structure, ...work, ...tail, ...upOps, ...clean], idleUpNext, unplaced, answered: [...new Set(answered)], staleChips, handWritten, unknown, refused, droppedComments, holds };
+  return { ops: [...dateOps, ...structure, ...work, ...tail, ...upOps, ...clean], goals, idleUpNext, unplaced, answered: [...new Set(answered)], staleChips, handWritten, unknown, refused, droppedComments, holds };
 }
 
 /* DISC-314 8: the doc read arrives inline in the session, never as a file: `-` reads stdin; --doc-json takes the connector's JSON result ({ xml }, or the xml as a JSON string) */
