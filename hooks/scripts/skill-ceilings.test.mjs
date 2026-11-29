@@ -39,6 +39,7 @@ const CEILINGS = [
   { skill: "wrap", ceiling: 1031, before: 3115 },
   { skill: "agents/reviewer.md", ceiling: 1814, before: 2017 },
   { skill: "markup-standard", ceiling: 1200, before: 2778 },
+  // vault-write 1234 -> 1236 (2026-11-29 vault-PR review rule, measured with bodyWords): the one "merge your own, no reviewer" clause is now "records merge themselves; text agents follow needs a reviewer, HARD-RULES 6" (+2 words, no rule added or retired).
   { skill: "vault-write", ceiling: 1236, before: 2394 },
   { skill: "banana", ceiling: 1200, before: 2273 },
   { skill: "nextjs", ceiling: 1200, before: 2082 },
@@ -243,7 +244,8 @@ test("no always-read file instructs a built-in slash command", () => {
 export const BUDGETS = [
   { file: "output-styles/discipline.md", words: 800, target: 800 },
   // HARD-RULES 6098 -> 6152 (DISC-418, operator 2026-11-29): 26(d) now sweeps every thread state in every project (+54 words measured with bodyWords); the old hourly-idle-check wording is kept, not offset.
-  { file: "skills/routing/references/HARD-RULES.md", words: 6152, target: 2500 },
+  // HARD-RULES 6152 -> 6177 (2026-11-29 vault-PR review rule, +25 measured with bodyWords): rule 6 holds the one statement of which vault PRs need a reviewer (replaces the notes-only parenthetical, no new rule) and rule 25's asks sentence says no-visible-effect calls are never a card; the restatements in quality, BATON, release-deploy, releaseops, reviewer, vault-write and OPERATOR-REPLIES became pointers (OPERATOR-REPLIES 2385 -> 2393, at its ceiling, from the one reworded "choice" row; releaseops -4, reviewer -11 words).
+  { file: "skills/routing/references/HARD-RULES.md", words: 6177, target: 2500 },
   // OPERATOR-REPLIES 2255 -> 2393: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review.
   { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2393, lines: 132, target: 1500 },
   // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+120 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.

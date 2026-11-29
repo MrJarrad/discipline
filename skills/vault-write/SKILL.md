@@ -20,7 +20,7 @@ The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else
 
 **A vault write is banked only when `origin/main` contains it** — `git merge-base --is-ancestor <sha> origin/main` exits 0; until then it is local, whatever the push printed.
 
-- **Cloud:** the harness requires the session branch, so push there, then merge it to main by PR before anything else reads it (notes-only vault PRs: merge your own, no reviewer, `2026-10-18-coordinator-merges-own-vault-notes`) — a Mac job, another session, a handover (session 14: a Mac GPU job could not find its scripts on main).
+- **Cloud:** the harness requires the session branch, so push there, then merge it to main by PR before anything else reads it (records merge themselves; text agents follow needs a reviewer, HARD-RULES 6) — a Mac job, another session, a handover (session 14: a Mac GPU job could not find its scripts on main).
 - **Local (Mac):** push `HEAD:main` explicitly; `git push origin HEAD` after a pull once landed five commits on a session branch.
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.
 - **A lease-guarded history rewrite needs a total push freeze** — parent saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
@@ -109,7 +109,7 @@ The write model, the per-kind templates, prose guidance and worked examples:
 Records of operator words are verbatim and complete — a truncated quote made a reviewer flag the
 correct, complete one in a PR as fabricated. A pasted image may not reach the session's disk:
 match it to its file (view it, or compare timestamps against the message) before banking; if no
-file exists, file a description and say so — never the newest file in `images/`. **An operator image goes to its own reviewed PR, or to R2 vault-media, the same turn** (s69: refused from a notes-only PR, left unbanked).
+file exists, file a description and say so — never the newest file in `images/`. **An operator image goes to its own reviewed PR, or to R2 vault-media, the same turn** (s69: refused from a records PR, left unbanked).
 
 ## Create properly — graph wiring is the write
 

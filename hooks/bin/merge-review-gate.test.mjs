@@ -166,3 +166,25 @@ test("DISC-395: a reviewer's merge: yes on the pinned head does not skip the sta
 test("DISC-395: a product repo merge is not asked for the stamp", () => {
   assert.equal(run(comments("MrJarrad", "jhd-portfolio", [["MrJarrad", yes]]), "MrJarrad", "jhd-portfolio").permissionDecision, "allow");
 });
+
+// 2026-11-29 (vault PRs reviewed when agents follow the text): records merge themselves; a PR touching text agents follow
+// is refused without a reviewer's merge: yes on the pinned head and clears with one.
+const filesRead = (names) => [
+  use("mcp__github__pull_request_read", "f", { owner: VAULT[0], repo: VAULT[1], pullNumber: 10, method: "get_files" }),
+  res("f", JSON.stringify(names.map((filename) => ({ filename })))),
+];
+test("2026-11-29: a records-only vault PR (handover, queue row, reference) merges with no verdict", () => {
+  const r = run([...filesRead(["projects/p/handovers/h.md", "projects/p/p-queue.md", "references/r.md"]), ...stamp()], ...VAULT);
+  assert.equal(r.permissionDecision, "allow");
+});
+for (const path of ["CLAUDE.md", "fleet/rulings/2026-11-29-x.md", "projects/portfolio/portfolio-brief.md", "coordinator/CONTRACT.md", "coordinator/status-doc.md", "scripts/cloud-start.sh", ".claude/settings.json"]) {
+  test(`2026-11-29: a vault PR touching ${path} is refused without a verdict and clears with one on the pinned head`, () => {
+    const base = [...filesRead(["projects/p/p-queue.md", path]), ...stamp()];
+    const r = run(base, ...VAULT);
+    assert.equal(r.permissionDecision, "deny");
+    assert.match(r.permissionDecisionReason, /reviewer verdict/);
+    assert.equal(run([...base, ...comments(...VAULT, [["MrJarrad", yes]])], ...VAULT).permissionDecision, "allow");
+    const other = `## Review — head 1234567\n\n**merge: yes.**`;
+    assert.equal(run([...base, ...comments(...VAULT, [["MrJarrad", other]])], ...VAULT).permissionDecision, "deny", "a verdict on another head does not clear");
+  });
+}

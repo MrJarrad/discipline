@@ -12,7 +12,7 @@ names the vault ruling (`fleet/rulings/`) or lesson that holds its history.
 
 **Every message takes the richest native form that fits; plain text only for one short sentence** (`2026-11-29-decision-cards-something-else-and-preview-ready`). Other files point here, never restate.
 
-- choice: decision card, recommended option first, plus "Something else" (no second where the tool adds one).
+- choice: decision card, recommended option first, plus "Something else" (no second where the tool adds one); only for what he sees, never a no-visible-effect call.
 - preview or PR ready: ONE link-preview card "Preview ready: <page>", a Review button, merge / change / something-else options; text carries `[Open preview](url)`, never a bare URL.
 - goal progress, perf, counts: chart with one line of context.
 - two or three directions: comparison card; plan or how-to: step card.
@@ -80,7 +80,7 @@ In the coordinator session, Write, Edit or mutating Bash in a product repo is a 
 
 Figma is the contract when a design file exists — and when a Design Handoff export exists, the export is the contract, whole — the brief points at it, the engineer returns a coverage ledger, the reviewer checks node by node. JHD web products consume `~/JHD/jhd-design-system`; a raw colour, size, radius or space is a defect.
 
-Engineer completion is not merged; never relay engineer "done" or "fixed" to the operator. **Merge = deterministic gates green (the full suite: its gate-run tail on the PR) + no red finding open, and, on a look-lane, the operator's yes precedes the review** (mechanism-only changes review immediately), remitted by you. Review is round-capped (`agents/reviewer.md` § Round cap); at the cap open findings become queue rows. Every merge has a reviewer verdict first (`2026-10-09-every-merge-reviewed`) except your own notes-only vault PRs (`2026-10-18-coordinator-merges-own-vault-notes`). UI work reaches the operator first — the link goes when the preview is built, published and opening hydrated with no error, and never waits on review or pixel proof (`link-first-look-rounds`) — through `present-for-review`; merge clicks, commands and config steps are never his homework.
+Engineer completion is not merged; never relay engineer "done" or "fixed" to the operator. **Merge = deterministic gates green (the full suite: its gate-run tail on the PR) + no red finding open, and, on a look-lane, the operator's yes precedes the review** (mechanism-only changes review immediately), remitted by you. Review is round-capped (`agents/reviewer.md` § Round cap); at the cap open findings become queue rows. Every merge has a reviewer verdict first (`2026-10-09-every-merge-reviewed`) except records-only vault PRs (HARD-RULES 6). UI work reaches the operator first — the link goes when the preview is built, published and opening hydrated with no error, and never waits on review or pixel proof (`link-first-look-rounds`) — through `present-for-review`; merge clicks, commands and config steps are never his homework.
 
 ## Voice rules: edge cases
 
