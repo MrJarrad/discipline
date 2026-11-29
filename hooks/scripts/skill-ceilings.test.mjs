@@ -240,10 +240,11 @@ test("no always-read file instructs a built-in slash command", () => {
 // doer (doer-rules, the house rules every brief carries). Held at measured size; `target` is the DISC-351 target shape.
 export const BUDGETS = [
   { file: "output-styles/discipline.md", words: 800, target: 800 },
-  { file: "skills/routing/references/HARD-RULES.md", words: 6098, target: 2500 },
+  // HARD-RULES 6098 -> 6152 (DISC-418, operator 2026-11-29): 26(d) now sweeps every thread state in every project (+54 words measured with bodyWords); the old hourly-idle-check wording is kept, not offset.
+  { file: "skills/routing/references/HARD-RULES.md", words: 6152, target: 2500 },
   // OPERATOR-REPLIES 2255 -> 2393: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review.
   { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2393, lines: 132, target: 1500 },
-  // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+124 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.
+  // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+120 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.
   { file: "doer-rules.md", words: 4005, lines: 334, target: 2500 },
   { file: "skills/dispatch-brief/references/HOUSE-RULES.md", words: 734, target: 400 },
   // Intake step 1: a file with no budget row earns one at measured size. This clause earned its own file this row.

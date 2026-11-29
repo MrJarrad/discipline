@@ -24,6 +24,7 @@ test("doer-rules: one entry holds the five points and the root-cause rule with i
     "**A \"no\" comes with what would make it a yes**, and whether that is worth doing",
     "**Propose the next step toward the goal after every result**, without waiting to be asked",
     "**Look sideways.** Does the fix serve other projects, or clash with an earlier decision? Solve it once",
+    "never break other work or leave an experience broken",
     "**Fix the cause, never patch the symptom.**",
     "return the conflict, the proper fix, the patch and your recommendation",
   ]) assert.ok(e.includes(s), s);
@@ -45,4 +46,22 @@ test("pointers: routing 25/26, quality and the reviewer point at the section, ne
   assert.ok(!r.includes("rather than fixing the cause"));
   for (const f of ["skills/routing/references/HARD-RULES.md", "skills/quality/SKILL.md", "agents/reviewer.md"])
     assert.ok(!flat(f).includes("at least three routes"), f);
+});
+
+test("HARD-RULES 26(d): every coordinator sweep lists every thread state in every project; no JHD-only wording", () => {
+  const h = flat("skills/routing/references/HARD-RULES.md");
+  const rule = h.slice(h.indexOf("26. **Drive the goal"));
+  for (const x of [
+    "Every coordinator sweep or wake, in every project with threads, lists every thread's state (working, blocked, review_ready, done but unresolved, failed) as it reads comments and asks",
+    "a finished thread with nothing owed is resolved that turn",
+    "a stalled one is acted on",
+    "the rest go to the operator as one card (`OPERATOR-REPLIES.md` § Communication forms)",
+    "The hourly idle check acts, never only nudges",
+  ]) assert.ok(rule.includes(x), x);
+  assert.ok(!rule.includes("JHD"), "26 is not JHD-only");
+});
+
+test("cloud-dispatch names the two footnotes' content and where they live", () => {
+  const c = flat("skills/cloud-dispatch/SKILL.md");
+  assert.ok(c.includes("don't break other work; don't leave an experience broken) live in `doer-rules.md` § Work from the goal"));
 });
