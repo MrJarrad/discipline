@@ -241,7 +241,8 @@ test("no always-read file instructs a built-in slash command", () => {
 export const BUDGETS = [
   { file: "output-styles/discipline.md", words: 800, target: 800 },
   { file: "skills/routing/references/HARD-RULES.md", words: 6099, target: 2500 },
-  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2255, lines: 132, target: 1500 },
+  // OPERATOR-REPLIES 2255 -> 2343: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review; Credits retired.
+  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2343, lines: 132, target: 1500 },
   { file: "doer-rules.md", words: 3885, lines: 334, target: 2500 },
   { file: "skills/dispatch-brief/references/HOUSE-RULES.md", words: 734, target: 400 },
   // Intake step 1: a file with no budget row earns one at measured size. This clause earned its own file this row.
