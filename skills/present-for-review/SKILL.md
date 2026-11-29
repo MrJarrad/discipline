@@ -48,7 +48,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 ### 4. Web — ready message + one markdown hyperlink
 
-**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink; no Browser tab or window spawned as the present step.
+**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink (§ Communication forms); no Browser tab or window spawned as the present step.
 
 - **DO:** *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.

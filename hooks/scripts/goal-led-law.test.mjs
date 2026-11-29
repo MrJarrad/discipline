@@ -9,16 +9,15 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 
-test("HARD-RULES 25: goals have a measurable target, laptop jobs a time cap, asks are cards, numbers are charts", () => {
+test("HARD-RULES 25: goals have a measurable target, laptop jobs a time cap, asks go in their form (Communication forms)", () => {
   const r = flat("skills/routing/references/HARD-RULES.md");
   const rule = r.slice(r.indexOf("25. **Goal-led coordination**"));
   for (const s of [
     "written, measurable target",
     "limited to looks, laptop time and releases",
     "every laptop job carries a time cap and always reports back",
-    "reaches the project chat as a card, never as text inside a progress update",
-    "anything with numbers is shown as a chart",
-    "one line of context",
+    "reaches the project chat in its form, never as text inside a progress update",
+    "OPERATOR-REPLIES.md` § Communication forms",
   ]) assert.ok(rule.includes(s), s);
   assert.ok(flat("skills/routing/SKILL.md").includes("(HARD-RULES 25)"));
 });

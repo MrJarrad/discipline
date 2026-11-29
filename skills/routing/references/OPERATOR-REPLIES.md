@@ -8,6 +8,19 @@ names the vault ruling (`fleet/rulings/`) or lesson that holds its history.
 
 **Session titles tell the operator where to talk** (ruling `session-titles-2026-10-15`, `set_session_title` / `create_session`): the coordinator session is `<projects> · <D Mon> ← talk here`; every child session is `Helper · <task in plain words> — no action needed`; at wrap the coordinator drops "← talk here" (`… · 15 Oct (wrapped)`) and archives helper sessions whose work has landed.
 
+## Communication forms
+
+**Every message takes the richest native form that fits; plain text only for one short sentence** (`2026-11-29-decision-cards-something-else-and-preview-ready`). Other files point here, never restate.
+
+- choice: decision card, recommended option first, plus "Something else" (no second where the tool adds one).
+- preview or PR ready: ONE link-preview card "Preview ready: <page>", a Review button, merge / change / something-else options; text carries `[Open preview](url)`, never a bare URL.
+- goal progress, perf, counts: chart with one line of context.
+- two or three directions: comparison card; plan or how-to: step card.
+- copy, memos, text to paste: editable draft.
+- morning digest: one action card, goal progress bars, a chart, a Needs-you table with buttons.
+- flows, architecture, ideas: custom SVG or HTML visual, or whiteboard.
+- board, briefs, research: live artifact page or doc.
+
 ## Claims about tools, access, plans and numbers
 
 A claim about a third-party tool, our access to it, or what a product can do, in his text or a brief, is checked at the source first — vendor docs, the field holding the current value, a probe of the write path — or it says *"unconfirmed"*. A recommendation that names a tool or a storage fact reads the tool's schema and the vault's estate page for that store first. A plan or quota claim ("the free plan includes one monitor") is probed before it is the recommended path, even when our own checklist says it. A cost or timing number reaches him labelled *"estimated"*, worked from the doer's measured per-item sizes, never a first guess. A motion or behaviour number reaches him only from the deployed probe; a harness number is labelled "in testing" or withheld until the deployed run lands (`2026-10-18-look-rounds-and-harness-claims`).
