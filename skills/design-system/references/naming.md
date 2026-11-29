@@ -68,6 +68,10 @@ The concrete role names you reference (values in [starter/index.css](starter/ind
 | Lines & focus | `border`, `input`, `ring` | role word |
 | Categorical | `chart-1` … `chart-8` | `chart-N` |
 
+**Layout aspect heights are Figma-only.** The Figma `layout` collection's `grid/aspect/<family>/col-span-1..12`
+and `full-width` variables are frame heights, never code tokens. Code takes ratios from the `core` aspect
+variables (`--aspect-*`) and derives heights with `aspect-ratio`; a pipeline that emits `--grid-aspect-*` CSS is a defect.
+
 ## Code names
 
 Concrete house conventions — match them so new code is indistinguishable from
