@@ -153,7 +153,7 @@ export const TRIGGER_PHRASES = {
   "quality": ["done", "good enough to ship"],
   "release-deploy": ["deploying", "rollback"],
   "research-synthesis": ["research", "compare A vs B"],
-  "routing": ["session start", "who handles it"],
+  "routing": ["thread start", "who handles it"],
   "shape-stress": ["is the plan ready", "stress-testing"],
   "skill-authoring": ["editing a skill", "fails to fire"],
   "skill-review": ["adopt", "worth installing"],
@@ -163,7 +163,7 @@ export const TRIGGER_PHRASES = {
   "vault-write": ["vault", "decision", "ruling"],
   "verify-finding": ["does X exist", "what calls Y"],
   "webapp-testing": ["Playwright", "screenshot"],
-  "wrap": ["ending a coordination session", "hand over"],
+  "wrap": ["wrap up", "close out", "hand over"],
   "agents/reviewer.md": ["ready to merge", "check before shipping"],
   "agents/ux-designer.md": ["match the figma", "discrepancies", "animation feels off"],
 };
@@ -266,4 +266,22 @@ test("no skill body is over 1,500 words", () => {
     .map((n) => ({ skill: n, words: bodyWords(read(`skills/${n}/SKILL.md`)) }))
     .filter(({ words }) => words > 1500);
   assert.deepEqual(over, [], "skill bodies over 1,500 words");
+});
+
+// Thread close-out (1.213.0): a project thread resolves by filing results, updating its Status row and resolving;
+// the coordinator's seven-section wrap stays below it, and pause-resume opens with the one-line thread pause.
+test("wrap names the thread close-out path ahead of the coordinator's wrap", () => {
+  const w = read("skills/wrap/SKILL.md").replace(/\s+/g, " ");
+  const at = (s) => w.indexOf(s);
+  assert.ok(at("## Thread close-out") > -1 && at("## Thread close-out") < at("## Hard fail"), "close-out comes first");
+  assert.ok(at("## Thread close-out") < at("## The coordinator's wrap: seven sections"));
+  assert.match(w, /file each result, decision and lesson with `vault-write`; update your row where `coordinator\/status-doc\.md` says; resolve the thread/);
+  assert.match(w, /handover only when work continues and no thread owns it/);
+  assert.match(w, /Context fill \(70%\) triggers this path too/);
+});
+test("wrap and pause-resume still fire for their trigger words", () => {
+  const d = (n) => /description:\s*>-\s*([\s\S]*?)\n---/.exec(read(`skills/${n}/SKILL.md`))[1].replace(/\s+/g, " ").toLowerCase();
+  for (const p of ["wrap up", "close out", "hand over"]) assert.ok(d("wrap").includes(p), p);
+  for (const p of ["pause", "resume", "pick up where we left off"]) assert.ok(d("pause-resume").includes(p), p);
+  assert.match(read("skills/pause-resume/SKILL.md").replace(/\s+/g, " "), /A thread pauses by saying in one line what it waits on and who owns the next step/);
 });

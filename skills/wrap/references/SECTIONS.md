@@ -156,7 +156,7 @@ On wrap:
 - **Write down** what git cannot see (parked intent, do-not-rebuild) on the project handover — not on a people-PM board.
 - **Do not** walk an external task/issue board; no ticket clerk.
 
-**Surface leftover** at session start (after reading handover Open), when the operator asks, when the lock changes, when a change clears its review (leftover vs lock), and in wrap confirmation. **Silence** while a locked slice is in flight — do not dump Open every turn. **Transcript summary ≠ leftover.**
+**Surface leftover** at thread start (after reading handover Open), when the operator asks, when the lock changes, when a change clears its review (leftover vs lock), and in wrap confirmation. **Silence** while a locked slice is in flight — do not dump Open every turn. **Transcript summary ≠ leftover.**
 
 ### 7. Verify — no durable reference to a dying path
 

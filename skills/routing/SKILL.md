@@ -1,7 +1,7 @@
 ---
 name: routing
 description: >-
-  Use at session start and whenever work arrives (a request, plan step, issue or
+  Use at thread start and whenever work arrives (a request, plan step, issue or
   follow-up) to decide who handles it before any tool is touched. Loads
   model-routing, dispatch-brief and prompt-craft.
 ---
@@ -25,8 +25,8 @@ In a cloud session a heavy-step dispatch also loads `cloud-dispatch` (rule 15). 
 
 The always-on style carries only the shared voice. `## Needed from you` by script, the
 queue, Status doc, wakes, session titles, task list, route by reflex, parent does not
-build, merge: [OPERATOR-REPLIES.md](references/OPERATOR-REPLIES.md). Read it at session
-start and before every status reply.
+build, merge: [OPERATOR-REPLIES.md](references/OPERATOR-REPLIES.md). Read it at thread
+start (a thread: `CLAUDE.md`, then its project brief; the coordinator: brief, goals, Status) and before every status reply.
 
 ## Hard rules (non-negotiable)
 
@@ -56,8 +56,7 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 ## Resume vs fresh (read before any baton row)
 
 **A `SendMessage` redirect resumes that agent: no second lane for it until it hands back** (HARD-RULES 20). **Resume only to fix a red on the same sha, or to continue after a doer read-back** — those
-are the only two non-fresh continuations (a read-back continues in the same context,
-`doer-rules.md` § You are the doer). **Everything else is a
+are the only two non-fresh continuations **Everything else is a
 fresh `Agent`**, artefacts named by path. **A lane found stopped or interrupted (session
 end, crash, a completion notification carrying a stopped status) is never resumed** — the
 parent reads the worktree diff and the progress file directly, then dispatches a fresh

@@ -23,7 +23,7 @@
 | Put **implementation details** in `CONTEXT.md` | Glossary only, not a spec |
 | Use `CONTEXT.md` as a scratch pad or design doc | Wrong artifact for that content |
 | Offer an ADR for obvious or easily reversed choices | Noise nobody will read later |
-| Batch glossary updates until end of session | Terms get forgotten or drift |
+| Batch glossary updates until the thread ends | Terms get forgotten or drift |
 | Add general programming terms (timeouts, retries, error types) to the glossary | CONTEXT.md is domain-specific, not a programming primer |
 | Split into multiple `CONTEXT.md` files before the domain actually splits | Premature structure; default to one file |
 
