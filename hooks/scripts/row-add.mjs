@@ -135,7 +135,7 @@ export function rowAdd({ vault, prefix, to, text, raised, where, why, recommende
   if (owner !== undefined && !OWNERS.includes(owner)) return fail(`--owner is Agent, Mac or Operator, not "${owner}"`);
   if (to === "backlog" && !mergeInto && (status || "open") === "open") {
     if (owner && !OWNER_END.test(clean(text))) text = `${clean(text).replace(/[\s.]+$/, "")}. ${owner}.`;
-    else if (!OWNER_END.test(clean(text))) return fail("unlabelled backlog row refused — end the text with `Agent.`, `Mac.` or `Operator.`, or pass --owner Agent|Mac|Operator, so next-row.mjs can rank it (a `waiting on operator` idea needs none)");
+    else if (!OWNER_END.test(clean(text))) return fail("unlabelled backlog row refused — end the text with `Agent.`, `Mac.` or `Operator.`, or pass --owner Agent|Mac|Operator, so next-row.mjs can rank it (an `idea` or a `waiting on operator` row needs none)");
   }
   return withVaultLock(vault, () => {
     // Resolved inside the lock: a concurrent writer's file is never read half-written.

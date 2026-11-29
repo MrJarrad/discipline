@@ -8,7 +8,8 @@
    prefix this opens that project's `*-queue.md` and `*-backlog.md` and nothing
    else, so another project's rows are never read, let alone printed. It prints:
      - every queue row that is not struck, in full, and
-     - every backlog row whose status is `waiting on operator` and is not struck
+     - every backlog row whose status is `waiting on operator` and is not struck, plus any `idea` or `explored`
+       row 30+ days past its Raised date (keep-or-drop offer)
        (Needed from you = queue plus backlog).
    A struck row, or a backlog row under ## Done, is never printed. A row whose
    prefix is not the file's own is refused, not shown. An unknown prefix, or no

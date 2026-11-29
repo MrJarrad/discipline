@@ -1,3 +1,8 @@
+1.217.1 — idea lifecycle wording follow-up (backlog DISC-421; discipline review of #295):
+`row-add.mjs`'s refusal text, the `needed-from-you.mjs` header and OPERATOR-REPLIES now name `idea` and the 30-day keep-or-drop offer. Known gaps recorded, not built: no script refreshes a row's Raised date on "keep" (hand-edit the cell); a promoted row needs an `Agent.`, `Mac.` or `Operator.` label; `--discipline-empty` flags a DISC idea left under Open.
+Tests: full plugin suite pass, 0 fail.
+encoded: 1.217.1 — backlog DISC-421; rulings [[2026-10-15-ideas-are-rows]].
+
 1.217.0 — idea lifecycle: an idea is `idea`, then `explored`, then `open` only on the operator's go (backlog DISC-421; discipline #295):
 (A) New backlog row status `idea` (and `explored`, research and rough scope attached). `row-add.mjs --status idea` adds one; `list-drift-check.mjs` accepts both; the idea-sheet guard, `doer-rules.md`, routing, vault-write, wrap, engineer, ux-designer and prototype now say `--status idea` instead of `waiting on operator`.
 (B) `needed-from-you.mjs` no longer prints ideas: an `idea` or `explored` row prints under Needed from you, tagged keep or drop, only once 30 days have passed since its Raised date, and until he keeps it (Raised date refreshed) or drops it (`moot`). Promotion is the operator's "go" with a written goal; the row becomes `open`.
