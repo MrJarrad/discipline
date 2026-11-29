@@ -51,7 +51,7 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 19. **Archive helper sessions** (HARD-RULES 19).
 20. **Never author the operator's words** (`doer-rules.md` § Repo and safety).
 21. **Where a rule must live.** The project-chat coordinator has no repo, so only this skill and `HARD-RULES.md` reach it; a rule it needs lands here, named as the ruling's `target:` (`vault-write`).
-22. **Coordinate toward goals, not threads** (HARD-RULES 25).
+22. **Coordinate toward goals, not threads** (HARD-RULES 25); **drive them in parallel, never wait for a prompt** (HARD-RULES 26).
 
 ## Resume vs fresh (read before any baton row)
 
