@@ -1,14 +1,18 @@
 ---
 name: wrap
 description: >-
-  Use when ending a coordination session, asked to hand over, wrap up or close
-  out this session, or context fill reaches 70%: patch the cockpit, replace
-  handovers, land rulings, commit everything. A quick stop is pause-resume.
+  Use when a thread ends, or ending a coordination session, or asked to hand over,
+  wrap up or close out, or context fill reaches 70%: file results, update Status,
+  resolve. A quick stop is pause-resume.
 ---
 
 # Wrap
 
-## Hard fail (non-negotiable)
+## Thread close-out (a project thread; the coordinator's full wrap follows)
+
+A thread ends by resolving. In order: file each result, decision and lesson with `vault-write`; update your row where `coordinator/status-doc.md` says; resolve the thread. Write a handover only when work continues and no thread owns it. Context fill (70%) triggers this path too.
+
+## Hard fail (the coordinator's wrap)
 
 - Closing a **non-trivial** product session with **handover-only** (skipping other wrap sections) is a wrap/routing failure — not a shortcut.
 - **Forbidden** to tell the operator: "partial wrap is enough", "handover update is probably enough", or any equivalent heuristic.
@@ -17,20 +21,7 @@ description: >-
 - Lint exit ≠ 0 → wrap has **not** succeeded; do not claim wrapped.
 - **Operator-facing report:** compact outcomes only (what's banked, what's next); the section walk is internal.
 
-## Coordinator self-check (before ending a turn where a product was touched)
-
-```
-[ ] Handover current?
-[ ] If closing: wrap skill complete (not handover-only)?
-[ ] No parent product edits?
-[ ] Vault writes went through vault-write?
-```
-
-**Claude note:** the vault **working tree** is `~/JHD/vault/main`. The toolkit is the plugin
-repo `~/JHD/ai/discipline/main` plus its marketplace/cache mirror — verify the installed
-plugin matches the repo at wrap.
-
-Wrap is the gate: nothing "should be fine"; everything below is verified before the session is called closed.
+The coordinator's wrap is the gate: nothing "should be fine"; everything below is verified before the session is called closed.
 
 ## When to wrap
 
@@ -41,7 +32,7 @@ finish in-flight merges, run `wrap`, tell the operator in one line. No reading �
 
 **Follow-ups ship before wrap**; **lists are never stale** (`list-drift-check.mjs`); **a discipline session ends with DISC Open empty** (`--discipline-empty`): [REPORT-AND-LEARN.md](references/REPORT-AND-LEARN.md).
 
-## The seven sections — walk all of them, in order
+## The coordinator's wrap: seven sections, all of them, in order
 
 Each section's full procedure is [SECTIONS.md](references/SECTIONS.md). A skipped section is a wrap failure.
 

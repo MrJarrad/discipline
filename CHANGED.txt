@@ -1,3 +1,10 @@
+1.213.0 — projects and threads replace sessions (DISC-416; discipline #289):
+(A) `wrap` opens with a Thread close-out path for a project thread: file results with `vault-write`, update its Status row where `coordinator/status-doc.md` says, resolve; a handover only when work continues with no owner. The seven sections stay as the coordinator's wrap with every hook gate untouched. `pause-resume` gains a one-line thread pause. `routing` says thread start (vault CLAUDE.md, then the project brief) and coordinator start (brief, goals, Status).
+(B) Retired for budget: wrap's coordinator self-check block and "Claude note" paragraph, pause-resume's preamble and long "Not wrap" prose, routing's read-back parenthetical's neighbour pointer, the operator-queue index parenthetical. Pinned in `skill-ceilings.test.mjs`.
+(C) Not changed, listed as DISC-416 follow-ups: `session-resume.mjs`, the operator-queue readers (`needed-from-you.mjs`, `list-drift-check.mjs`), HARD-RULES 19 and the Status-doc banking line, pause-resume's resume steps.
+Tests: full plugin suite 2314 pass, 0 fail, 2 skipped.
+encoded: 1.213.0 — backlog DISC-416; rulings [[2026-11-29-projects-and-threads-replace-sessions]].
+
 1.212.1 — the Figma-only layout aspect heights have a home in the design system skill (discipline #288):
 `skills/design-system/references/naming.md` states that the Figma `layout` collection's `grid/aspect/<family>/col-span-1..12` and `full-width` heights are frame heights, never code tokens (also in a handoff export); code takes ratios from the `core` `--aspect-*` variables and `aspect-ratio`; a pipeline emitting `--grid-aspect-*` CSS is a defect. Pinned by `aspect-figma-only.test.mjs`. Nothing added to handoff-to-code or capture-figma.
 Tests: full plugin suite 2312 pass, 0 fail, 2 skipped.

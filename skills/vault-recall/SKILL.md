@@ -68,7 +68,7 @@ than guessing a single folder — the folder is determined by thing-then-aspect,
 
 **Before resuming a project**, run the helper sweep (`routing` HARD-RULES 19) on the cockpit's `Helpers:` line, check for a parallel parent with one `list_sessions` page (`limit: 10`) and read its newest turn with `list_events` `kinds: ["result"]`, limit 3, list unmerged vault branches that touch it (`git log origin/main..origin/<branch> -- projects/<p>`), and list product-repo branches newer than the handover's heads: anything newer than the handover is the current state, and wrap merges its vault branch, always (lesson `2026-10-18-check-parallel-sessions-before-resuming`).
 
-**Session start:** grep the project backlog for rows marked "next session" / "NEXT SESSION" and dispatch every no-input one, not only the handover's numbered list (session 9, 2026-10-04).
+**Thread start:** grep the project backlog for rows marked "next session" / "NEXT SESSION" and dispatch every no-input one, not only the handover's numbered list (session 9, 2026-10-04).
 
 ---
 

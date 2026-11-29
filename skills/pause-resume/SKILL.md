@@ -8,9 +8,11 @@ description: >-
 
 # Pause / resume
 
-Operator-ratified 2026-08-31 (`fleet/rulings/pause-resume-protocol.md`). The
-operator works in transit and needs a clean, fast wind-down word — not the
-full `wrap` close.
+Operator-ratified 2026-08-31 (`fleet/rulings/pause-resume-protocol.md`).
+
+## Thread pause
+
+A thread pauses by saying in one line what it waits on and who owns the next step. The rest of this file is the coordinator's pause and resume.
 
 ## Pause
 
@@ -58,11 +60,7 @@ snapshot".
 
 ## Not wrap
 
-Pause is a quick freeze, resumable mid-session; `wrap` is the full session
-close (cockpit, handover, vault, toolkit check). An unplanned network loss is
-pause without the courtesy — committed branch work survives, the session
-resumes from vault — but pause is the clean, deliberate version, not a
-safety net to lean on.
+Pause is a quick freeze; `wrap` is the close. An unplanned loss is pause without the courtesy: committed branch work survives and resume reads the vault.
 
 **After any session restart, read every lane's progress file before assuming state** — an
 unplanned loss leaves no snapshot naming what was in flight, and one lane once sat stalled
