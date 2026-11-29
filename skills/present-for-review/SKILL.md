@@ -48,10 +48,10 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 ### 4. Web — ready message + one markdown hyperlink
 
-**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink; no Browser tab or window spawned as the present step.
+**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink (§ Communication forms); no Browser tab or window spawned as the present step.
 
 - **DO:** *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)*
-- **A ready preview is one card** (`routing` OPERATOR-REPLIES § Communication forms).
+- **DON'T:** open a tab he has to close, or ask for a hard refresh.
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Run `node <plugin>/hooks/scripts/preview-sha-check.mjs --branch <b> --sha <claimed> [--checks <owner/repo>]` and send the link only on exit 0** — a 200 from the preview proves nothing about which build it serves (`preview-link-relayed-before-push-verified-2026-10-05`).
 - **Probe the served preview for the new code before relaying**, the check passes early. Recipe and host claims: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
@@ -65,7 +65,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 ### 6. Operator message
 
-**Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Scope and Destructive changes stay operator rows (`agents/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
+**Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Offer "reply 'merge when green' once" at most once per session. Scope and Destructive changes stay operator rows (`agents/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
 
 **Completion criterion:** Short *Ready for review*: what changed, what to check, one link for web. No file paths, diffs, PR links, or "go look."
 

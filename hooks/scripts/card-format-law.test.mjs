@@ -18,12 +18,12 @@ const section = () => {
 test("Communication forms: every form maps to its richest native card", () => {
   const s = section();
   for (const x of [
-    "richest native form that fits; plain text is for one short sentence",
-    'decision card, recommended option first, named alternative, and a "Something else" option',
-    "add none where the card tool adds one",
+    "richest native form that fits; plain text only for one short sentence",
+    'decision card, recommended option first, plus "Something else"',
+    "no second where the tool adds one",
     'ONE link-preview card "Preview ready: <page>", a Review button, merge / change / something-else options',
-    "`[Open preview](url)`, never a bare URL",
-    "a chart with one line of context",
+    "text carries `[Open preview](url)`, never a bare URL",
+    "chart with one line of context",
     "comparison card",
     "step card",
     "editable draft",
@@ -46,10 +46,11 @@ test("duplicates are gone: other files point at the section and never restate it
   assert.ok(rp.includes("preview-ready card (`OPERATOR-REPLIES.md` § Communication forms)"));
   assert.ok(!rp.includes("one decision card (link to that page"));
   const pfr = flat("skills/present-for-review/SKILL.md");
-  assert.ok(pfr.includes("A ready preview is one card"));
-  assert.ok(pfr.includes("§ Communication forms"));
+  assert.ok(pfr.includes("one** markdown hyperlink (§ Communication forms)"));
   assert.ok(!pfr.includes("Preview ready:"), "the card text lives only in the section");
-  assert.ok(!pfr.includes("merge when green"), "retired line stays gone");
+  assert.ok(pfr.includes("merge when green"), "unrelated lines are not retired");
+  assert.ok(pfr.includes("ask for a hard refresh"));
+  assert.ok(flat(HOME).includes("## Credits"));
 });
 
 test("the card strings live in one file only", () => {
@@ -60,7 +61,7 @@ test("the card strings live in one file only", () => {
       if (statSync(join(root, rel)).isDirectory()) { if (!["node_modules", ".git"].includes(n)) walk(rel); continue; }
       if (!/\.(md|mjs|json)$/.test(n) || n.endsWith(".test.mjs") || n === "CHANGED.txt") continue;
       const t = readFileSync(join(root, rel), "utf8");
-      if (t.includes("Preview ready: <page>") || t.includes('a "Something else" option')) hits.push(rel);
+      if (t.includes("Preview ready: <page>") || t.includes('plus "Something else"')) hits.push(rel);
     }
   };
   for (const d of ["skills", "agents", "hooks", "output-styles"]) walk(d);
