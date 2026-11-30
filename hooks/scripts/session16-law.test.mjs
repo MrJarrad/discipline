@@ -33,7 +33,7 @@ test("link-first: dispatch-brief done-when, present-for-review, routing baton, q
   assert.match(flat("skills/routing/SKILL.md"), /link when preview opens \(`link-first-look-rounds`\); his yes is the merge go/);
   assert.match(flat("skills/qa-acceptance/SKILL.md"), /pixel proof run after the operator's yes/);
   assert.match(flat("skills/routing/references/OPERATOR-REPLIES.md"), /never waits on review or pixel proof/);
-  assert.match(flat("agents/engineer.md"), /that proof runs after the operator's yes/);
+  assert.match(flat("skills/quality/references/BUILD-JOB.md"), /that proof runs after the operator's yes/);
   assert.match(flat("skills/routing/references/GATE-AND-HOOKS.md"), /never waits on review or proof/);
 });
 

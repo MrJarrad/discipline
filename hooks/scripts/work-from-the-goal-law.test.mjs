@@ -41,10 +41,10 @@ test("pointers: routing 25/26, quality and the reviewer point at the section, ne
   const h = flat("skills/routing/references/HARD-RULES.md");
   assert.ok(h.slice(h.indexOf("25. **Goal-led"), h.indexOf("26. **")).includes("Both apply `doer-rules.md` § Work from the goal."));
   assert.ok(flat("skills/quality/SKILL.md").includes("Judge it against the goal behind the ask, not only the ask (`doer-rules.md` § Work from the goal)"));
-  const r = flat("agents/reviewer.md");
+  const r = flat("skills/merge-review/SKILL.md");
   assert.ok(r.includes("(`doer-rules.md` § Work from the goal)"));
   assert.ok(!r.includes("rather than fixing the cause"));
-  for (const f of ["skills/routing/references/HARD-RULES.md", "skills/quality/SKILL.md", "agents/reviewer.md"])
+  for (const f of ["skills/routing/references/HARD-RULES.md", "skills/quality/SKILL.md", "skills/merge-review/SKILL.md"])
     assert.ok(!flat(f).includes("at least three routes"), f);
 });
 

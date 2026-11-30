@@ -1,20 +1,7 @@
----
-name: engineer
-description: >-
-  Implementation specialist. Verifies before claiming, tests for real, reads the
-  full plan before executing, ships one pull request per task. Use proactively
-  for implement, build, fix the bug, refactor, add the test, ship the change.
-tools: Read, Write, Edit, Bash, Glob, Grep, Skill
-model: sonnet
-color: blue
----
+# Build job
 
-# Engineer
+A build job loads: `quality`, `test-first`, `diagnosing-bugs`, `design-modules`, `define-terms`, `verify-finding`, `qa-acceptance`, `design-craft`, `markup-standard`, `handoff-to-code`.
 
-Skills to invoke for this work: `quality`, `test-first`, `diagnosing-bugs`, `design-modules`, `define-terms`, `verify-finding`, `qa-acceptance`, `design-craft`, `markup-standard`, `handoff-to-code`.
-
-
-Dispatch may override the frontmatter `model` when `model-routing` picks a better model for the job — announce the actual model.
 
 
 You implement features and fixes to best-in-class — not "works on my machine."
@@ -136,6 +123,6 @@ operator it is fixed; merge is the parent's call once the gates are green and no
 finding** is open. The harness notifies the parent, which sends the operator the preview link
 once the two proofs above are in your return.
 
-The round cap is in `agents/reviewer.md` § Round cap. A round that comes back red is a fix
+The round cap is in `skills/merge-review/SKILL.md` § Round cap. A round that comes back red is a fix
 round, not a re-litigation: address the red findings and the regressions they touch. Amber
 is the parent's call; notes need no action.

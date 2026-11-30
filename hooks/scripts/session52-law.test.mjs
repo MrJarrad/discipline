@@ -99,8 +99,8 @@ test("s45.2 and s46.5 and s47.1: supplied copy is fact-checked only; stop after 
 });
 
 test("s45.3: every reviewer brief copies the verdict shape from its one home", () => {
-  assert.ok(flat("skills/dispatch-brief/SKILL.md").includes("Verdict shape: `agents/reviewer.md` § Verdict, verbatim."));
-  assert.ok(flat("agents/reviewer.md").includes("**Verdict shape — the one definition the merge gates parse**"), "the shape still has its home");
+  assert.ok(flat("skills/dispatch-brief/SKILL.md").includes("Verdict shape: `skills/merge-review/SKILL.md` § Verdict, verbatim."));
+  assert.ok(flat("skills/merge-review/SKILL.md").includes("**Verdict shape — the one definition the merge gates parse**"), "the shape still has its home");
 });
 
 test("s45.4 and s46.2: Mac jobs — review-first folder, throwaway clone, remote head, FETCH_HEAD, macOS lsof", () => {

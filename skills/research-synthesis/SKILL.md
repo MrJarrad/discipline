@@ -61,3 +61,5 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying th
 
 This is the research-specific expression of `quality` (verify before claiming, never
 fabricate). Assign both together.
+
+A dispatched research job's method and evidence return: [RESEARCH-JOB.md](references/RESEARCH-JOB.md).

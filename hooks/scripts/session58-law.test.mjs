@@ -38,7 +38,7 @@ test("DISC-244: a kit-swap delta lists every visual property the kit draws and c
 import { reviewVerdict } from "./merge-after-review.mjs";
 
 test("DISC-246: the verdict block reviewer.md § Verdict asks for is the one reviewVerdict accepts", () => {
-  const r = flat("agents/reviewer.md");
+  const r = flat("skills/merge-review/SKILL.md");
   assert.ok(r.includes("end on the verdict line **`merge: yes — n red, n amber.`** (or `merge: no — …`)"));
   assert.ok(!r.includes("merge condition met / not met"), "the old bottom line, which the gate cannot read, is gone");
   const post = (body) => [{ author: { login: "MrJarrad" }, at: "2026-11-02T10:00:00Z", body }];
@@ -65,7 +65,7 @@ test("DISC-255: wrap runs wrap-gate and does not finish on exit 1", () => {
 
 // DISC-258 amber 3 (review of #142): the verdict-shape paragraph names the list/quote markers the gate accepts.
 test("DISC-258: reviewer.md names the `- `, `* ` and `> ` prefixes, and the gate accepts each", () => {
-  assert.ok(flat("agents/reviewer.md").includes("Prefixes `- `, `* `, `> ` allowed."));
+  assert.ok(flat("skills/merge-review/SKILL.md").includes("Prefixes `- `, `* `, `> ` allowed."));
   const post = (line) => [{ author: { login: "MrJarrad" }, at: "2026-11-02T10:00:00Z", body: `## Review — head c7868b2\n\n${line}` }];
   for (const m of ["- ", "* ", "> "]) assert.equal(reviewVerdict(post(`${m}merge: yes`), "c7868b2aaaa", ["MrJarrad"])?.verdict, "yes", m);
 });

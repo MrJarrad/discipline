@@ -33,9 +33,9 @@ const coordinator = flow(read("skills/routing/references/OPERATOR-REPLIES.md"));
 const dispatchBrief = flow(read("skills/dispatch-brief/SKILL.md"));
 const dispatchBriefRaw = read("skills/dispatch-brief/SKILL.md");
 const doerRulesRaw = read("doer-rules.md");
-const agentFiles = readdirSync(join(repo, "agents")).filter((f) => f.endsWith(".md"));
-const agents = agentFiles.map((f) => [`agents/${f}`, flow(read(`agents/${f}`))]);
-const agentsRaw = agentFiles.map((f) => [`agents/${f}`, read(`agents/${f}`)]);
+const agentFiles = ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/research-synthesis/references/RESEARCH-JOB.md", "skills/release-deploy/references/RELEASE-GATE.md", "skills/issue-triage/references/BRIEF-SETUP.md", "skills/merge-review/SKILL.md"];
+const agents = agentFiles.map((f) => [f, flow(read(f))]);
+const agentsRaw = agentFiles.map((f) => [f, read(f)]);
 
 // --- AC1: one forced style, communication rules first ---------------------
 

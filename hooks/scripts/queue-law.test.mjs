@@ -118,7 +118,7 @@ test("the worktree-name rule names the lane-kind forms and the own-tree limit", 
   for (const form of ["upload-<sha>", "review-r<n>-<sha>", "fix-<sha>-<topic>"]) {
     assert.ok(doerRules.includes(form), `doer-rules.md is missing the ${form} form`);
   }
-  assert.match(read("agents/reviewer.md"), /own\*\* lane-named tree/i);
+  assert.match(read("skills/merge-review/SKILL.md"), /own\*\* lane-named tree/i);
 });
 
 // --- borders-paint-at-whole-css-pixels-2026-09-16 ---------------------------
@@ -143,7 +143,7 @@ test("one implementation per component is a build rule and a red at review", () 
   assert.match(read("skills/design-system/SKILL.md"), /\*\*One implementation per component or block\.\*\*/);
   assert.match(read("skills/design-system/SKILL.md"), /enumerate every rendering/i);
   assert.match(read("skills/markup-standard/SKILL.md"), /\*\*One implementation per component\.\*\*/);
-  carries("agents/reviewer.md", "**One implementation per component — a second is red.**");
+  carries("skills/merge-review/SKILL.md", "**One implementation per component — a second is red.**");
 });
 
 // --- spacers-are-margins-2026-09-13 ----------------------------------------
@@ -170,8 +170,8 @@ test("semantics are decided in code and never requested of the design file", () 
 // --- export-values-win-no-drift-questions-2026-09-13 ------------------------
 
 test("a value drift resolves to the export instead of stopping for a ruling", () => {
-  carries("agents/engineer.md", "**A value drift resolves to the export, and is not a question.**");
-  const engineer = read("agents/engineer.md");
+  carries("skills/quality/references/BUILD-JOB.md", "**A value drift resolves to the export, and is not a question.**");
+  const engineer = read("skills/quality/references/BUILD-JOB.md");
   assert.match(engineer, /binds no token where one is expected/i);
   assert.match(engineer, /makes something not work/i);
 });
@@ -179,7 +179,7 @@ test("a value drift resolves to the export instead of stopping for a ruling", ()
 // --- small-fix-merges-carry-the-review-record-2026-09-16 --------------------
 
 test("the merge brief states the review record in all three homes", () => {
-  assert.match(read("agents/releaseops.md"), /separate dispatches/i);
+  assert.match(read("skills/release-deploy/references/RELEASE-GATE.md"), /separate dispatches/i);
   assert.match(read("skills/release-deploy/SKILL.md"), /never route a refused merge through a peer\s+session/i);
   assert.match(read("skills/release-deploy/SKILL.md"), /"Small fix, no reviewer" is refused/);
 });
@@ -233,7 +233,7 @@ test("dispatch-brief treats a continuation slice as a fresh agent with artefacts
 });
 
 test("reviewer round cap makes round two a fresh reviewer reading findings by path", () => {
-  const reviewer = flat(read("agents/reviewer.md"));
+  const reviewer = flat(read("skills/merge-review/SKILL.md"));
   assert.match(reviewer, /A round-two reviewer is a fresh agent/i);
   assert.match(reviewer, /by path.{0,20}never carried from memory of writing them/i);
 });
@@ -285,8 +285,8 @@ test("the output style shows decisions at the lowest rung that exposes them", ()
 });
 
 test("engineer and ux-designer name a rung-4 return for a rung-2 decision as a defect", () => {
-  const engineer = flat(read("agents/engineer.md"));
-  const uxDesigner = flat(read("agents/ux-designer.md"));
+  const engineer = flat(read("skills/quality/references/BUILD-JOB.md"));
+  const uxDesigner = flat(read("skills/design-craft/references/DESIGN-JOB.md"));
   assert.match(engineer, /Returning a rung-4 build for a rung-2 decision is a defect/);
   assert.match(uxDesigner, /Returning a rung-4 render for a rung-2 decision is a defect/);
 });
@@ -348,10 +348,10 @@ test("qa-acceptance treats an AC verified by a copied number as unverified", () 
 });
 
 test("the reviewer names a contract-enumerating comment red and a pinning gate amber-or-red", () => {
-  const reviewer = flat(read("agents/reviewer.md"));
+  const reviewer = flat(read("skills/merge-review/SKILL.md"));
   assert.match(reviewer, /Contract-enumerating comment = red/i);
   assert.match(reviewer, /pinning gate = amber-or-red by blast radius/i);
-  const floor = flat(read("agents/references/reviewer-evidence-and-floor.md"));
+  const floor = flat(read("skills/merge-review/references/reviewer-evidence-and-floor.md"));
   assert.match(floor, /A comment enumerating the contract is red/i);
   assert.match(floor, /amber-or-red by blast radius/i);
   assert.match(floor, /convert.*the next time their surface is touched/i);
@@ -414,7 +414,7 @@ test("routing's Baton table sends a look-judged engineer landing to the operator
   const routing = flat(read("skills/routing/SKILL.md"));
   assert.match(
     routing,
-    /Engineer landed, \*\*look-judged\*\* \| \*\*Operator\*\*: link when preview opens \(`link-first-look-rounds`\); his yes is the merge go → \*\*Reviewer\*\* on that head; merge on `merge: yes`/i,
+    /Build landed, \*\*look-judged\*\* \| \*\*Operator\*\*: link when preview opens \(`link-first-look-rounds`\); his yes is the merge go → \*\*Review\*\* on that head; merge on `merge: yes`/i,
   );
   assert.doesNotMatch(routing, /preview link first; review is concurrent/i);
 });
@@ -426,18 +426,18 @@ test("present-for-review states review runs after the yes, never concurrent, and
   assert.doesNotMatch(present, /agent review runs\s*\*\*concurrently\*\*/i);
   assert.match(
     present,
-    /Mechanism-only changes.*are reviewed immediately at engineer-done, as before/i,
+    /Mechanism-only changes.*are reviewed immediately at build-done, as before/i,
   );
 });
 
 test("the reviewer's preconditions gate a look-lane review on the operator's yes being recorded", () => {
-  const reviewer = flat(read("agents/reviewer.md"));
+  const reviewer = flat(read("skills/merge-review/SKILL.md"));
   assert.match(
     reviewer,
     /A look-lane review is solicited only with the operator's yes recorded/i,
   );
   assert.match(reviewer, /mechanism-only changes are exempt and review immediately/i);
-  const floor = flat(read("agents/references/reviewer-preconditions-and-tier.md"));
+  const floor = flat(read("skills/merge-review/references/reviewer-preconditions-and-tier.md"));
   assert.match(
     floor,
     /Mechanism-only\s*changes.*skip\s*this precondition and review immediately/i,
@@ -454,7 +454,7 @@ test("skills/routing/references/OPERATOR-REPLIES.md's bar states operator yes pr
 test("doer-rules.md's engineer-return row sends a UI change to next: operator, never next: reviewer", () => {
   carries(
     "doer-rules.md",
-    "Engineer return for a UI change is `next: operator`, never `next: reviewer`",
+    "A build return for a UI change is `next: operator`, never `next: reviewer`",
   );
 });
 
@@ -484,7 +484,7 @@ test("prompt-craft states outcome altitude for look work, mechanism offered only
 
 test("the reviewer flags a brief target with no source", () => {
   carries(
-    "agents/reviewer.md",
+    "skills/merge-review/SKILL.md",
     "Flag any target in the brief that has no source",
   );
 });
@@ -557,7 +557,7 @@ test("DISC-270: the mirrored SKILL.md carries the schema-17 and schema-18 ledger
 
 test("DISC-270: props-by-default and the reviewer carry nested properties", () => {
   assert.match(flat(read("skills/dispatch-brief/references/HOUSE-RULES.md")), /Exposed nested-instance properties are assessed the same way/);
-  assert.match(flat(read("agents/reviewer.md")), /nested exposed properties/);
+  assert.match(flat(read("skills/merge-review/SKILL.md")), /nested exposed properties/);
 });
 
 test("the mirrored handoff-to-code SKILL.md is not the place the house law was written", () => {
@@ -572,9 +572,9 @@ test("doer-rules and the engineer charter return the ledger, deviation as a stat
     "Every lane also returns a **coverage ledger** — one row per item in its contract",
   );
   carries("doer-rules.md", "a contract item with no row is red");
-  carries("agents/engineer.md", "a contract item with no row is a red finding");
+  carries("skills/quality/references/BUILD-JOB.md", "a contract item with no row is a red finding");
   carries(
-    "agents/engineer.md",
+    "skills/quality/references/BUILD-JOB.md",
     "one literal covering several contract modes is red even when one mode measures right",
   );
 });
@@ -626,15 +626,15 @@ test("doer-rules, dispatch-brief done-when and both charters require pixel proof
     flat(read("skills/dispatch-brief/SKILL.md")),
     /after-yes proof is \*\*pixel proof at the operator's framing\*\* — computed-style reads are not proof/,
   );
-  carries("agents/engineer.md", "**`status: match` means you saw it paint.**");
-  carries("agents/ux-designer.md", "**Rendered evidence is headed and pixel-asserted**");
+  carries("skills/quality/references/BUILD-JOB.md", "**`status: match` means you saw it paint.**");
+  carries("skills/design-craft/references/DESIGN-JOB.md", "**Rendered evidence is headed and pixel-asserted**");
 });
 
 test("qa-acceptance's description fires on the ledger, and the engineer's baton follows doer-rules row 5", () => {
   const qaDescription = /^---\r?\n[\s\S]*?\r?\n---/.exec(read("skills/qa-acceptance/SKILL.md"))[0];
   assert.match(qaDescription, /coverage ledger/);
   assert.match(flat(read("skills/qa-acceptance/SKILL.md")), /one row per contract item|A contract item with no row is red/);
-  const engineer = flat(read("agents/engineer.md"));
+  const engineer = flat(read("skills/quality/references/BUILD-JOB.md"));
   assert.match(engineer, /a \*\*UI change returns `next: operator`\*\*/);
   assert.doesNotMatch(engineer, /name \*\*next: reviewer\*\* in your evidence return and \*\*stop\*\*/);
 });
@@ -837,11 +837,9 @@ test("INTERROGATE.md carries the eighth question naming the job-shape reason", (
   );
 });
 
-test("agents/reviewer.md keeps its own default at sonnet, not a ceiling", () => {
-  const raw = read("agents/reviewer.md");
-  assert.match(raw, /^model: sonnet$/m);
-  const rv = flat(raw);
-  assert.match(rv, /`model: sonnet` above is the default, not a ceiling/);
+test("skills/merge-review/SKILL.md leaves the model to model-routing and keeps the reviewer at or above the builder", () => {
+  const rv = flat(read("skills/merge-review/SKILL.md"));
+  assert.match(rv, /`model-routing` picks it; the review sits at or above the builder's tier/);
 });
 
 test("skills/routing/references/OPERATOR-REPLIES.md still routes through model-routing before dispatch", () => {
@@ -868,7 +866,7 @@ test("doer-rules.md requires the read-back as the doer's first step", () => {
 });
 
 test("each doer agent file names the read-back as its first step", () => {
-  for (const file of ["agents/engineer.md", "agents/ux-designer.md", "agents/researcher.md"]) {
+  for (const file of ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/research-synthesis/references/RESEARCH-JOB.md"]) {
     const doc = flat(read(file));
     assert.match(
       doc,
@@ -996,10 +994,10 @@ test("discipline.md's How are we looking answer reads the progress file", () => 
 
 test("every doer agent file's first-step lines name the progress file at ## Progress", () => {
   for (const file of [
-    "agents/engineer.md",
-    "agents/ux-designer.md",
-    "agents/researcher.md",
-    "agents/reviewer.md",
+    "skills/quality/references/BUILD-JOB.md",
+    "skills/design-craft/references/DESIGN-JOB.md",
+    "skills/research-synthesis/references/RESEARCH-JOB.md",
+    "skills/merge-review/SKILL.md",
   ]) {
     const doc = flat(read(file));
     assert.match(
@@ -1175,16 +1173,16 @@ test("doer-rules.md's read-back and progress-file bullets no longer say trivial/
 
 // --- riding amber 2: reviewer's progress-file line moved to first step -----
 
-test("agents/reviewer.md's progress-file line is a first-step bullet, not under fail-conditions", () => {
-  const rv = read("agents/reviewer.md");
+test("skills/merge-review/SKILL.md's progress-file line is a first-step bullet, not under fail-conditions", () => {
+  const rv = read("skills/merge-review/SKILL.md");
   const precondIdx = rv.indexOf("## Preconditions — check before reviewing anything");
   const progressIdx = rv.indexOf("First step: keep the progress file");
   assert.ok(precondIdx !== -1 && progressIdx !== -1, "both markers present");
   assert.ok(progressIdx < precondIdx, "progress-file first-step bullet must precede the Preconditions heading");
 });
 
-test("agents/reviewer.md's Preconditions block no longer opens with the progress-file line", () => {
-  const rv = flat(read("agents/reviewer.md"));
+test("skills/merge-review/SKILL.md's Preconditions block no longer opens with the progress-file line", () => {
+  const rv = flat(read("skills/merge-review/SKILL.md"));
   assert.doesNotMatch(
     rv,
     /Fail any and \*\*return immediately\*\*, naming it — a moving tree or a red build certifies nothing\. \*\*First:\*\* keep the progress file/,
@@ -1284,10 +1282,10 @@ test("qa-acceptance states ledger depth follows size class and line is one row",
 test("the retired term \"trivial/small-fix\" is absent from every live doc (CHANGED.txt history exempt)", () => {
   const files = [
     "doer-rules.md",
-    "agents/engineer.md",
-    "agents/researcher.md",
-    "agents/ux-designer.md",
-    "agents/reviewer.md",
+    "skills/quality/references/BUILD-JOB.md",
+    "skills/research-synthesis/references/RESEARCH-JOB.md",
+    "skills/design-craft/references/DESIGN-JOB.md",
+    "skills/merge-review/SKILL.md",
     "skills/dispatch-brief/SKILL.md",
     "skills/dispatch-brief/references/INTERROGATE.md",
     "skills/routing/SKILL.md",
@@ -1303,10 +1301,10 @@ test("the retired term \"trivial/small-fix\" is absent from every live doc (CHAN
   }
 });
 
-test("agents/engineer.md, researcher.md, ux-designer.md name line as the first-step threshold", () => {
-  carries("agents/engineer.md", "First step, above line:** return `## Read-back`");
-  carries("agents/researcher.md", "First step, above line:** return `## Read-back`");
-  carries("agents/ux-designer.md", "First step, above line:** return `## Read-back`");
+test("skills/quality/references/BUILD-JOB.md, researcher.md, ux-designer.md name line as the first-step threshold", () => {
+  carries("skills/quality/references/BUILD-JOB.md", "First step, above line:** return `## Read-back`");
+  carries("skills/research-synthesis/references/RESEARCH-JOB.md", "First step, above line:** return `## Read-back`");
+  carries("skills/design-craft/references/DESIGN-JOB.md", "First step, above line:** return `## Read-back`");
 });
 
 test("dispatch-brief and INTERROGATE.md name line, not trivial/small-fix, at the interrogation gate", () => {
@@ -1387,10 +1385,10 @@ test("doer-rules.md § You are the doer bans polling loops and detached shells",
 
 test("each doer agent file points at the no-polling-loops rule", () => {
   for (const file of [
-    "agents/engineer.md",
-    "agents/ux-designer.md",
-    "agents/researcher.md",
-    "agents/reviewer.md",
+    "skills/quality/references/BUILD-JOB.md",
+    "skills/design-craft/references/DESIGN-JOB.md",
+    "skills/research-synthesis/references/RESEARCH-JOB.md",
+    "skills/merge-review/SKILL.md",
   ]) {
     const doc = flat(read(file));
     assert.match(
@@ -1674,8 +1672,8 @@ test("qa-acceptance/SKILL.md's ledger row shape carries a mode column", () => {
 
 // --- reviewer.md: stratified spot check -------------------------------------
 
-test("agents/reviewer.md samples the coverage ledger across classes, not from one", () => {
-  const doc = flat(read("agents/reviewer.md"));
+test("skills/merge-review/SKILL.md samples the coverage ledger across classes, not from one", () => {
+  const doc = flat(read("skills/merge-review/SKILL.md"));
   assert.match(doc, /stratified across the eight row classes, never sampled from one/);
   assert.match(doc, /Absence rows are re-proven by grep/);
 });
@@ -1883,8 +1881,8 @@ test("the House rules block names the real paths and every named area", () => {
 
 // --- Change 2: frame-first proof --------------------------------------------
 
-test("agents/reviewer.md checks the ledger against the export JSON's node list", () => {
-  const doc = flat(read("agents/reviewer.md"));
+test("skills/merge-review/SKILL.md checks the ledger against the export JSON's node list", () => {
+  const doc = flat(read("skills/merge-review/SKILL.md"));
   assert.match(doc, /Under a Source contract, the ledger is checked against the export JSON's node list/);
 });
 
@@ -2302,7 +2300,7 @@ test("the plugin.json version is at or past 1.93.0", () => {
 // — every visible media element shows at least its still/poster from first
 // paint through every motion; done-when is the probe's empty-visible-media
 // count at 0, deployed build, Chromium+WebKit; pointers from design-craft
-// (Law 11), quality, agents/reviewer.md, dispatch-brief, routing.
+// (Law 11), quality, skills/merge-review/SKILL.md, dispatch-brief, routing.
 // (5) `skills/routing/references/OPERATOR-REPLIES.md` + `vault-write`: a `## Needed from you`
 // row is only what the operator can act on right now — a step still in
 // flight ("wait for my next message", "once X is in") is status prose above
@@ -2412,8 +2410,8 @@ test("quality: Standing tech checks and the checklist both gate on the media pro
   assert.match(doc, /\[ \] Media diff: media-load-probe\.mjs count = 0/);
 });
 
-test("agents/reviewer.md: re-runs the media probe rather than reading a claimed 0", () => {
-  const doc = flat(read("agents/reviewer.md"));
+test("skills/merge-review/SKILL.md: re-runs the media probe rather than reading a claimed 0", () => {
+  const doc = flat(read("skills/merge-review/SKILL.md"));
   assert.match(doc, /A media-touching diff's done-when is re-run, not read/);
 });
 

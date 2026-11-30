@@ -106,12 +106,12 @@ test("doer-rules carries the four standing sections", () => {
   }
 });
 
-test("every agent points at doer-rules.md and reads it whole", () => {
-  for (const file of readdirSync(join(repo, "agents")).filter((f) => f.endsWith(".md"))) {
+test("every job write-up points at doer-rules.md and reads it whole", () => {
+  for (const file of ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/research-synthesis/references/RESEARCH-JOB.md", "skills/release-deploy/references/RELEASE-GATE.md", "skills/issue-triage/references/BRIEF-SETUP.md", "skills/merge-review/SKILL.md"]) {
     assert.match(
-      read(`agents/${file}`),
+      read(file),
       /Standing rules: `doer-rules\.md` — read it whole\./,
-      `agents/${file} must point at doer-rules.md`,
+      `${file} must point at doer-rules.md`,
     );
   }
 });

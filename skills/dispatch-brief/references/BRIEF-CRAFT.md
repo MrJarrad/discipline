@@ -16,7 +16,7 @@ cloud sessions, 2026-09-28 → 10-01). The brief states the fact; it does not re
    go". A STOP that lands after the upload and push is too late.
 5. **Preview auth names the token file** (`~/.config/jhd/cf-access-token`) and the read-in-process
    rule. "Load the file the skill names" got the doer refused for credential exploration.
-6. **Doers cannot open PRs.** Engineer personas carry no `mcp__github__*` tools and `gh` is 403 in
+6. **Doers cannot open PRs.** Dispatched build jobs carry no `mcp__github__*` tools and `gh` is 403 in
    cloud: the brief says "push via git; the parent opens the PR".
 7. **Name the reference the operator praised, and read it first (rung 2).** "Gil's /profile handles
    this well" answered in one read what three builds did not. Quote the operator's gesture and
@@ -32,7 +32,7 @@ cloud sessions, 2026-09-28 → 10-01). The brief states the fact; it does not re
     "Cloud sessions"), never pastes it; a Mac-queue brief opens "You ARE the job; the `running/`
     entry is your own claim".
 11. **Local agents launched from Bash are labelled like Agent dispatches**: `description` reads
-    `local — persona (model): task` (operator, 2026-10-01: *"Ideally, the local agent bash uses the
+    `local — job (model): task` (operator, 2026-10-01: *"Ideally, the local agent bash uses the
     same naming conventions as other agents, e.g (local) sonnet etc."*). The background-task list
     shows only that description; `agent-dispatch-gate.mjs` refuses `claude -p`/`--cloud`,
     `workflow.mjs` and Mac-queue launches without it. Plain dev servers and watchers are not gated.

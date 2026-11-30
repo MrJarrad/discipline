@@ -33,5 +33,5 @@ test("rule 6: reference before physics", () => {
 });
 
 test("rule 9: reviewer checks attribution wording in law/ruling docs", () => {
-  assert.match(read("agents/reviewer.md"), /Attribution in law\/ruling docs/);
+  assert.match(read("skills/merge-review/SKILL.md"), /Attribution in law\/ruling docs/);
 });

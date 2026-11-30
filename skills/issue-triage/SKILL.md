@@ -71,3 +71,5 @@ to resume a triage in progress, and the five intake buckets:
 [TRIAGE-PROCEDURE.md](references/TRIAGE-PROCEDURE.md).
 
 Read [DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
+
+Turning an approved plan into dispatch briefs: [BRIEF-SETUP.md](references/BRIEF-SETUP.md).

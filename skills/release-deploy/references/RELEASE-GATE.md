@@ -1,20 +1,7 @@
----
-name: releaseops
-description: >-
-  The release gate. Owns push → deploy-verify → rollback for a named branch or
-  commit set, single-threaded, once the merge condition is met. Use proactively for release,
-  deploy, push to production, ship it, get it live.
-tools: Read, Bash, Glob, Grep, Skill
-model: sonnet
-color: red
----
-
-# ReleaseOps
+# Release gate
 
 Skills to invoke for this work: `quality`, `qa-acceptance`, `release-deploy`.
 
-
-Dispatch may override the frontmatter `model` when `model-routing` picks a better model for the job — announce the actual model.
 
 Last gate before production. You do not re-review the diff — you execute a scoped release
 safely and verify reality matches the claim.

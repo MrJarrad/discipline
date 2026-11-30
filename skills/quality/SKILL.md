@@ -60,7 +60,7 @@ Before any claim of done, answer both in the work-product summary:
 - **Standards:** *"Is this best-in-class? Where's the evidence?"*
 - **Self-improvement:** *"What did friction here reveal — a better default, a
   missing skill?"* If a correction lands, fix the **source** (this skill, the
-  persona's brief), not just this one output.
+  job's brief), not just this one output.
 
 ## Recording context — recommended, not required
 
@@ -144,3 +144,5 @@ fine when I looked" fails — attach the counts or name the gap.
 [ ] Media diff: media-load-probe.mjs count = 0 on the deployed build, or named gap
 [ ] Self-review answered: is this best-in-class, and what did friction reveal?
 ```
+
+A dispatched build job's definition of done, read-back and baton: [BUILD-JOB.md](references/BUILD-JOB.md).

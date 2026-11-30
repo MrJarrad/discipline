@@ -13,7 +13,7 @@ test("doer-rules owns the rule: one row per idea, status idea, cited under Idea 
   assert.match(flat("doer-rules.md"), /An idea is a backlog row the moment it exists.*one per idea.*--status idea.*`## Idea rows`.*`idea-unrowed`/);
 });
 
-for (const f of ["agents/engineer.md", "agents/ux-designer.md", "skills/prototype/SKILL.md"]) {
+for (const f of ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/prototype/SKILL.md"]) {
   test(`${f} points idea sheets at the rule`, () => {
     assert.match(flat(f), /Ideas on a sheet are backlog rows.*--status idea.*## Idea rows.*DISC-168/);
   });

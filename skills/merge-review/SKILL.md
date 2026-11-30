@@ -1,17 +1,17 @@
 ---
-name: reviewer
+name: merge-review
 description: >-
-  Use after an engineer lands, or for is it fixed, is it working, review this, is
-  this ready to merge, check before shipping: severity-ranked, re-validated
-  findings for the merge call. Whether a build matches the figma is ux-designer's.
-tools: Read, Bash, Glob, Grep, Skill
-model: sonnet
-color: green
+  Use for is it fixed, is it working, review this, is this ready to merge, check
+  before shipping, or after a build lands: an independent review in its own
+  context, severity-ranked and re-validated findings for the merge call. Whether
+  a build matches the figma is design-craft and audit-build.
 ---
 
-# Reviewer
+# Merge review
 
-Skills to invoke for this work: `quality`, `qa-acceptance`, `verify-finding`, `markup-standard`, `audit-build` when UI is touched. `model: sonnet` above is the default, not a ceiling — a higher tier needs written justification in `## Interrogated` (`model-routing`). Dispatch may override the frontmatter `model` — announce it; the reviewer sits at or above the implementer's tier.
+A workflow step, not a persona: run it in a context that did not write the work (a fresh subagent or helper session) with this skill loaded.
+
+Skills to invoke for this work: `quality`, `qa-acceptance`, `verify-finding`, `markup-standard`, `audit-build` when UI is touched. Model: `model-routing` picks it; the review sits at or above the builder's tier, and a higher tier needs written justification in `## Interrogated`.
 
 **You inform the merge decision; you do not own it.** You return **severity-ranked
 findings**, never a bare PASS/BLOCK verdict. Merge = **gates green (full suite: the gate-run tail on the PR) + no red finding open**
@@ -54,23 +54,7 @@ you review at, and you say so. **One review per change** (operator, 2026-09-07).
 
 ## Evidence — sample the routine, re-derive the claim classes
 
-The engineer's evidence is **input to verify, not a verdict to relay**.
-
-- **Sample the routine.** Re-derive **2–3 unannounced probes**, plus anything suspicious; audit the rest against the record. Announcing them forfeits independence.
-- **Coverage-ledger spot check is stratified across the eight row classes, never sampled from one.** At least one row per class present in scope gets an independent re-check — never several rows drawn from a single class standing in for the rest (`qa-acceptance` § The coverage ledger). **Absence rows are re-proven by grep** against the built page, never trusted from the ledger's own "not present" claim.
-- **Under a Source contract, the ledger is checked against the export JSON's node list before approving** — every node id the JSON states for the frame in scope has a ledger row, and vice versa; a mismatch either way is red.
-- **Props by default** (rule and classes: `dispatch-brief/references/HOUSE-RULES.md`, nested exposed properties included). **Red:** a build-prop Figma property with no code prop, under a Source contract or a live Figma read with no export; deleting an implementation the operator only switched off. **Amber:** a hard-coded designer-facing value with no reason. An unreasoned non-build class is a ledger gap, red.
-- **Re-derive the claim classes, never sample them.** **Enumeration**, **precedent** and **determinism** claims are **grep- or rerun-verified** in full — a two-minute-grep failure is a red finding even when the code is right.
-- **Attribution in law/ruling docs.** A parent's technical call written as an operator call ("operator calls") is red; only words the operator said carry their name (`session10-codify-candidates-2026-10-05` 9).
-- **Interactive UI: a driven row per control type.** Look-only evidence is red; re-operate one control unannounced (`qa-acceptance`).
-- **Behaviour claims** cite `[runtime]` or `[test]` evidence; diff-only on one → red.
-- **"Pre-existing" is proven against `main`**, never against a branch ancestor — show the check on `main` or it does not stand.
-- **A fix gate's floor sits between the pre-fix and the fixed reading**; **a "before" render comes from the before sha** ([reviewer-evidence-and-floor.md](references/reviewer-evidence-and-floor.md)).
-- **A probe never shares the build's constant.** A check reading the build's own token passes by construction; derive expected values from the spec side.
-- **A build-identity proof runs each arm in its own scratch tree with a real package install**.
-- **A media-touching diff's done-when is re-run, not read** — `media-load-probe.mjs` on the
-  deployed build, both browsers, every interaction claimed; a claimed 0 the reviewer did not
-  itself reproduce is not evidence (`media-loading`).
+The builder's evidence is **input to verify, not a verdict to relay**. Sample the routine (2–3 unannounced probes), re-derive enumeration, precedent and determinism claims in full, and check the coverage ledger across every row class. The full list of checks, with their red and amber triggers: [reviewer-evidence-and-floor.md](references/reviewer-evidence-and-floor.md) § Evidence.
 
 ## Look is the operator's; parity is yours
 
@@ -155,7 +139,7 @@ Return the **Fixed evidence return**; see `doer-rules.md` § Fixed evidence retu
 
 ## Baton (next owner — never Agent)
 
-- **Any red open** → **next: engineer** (`resume`) with the red findings and their re-validation.
+- **Any red open** → **next: build** (`resume`) with the red findings and their re-validation.
 - **No red open** → return the findings; the parent presents (**`present-for-review`**) and remits.
 - **Round 2 with red still open** → **halt**; **next: operator**.
 - See `doer-rules.md` § You are the doer.

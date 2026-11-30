@@ -8,7 +8,7 @@ A task is ready-for-agent only when all of these are true. If any one is missing
 
 - **Clear goal** — one sentence states what to build or fix, in plain language.
 - **Acceptance criteria** — testable, checkable statements of done. "Works better" is not an AC; "returns 404 for an unknown id" is.
-- **Right persona** — the task matches the persona's lane (engineer work to `engineer`, design work to `ux-designer`, research to `researcher`). Wrong-lane assignment is a triage failure even if everything else is clean.
+- **Right job** — the task names its job (build, design, research, review, release or plan) and the skills it loads. A task with no job, or the wrong one, is a triage failure even if everything else is clean.
 - **Scoped** — boundaries are explicit: what's in, what's explicitly out, what must not be touched.
 - **Dependencies noted** — anything this task is blocked by or blocks is named, so two doers never collide on the same surface.
 - **No ambiguity** — a doer subagent should be able to start without interviewing the reporter. If you had to guess at intent to write the brief, it isn't ready.
@@ -97,7 +97,7 @@ Link the entry from the closing comment so the decision and its reasoning travel
 Not every request that lands in your lap is a task to triage:
 
 - **If someone is asking you to actually do the work** ("implement this," "fix the bug now"), that's execution, not triage — stay in your lane and hand off to the appropriate doer skill instead of triaging first.
-- **If the task is already well-formed** — clear goal, ACs, right persona, scoped, dependencies noted — don't manufacture objections or extra process. Confirm it clears the bar and pass it through.
+- **If the task is already well-formed** — clear goal, ACs, right job, scoped, dependencies noted — don't manufacture objections or extra process. Confirm it clears the bar and pass it through.
 - **If the request needs fleshing out** before it can be verified at all (vague goal, no reproduction steps, unclear scope), that's a `needs-info` state with specific questions for the reporter — not a guess at what they meant.
 ## Resuming a triage in progress
 

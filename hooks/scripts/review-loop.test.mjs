@@ -12,11 +12,12 @@ import { readLoaded } from "./skill-text.mjs"; // a SKILL.md path reads as the l
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readLoaded(repo, p);
 
+// The job write-ups moved out of agents/ when roles were retired.
+const JOB_FILES = ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/research-synthesis/references/RESEARCH-JOB.md", "skills/release-deploy/references/RELEASE-GATE.md", "skills/issue-triage/references/BRIEF-SETUP.md", "skills/merge-review/SKILL.md"];
+
 // Every agent-consumed doc the plugin ships — the law's blast radius.
 const shippedDocs = () => [
-  ...readdirSync(join(repo, "agents"))
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => `agents/${f}`),
+  ...JOB_FILES,
   ...readdirSync(join(repo, "skills"), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => `skills/${d.name}/SKILL.md`)
@@ -29,7 +30,7 @@ const shippedDocs = () => [
   "README.md",
 ];
 
-const reviewer = read("agents/reviewer.md");
+const reviewer = read("skills/merge-review/SKILL.md");
 const routing = read("skills/routing/SKILL.md");
 const dispatchBrief = read("skills/dispatch-brief/SKILL.md");
 const doerRules = read("doer-rules.md");
@@ -58,7 +59,7 @@ test("amber and note never buy a round; follow-ups ship per the 1.116.0 ruling",
 });
 
 test("follow-ups-before-wrap is encoded in the routing baton row and the wrap skill", () => {
-  const row = routing.split("\n").find((l) => /Reviewer returns \*\*amber/.test(l));
+  const row = routing.split("\n").find((l) => /Review returns \*\*amber/.test(l));
   assert.ok(row, "amber baton row exists");
   assert.match(row, /in-session/i);
   assert.match(row, /before wrap/i);
@@ -89,7 +90,7 @@ test("a prototype lane batons to the operator, never to a reviewer", () => {
 
 test("a merge dispatch states the review record", () => {
   assert.match(routing, /states the review record/i);
-  assert.match(read("agents/releaseops.md"), /\*\*The brief states the review record\*\*/);
+  assert.match(read("skills/release-deploy/references/RELEASE-GATE.md"), /\*\*The brief states the review record\*\*/);
   assert.match(read("skills/release-deploy/SKILL.md"), /The merge brief states the review record/);
 });
 
@@ -170,7 +171,7 @@ test("doer-rules carries the notes-ledger rule", () => {
 });
 
 test("dispatch-brief carries an effort tier field and checklist line", () => {
-  const persona = dispatchBrief.slice(dispatchBrief.indexOf("## Persona + model"));
+  const persona = dispatchBrief.slice(dispatchBrief.indexOf("## Job + model"));
   assert.match(persona, /routine \| contested \| high-stakes|routine \\\| contested/i);
   assert.match(persona, /effort tier/i);
 });
@@ -201,7 +202,7 @@ test("the reviewer never evaluates look", () => {
 test("routing's baton table routes a small fix to the reviewer (no exemption, 1.127.0)", () => {
   const baton = routing.slice(routing.indexOf("## Baton handoff table"));
   const row = baton.split("\n").find((l) => /small fix/i.test(l));
-  assert.match(row, /Reviewer/);
+  assert.match(row, /Review/);
   assert.doesNotMatch(row, /\*\*No reviewer\*\*/);
 });
 

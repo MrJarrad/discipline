@@ -11,7 +11,6 @@ import {
   OUTCOME,
   runClaude,
   runWorkflow,
-  loadPersona,
   buildSkillPreamble,
   buildRulingsBlock,
   RULINGS_HEADER,
@@ -545,7 +544,7 @@ test("runWorkflow: an ambiguous refuter reply logs verdict:'unparsed' and still 
   assert.deepEqual(verifyLog.verdicts, ["unparsed"]);
 });
 
-// ---- buildSkillPreamble / persona ordering -------------------------------
+// ---- buildSkillPreamble / ordering -------------------------------
 
 test("buildSkillPreamble: empty/undefined skills produce an empty preamble", () => {
   assert.equal(buildSkillPreamble(undefined), "");
@@ -559,27 +558,18 @@ test("buildSkillPreamble: names each skill and mandates the Skill tool", () => {
   assert.match(p, /test-first/);
 });
 
-test("runClaude: persona -> skill mandate -> task ordering in the final prompt", async () => {
+test("runClaude: skill mandate -> task ordering in the final prompt, and no persona text", async () => {
   let capturedArgs;
   const spawnImpl = (cmd, args) => {
     capturedArgs = args;
     return fakeSpawn({ stdout: '{"is_error":false,"result":"ok"}' })();
   };
-  await runClaude({ prompt: "do the thing", persona: "engineer", skills: ["quality"], label: "x" }, "spec", { spawnImpl });
+  await runClaude({ prompt: "do the thing", job: "build", skills: ["quality"], label: "x" }, "spec", { spawnImpl });
   const prompt = capturedArgs[capturedArgs.indexOf("-p") + 1];
-  const personaIdx = prompt.indexOf("engineer persona");
   const skillIdx = prompt.indexOf("MANDATORY SKILLS");
   const taskIdx = prompt.indexOf("TASK:");
-  assert.ok(personaIdx >= 0 && skillIdx > personaIdx && taskIdx > skillIdx, "expected persona -> skills -> task ordering");
-});
-
-test("loadPersona: throws on a missing persona file (spec-lint backstop)", () => {
-  assert.throws(() => loadPersona("does-not-exist-persona"));
-});
-
-test("loadPersona: loads and strips YAML front matter for a real persona", () => {
-  const body = loadPersona("engineer");
-  assert.equal(body.startsWith("---"), false);
+  assert.ok(skillIdx >= 0 && taskIdx > skillIdx, "expected skills -> task ordering");
+  assert.equal(prompt.includes("persona"), false);
 });
 
 // ---- resolveOAuthToken ---------------------------------------------------
@@ -679,19 +669,18 @@ test("runClaude: the rulings block reaches argv, ahead of the brief body", async
   assert.ok(prompt.indexOf(RULINGS_HEADER) < prompt.indexOf("TASK:"), "rulings must precede the brief body");
 });
 
-test("runClaude: persona -> skills -> rulings -> task ordering (rulings sit last before the brief)", async () => {
+test("runClaude: skills -> rulings -> task ordering (rulings sit last before the brief)", async () => {
   const { prompts, spawnImpl } = capturingSpawn();
   await runClaude(
-    { prompt: "do the thing", persona: "engineer", skills: ["quality"], rulings: [MEDIA_S6], label: "x" },
+    { prompt: "do the thing", job: "build", skills: ["quality"], rulings: [MEDIA_S6], label: "x" },
     "spec", { spawnImpl },
   );
   const p = prompts[0];
-  const personaIdx = p.indexOf("engineer persona");
   const skillIdx = p.indexOf("MANDATORY SKILLS");
   const rulingsIdx = p.indexOf(RULINGS_HEADER);
   const taskIdx = p.indexOf("TASK:");
-  assert.ok(personaIdx >= 0 && skillIdx > personaIdx && rulingsIdx > skillIdx && taskIdx > rulingsIdx,
-    `expected persona -> skills -> rulings -> task, got ${[personaIdx, skillIdx, rulingsIdx, taskIdx]}`);
+  assert.ok(skillIdx >= 0 && rulingsIdx > skillIdx && taskIdx > rulingsIdx,
+    `expected skills -> rulings -> task, got ${[skillIdx, rulingsIdx, taskIdx]}`);
 });
 
 test("runClaude: a dispatch with no rulings carries no rulings framing (unchanged for existing specs)", async () => {

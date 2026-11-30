@@ -66,3 +66,5 @@ A config, knob or tuning panel defaults to the house config-panel standard (`con
 Need a new token/component? Propose it as a system change with rationale + where else it's reused — don't quietly inline a one-off.
 
 This is the universal layer. Each project's *specific* how (its own tokens + patterns) lives in that repo's usage guide — read it on arrival. Sits under `quality` (the bar).
+
+A dispatched design job's definition of done and baton: [DESIGN-JOB.md](references/DESIGN-JOB.md).

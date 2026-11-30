@@ -27,7 +27,7 @@ test("present-for-review: the driven-row check follows the yes", () => {
 });
 
 test("reviewer: look-only evidence on interactive UI is red", () => {
-  assert.match(read("agents/reviewer.md"), /Interactive UI: a driven row per control type\.\*\* Look-only evidence is red/);
+  assert.match(read("skills/merge-review/references/reviewer-evidence-and-floor.md"), /Interactive UI: a driven row per control type\.\*\* Look-only evidence is red/);
 });
 
 test("TECHNICAL-DESIGN points at the owner instead of restating", () => {

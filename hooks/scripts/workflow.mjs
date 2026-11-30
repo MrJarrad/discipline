@@ -15,8 +15,7 @@
                  (optional, top-level — see the rulings note below)
              "phases": [ { "title": "...",
              "agents": [{ "label": "...", "prompt": "...", "model": "haiku|sonnet|opus", "cwd": "...",
-             "persona": "reviewer (optional — resolves <plugin root>/agents/<persona>.md, strips its
-               YAML front-matter, and prepends the remaining body to the prompt as discipline context)",
+             "job": "build|design|research|review|release|plan (optional — names the work, sets the maxTurns floor; know-how comes from `skills`, there are no personas)",
              "allowedTools": "Bash(git:*) (optional, passed through as --allowedTools)",
              "disallowedTools": "Bash(rm:*) (optional, passed through as --disallowedTools)",
              "jsonSchema": "{...} or a path (optional, passed through as --json-schema)",
@@ -41,9 +40,9 @@
    pointed at <plugin root>/operator-rules.md — the operator protocol is
    injected once here, not duplicated per prompt. Journal: <spec>.journal.jsonl
 
-   Labels follow the persona-model convention, e.g. "engineer-sonnet:two-line" —
-   <persona>-<model>:<short-task-tag> — so journal entries and console output
-   name who ran the step and on what model at a glance.
+   Labels follow the job-model convention, e.g. "build-sonnet:two-line" —
+   <job>-<model>:<short-task-tag> — so journal entries and console output
+   name what the step was and on what model at a glance.
 
    Default permission-mode is bypassPermissions (operator ruling 2026-07-26):
    dispatched specialists run with full read/write, no prompt friction. Under
@@ -211,21 +210,10 @@ export function collectBurnWarnings(spec) {
   return warnings;
 }
 
-// Throws on a missing persona file — spec-lint (workflow-lint.mjs) is meant
-// to catch this before dispatch by checking personaExists(); this throw is
-// the backstop for a spec that skipped lint (or a persona deleted between
-// lint and dispatch), so a run never silently proceeds without the
-// discipline context it was supposed to carry.
-export function loadPersona(persona) {
-  const path = join(pluginRoot, "agents", `${persona}.md`);
-  const raw = readFileSync(path, "utf8");
-  return raw.replace(/^---\n[\s\S]*?\n---\n/, "");
-}
-
 // buildSkillPreamble(["quality", "test-first"]) -> mandate string, or "" for
-// an empty/undefined list. Pure — no I/O, no persona/prompt knowledge — so
-// ordering (persona -> skill mandate -> task) can be asserted independent of
-// where the persona body or task prompt come from.
+// an empty/undefined list. Pure — no I/O, no job/prompt knowledge — so
+// ordering (skill mandate -> rulings -> task) can be asserted independent of
+// where the task prompt comes from.
 export function buildSkillPreamble(skills) {
   if (!skills || skills.length === 0) return "";
   const list = skills.join(", ");
@@ -238,7 +226,7 @@ export function buildSkillPreamble(skills) {
 export const RULINGS_HEADER = "STANDING RULINGS — verbatim, binding:";
 
 // buildRulingsBlock([{id, source, text, do?, dont?}]) -> framed block string,
-// or "" for an empty/undefined list. Pure — no I/O, no persona/prompt knowledge.
+// or "" for an empty/undefined list. Pure — no I/O, no job/prompt knowledge.
 //
 // Why the runner carries ruling TEXT and not a citation (operator, 2026-08-10,
 // after the media §6 hash-adjudication violation recurred): "clearly decision
@@ -292,23 +280,16 @@ export function pairPresence(ruling) {
   return "none";
 }
 
-// Persona -> skill mandate -> rulings -> task, in that order. Throws (via
-// loadPersona) when `persona` is set but its file is missing — spec-lint is
-// meant to catch this before dispatch; this throw is the backstop for a spec
-// that skipped lint, surfacing as a rejected runClaude() rather than a
-// silently degraded prompt.
+// Skill mandate -> rulings -> task, in that order.
 //
 // Rulings sit LAST before the brief body deliberately: they are the constraint
 // the brief is read under, so they get the position immediately adjacent to
-// the task rather than being buried above a long persona charter.
-function composePrompt(prompt, persona, skills, rulings) {
+// the task rather than being buried above the skill mandate.
+function composePrompt(prompt, skills, rulings) {
   const preamble = buildSkillPreamble(skills);
   const rulingsBlock = buildRulingsBlock(rulings);
-  const taskBlock = `${preamble ? `${preamble}\n\n---\n` : ""}` +
+  return `${preamble ? `${preamble}\n\n---\n` : ""}` +
     `${rulingsBlock ? `${rulingsBlock}\n\n---\n` : ""}TASK:\n${prompt}`;
-  if (!persona) return taskBlock;
-  const body = loadPersona(persona);
-  return `You are operating as the ${persona} persona. Your discipline:\n${body}\n\n---\n${taskBlock}`;
 }
 
 /* Deterministic UUID (v5-shaped) from a seed string, so re-running the same
@@ -379,12 +360,12 @@ export const STDERR_TAIL_BYTES = 64 * 1024;
 // hasn't exited within 10s of that, SIGKILLs it; the outcome records a
 // timeout note either way.
 export function runClaude({
-  prompt, model = "sonnet", cwd = process.cwd(), allowedTools, disallowedTools, persona, skills,
+  prompt, model = "sonnet", cwd = process.cwd(), allowedTools, disallowedTools, job, skills,
   jsonSchema, effort, permissionMode = "bypassPermissions", maxTurns, maxBudgetUsd, fallbackModel,
   sessionId, label, pluginDir, sessionSalt, rulings, strictMcpConfig,
 }, specName, { spawnImpl = spawn, timeoutMs } = {}) {
   return new Promise((resolve) => {
-    const finalPrompt = composePrompt(prompt, persona, skills, rulings);
+    const finalPrompt = composePrompt(prompt, skills, rulings);
     // sessionSalt (optional, additive-only) lets a caller that dispatches the
     // same spec name + label across separate --live invocations (skill-eval's
     // candidate/baseline arms, run repeatedly) avoid colliding on the same
@@ -541,9 +522,9 @@ export async function runWorkflow(spec, log, { spawnImpl } = {}) {
             model: v.model ?? "haiku",
             cwd: r.cwd,
             // Verify (refuter) agents deliberately do NOT inherit the doer's
-            // persona/tools/permissionMode/maxTurns — they're independent
+            // job/tools/permissionMode/maxTurns — they're independent
             // adversarial checks, only the fields explicitly set here apply.
-            persona: v.persona,
+            job: v.job,
             allowedTools: v.allowedTools,
             permissionMode: v.permissionMode,
             maxTurns: v.maxTurns,
@@ -623,8 +604,8 @@ if (isMainModule()) {
     process.exit(1);
   }
 
-  const { lintSpec, personaExistsOnDisk } = await import("./workflow-lint.mjs");
-  const lint = lintSpec(spec, { personaExists: (p) => personaExistsOnDisk(p, pluginRoot) });
+  const { lintSpec } = await import("./workflow-lint.mjs");
+  const lint = lintSpec(spec);
   if (lint.errors.length) {
     console.error(`✗ spec-lint failed (${lint.errors.length} error(s)):`);
     for (const e of lint.errors) console.error(`  - ${e}`);

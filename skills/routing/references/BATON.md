@@ -5,17 +5,17 @@ Moved verbatim from `skills/routing/SKILL.md` (DISC-351 step 8); the skill point
 | Just finished | Next owner (on the completion notification) |
 |---|---|
 | **Doer read-back returned** | **Parent** answers or says go — same agent, same context, continues |
-| Engineer landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); his yes is the merge go → **Reviewer** on that head; merge on `merge: yes` (`2026-11-26-s115-approved-work-merges-without-second-ask`) |
-| Engineer landed (behaviour / plugin / product) | **Reviewer**, once gates are green |
-| Engineer landed, **small fix** (single file, gates green) | **Reviewer** (LIGHT) like any other change — every merge has a reviewer verdict first, however small (`2026-10-09-every-merge-reviewed`; records-only vault PRs excepted, HARD-RULES 6); brief **states the review record** |
-| **Operator says yes to a try-out** | Yes first (`reviewer.md` precondition 3), then **Reviewer** gates merge, or park aloud, before that slot reopens (rule 17) |
-| **Researcher returns** | **Parent** turns the return into a queue decision row (`row-add.mjs`) the turn it lands; never leaves it in chat |
+| Build landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); his yes is the merge go → **Review** on that head; merge on `merge: yes` (`2026-11-26-s115-approved-work-merges-without-second-ask`) |
+| Build landed (behaviour / plugin / product) | **Review**, once gates are green |
+| Build landed, **small fix** (single file, gates green) | **Review** (LIGHT) like any other change — every merge has a reviewer verdict first, however small (`2026-10-09-every-merge-reviewed`; records-only vault PRs excepted, HARD-RULES 6); brief **states the review record** |
+| **Operator says yes to a try-out** | Yes first (`merge-review` precondition 3), then **Review** gates merge, or park aloud, before that slot reopens (rule 17) |
+| **Research returns** | **Parent** turns the return into a queue decision row (`row-add.mjs`) the turn it lands; never leaves it in chat |
 | **Prototype / knob lane** | **Operator** — the pick; no reviewer, no suite |
-| Reviewer returns **red** | **Engineer** (`resume`) — round 2, red only |
-| Reviewer returns **amber / note** only | Merges green; follow-ups ship **in-session, before wrap** (discipline always; elsewhere `line` size, else banked — `wrap` § Follow-ups ship before wrap) |
-| **Round 2 red still open** | **Operator** — halt at the cap (`agents/reviewer.md` § Round cap); `node <plugin>/hooks/scripts/needed-from-you.mjs --projects <prefixes>` row |
+| Review returns **red** | **Build** (`resume`) — round 2, red only |
+| Review returns **amber / note** only | Merges green; follow-ups ship **in-session, before wrap** (discipline always; elsewhere `line` size, else banked — `wrap` § Follow-ups ship before wrap) |
+| **Round 2 red still open** | **Operator** — halt at the cap (`skills/merge-review/SKILL.md` § Round cap); `node <plugin>/hooks/scripts/needed-from-you.mjs --projects <prefixes>` row |
 | **Doer returns "already satisfied/true" on an operator-raised row** | **Parent** reproduces at the operator's own framing before relaying — a claim, not a result (2026-09-23, `reproduce-lane-already-works-before-relay`) |
-| Look/feel / Figma or reference match | **UX Designer** (reviewer never evaluates look) |
+| Look/feel / Figma or reference match | **Design job** (reviewer never evaluates look) |
 | Merge condition met | Live product → **`present-for-review`**, parent remits |
 | **Progress file silent 15 minutes** | **Parent reads the worktree diff directly** — no stop yet; an ETA reply quotes the dispatch time against the last milestone (`doer-rules.md` § You are the doer) |
 | **Progress file silent 30 minutes** | **Parent stops the lane** — fresh `Agent`, re-briefed from the last recorded milestone (`doer-rules.md` § You are the doer) |

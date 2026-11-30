@@ -315,7 +315,7 @@ test("merged() with no file is invalid", () => {
 });
 
 test("existing skipped(merged: <file:line>) entries keep passing", () => {
-  withVault({ "fleet/lessons/a.md": "skipped(merged: output-styles/discipline.md:47; agents/reviewer.md:19)" }, (root) => {
+  withVault({ "fleet/lessons/a.md": "skipped(merged: output-styles/discipline.md:47; skills/merge-review/SKILL.md:19)" }, (root) => {
     assert.equal(lintLessonLedger(root).ok, true);
   });
 });

@@ -2,7 +2,7 @@
 
 Moved verbatim from `skills/release-deploy/SKILL.md` (DISC-351 step 8); the skill points here.
 
-- **Owner:** this skill owns the procedure standing; **releaseops** runs
+- **Owner:** this skill owns the procedure standing; the **release gate** runs
   it to ship a flag-gated deploy. When routing a deploy for review, hand the reviewer the
   ticked checklist plus the smoke/observability evidence.
 - **Bar:** held to `quality` like any output — verified with evidence, never fabricated. A
