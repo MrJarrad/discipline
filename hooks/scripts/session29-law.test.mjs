@@ -55,7 +55,7 @@ test("measure motion on the deployed page honestly: test-first fixtures", () => 
   assert.match(flat("skills/test-first/references/DOS-AND-DONTS.md"), /`parseFloat` a CSS duration token/);
 });
 test("served preview is the proof: latest successful build for your sha, then a sha-only probe", () => {
-  assert.match(flat("skills/present-for-review/references/PREVIEW-PROBE.md"), /out of order.*3–5 minutes.*\*\*your sha is the latest successful build for that branch\*\*, then for a string only your sha has/);
+  assert.match(flat("skills/present-for-review/references/PREVIEW-PROBE.md"), /out of order.*branch head with all of main inside it.*latest successful one for the branch.*a string only your sha has/);
 });
 test("tests never write tracked files; generated output has a guard", () => {
   assert.match(flat("skills/test-first/SKILL.md"), /\*\*Tests never write tracked files\*\*.*goes to a temp dir, and `git status --porcelain` is clean after the suite\. Generated output carries a guard test that its critical declarations are present/);
