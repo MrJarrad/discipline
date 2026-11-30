@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// preview-check — the gate before a preview link reaches the operator (DISC-428). It asks the preview
+// preview-check — the gate before a preview link reaches the operator (DISC-429). It asks the preview
 // itself which build it serves (`/api/build`: commit, branch, builtAt, written at build time) and passes
 // only when that commit is the branch's head on GitHub AND main is fully inside it. A green check run or a
 // 200 proves nothing about the served build (lessons 2026-10-05, -10-11, -10-14, -10-17); a preview cut

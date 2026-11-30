@@ -1,7 +1,7 @@
 # Probe the served preview before relaying
 
 Lessons `preview-served-probe-and-block-ruling-first-2026-10-11`, `served-preview-is-the-proof-2026-10-17`,
-DISC-428. A green Workers Builds check run, a 200 or a pushed sha proves nothing about the build a preview
+DISC-429. A green Workers Builds check run, a 200 or a pushed sha proves nothing about the build a preview
 serves: the check run is a push-time placeholder, the real build lands 5 to 15 minutes later, builds can land
 out of order, and a branch cut before a merged fix shows the fix missing (19 of 80 preview builds, 24 to 30
 Nov). The operator then reports already-fixed issues and cannot review the change on its own.

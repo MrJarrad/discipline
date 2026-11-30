@@ -1,4 +1,4 @@
-// Run: node --test hooks/bin/preview-link-gate.test.mjs (DISC-428)
+// Run: node --test hooks/bin/preview-link-gate.test.mjs (DISC-429)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* PreToolUse (messages to the operator) — DISC-428. A message carrying a link to a stamped preview
+/* PreToolUse (messages to the operator) — DISC-429. A message carrying a link to a stamped preview
    (`hooks/scripts/preview-check.mjs` STAMPED: portfolio workers.dev previews and preview.jarrad.design) goes
    out only when preview-check passed for that preview in the last 10 minutes. Otherwise it is denied with the
    command to run. Messages with no such link: silent. */
