@@ -37,7 +37,8 @@ const CEILINGS = [
   { skill: "merge-review", ceiling: 1814, before: 2017 },
   { skill: "markup-standard", ceiling: 1200, before: 2778 },
   // vault-write 1234 -> 1236 (2026-11-29 vault-PR review rule, measured with bodyWords): the one "merge your own, no reviewer" clause is now "records merge themselves; text agents follow needs a reviewer, HARD-RULES 6" (+2 words, no rule added or retired).
-  { skill: "vault-write", ceiling: 1236, before: 2394 },
+  // vault-write 1236 -> 1264 (2026-11-30, DISC-422 release): last step starts every project's "Refresh vault mirror" task once a write reaches vault main (coordinator request; one rule added).
+  { skill: "vault-write", ceiling: 1264, before: 2394 },
   { skill: "banana", ceiling: 1200, before: 2273 },
   { skill: "nextjs", ceiling: 1200, before: 2082 },
   { skill: "prompt-craft", ceiling: 1200, before: 1811 },
