@@ -41,7 +41,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/preview-link-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/preview-link-gate.mjs\"",
+            "timeout": 90
           }
         ]
       }

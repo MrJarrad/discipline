@@ -29,7 +29,6 @@ test("hook: denies a link whose check fails, with the check's reason", () => {
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /not sent/);
 });
 
-test("hook: silent when the check passes, and for a message with no preview link", () => {
-  assert.equal(run({ tool_input: { text: `[Open](${P}/)` } }, { PREVIEW_LINK_GATE_CHECK: "pass" }).stdout, "");
+test("hook: silent for a message with no preview link", () => {
   assert.equal(run({ tool_input: { text: "Nothing needed from you." } }).stdout, "");
 });

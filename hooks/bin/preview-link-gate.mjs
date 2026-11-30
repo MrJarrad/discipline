@@ -42,7 +42,7 @@ async function run() {
   try {
     const { stampedSlug } = await import("../scripts/preview-check.mjs");
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
-    const bad = failing(stampedOrigins(input.tool_input, stampedSlug), process.env.PREVIEW_LINK_GATE_CHECK === "pass" ? () => ({ ok: true }) : runCheck);
+    const bad = failing(stampedOrigins(input.tool_input, stampedSlug), runCheck);
     if (!bad.length) process.exit(0);
     deny(`preview-link-gate: not sent, the preview may show an old build or one missing fixes already on main. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the check runs on send: node ${CLI} --url <link>).`);
   } catch (e) {
