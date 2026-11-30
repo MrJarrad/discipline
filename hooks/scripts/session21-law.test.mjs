@@ -10,10 +10,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 
 test("present-for-review probes the served preview for a new-code marker", () => {
-  assert.match(flat("skills/present-for-review/SKILL.md"), /Probe the served preview for the new code before relaying.*PREVIEW-PROBE\.md/);
+  assert.match(flat("skills/present-for-review/SKILL.md"), /Probe the served preview for the new code before relaying.*preview-check\.mjs.*PREVIEW-PROBE\.md/);
   const r = flat("skills/present-for-review/references/PREVIEW-PROBE.md");
   assert.match(r, /headless Chromium/);
-  assert.match(r, /unique to the new code/);
+  assert.match(r, /a string only your sha has/);
   assert.match(r, /Never push an empty commit/);
 });
 

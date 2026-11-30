@@ -1,14 +1,21 @@
 # Probe the served preview before relaying
 
-Lesson `preview-served-probe-and-block-ruling-first-2026-10-11`. The Workers Builds check run on
-`preview/*` reports `completed/success` the instant a branch is pushed; the real build lands 5–15
-minutes later (seen on every push, 2026-10-10). A link sent on the check run alone showed the old
-build, and the operator reported a "still broken" bug that was already fixed.
+Lessons `preview-served-probe-and-block-ruling-first-2026-10-11`, `served-preview-is-the-proof-2026-10-17`,
+DISC-428. A green Workers Builds check run, a 200 or a pushed sha proves nothing about the build a preview
+serves: the check run is a push-time placeholder, the real build lands 5 to 15 minutes later, builds can land
+out of order, and a branch cut before a merged fix shows the fix missing (19 of 80 preview builds, 24 to 30
+Nov). The operator then reports already-fixed issues and cannot review the change on its own.
 
-1. Pick a string unique to the new code: a class, copy string or constant from the diff that the
-   old build cannot contain.
-2. Load the served preview page in headless Chromium (one run at a time, hard timeout) and look for
-   that string in the served chunks or CSS. Poll about a minute; the link goes out only once found.
+1. **A stamped product: run `preview-check.mjs --url <link>`** (`hooks/scripts/`, `NODE_USE_ENV_PROXY=1` in a
+   cloud session) and send the link only on exit 0. It reads the build the preview serves from its own
+   `/api/build` and passes only when that is the branch head with all of main inside it; exit 1 the build has
+   not landed (or the link is old), exit 2 merge main in and push. The `preview-link-gate` hook blocks a message
+   carrying a stamped preview link not checked in the last 10 minutes. Stamped today: the portfolio previews
+   and preview.jarrad.design (`STAMPED` in the script); a product joins by serving `/api/build`.
+2. **A product with no stamp yet:** once the Cloudflare builds API shows the build for your sha as the latest
+   successful one for the branch (the check run's summary lists `Version ID:`), load the served page in headless
+   Chromium and find a string only your sha has (a class, copy or constant from the diff, in the served chunks or
+   CSS; lazily loaded CSS is referenced from the JS chunks, not the HTML). Poll about a minute.
 3. A push with no diff in the built repo does not rebuild: merge main in. Never push an empty commit.
 4. A design-system change merges to DS main first; the preview builds from it.
 5. A version list (`/workers/scripts/<script>/versions`) shows whether an upload happened at all.
@@ -18,12 +25,6 @@ build, and the operator reported a "still broken" bug that was already fixed.
    session token). Then the next real commit rebuilds it: never an empty commit.
 7. Before a push, ask Cloudflare instead of listing PRs by hand: `builds-check.mjs <repo>` (`routing`
    `references/MECHANICAL-SCRIPTS.md`) exits 1 while any Workers Build is running or queued for the repo.
-8. The Workers Builds check run is a push-time placeholder (`cloud-preview-and-shared-ds-root-2026-10-12`): `started_at == completed_at`
-   with only a Build ID in its summary is not "skipped" or "unconfirmable". Poll the summary until it lists `Version ID:`, then check
-   the alias. Lazily loaded CSS (the panel kit) is referenced from the page's JS chunks, not the HTML.
-9. Builds for one `preview/*` branch can finish out of order, an older sha overwriting a newer deploy, and a green build can keep
-   the old bundle served for 3–5 minutes (`served-preview-is-the-proof-2026-10-17`). Probe the served page only once the build for
-   **your sha is the latest successful build for that branch**, then for a string only your sha has (item 1).
 
 ## Live walk
 
@@ -37,12 +38,11 @@ of his issues it confirms, corrects or adds to. Method and drive scripts: vault
 
 ## Link checks
 
-Run all six before a look link goes out (`SKILL.md` § Before the link goes out).
+Run all five before a look link goes out (that it carries current main is `preview-check`, item 1) (`SKILL.md` § Before the link goes out).
 
 - **The `preview/*` build, not a `claude/*` badge.** A green build on a `claude/*` branch is not the preview: its log says it skips the upload (not a `preview/*` branch). Read that log line, never the "Deployment successful" badge, and name the `preview/*` build id before sending a link or releasing the next build (s46, s47).
 - **The link opens in the state to review.** Open it cold, as the operator will, before sending. A state a cold load cannot reach (a toggle hidden on that page, a mode, a panel) gets a preview-only URL flag that opens it (`?time-circuits=on`, `?mode=holding`) and the link carries the flag (s45, DISC-231).
 - **The link goes to the easiest place to review the change.** Link the page where the operator will see or hear the difference most plainly, and name that difference; a page where only a measured value moved is not that (PF-1125: a dark-mode token change linked on pages where the change is hard to see). A state a cold load cannot reach gets a flag (check above). When no live page shows the change, say so in the message and send no link (DISC-248).
-- **The preview carries current main.** Before a look link, the lane merges current main into its branch, or the message names which approved fixes the preview lacks (s47: a preview cut before a merged fix showed the old behaviour).
 - **A "fixed" look link cites its before and after by URL, and names the widths measured, and the operator's band is among them** (s65: PF-1329 went out on dev-server numbers because the production build's port was taken; a footer fix measured at 800px failed at lg+): the before on the unfixed production site, the after on the deployed preview. A local production-build number counts only with that build's own startup line shown. The full breakpoint sweep still follows the yes.
 - **An SSR or hydration fix is proven by two cold runs on the deployed preview** before the link; a local pass is not that proof (s46: a fix green locally failed on the deployed Worker).
 

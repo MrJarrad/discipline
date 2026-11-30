@@ -35,6 +35,15 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/card-gate-merge.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__request_decision|mcp__hearthbot__edit_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/preview-link-gate.mjs\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
