@@ -23,7 +23,8 @@ facts only. Each `projects/<name>/<name>-handover.md` is that project's last clo
 **Infer product** (no operator naming). **capture-app** and **capture-figma** are two
 products, each with its own repo since the estate split (2026-08-25): `~/JHD/capture-app`
 (mac app) and `~/JHD/figma-plugins/main/capture-figma` (figma-sync, ingest-worker,
-listener family):
+listener family). Capture Figma belongs to the Discipline project and Capture is Capture.app
+only (ruling `2026-11-30-discipline-and-portfolio-split-out-of-jhd`):
 
 | When | Product handover |
 |---|---|
@@ -71,7 +72,7 @@ On wrap:
 If `projects/<name>/` does not exist for a live product (jhd-discipline), create the
 new-project trio in the same wrap (`vault-write`).
 
-**Status doc (DISC-288, DISC-305):** run `queue-page-sync.mjs --vault <vault> --projects <prefixes> --doc <doc text>`;
+**Status doc (DISC-288, DISC-305):** on a board project, bring its cards current instead (`routing` HARD-RULES § Status Boards replace Status docs); otherwise run `queue-page-sync.mjs --vault <vault> --projects <prefixes> --doc <doc text>`;
 check each "Claude's on it" item with `get_session` (tick landed, re-point live), then delete every `clearAtWrap`
 line so "Done this session" starts empty next session; `clearAtWrap` also holds ticked "Waiting on you" items whose row is closed (DISC-290), cleared the same way (operator: "clear it at each sessions end"; the vault keeps the record). Each item sits under its project's `### <PFX> — <project>` heading in "Ready for you", "You're on it" and "Claude's on it" (placed by `status-layout.mjs`; DISC-305, DISC-312), and each answered or landed item is moved to Done this session (DISC-302, DISC-334). At wrap run `status-layout.mjs --vault <vault> --projects <prefixes> --doc <xml>` and apply its ops, so ticked items move to Done this session before it is cleared, with no note line and no Go-live section (DISC-310). Mid-session the same plan's `leaveWaiting` lists answered Waiting items to delete the turn they are answered (DISC-297).
 

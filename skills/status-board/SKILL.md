@@ -9,7 +9,9 @@ description: >-
 
 **Trigger:** set up a project's board, push a board change to all boards, or debug a board whose comments do not wake an agent.
 
-**Anti-trigger:** writing a row to the Status doc (`vault-write`, `coordinator/status-doc.md`); changing the board's look or code (that is a build in the private board source repo, then "Update every board" below).
+**Boards replace Status docs** (ruling `2026-11-30-status-boards-replace-status-docs`): a project's board is where its status lives and its Goals column shows its goals; routing HARD-RULES § Status Boards replace Status docs says how the Status rules read on a board.
+
+**Anti-trigger:** writing a backlog or queue row (`vault-write`); changing the board's look or code (that is a build in the private board source repo, then "Update every board" below).
 
 ## How it works
 
@@ -19,11 +21,11 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 
 1. Read the registry (in the vault; ask the operator for the master URL if the session has no vault). Do not create a second board for a project already listed.
 2. Publish the shell ([shell template](references/shell.html); leave the task id as `PENDING` until step 5) with the two files copied from the master and the standard capabilities (`db` rules: cards and meta admin-write, comments interact-write; `mcp`: Claude Code Remote, tool `fire_trigger`). Keep the returned URL.
-3. Seed `cards` from the project's backlog rows (one document per row: id, title, line, project, status, assignee, order, body); the `project` value must match one in the board's project map.
+3. Seed `cards` from the project's backlog rows (one document per row: id, title, line, project, status, assignee, order, body); the `project` value must match one in the board's project map. Seed `goals` from the brief's Goals, one row per goal (finish line, number now, how it is counted); a brief with none gets one "needs a goal" row, never an invented goal (the vault's `coordinator/board-goals-seed.md`).
 4. Create the project's comment task from [the task prompt](references/comment-task-prompt.md): a scheduled task, no schedule, a fresh thread per run, with the board URL in the prompt. Keep its id.
 5. Re-publish the shell with the task id in `BOARD_CONFIG.tasks` (an `edits` publish on the same file path; omit `capabilities` so the first publish's stay, because `{}` clears them).
 6. Press Comment on a card once and read the store: the reply and the answered flag must be there before you call it done.
-7. Write the board URL and task id into the registry and the project brief; say where status lives in `coordinator/status-doc.md` only when the operator has said the board replaces the doc.
+7. Write the board URL and task id into the registry and the project brief; mark the project's doc retired in `coordinator/status-doc.md` (the operator ruled on 30 Nov that boards replace docs).
 
 ## Ideas and promotion
 

@@ -20,7 +20,7 @@ The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else
 
 **A vault write is banked only when `origin/main` contains it** — `git merge-base --is-ancestor <sha> origin/main` exits 0; until then it is local, whatever the push printed.
 
-- **Cloud:** the harness requires the session branch, so push there, then merge it to main by PR before anything else reads it (records merge themselves; text agents follow needs a reviewer, HARD-RULES 6) — a Mac job, another session, a handover (session 14: a Mac GPU job could not find its scripts on main).
+- **Cloud:** the harness requires the session branch, so push there, then merge it to main by PR before anything else reads it (records merge themselves; others need a reviewer's yes, HARD-RULES 6) — a Mac job, another session, a handover (session 14: a Mac GPU job could not find its scripts on main).
 - **Local (Mac):** push `HEAD:main` explicitly; `git push origin HEAD` after a pull once landed five commits on a session branch.
 - **Last step, once it is on vault main: start every project's "Refresh vault mirror" scheduled task** (ids in the vault's `coordinator/vault-mirror-refresh.md`), so each project's mirror matches main.
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.

@@ -30,7 +30,8 @@ not the aspect.
   “the capture folder”: Capture.app / helper / Screen Recording →
   **capture-app** (`~/JHD/capture-app`); Capture Figma plugin / `figma-sync` / ingest →
   **capture-figma** (`~/JHD/figma-plugins/main/capture-figma`); unclear capture-repo work
-  → **capture-app** (never default to capture-figma). `portfolio/main` → portfolio;
+  → **capture-app** (never default to capture-figma; capture-figma is the Discipline
+  project's since 30 Nov 2026, Capture is Capture.app only). `portfolio/main` → portfolio;
   `skillz/main` → skillz; `~/JHD/jhd-design-system` → house web package (Skillz extract —
   read skillz tray); `~/JHD/ai/discipline/main` (Claude plugin, live) and
   the discipline plugin repo → jhd-discipline (not legacy

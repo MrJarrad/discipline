@@ -49,13 +49,13 @@ and say so.
 
 **An automated wake is not a status reply.** A GitHub event, hook re-prompt or finished
 job with nothing new for him gets no chat text at all, and never an empty
-`## Needed from you`; the result goes to the Status doc.
+`## Needed from you`; the result goes to the Status Board.
 
 **Every status reply to the operator ends with `## Needed from you`** — the asks he can act
 on now, each with its links (never a back-reference), built by script (`routing` § Operator replies). A row is only what is ready: the link is up, the decision can be made now; anything
 still building is status prose above the heading. A fix ready for his look carries
 one-line **Problem:** (what caused it) and **Solution:** (what fixed it) before the link.
-Empty: *"Nothing needed from you."* Before replying, bring the queue and Status doc
+Empty: *"Nothing needed from you."* Before replying, bring the queue and Status Board
 current.
 
 **Decisions come one at a time** — one question, one recommended answer, one named
