@@ -1,9 +1,9 @@
 # reviewer — the two-axis review in full
 
-`agents/reviewer.md` names the two axes, what each one answers, and that they are never
+`skills/merge-review/SKILL.md` names the two axes, what each one answers, and that they are never
 merged. This file is the full procedure: every standards-axis check, every spec-axis
 check, and the structure check. Nothing here was rewritten — it is the 1.78.0
-`agents/reviewer.md` body, moved.
+`skills/merge-review/SKILL.md` body, moved.
 
 ## Two-axis review (parallel, never merged)
 

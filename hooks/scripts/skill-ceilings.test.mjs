@@ -25,19 +25,16 @@ export const bodyWords = (text) => {
 
 // One row per ceilinged skill. 1.79.0 dispatch 2 sets the first two; the rest of
 // W4 item 3 appends here rather than starting a second list.
-// `skill` is a folder under skills/, or an agent charter as `agents/<name>.md`.
-// Agents ceiling the same way and offload into agents/references/.
+// `skill` is a folder under skills/.
 const pathsFor = (skill) =>
-  skill.startsWith("agents/")
-    ? { doc: skill, references: join(repo, "agents", "references"), link: /\]\((references\/[A-Za-z0-9._-]+\.md)\)/g, resolve: (rel) => join(repo, "agents", rel) }
-    : { doc: `skills/${skill}/SKILL.md`, references: join(repo, "skills", skill, "references"), link: /\]\((references\/[A-Za-z0-9._-]+\.md)\)/g, resolve: (rel) => join(repo, "skills", skill, rel) };
+  ({ doc: `skills/${skill}/SKILL.md`, references: join(repo, "skills", skill, "references"), link: /\]\((references\/[A-Za-z0-9._-]+\.md)\)/g, resolve: (rel) => join(repo, "skills", skill, rel) });
 
 const CEILINGS = [
   { skill: "capture-figma", ceiling: 1324, before: 9578 },
   { skill: "routing", ceiling: 1492, before: 3254 },
   { skill: "motion", ceiling: 1040, before: 5552 },
   { skill: "wrap", ceiling: 1031, before: 3115 },
-  { skill: "agents/reviewer.md", ceiling: 1814, before: 2017 },
+  { skill: "merge-review", ceiling: 1814, before: 2017 },
   { skill: "markup-standard", ceiling: 1200, before: 2778 },
   // vault-write 1234 -> 1236 (2026-11-29 vault-PR review rule, measured with bodyWords): the one "merge your own, no reviewer" clause is now "records merge themselves; text agents follow needs a reviewer, HARD-RULES 6" (+2 words, no rule added or retired).
   { skill: "vault-write", ceiling: 1236, before: 2394 },
@@ -60,14 +57,8 @@ for (const { skill, ceiling, before } of CEILINGS) {
     assert.ok(existsSync(references), `${references} must exist — a ceiling is met by offload, not deletion`);
     const files = readdirSync(references).filter((f) => f.endsWith(".md"));
     assert.ok(files.length > 0, `${references} carries no markdown`);
-    // The material that left the body has to be somewhere. For a skill the whole
-    // references/ dir belongs to it; agents share one dir, so only the files this
-    // charter actually links count toward its offload.
-    const text = read(doc);
-    const mine = skill.startsWith("agents/")
-      ? files.filter((f) => text.includes(`references/${f}`))
-      : files;
-    const referenceWords = mine.reduce((sum, f) => sum + bodyWords(readFileSync(join(references, f), "utf8")), 0);
+    // The material that left the body has to be somewhere: the whole references/ dir belongs to the skill.
+    const referenceWords = files.reduce((sum, f) => sum + bodyWords(readFileSync(join(references, f), "utf8")), 0);
     assert.ok(
       referenceWords > ceiling / 2,
       `${references} holds only ${referenceWords} words for ${skill} — the ${before}-word original did not land here`,
@@ -114,9 +105,10 @@ for (const { skill, ceiling } of RATCHETS) {
 export const DESCRIPTION_CHARS = 300;
 // This plugin's listing lines (`- discipline:<name>: <description>`), held at measured size: only shrinks.
 // 11787 -> 11986: the status-board skill's listing line (operator 2026-11-29: project sessions build and update their own boards).
-export const LISTING_CHARS = 11986;
+// 11986 -> 12273: the merge-review skill's listing line (roles retired 2026-11-30; the six agent descriptions left the Agent tool's roster, so the model's total listing shrinks).
+export const LISTING_CHARS = 12273;
 
-// skill (or agents/<name>.md) -> phrases that must survive in its description, case-insensitive.
+// skill -> phrases that must survive in its description, case-insensitive.
 export const TRIGGER_PHRASES = {
   "agent-ops": ["skill", "agent charter", "eval gate"],
   "architect-systems": ["services, packages or modules", "dependency cycle"],
@@ -167,8 +159,7 @@ export const TRIGGER_PHRASES = {
   "verify-finding": ["does X exist", "what calls Y"],
   "webapp-testing": ["Playwright", "screenshot"],
   "wrap": ["wrap up", "close out", "hand over", "ending a coordination session"],
-  "agents/reviewer.md": ["ready to merge", "check before shipping"],
-  "agents/ux-designer.md": ["match the figma", "discrepancies", "animation feels off"],
+  "merge-review": ["ready to merge", "check before shipping"],
 };
 
 // The frontmatter `description:` value, plain, quoted or folded, as one line of text.
@@ -198,13 +189,9 @@ const skillDocs = () =>
   readdirSync(join(repo, "skills"))
     .filter((n) => existsSync(join(repo, "skills", n, "SKILL.md")))
     .map((n) => ({ key: n, doc: `skills/${n}/SKILL.md` }));
-const agentDocs = () =>
-  readdirSync(join(repo, "agents"))
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => ({ key: `agents/${f}`, doc: `agents/${f}` }));
 
-test(`every skill and agent description fits in ${DESCRIPTION_CHARS} characters`, () => {
-  const over = [...skillDocs(), ...agentDocs()]
+test(`every skill description fits in ${DESCRIPTION_CHARS} characters`, () => {
+  const over = skillDocs()
     .map(({ key, doc }) => ({ key, length: (descriptionOf(read(doc)) ?? "").length }))
     .filter(({ length }) => length > DESCRIPTION_CHARS);
   assert.deepEqual(over, [], `descriptions over ${DESCRIPTION_CHARS} characters`);
@@ -216,10 +203,10 @@ test(`the plugin's skill listing stays within ${LISTING_CHARS} characters`, () =
   assert.ok(total <= LISTING_CHARS, `the plugin's listing lines total ${total} characters; its share is ${LISTING_CHARS}`);
 });
 
-test("every skill and agent keeps its pinned trigger phrases", () => {
-  const docs = [...skillDocs(), ...agentDocs()];
-  const unpinned = docs.filter(({ key }) => !TRIGGER_PHRASES[key] && !["agents/engineer.md", "agents/researcher.md", "agents/releaseops.md", "agents/project-manager.md"].includes(key)).map(({ key }) => key);
-  assert.deepEqual(unpinned, [], "every skill and the two routing-contested agents carry a trigger-phrase pin");
+test("every skill keeps its pinned trigger phrases", () => {
+  const docs = skillDocs();
+  const unpinned = docs.filter(({ key }) => !TRIGGER_PHRASES[key]).map(({ key }) => key);
+  assert.deepEqual(unpinned, [], "every skill carries a trigger-phrase pin");
   const lost = [];
   for (const { key, doc } of docs) {
     const description = (descriptionOf(read(doc)) ?? "").toLowerCase();
@@ -234,7 +221,7 @@ test("every skill and agent keeps its pinned trigger phrases", () => {
 // so an always-read instruction to run one is dead text.
 test("no always-read file instructs a built-in slash command", () => {
   const builtins = /(^|[\s(`'"])\/(compact|context|rewind|usage|memory|todos|tasks|subtask|plan|clear)\b/m;
-  const files = ["output-styles/discipline.md", "doer-rules.md", "skills/routing/SKILL.md", ...agentDocs().map(({ doc }) => doc)];
+  const files = ["output-styles/discipline.md", "doer-rules.md", "skills/routing/SKILL.md"];
   const hits = files.filter((f) => builtins.test(read(f)));
   assert.deepEqual(hits, [], "always-read files naming a built-in command");
 });

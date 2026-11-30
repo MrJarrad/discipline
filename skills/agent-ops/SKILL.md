@@ -23,8 +23,8 @@ change a lever, and how you prove the change helped before it's live.
 | Artifact | Canonical home | Is |
 | --- | --- | --- |
 | **Skills** | `skills/` | the reusable procedures the dispatch system loads |
-| **Prompts / charters** | `agents/` | each persona's operating contract (an `agents/<persona>.md` file) |
-| **Eval harness** | `meta/skill-eval/` | the one gate (`hooks/scripts/skill-eval.mjs` + `meta/skill-eval/cases.json`) that scores trigger recall, false-positives, and persona routing against a baseline arm |
+| **Job write-ups** | `skills/quality/references/BUILD-JOB.md`, `design-craft/references/DESIGN-JOB.md`, `research-synthesis/references/RESEARCH-JOB.md`, `release-deploy/references/RELEASE-GATE.md`, `issue-triage/references/BRIEF-SETUP.md`, `skills/merge-review/` | how a dispatched job runs: read-back, evidence return, baton. No standing roles or `agents/` charters (retired 2026-11-30) |
+| **Eval harness** | `meta/skill-eval/` | the one gate (`hooks/scripts/skill-eval.mjs` + `meta/skill-eval/cases.json`) that scores trigger recall, false-positives, and job routing against a baseline arm |
 
 If it changes *how an agent decides or acts across tasks*, it's Agent-Ops. If it changes
 *one product output*, it's a doer skill — not this.
@@ -75,14 +75,12 @@ failure). Gate with `meta/skill-eval`: add or reuse a case in
 GREEN and DISCRIMINATES to ship; NON-DISCRIMINATING means the change isn't earning its
 tokens; BASELINE UNAVAILABLE means no comparison ran (never treat as GREEN).
 
-### Prompts / charters — `agents/`
-A charter is the persona's operating contract: role, definition-of-done, handoff, escalation.
-It **applies** skills; it never restates them (see `agents/engineer.md`'s `skills:`
-frontmatter plus body — the charter applies those skills, it does not restate them). Audit
-for: every behavior lives in *either* a loaded skill *or* the charter, with no overlap;
-escalation and handoff paths are first-class, not prose. Persona-selection accuracy (does the
-right work route to the right charter) is a `route`-type case in `meta/skill-eval`; whether a
-charter, once loaded, produces good behaviour is out of scope for v1 (see
+### Job write-ups
+A job write-up is the definition-of-done, handoff and escalation of one kind of work. It **applies** skills; it never restates them. Audit
+for: every behavior lives in *either* a skill *or* its job write-up, with no overlap;
+escalation and handoff paths are first-class, not prose. Job-selection accuracy (does the
+right work route to the right job and skills) is a `route`-type case in `meta/skill-eval`; whether a
+loaded skill produces good behaviour is out of scope for v1 (see
 `meta/skill-eval/README.md`).
 
 ## The eval gate — one harness, three case types
@@ -91,7 +89,7 @@ charter, once loaded, produces good behaviour is out of scope for v1 (see
 | --- | --- | --- |
 | a skill's trigger phrasing | `trigger` | GREEN (majority of n samples fire the skill); baseline arm DISCRIMINATES, not NON-DISCRIMINATING |
 | a skill's anti-trigger fence | `fence` | GREEN (forbidSkills never fire) |
-| `routing`'s persona table / a charter | `route` | GREEN (persona + skills match); baseline arm DISCRIMINATES |
+| `routing`'s job table / a charter | `route` | GREEN (job + skills match); baseline arm DISCRIMINATES |
 
 In every case the bar is **GREEN + discriminates against a no-change baseline** (run via
 `--baseline-plugin-dir`, a pre-change worktree of this repo — see
@@ -102,7 +100,7 @@ for v1 (`meta/skill-eval/README.md`).
 
 ## Audit cadence — corrections become scenarios
 
-When a correction traces to a mechanism (a recurring miss, a persona that
+When a correction traces to a mechanism (a recurring miss, a job that
 keeps over-stepping), fix the source artifact **and add or strengthen a scenario** so the
 gate catches it next time. A correction without a new scenario will recur. Record the
 failure mode + fix via `vault-write` so the next audit starts ahead of it.

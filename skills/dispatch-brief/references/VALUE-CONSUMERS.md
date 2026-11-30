@@ -12,7 +12,7 @@ took an inefficient path isolating and updating it one place."
 
 **How to apply:** before dispatch, grep for every declaration of the look (blur/opacity/
 duration) and list them in the brief as consumers of one token; a lane that changes one and
-leaves another is red — the reviewer's Spec axis checks this too (`agents/reviewer.md`).
+leaves another is red — the reviewer's Spec axis checks this too (`skills/merge-review/SKILL.md`).
 
 Ruling: `operator-values-are-site-wide`. Related: `one-implementation-per-component`,
 `export-values-win-no-drift-questions`.

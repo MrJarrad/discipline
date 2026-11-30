@@ -8,12 +8,12 @@ description: >-
 
 # Routing — who does the work
 
-The coordinator's job is dispatch. Doing work inline that a persona or skill owns is a
+The coordinator's job is dispatch. Doing work inline that a skill owns is a
 routing failure **even if the output is correct**.
 
 ## Load order (mandatory, before ANY dispatch)
 
-1. This skill — persona + mandatory skills from the tables below.
+1. This skill — the job and its mandatory skills from the tables below.
 2. `model-routing` — the job-shape × complexity tree; set `Agent` model explicitly.
 3. `dispatch-brief` — structure the brief.  4. `prompt-craft` — write its words.
 5. **Interrogate the brief** (`dispatch-brief` § Interrogate the brief), then `Agent`.
@@ -32,15 +32,15 @@ start (vault `CLAUDE.md`) and before every status reply.
 
 Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](references/HARD-RULES.md).
 
-1. **Research never stays home** → **Researcher** (`research-synthesis`); never from memory or Explore.
-2. **Figma reads go through `capture-figma` on the dispatched persona** — brief names file+node, **doer** reads live, parent **locates** only.
-3. **Built-vs-design checks go through `audit-build`**, to UX Designer. 4. **Live-site references go through `capture-website`.**
-5. **Explore/Plan are reconnaissance only** — never a substitute for work a persona owns.
-6. **The fleet merges and ships; the coordinator only its own records-only vault PRs.** Reviewer informs. **Merge condition: gates green + no red finding open**. One review per change, LIGHT default. Merge asks: `present-for-review` § 6.
+1. **Research never stays home** → a research job (`research-synthesis`); never from memory or Explore.
+2. **Figma reads go through `capture-figma` in the dispatched job** — brief names file+node, **doer** reads live, parent **locates** only.
+3. **Built-vs-design checks go through `audit-build`**, as design. 4. **Live-site references go through `capture-website`.**
+5. **Explore/Plan are reconnaissance only** — never a substitute for work a skill owns.
+6. **The fleet merges and ships; the coordinator only its own records-only vault PRs.** The review informs. **Merge condition: gates green + no red finding open**. One review per change, LIGHT default. Merge asks: `present-for-review` § 6.
 7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build, even a concrete ask: `grilling` § Feel questions.
 8. **Baton — parent-only `Agent`.** Only the coordinator dispatches on the **completion notification**; `run_in_background`, then **end the turn**. Waiting **inside** the turn is a routing failure.
 9. **Dispatch surface — "if a task can be done in cloud, it is."** **Local needs one of three clauses:** verifying the deployed surface or presenting it (egress 403s `*.workers.dev`); a machine-bound stack; this machine's state. **Egress-gap scope:** only the deployed check — a doer verifying its own build on its own port (`doer-rules.md` § Ports) is **not** machine-bound. Surface picked **at lane open**; `description` leads `cloud — ` / `local — `.
-10. **`review-the-lock-not-the-slice`** — the brief copies the locked table whole; a slice AC against a whole-surface lock is **malformed**. Engineer and reviewer carry the same current locked table and live path.
+10. **`review-the-lock-not-the-slice`** — the brief copies the locked table whole; a slice AC against a whole-surface lock is **malformed**. The build and the review carry the same current locked table and live path.
 12. **"pause"/"resume" load `pause-resume`, not `wrap`.**
 13. **No GitHub Actions on private repos: the full suite/build runs once per PR in a cloud gate-run lane, tail on the PR, never inside each lane** (`doer-rules.md` § Size class, § Repo and safety). **The parent runs `lane-sweep.mjs` on every completion notification**.
 14. **Never relay a backlog or queue status unchecked** — run `list-drift-check.mjs` or check merged PRs and lock rows first (`lists-never-stale`). **An idea given in chat is an `idea` backlog row that turn** (DISC-168).
@@ -84,27 +84,27 @@ ruling from the rung below is in hand.
 | 1 | A question with a recommended answer, in chat | `grilling` |
 | 2 | A sketch, profile sheet, contact sheet or table | (brief states it) |
 | 3 | A toggle on one route, or a knob sheet | `prototype` |
-| 4 | The full build, render or report | (persona's normal work) |
+| 4 | The full build, render or report | (the job's normal work) |
 
-## Persona dispatch table
+## Job table
 
-| Work smells like | Dispatch | Mandatory skills in the brief |
+| Work smells like | Job | Mandatory skills in the brief |
 |---|---|---|
-| "research", "cutting edge", compare/market | **Researcher** | research-synthesis |
-| "implement", "build", "fix", "refactor" | **Engineer** | quality, verify-finding, test-first, qa-acceptance (+ UI/Figma skills as needed) |
-| "match the figma", "feels too big", "animation feels off" | **UX Designer** | design-craft, capture-figma or audit-build, motion |
-| "design-review", "user-test this" | **UX Designer** | **design-review** (whole), audit-build if in scope |
-| "is it fixed?", "review this", "ready to merge" | **Reviewer** | quality, qa-acceptance, verify-finding, markup-standard |
-| "release", "deploy", "ship it" (post-review) | **Release Ops** | quality, qa-acceptance, release-deploy |
-| plan approved; "triage" | **Project Manager** | issue-triage |
-| "quick concept", "explore the X approach" | Engineer or UX Designer | prototype |
-| "still broken", second failed fix | Engineer | diagnosing-bugs |
-| "should we adopt this skill/plugin" | Researcher | skill-review, research-synthesis |
+| "research", "cutting edge", compare/market | research | research-synthesis |
+| "implement", "build", "fix", "refactor" | build | quality, verify-finding, test-first, qa-acceptance (+ UI/Figma skills as needed) |
+| "match the figma", "feels too big", "animation feels off" | design | design-craft, capture-figma or audit-build, motion |
+| "design-review", "user-test this" | design | **design-review** (whole), audit-build if in scope |
+| "is it fixed?", "review this", "ready to merge" | review | merge-review, quality, qa-acceptance, verify-finding, markup-standard |
+| "release", "deploy", "ship it" (post-review) | release | quality, qa-acceptance, release-deploy (§ release gate) |
+| plan approved; "triage" | plan | issue-triage (§ brief setup) |
+| "quick concept", "explore the X approach" | build or design | prototype |
+| "still broken", second failed fix | build | diagnosing-bugs |
+| "should we adopt this skill/plugin" | research | skill-review, research-synthesis |
 | "pause", "resume" | Coordinator (no dispatch) | pause-resume |
 
 ## Dispatch vehicle
 
-- Single doer: `Agent` with the right `subagent_type`, background, per rule 9's surface.
+- Single doer: `Agent`, background, per rule 9's surface; the brief names job and skills.
 - Multi-phase / parallel / adversarial verify: `node <plugin>/hooks/scripts/workflow.mjs <spec.json>`.
 - Cloud doer (rule 9 default): load `cloud-dispatch` — RemoteTrigger routines, one per dispatch.
 - Vehicle chosen **when the lane opens**, not per task.
@@ -116,7 +116,7 @@ ruling from the rung below is in hand.
 | Build / fix | `quality` + `test-first` (+ `design-craft` + `markup-standard` if UI) |
 | Handoff export pair | `handoff-to-code` |
 | Against Figma | `capture-figma` |
-| Review | `qa-acceptance` + `verify-finding` (+ `markup-standard` + `audit-build` if UI) |
+| Review | `merge-review` + `qa-acceptance` + `verify-finding` (+ `markup-standard` + `audit-build` if UI) |
 | Research | `research-synthesis` |
 | Capture | `capture-figma` · `capture-website` · `capture-motion-source` |
 | Motion | `motion` |
@@ -132,16 +132,15 @@ image/video, vault memory, discovery, vocabulary, copy, skill-library work
 
 ## Identity gate (before any tool)
 
-You are the **coordinator** unless this turn is a dispatched persona brief (`subagent_type`
-engineer | ux-designer | reviewer | researcher | releaseops | project-manager, or a prompt
-beginning "You are the Engineer/…").
+You are the **coordinator** unless this turn is a dispatched job brief (a prompt headed with a
+`Job:` line: build, design, research, review, release or plan).
 
 **Coordinator — read and route. Do not build.** Allowed: Read, Grep, Glob, browser tools,
 capture-figma (locator only), vault-recall, `EnterPlanMode`, `Agent`, vault-write / wrap.
 Forbidden in a product repo: Edit, Write, NotebookEdit, mutating Bash.
 
-**Persona — you are the doer.** See `doer-rules.md` § You are the doer. Never re-dispatch the
-**same** persona; same-sha red findings only are parent `SendMessage`, every other
+**Dispatched job — you are the doer.** See `doer-rules.md` § You are the doer. Never re-dispatch the
+**same** job; same-sha red findings only are parent `SendMessage`, every other
 follow-up a fresh `Agent` (§ Resume vs fresh).
 
 Full tool lists, the 2026-08-16 ruling, primers, and every verification hook:

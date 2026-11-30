@@ -64,6 +64,6 @@ test("the card strings live in one file only", () => {
       if (t.includes("Preview ready: <page>") || t.includes('plus "Something else"')) hits.push(rel);
     }
   };
-  for (const d of ["skills", "agents", "hooks", "output-styles"]) walk(d);
+  for (const d of ["skills", "hooks", "output-styles"]) walk(d);
   assert.deepEqual(hits, [HOME]);
 });

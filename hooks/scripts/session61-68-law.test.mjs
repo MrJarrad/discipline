@@ -58,7 +58,7 @@ test("s65 1, 4: a fixed look link cites before/after by URL and the widths measu
 });
 
 test("s65 2: a reviewer: line with text after the session id counts; the text is a label", () => {
-  has("agents/reviewer.md", "a `reviewer:` line must start with a session id (text after is a label) or the verdict is not counted (`merge-after-review.mjs`).");
+  has("skills/merge-review/SKILL.md", "a `reviewer:` line must start with a session id (text after is a label) or the verdict is not counted (`merge-after-review.mjs`).");
 });
 
 test("s66 2: a symptom without its trigger gets one question first", () => {

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /* skill-eval — the meta/skill-eval harness (shape:
    ~/JHD/vault/documents/eval-harness-shape-2026-08-01.md). Scores whether a
-   prompt triggers the right skill(s)/persona, on real evidence (a run's
+   prompt triggers the right skill(s)/job, on real evidence (a run's
    transcript), never self-report. Reuses workflow.mjs as the dispatch
    engine — this file adds four pure functions (compile / score / lint /
    discriminate) plus a thin transcript reader and a CLI. No dispatch logic
    is reimplemented here.
 
    S1 guard (mandatory-skill contamination, shape §9): every agent this
-   module generates MUST carry `skills: []` — never a persona's mandated
+   module generates MUST carry `skills: []` — never a job's mandated
    skill list — or the harness measures obedience to a mandate instead of
    spontaneous triggering. assertSkillsGuard() enforces this and is called
    unconditionally inside compileSpec(); it is not optional and not
@@ -56,18 +56,18 @@ export function lintCaseFixtures(cases, skillNames) {
 // ---- S1 guard -------------------------------------------------------------
 
 // Throws if any agent in the spec carries a non-empty `skills` array or a
-// `persona` field with a `trigger`/`fence`-type case — the one assertion
+// `job` field with a `trigger`/`fence`-type case — the one assertion
 // the shape's S1 stress requires as a hard, unbypassable guard, not a lint
 // warning. Every eval-generated agent must have skills:[] regardless of
-// case type; route cases additionally must have no persona set.
+// case type; route cases additionally must have no job set.
 export function assertSkillsGuard(spec) {
   for (const phase of spec.phases) {
     for (const agent of phase.agents) {
       if (Array.isArray(agent.skills) ? agent.skills.length !== 0 : agent.skills != null) {
         throw new Error(`S1 guard violated: agent "${agent.label}" has a non-empty skills list (${JSON.stringify(agent.skills)}) — eval-generated agents must always carry skills: [] so mandatory-skill injection can't contaminate results`);
       }
-      if (agent.persona != null) {
-        throw new Error(`S1 guard violated: agent "${agent.label}" has persona "${agent.persona}" set — eval-generated agents must never carry a persona, or buildSkillPreamble/charter frontmatter re-introduces mandated skills`);
+      if (agent.job != null) {
+        throw new Error(`S1 guard violated: agent "${agent.label}" has job "${agent.job}" set — eval-generated agents must never carry a job, or buildSkillPreamble/charter frontmatter re-introduces mandated skills`);
       }
     }
   }
@@ -78,10 +78,10 @@ export function assertSkillsGuard(spec) {
 const ROUTE_JSON_SCHEMA = JSON.stringify({
   type: "object",
   properties: {
-    persona: { type: "string", description: "which persona (engineer, researcher, ux-designer, reviewer, releaseops, project-manager) this work should route to" },
+    job: { type: "string", description: "which job (build, design, research, review, release, plan) this work should route to" },
     skills: { type: "array", items: { type: "string" }, description: "skill names the brief should mandate" },
   },
-  required: ["persona", "skills"],
+  required: ["job", "skills"],
 });
 
 function expandHome(p) {
@@ -91,7 +91,7 @@ function expandHome(p) {
 
 // compileSpec(cases, { armName, pluginDir }) -> a workflow.mjs spec. Pure
 // (no I/O beyond none — path expansion only). Every generated agent: no
-// persona, skills: [], haiku/low (per the shape's cost scoping), a small
+// job, skills: [], haiku/low (per the shape's cost scoping), a small
 // maxTurns with the required maxTurnsOverride (workflow-lint's turn floors
 // are sized for real work, not a 2-4 turn eval probe). `route` cases carry
 // a jsonSchema so the routing decision is a typed field, not prose to regex.
@@ -185,8 +185,8 @@ export function extractFiredSkills(transcriptText) {
   return fired;
 }
 
-// readTranscript(sessionId, cwd, opts) -> { firedSkills: Set, persona }.
-// `persona` is read from the run's structured (--json-schema) result, when
+// readTranscript(sessionId, cwd, opts) -> { firedSkills: Set, job }.
+// `job` is read from the run's structured (--json-schema) result, when
 // this agent's compiled spec requested one (route cases) — readFileImpl is
 // injected so tests never touch a real transcript on disk.
 export function readTranscript(sessionId, cwd, { readFileImpl = (p) => readFileSync(p, "utf8"), projectsRoot } = {}) {
@@ -195,17 +195,17 @@ export function readTranscript(sessionId, cwd, { readFileImpl = (p) => readFileS
   return { firedSkills: extractFiredSkills(text), path };
 }
 
-// parseRouteResult(resultText) -> { persona, skills } | null. `resultText` is
+// parseRouteResult(resultText) -> { job, skills } | null. `resultText` is
 // a route agent's raw `result` field (a JSON string conforming to
 // ROUTE_JSON_SCHEMA, since the agent ran with --json-schema). Returns null
-// on anything that doesn't parse or doesn't carry a persona field, so a
-// malformed/missing result reads as "no persona observed", never a throw.
+// on anything that doesn't parse or doesn't carry a job field, so a
+// malformed/missing result reads as "no job observed", never a throw.
 export function parseRouteResult(resultText) {
   if (!resultText) return null;
   let parsed;
   try { parsed = JSON.parse(resultText); } catch { return null; }
-  if (!parsed || typeof parsed.persona !== "string") return null;
-  return { persona: parsed.persona, skills: Array.isArray(parsed.skills) ? parsed.skills : [] };
+  if (!parsed || typeof parsed.job !== "string") return null;
+  return { job: parsed.job, skills: Array.isArray(parsed.skills) ? parsed.skills : [] };
 }
 
 // ---- scoring ---------------------------------------------------------------
@@ -213,8 +213,8 @@ export function parseRouteResult(resultText) {
 export const VERDICT = { GREEN: "GREEN", RED: "RED", FLAKY: "FLAKY" };
 
 // sampleOutcome(caseDef, observed) -> boolean. observed: { firedSkills: Set,
-// persona?: string }. A sample passes iff every expectSkills member fired,
-// no forbidSkills member fired, and (route cases only) persona matches.
+// job?: string }. A sample passes iff every expectSkills member fired,
+// no forbidSkills member fired, and (route cases only) job matches.
 export function sampleOutcome(caseDef, observed) {
   // A probe that hit its turn cap, errored or reported nothing observed nothing: never a pass.
   if (observed.outcome !== "success") return false;
@@ -229,8 +229,8 @@ export function sampleOutcome(caseDef, observed) {
   const textOk = (caseDef.expectText ?? []).every((p) => new RegExp(p, "i").test(text)) &&
     (caseDef.forbidText ?? []).every((p) => !new RegExp(p, "i").test(text));
   if (caseDef.type !== "route") return skillsOk && textOk;
-  const personaOk = !caseDef.expectPersona || observed.persona === caseDef.expectPersona;
-  return skillsOk && textOk && personaOk;
+  const jobOk = !caseDef.expectJob || observed.job === caseDef.expectJob;
+  return skillsOk && textOk && jobOk;
 }
 
 // scoreCase(caseDef, observedSamples) -> { id, verdict, passed, of }.
@@ -372,16 +372,16 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
           try { observed = readTranscript(sessionId, agent.cwd); } catch { /* transcript missing -> treat as no fire */ }
         }
         // route cases: read the structured --json-schema result the run
-        // actually produced (which persona the agent chose), not the
+        // actually produced (which job the agent chose), not the
         // transcript's Skill tool_use blocks — route agents never load a
-        // persona, so scoring them off tool_use alone always reads RED
+        // job, so scoring them off tool_use alone always reads RED
         // regardless of the routing decision's quality.
         Object.assign(observed, metaByLabel.get(agent.label));
         const replyText = resultsByLabel.get(agent.label);
         if (typeof replyText === "string") observed.text = replyText;
         if (agent.jsonSchema) {
           const routeResult = parseRouteResult(resultsByLabel.get(agent.label));
-          if (routeResult) observed.persona = routeResult.persona;
+          if (routeResult) observed.job = routeResult.job;
         }
         if (!observedByCase.has(caseId)) observedByCase.set(caseId, []);
         observedByCase.get(caseId).push(observed);

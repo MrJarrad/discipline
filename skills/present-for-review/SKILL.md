@@ -2,7 +2,7 @@
 name: present-for-review
 description: >-
   Use when a build is ready for the operator: the preview link is up, send him the
-  link, show him the build, present it, or UI work is engineer-done. One ready
+  link, show him the build, present it, or UI work is build-done. One ready
   message with one link, or relaunch the native app.
 ---
 
@@ -11,14 +11,14 @@ description: >-
 Operator visual sign-off is the **running product** with the new build loaded —
 not a screenshot, not a diff, not "it's in Applications."
 
-The parent loads this; personas never skip present by telling the operator to find the build.
+The parent loads this; jobs never skip present by telling the operator to find the build.
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it. A slug in brackets names the vault ruling or lesson that holds the rule's history.
 
 ## When the link goes out
 
-- **UI work: the operator is first eyes.** The preview link goes out the moment the build is up at engineer-done, before any reviewer is dispatched; review runs after the yes and **never gates the link**: he judges feel and direction on an uncertified preview (`2026-10-09-link-first-look-rounds`, `review-trails-the-operator-2026-09-20`). A "not right" restarts the build, not a review round.
-- **Mechanism-only changes (generator, plugin, probes, gates, refactors with nothing to look at) are reviewed immediately at engineer-done, as before.** The reviewer never evaluates look. **Everything else** presents when the merge condition is met.
-- **The operator's port serves the lane worktree**; the suite and the trailing review run at merge, after his yes (`doer-rules.md` § Repo and safety, `agents/reviewer.md` § Round cap). For UI work the operator is the cheapest visual gate (`doer-rules.md`): agent visual evidence is never a prerequisite for the link, nor a substitute for it.
+- **UI work: the operator is first eyes.** The preview link goes out the moment the build is up at build-done, before any reviewer is dispatched; review runs after the yes and **never gates the link**: he judges feel and direction on an uncertified preview (`2026-10-09-link-first-look-rounds`, `review-trails-the-operator-2026-09-20`). A "not right" restarts the build, not a review round.
+- **Mechanism-only changes (generator, plugin, probes, gates, refactors with nothing to look at) are reviewed immediately at build-done, as before.** The reviewer never evaluates look. **Everything else** presents when the merge condition is met.
+- **The operator's port serves the lane worktree**; the suite and the trailing review run at merge, after his yes (`doer-rules.md` § Repo and safety, `skills/merge-review/SKILL.md` § Round cap). For UI work the operator is the cheapest visual gate (`doer-rules.md`): agent visual evidence is never a prerequisite for the link, nor a substitute for it.
 
 ## Before the link goes out
 
@@ -65,7 +65,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 ### 6. Operator message
 
-**Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Offer "reply 'merge when green' once" at most once per session. Scope and Destructive changes stay operator rows (`agents/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
+**Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Offer "reply 'merge when green' once" at most once per session. Scope and Destructive changes stay operator rows (`skills/merge-review/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
 
 **Completion criterion:** Short *Ready for review*: what changed, what to check, one link for web. No file paths, diffs, PR links, or "go look."
 

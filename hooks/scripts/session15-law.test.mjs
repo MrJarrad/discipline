@@ -42,7 +42,7 @@ test("lists-never-stale: lane-end row and wrap both run the drift check", () => 
 });
 
 test("1.116.0 review N1/N4: pointers match the heading; context-fill states the marker TTL", () => {
-  assert.doesNotMatch(read("agents/reviewer.md"), /`wrap` § Follow-ups;/);
+  assert.doesNotMatch(read("skills/merge-review/SKILL.md"), /`wrap` § Follow-ups;/);
   assert.match(read("hooks/bin/context-fill.mjs"), /older than 10 minutes counts as manual/);
 });
 

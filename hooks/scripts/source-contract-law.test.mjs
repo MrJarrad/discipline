@@ -21,9 +21,9 @@ const read = (p) => readLoaded(repo, p);
 const dispatchBrief = read("skills/dispatch-brief/SKILL.md");
 const doerRules = read("doer-rules.md");
 const promptCraft = read("skills/prompt-craft/SKILL.md");
-const engineer = read("agents/engineer.md");
-const reviewer = read("agents/reviewer.md");
-const uxDesigner = read("agents/ux-designer.md");
+const engineer = read("skills/quality/references/BUILD-JOB.md");
+const reviewer = read("skills/merge-review/SKILL.md");
+const uxDesigner = read("skills/design-craft/references/DESIGN-JOB.md");
 const issueTriage = read("skills/issue-triage/SKILL.md");
 const grilling = read("skills/grilling/SKILL.md");
 const captureFigma = read("skills/capture-figma/SKILL.md");
@@ -41,11 +41,12 @@ const releaseDeploy = read("skills/release-deploy/SKILL.md");
 const deployChecklist = read("skills/release-deploy/references/DEPLOY-CHECKLIST.md");
 const disciplineStyle = read("skills/routing/references/OPERATOR-REPLIES.md");
 
+// The job write-ups moved out of agents/ when roles were retired.
+const JOB_FILES = ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/research-synthesis/references/RESEARCH-JOB.md", "skills/release-deploy/references/RELEASE-GATE.md", "skills/issue-triage/references/BRIEF-SETUP.md", "skills/merge-review/SKILL.md"];
+
 // Every agent-consumed doc the plugin ships — used for the stale-law sweep.
 const shippedDocs = () => [
-  ...readdirSync(join(repo, "agents"))
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => `agents/${f}`),
+  ...JOB_FILES,
   ...readdirSync(join(repo, "skills"), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => `skills/${d.name}/SKILL.md`)
@@ -108,7 +109,7 @@ test("capture-figma's rung 0 names the Design Handoff export", () => {
 });
 
 test("the output style glosses the export-is-the-contract rule", () => {
-  carries(disciplineStyle, "when a Design Handoff export exists, the export is the contract, whole — the brief points at it, the engineer returns a coverage ledger, the reviewer checks node by node.");
+  carries(disciplineStyle, "when a Design Handoff export exists, the export is the contract, whole — the brief points at it, the build returns a coverage ledger, the reviewer checks node by node.");
 });
 
 // --- A2: mechanism named + crop check ------------------------------------
@@ -467,9 +468,7 @@ test("no operator-facing doc says 'nothing blocking' outside the banned-word exa
     ...readdirSync(join(repo, "output-styles"))
       .filter((f) => f.endsWith(".md"))
       .map((f) => `output-styles/${f}`),
-    ...readdirSync(join(repo, "agents"))
-      .filter((f) => f.endsWith(".md"))
-      .map((f) => `agents/${f}`),
+    ...JOB_FILES,
   ];
   for (const rel of operatorFacing) {
     let text = read(rel);

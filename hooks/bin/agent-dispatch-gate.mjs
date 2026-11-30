@@ -18,9 +18,9 @@
    Bash: kill-by-name, force-push and an unrunnable Mac job are refused too.
 
    FIXES (the call runs with the repaired input; the parent is told what changed):
-   - DESCRIPTION LABEL — rebuilt as `cloud|local — persona (model): task`: a
+   - DESCRIPTION LABEL — rebuilt as `cloud|local — job (model): task`: a
      hyphen or en dash becomes the em dash, a missing surface becomes `cloud`,
-     the persona comes from `subagent_type` when absent, and the parenthesised
+     the job comes from `subagent_type` when absent, and the parenthesised
      model is always the `model` actually set. A label with no task, or an
      unknown surface word, is left as written with a warning.
    - BASH AGENT LABEL — the same rebuild when the description names a model;
@@ -50,24 +50,27 @@ import { macJobProblems } from "../scripts/mac-job-check.mjs";
 import { loadavg, cpus } from "node:os";
 import { upsertLane, expandHome, withRegistryLock, loadRegistry } from "./progress-registry.mjs";
 
-// Parent reconnaissance, not a persona dispatch — see the EXEMPT note above.
+// Parent reconnaissance, not a job dispatch — see the EXEMPT note above.
+// The brief's own `Job:` line (build, design, research, review, release, plan) names the work; it wins over the agent type.
+export const jobFromBrief = (prompt = "") => /^\s*\**Job:\**\s*(build|design|research|review|release|plan)\b/im.exec(String(prompt))?.[1].toLowerCase() ?? null;
+
 export const EXEMPT_SUBAGENTS = new Set(["Explore", "Plan"]);
 
-// `cloud — persona (model): task`. Em dash, because that is what routing and
+// `cloud — job (model): task`. Em dash, because that is what routing and
 // dispatch-brief both write; a hyphen here would pass a description the law
 // files do not describe.
 const DESCRIPTION_SHAPE = /^(cloud|local) — ([A-Za-z][A-Za-z0-9 -]*?) \(([^()]+)\): *\S/;
-const PERSONA = /^[A-Za-z][A-Za-z0-9 -]*$/;
+const JOB = /^[A-Za-z][A-Za-z0-9 -]*$/;
 // A leading surface word and its separator: em dash, en dash, `--`, or a hyphen with a space before it.
 const SURFACE_SEP = /^\s*([A-Za-z]+)\s*(?:—|–|--|(?<=\s)-)\s*/;
 
-/* Rebuilds a dispatch label as `surface — persona (model): task`. Returns { description } when it is
+/* Rebuilds a dispatch label as `surface — job (model): task`. Returns { description } when it is
    already canonical, { description, fixed: true } when rebuilt, or { description, warning } (unchanged)
-   when it cannot be rebuilt: an unknown surface word, no task, or no persona/model to fill from.
-   `persona` is the fallback when the label names none (an Agent call's subagent_type; null for Bash).
+   when it cannot be rebuilt: an unknown surface word, no task, or no job/model to fill from.
+   `job` is the fallback when the label names none (an Agent call's subagent_type; null for Bash).
    `surface` is the default when the label names none: `local` when the brief carries a `Local because:`
    line, else `cloud` (#238 review amber 1). */
-export function normaliseDescription(description = "", { model = "", persona = null, surface: defaultSurface = "cloud" } = {}) {
+export function normaliseDescription(description = "", { model = "", job = null, surface: defaultSurface = "cloud" } = {}) {
   const d = String(description).trim();
   const m0 = String(model || "").trim();
   const shape = DESCRIPTION_SHAPE.exec(d);
@@ -89,10 +92,10 @@ export function normaliseDescription(description = "", { model = "", persona = n
   const named = parts ? parts[1].trim() : "";
   const labelModel = parts?.[2]?.trim() || "";
   const task = (parts ? parts[3] : rest).trim();
-  const who = named || persona || "";
+  const who = named || job || "";
   const useModel = m0 || labelModel;
-  if (!task || !PERSONA.test(who) || !useModel) {
-    return { description: d, warning: "cannot rebuild `surface — persona (model): task` — " + (!task ? "no task" : !useModel ? "no model" : "no persona") };
+  if (!task || !JOB.test(who) || !useModel) {
+    return { description: d, warning: "cannot rebuild `surface — job (model): task` — " + (!task ? "no task" : !useModel ? "no model" : "no job") };
   }
   const fixed = `${surface} — ${who} (${useModel}): ${task}`;
   return fixed === d ? { description: d } : { description: fixed, fixed: true };
@@ -449,7 +452,7 @@ export function checkBashMacJob(toolInput = {}, startCwd = process.cwd()) {
   };
 }
 
-/* Bash that launches an agent carries `local — persona (model): task` (or
+/* Bash that launches an agent carries `local — job (model): task` (or
    `cloud —`) in its `description`, the one regex Agent dispatches use. */
 export function checkBashAgentLabel(toolInput = {}) {
   const { command = "", description = "" } = toolInput;
@@ -469,8 +472,8 @@ export function checkBashAgentLabel(toolInput = {}) {
       kind: "warning",
       item: "bash-description",
       text:
-        `this command launches an agent; its \`description\` should read \`cloud|local — persona (model): task\`, got ${JSON.stringify(description)} (${label.warning}). ` +
-        `The background-task list shows it; it is how the operator sees which agent is running (\`dispatch-brief\` § Persona + model).`,
+        `this command launches an agent; its \`description\` should read \`cloud|local — job (model): task\`, got ${JSON.stringify(description)} (${label.warning}). ` +
+        `The background-task list shows it; it is how the operator sees which agent is running (\`dispatch-brief\` § Job + model).`,
     }],
   };
 }
@@ -573,7 +576,7 @@ export function checkSourceContractLockRows(prompt) {
 }
 
 /* Returns null when a `Skills:` line names at least one skill, else
-   { item, reason } — Change 1 additions (every persona dispatch names its
+   { item, reason } — Change 1 additions (every job dispatch names its
    skills, not build verbs only). */
 export function checkSkillsNamed(prompt) {
   const match = /skills?:\s*([^\n]+)/i.exec(prompt);
@@ -588,8 +591,8 @@ export function checkSkillsNamed(prompt) {
     item: "skills",
     reason:
       `skills: no \`Skills:\` line naming at least one skill was found in the ` +
-      `prompt. Every persona dispatch names its skills — a brief naming none is malformed ` +
-      `(\`routing\` § persona dispatch table).`,
+      `prompt. Every job dispatch names its skills — a brief naming none is malformed ` +
+      `(\`routing\` § Job table).`,
   };
 }
 
@@ -840,7 +843,7 @@ export function checkAgentDispatch(toolInput = {}, { now = Date.now(), house } =
 
   const label = normaliseDescription(description, {
     model,
-    persona: String(subagentType || "general-purpose").split(":").pop(),
+    job: jobFromBrief(prompt) || String(subagentType || "general-purpose").split(":").pop(),
     surface: LOCAL_BECAUSE.test(prompt) ? "local" : "cloud",
   });
   if (label.fixed) {

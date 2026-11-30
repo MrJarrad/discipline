@@ -16,12 +16,12 @@ import {
 
 // ---- compileSpec / S1 guard ----------------------------------------------
 
-test("compileSpec generates agents with skills: [] and no persona (S1 guard)", () => {
+test("compileSpec generates agents with skills: [] and no job (S1 guard)", () => {
   const cases = [{ id: "c1", type: "trigger", prompt: "do a thing", cwd: "~/JHD/vault", expectSkills: ["foo"], samples: 1 }];
   const spec = compileSpec(cases, { armName: "candidate" });
   const agent = spec.phases[0].agents[0];
   assert.deepEqual(agent.skills, []);
-  assert.equal(agent.persona, undefined);
+  assert.equal(agent.job, undefined);
 });
 
 test("assertSkillsGuard throws if a generated agent ever carries a non-empty skills array", () => {
@@ -29,8 +29,8 @@ test("assertSkillsGuard throws if a generated agent ever carries a non-empty ski
   assert.throws(() => assertSkillsGuard(spec), /S1 guard violated/);
 });
 
-test("assertSkillsGuard throws if a generated agent carries a persona", () => {
-  const spec = { phases: [{ agents: [{ label: "bad", skills: [], persona: "engineer" }] }] };
+test("assertSkillsGuard throws if a generated agent carries a job", () => {
+  const spec = { phases: [{ agents: [{ label: "bad", skills: [], job: "build" }] }] };
   assert.throws(() => assertSkillsGuard(spec), /S1 guard violated/);
 });
 
@@ -101,9 +101,9 @@ test("compileSpec omits sessionSalt entirely when no runNonce is given", () => {
 
 // ---- structured route-result parsing ---------------------------------------
 
-test("parseRouteResult reads persona and skills from a valid --json-schema result string", () => {
-  const result = JSON.stringify({ persona: "researcher", skills: ["research-synthesis"] });
-  assert.deepEqual(parseRouteResult(result), { persona: "researcher", skills: ["research-synthesis"] });
+test("parseRouteResult reads job and skills from a valid --json-schema result string", () => {
+  const result = JSON.stringify({ job: "research", skills: ["research-synthesis"] });
+  assert.deepEqual(parseRouteResult(result), { job: "research", skills: ["research-synthesis"] });
 });
 
 test("parseRouteResult returns null for malformed or missing results, never throws", () => {
@@ -121,10 +121,10 @@ test("sampleOutcome passes a trigger case when every expectSkills member fired a
   assert.equal(sampleOutcome(c, { firedSkills: new Set(), outcome: "success" }), false);
 });
 
-test("sampleOutcome for a route case also requires persona match", () => {
-  const c = { type: "route", expectSkills: [], expectPersona: "researcher" };
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), persona: "researcher", outcome: "success" }), true);
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), persona: "engineer", outcome: "success" }), false);
+test("sampleOutcome for a route case also requires job match", () => {
+  const c = { type: "route", expectSkills: [], expectJob: "research" };
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(), job: "research", outcome: "success" }), true);
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(), job: "build", outcome: "success" }), false);
 });
 
 test("scoreCase is GREEN on a strict majority pass", () => {
@@ -170,13 +170,13 @@ test("discriminate reports DISCRIMINATES when the arms diverge", () => {
 // ---- runArms — end-to-end with an injected runWorkflowImpl (no spawn) ------
 
 test("runArms scores a route case off the structured --json-schema result, not Skill tool_use blocks", async () => {
-  const cases = [{ id: "r1", type: "route", prompt: "route me", cwd: "~/JHD/vault", expectPersona: "researcher", expectSkills: [], samples: 1 }];
+  const cases = [{ id: "r1", type: "route", prompt: "route me", cwd: "~/JHD/vault", expectJob: "research", expectSkills: [], samples: 1 }];
   // Fake run: the agent's transcript never fires a Skill tool_use (route
-  // agents carry no persona/skills mandate — see the S1 guard), but its
-  // JSON-schema result correctly names the expected persona.
+  // agents carry no job/skills mandate — see the S1 guard), but its
+  // JSON-schema result correctly names the expected job.
   const fakeRunWorkflow = async (spec, log) => {
     for (const agent of spec.phases[0].agents) {
-      log({ type: "agent", label: agent.label, sessionId: `sess-${agent.label}`, outcome: "success", result: JSON.stringify({ persona: "researcher", skills: [] }) });
+      log({ type: "agent", label: agent.label, sessionId: `sess-${agent.label}`, outcome: "success", result: JSON.stringify({ job: "research", skills: [] }) });
     }
     return { summary: [], totals: {}, exitCode: 0 };
   };

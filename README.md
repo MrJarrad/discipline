@@ -1,28 +1,27 @@
 # Discipline
 
 A quality discipline, packaged as a portable **Claude Code / Claude
-Desktop plugin**: best-in-class craft skills plus six dispatchable doer personas. Everything runs
+Desktop plugin**: best-in-class craft skills, model routing and goals. There are no agent roles: a job loads the skills it needs. Everything runs
 on Claude models.
 
 > **Best-in-class is the bar.** Turn "done" into "best-in-class, with evidence — or
 > surfaced for review with the gap named."
 
-## The coordinator — you never name an agent
+## The coordinator — you never name a skill
 
 The plugin ships an **always-on output style** (on by default while the plugin is enabled)
 that sets how every session talks to you: outcome first, plain words, done or not done. It is
 role-neutral; the coordinator's duties live in the `routing` skill, which the main session
-loads to classify each request and dispatch it to the right specialist, then answer as one
-voice. Say
-*"is this safe to merge?"* and the `reviewer` fires on its own; *"the panel feels janky"*
-routes to `ux-designer`. No agent names, no menus.
+loads to classify each request, pick the model and effort, and hand the job to a subagent or helper session with the right skills loaded, then answer as one voice. Say
+*"is this safe to merge?"* and `merge-review` runs in a separate context; *"the panel feels janky"*
+loads `design-craft` and `motion`. No role names, no menus.
 
 > If you also run a separate always-on output style or coordinator plugin, disable one —
 > two always-on styles conflict.
 
 ## What's inside
 
-**49 skills** — craft and delivery discipline that any agent can draw on.
+**50 skills** — craft and delivery discipline that any agent can draw on.
 
 **Dispatch** — who does the work, on what model, in what brief:
 
@@ -36,21 +35,13 @@ routes to `ux-designer`. No agent names, no menus.
 
 **Capture & audit** — `capture-figma` · `handoff-to-code` · `capture-website` · `audit-build`
 
-**Verify & ship** — `quality` · `qa-acceptance` · `verify-finding` · `test-first` · `webapp-testing` · `diagnosing-bugs` · `release-deploy`
+**Verify & ship** — `merge-review` · `quality` · `qa-acceptance` · `verify-finding` · `test-first` · `webapp-testing` · `diagnosing-bugs` · `release-deploy`
 
 **Research & knowledge** — `research-synthesis` · `vault-recall` · `vault-write`
 
 **Ops & meta** — `ops-inbox` · `status-board` · `summarise-meeting` · `brand-voice` · `agent-ops` · `wrap` · `skill-review`
 
-**6 agents** — doer personas you can dispatch as Claude Code subagents (the coordinator
-is the main session itself, not an agent):
-
-- **project-manager** (`haiku`) — Mechanical task setup and board hygiene.
-- **engineer** (`sonnet`) — Implementation specialist.
-- **reviewer** (`sonnet`) — Informs the merge decision with severity-ranked, independently re-validated findings.
-- **releaseops** (`sonnet`) — The release gate. Owns push -> deploy-verify -> rollback, single-threaded, once the merge condition is met.
-- **ux-designer** (`sonnet`) — Visual quality and design-system coherence.
-- **researcher** (`sonnet`) — Answers open questions with sourced, adversarially-verified findings; runs competitive and market analysis; synthesizes evidence into decision-ready briefs.
+**Jobs, not roles.** Work is described by its job (build, design, research, review, release, plan) and the skills it loads; there are no standing personas. Two steps run in a separate context by design: `merge-review` (the reviewer never marks its own homework) and the release gate in `release-deploy` (one release at a time, after a clean review).
 
 ## Install
 
@@ -68,12 +59,11 @@ Or point at a local checkout:
 /plugin install discipline@discipline
 ```
 
-Once installed, the skills auto-trigger by description, and the agents are available to the
-`Agent` / Task tool (e.g. "use the engineer subagent to implement this").
+Once installed, the skills auto-trigger by description, and a dispatched subagent loads the skills its brief names.
 
 ## Provenance
 
-This plugin is the canonical home of the discipline library (`skills/` + `agents/`).
+This plugin is the canonical home of the discipline library (`skills/`).
 Each skill shipped GREEN through an eval harness before inclusion.
 
 MIT licensed. The `motion` skill preserves its Emil Kowalski / MIT attribution — see `LICENSE`.

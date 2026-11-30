@@ -62,7 +62,7 @@ export function gateRunTail(comments, headSha, trusted = []) {
 
 /* Reviewer verdict (`2026-10-09-every-merge-reviewed`; #361 merged without one,
    lesson `2026-10-18-helper-waits-for-go`). The shape is defined once, in
-   `agents/reviewer.md` § Verdict: a PR comment or review whose first `##`
+   `skills/merge-review/SKILL.md` § Verdict: a PR comment or review whose first `##`
    heading (line 1, or below a relay's preamble: DISC-265) contains `Review` and `head <sha>`, and whose verdict line is the
    first line beginning `merge: yes|no` (bold allowed). A bold line that carries
    `merge: yes|no` mid-sentence (#107 round 3, before the shape was defined) is
@@ -187,7 +187,7 @@ function main() {
   const review = reviewVerdict([...(status.comments || []).map(at("createdAt")), ...(status.reviews || []).map(at("submittedAt"))], status.headRefOid, status.trusted);
   const notes = /^mrjarrad\/jhd-vault$/i.test(ownerRepo) && notesOnly((status.files || []).map((f) => f.path));
   if (!notes && review?.verdict !== "yes") {
-    console.error(`merge-after-review: refused — no reviewer verdict with merge: yes on head ${String(status.headRefOid).slice(0, 7)}${review ? " (latest says merge: no)" : ""}; dispatch the reviewer first (verdict shape: agents/reviewer.md § Verdict)`);
+    console.error(`merge-after-review: refused — no reviewer verdict with merge: yes on head ${String(status.headRefOid).slice(0, 7)}${review ? " (latest says merge: no)" : ""}; dispatch the reviewer first (verdict shape: skills/merge-review/SKILL.md § Verdict)`);
     process.exit(1);
   }
   if (args.dryRun) {

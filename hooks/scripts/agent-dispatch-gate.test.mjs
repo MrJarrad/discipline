@@ -119,7 +119,7 @@ test("label fixes: dash, missing surface, missing or wrong model, persona from s
     ["Fix the nav", "cloud — engineer (sonnet): Fix the nav"],
   ];
   for (const [given, want] of cases) {
-    assert.equal(normaliseDescription(given, { model: "sonnet", persona: "engineer" }).description, want, given);
+    assert.equal(normaliseDescription(given, { model: "sonnet", job: "engineer" }).description, want, given);
   }
 });
 
@@ -130,6 +130,11 @@ test("label warnings: an unknown surface or an empty task is left as written and
     assert.equal(verdict.input, undefined, "nothing to rewrite");
     assert.equal(verdict.notes.find((n) => n.item === "description").kind, "warning", bad);
   }
+});
+
+test("the brief's Job: line names the label; the agent type is only the fallback", () => {
+  const v = checkAgentDispatch({ ...WELL_FORMED, subagent_type: "general-purpose", description: "check the build", prompt: `Job: review\n${WELL_FORMED.prompt}` });
+  assert.equal(v.input.description, "cloud — review (sonnet): check the build");
 });
 
 test("the persona comes from a plugin-scoped subagent_type without its prefix", () => {
@@ -880,7 +885,7 @@ test("a Bash agent launch with a fixable label is rebuilt; an unfixable one warn
     assert.equal(verdict.input, undefined);
     assert.equal(verdict.notes[0].kind, "warning");
     assert.equal(verdict.notes[0].item, "bash-description");
-    assert.match(verdict.notes[0].text, /persona \(model\): task/);
+    assert.match(verdict.notes[0].text, /job \(model\): task/);
   }
 });
 

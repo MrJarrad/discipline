@@ -14,7 +14,7 @@ you could justify. Less code is fewer bugs, fewer tokens, less to maintain. **La
 solution, never about reading:** understand the problem fully first, *then* pick the lowest
 rung. Skipping comprehension to ship a small diff is the failure mode, not the goal.
 
-This is the **coding lane** — the code an Engineer *writes*. It is a different lever from
+This is the **coding lane** — the code a build job *writes*. It is a different lever from
 [`model-routing`](../model-routing/SKILL.md) (which *model* runs the task, fewer tokens
 because the tier is cheaper) and from [`quality`](../quality/SKILL.md) (is the output
 best-in-class). It composes with both. Adapted from the **Ponytail** plugin

@@ -33,10 +33,10 @@ test("doer-rules tie-break: a fix that conflicts with a ruling raises one decisi
 });
 
 test("reviewer Structure check: a symptom-hiding change is red unless labelled temporary with its replacing row", () => {
-  const r = flat("agents/reviewer.md");
+  const r = flat("skills/merge-review/SKILL.md");
   assert.ok(r.includes("A change that hides the symptom is red unless labelled temporary with its replacing row (`doer-rules.md` § Work from the goal)."));
   assert.ok(r.indexOf("A change that hides the symptom") > r.indexOf("### Structure check"));
-  for (const a of ["agents/reviewer.md", "agents/ux-designer.md", "agents/engineer.md"])
+  for (const a of ["skills/merge-review/SKILL.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/quality/references/BUILD-JOB.md"])
     assert.ok(flat(a).includes("`doer-rules.md`"), a);
 });
 

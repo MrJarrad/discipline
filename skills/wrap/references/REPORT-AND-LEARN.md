@@ -13,13 +13,13 @@ unless the operator asked for the machinery.
 
 **Internal (agent contract):** walk all seven sections in order; state per section what
 changed and what was verified — not just "wrapped." Name specific commits, listener state,
-and where rulings landed. Log personas/skills invoked against routing tables
+and where rulings landed. Log jobs/skills invoked against routing tables
 (`skills/routing/SKILL.md`) — mandated-skill zero on relevant work is a defect, not a silent gap.
 Log the session's **dispatch tally** — `cloud N / local M` — with each local dispatch's
 one-clause machine-bound justification spot-listed (`routing` rule 9); an unjustified local
 count, or a cloud share trending down session over session, is drift to name, not skip.
 Log **review rounds per change** as `<change>: N of <cap>`, the cap being
-`agents/reviewer.md` § Round cap. Every change has at least one round; a `0` is a
+`skills/merge-review/SKILL.md` § Round cap. Every change has at least one round; a `0` is a
 missed reviewer, logged as a defect. Also log any change that **halted at the cap** with findings still open. Rounds are the
 loop's health signal: a session trending toward the cap on every change means the briefs
 or the gates are failing upstream, and that is drift to name here.

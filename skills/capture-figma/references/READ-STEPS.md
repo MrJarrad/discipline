@@ -302,7 +302,7 @@ screenshots (after variables/styles/metadata, once real dimensions are in hand).
 - **Naming — same stem as the JSON, `.png` suffix.** `<frame-slug>.json` →
   `<frame-slug>.png`. A brief-named component's render appends the component slug:
   `<frame-slug>--<component-slug>.png`.
-- **Evidence contract — both channels, always.** Reviewer and UX Designer read BOTH the
+- **Evidence contract — both channels, always.** The review and design jobs read BOTH the
   JSON and the render: the JSON carries name/prop/token parity, the render carries visual
   parity. A visual-parity claim citing only the JSON is incomplete evidence — treat it the
   same as an unverified claim under the Verification rule above. Doers producing capture

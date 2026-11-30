@@ -20,7 +20,7 @@ test("s75 2: a hand flip moves the row to the Done archive in the same edit", ()
 });
 test("s75 3: a Figma-contract review goes to a vehicle with Figma tools", () => {
   has(HARD, "a brief that says \"read the Figma live\" goes only to a vehicle that has the Figma tools (a helper session)");
-  has("skills/dispatch-brief/references/ACCURACY.md", "Figma-contract reviewer: helper session only; check the persona's tool list first");
+  has("skills/dispatch-brief/references/ACCURACY.md", "Figma-contract reviewer: helper session only; check the lane's tool list first");
 });
 test("s75 4 (DISC-342): a stale plugin is one status line in the first reply, never a queue row asking for a reload", () => {
   has("hooks/scripts/session-resume.mjs", "Say so in one plain line in the first status reply, before any lane opens; it is not a queue row and nothing is asked of the operator");

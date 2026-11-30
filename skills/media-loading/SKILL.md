@@ -140,7 +140,7 @@ reference and worked examples: `references/PROBE.md`.
 ## Where this is enforced (pointer, not restated)
 
 `design-craft` Law 11 names the acceptance criterion; `quality` § Standing
-tech checks and its done-checklist gate on it; `agents/reviewer.md` re-runs
+tech checks and its done-checklist gate on it; `skills/merge-review/SKILL.md` re-runs
 the probe as its evidence check; `dispatch-brief`'s done-when names it for
 any media-touching lane; `routing`'s work-type and domain-library tables
 require the brief to name this skill whenever images/video are on screen.

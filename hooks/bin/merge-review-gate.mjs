@@ -7,7 +7,7 @@
    so it reads the PR from this session's transcript: `pull_request_read` /
    `issue_read` `get_comments` and `get_reviews` results for the same PR (a
    persisted-output stub is read from its saved file). The merge must pin
-   `expectedHeadSha`, and a verdict on that head in the shape `agents/reviewer.md`
+   `expectedHeadSha`, and a verdict on that head in the shape `skills/merge-review/SKILL.md`
    § Verdict defines must say `merge: yes` (`reviewVerdict`).
    Records-only MrJarrad/jhd-vault PRs (handovers, queue rows, evidence, references: no text agents follow) are the
    coordinator's own merge; a vault PR touching CLAUDE.md, fleet/rulings/, a brief, CONTRACT/status-doc, scripts, hooks,
@@ -259,7 +259,7 @@ function check(input, { notesOnly, reviewVerdict }) {
   const head = t.expectedHeadSha.slice(0, 7);
   const lacks = reads.truncated ? "the verdict read was truncated; re-read the comments and reviews with a smaller perPage —" : "no reviewer verdict";
   const meHint = me.length ? "" : " This session has not read get_me and gh has no authenticated user, so only the repo owner's login counts; on an org-owned repo call get_me first, then merge.";
-  deny(`merge-review-gate: ${pr} — ${review ? `the latest reviewer verdict on head ${head} says merge: no` : `${lacks} with merge: yes on head ${head} in this session`} (every merge needs merge: yes on the head it pins, \`2026-10-09-every-merge-reviewed\`). Dispatch the reviewer; once its verdict (shape: agents/reviewer.md § Verdict) is on the PR as a comment or review, read it with pull_request_read get_comments / get_reviews, then merge.${meHint}`);
+  deny(`merge-review-gate: ${pr} — ${review ? `the latest reviewer verdict on head ${head} says merge: no` : `${lacks} with merge: yes on head ${head} in this session`} (every merge needs merge: yes on the head it pins, \`2026-10-09-every-merge-reviewed\`). Dispatch the reviewer; once its verdict (shape: skills/merge-review/SKILL.md § Verdict) is on the PR as a comment or review, read it with pull_request_read get_comments / get_reviews, then merge.${meHint}`);
 }
 
 if (process.argv[1] && process.argv[1].endsWith("merge-review-gate.mjs")) {

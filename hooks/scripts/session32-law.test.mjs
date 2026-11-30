@@ -162,7 +162,7 @@ test("(B2) the gate fails closed: unreadable input or a crash refuses the merge 
 test("(B2) the hook is registered, the verdict shape is defined once in the reviewer charter, and the rule names the check", () => {
   const hooks = JSON.parse(readFileSync(join(root, "hooks/hooks.json"), "utf8")).hooks.PreToolUse;
   assert.ok(hooks.some((h) => h.matcher === "mcp__github__merge_pull_request" && h.hooks[0].command.includes("merge-review-gate.mjs")));
-  assert.match(flat("agents/reviewer.md"), /Verdict shape — the one definition the merge gates parse.*comment or a PR review.*`##` heading spelled `## Review — round N of 2, tier X, head <40-hex>`.*first line that begins `merge: yes` or `merge: no`/);
+  assert.match(flat("skills/merge-review/SKILL.md"), /Verdict shape — the one definition the merge gates parse.*comment or a PR review.*`##` heading spelled `## Review — round N of 2, tier X, head <40-hex>`.*first line that begins `merge: yes` or `merge: no`/);
   assert.match(flat("skills/routing/references/HARD-RULES.md"), /Checked: `hooks\/bin\/merge-review-gate\.mjs` refuses `mcp__github__merge_pull_request`/);
   assert.match(flat("hooks/scripts/merge-after-review.mjs"), /reviewVerdict\(\[\.\.\.\(status\.comments \|\| \[\]\)\.map\(at\("createdAt"\)\), \.\.\.\(status\.reviews \|\| \[\]\)\.map\(at\("submittedAt"\)\)\]/);
 });
@@ -187,7 +187,7 @@ test("(A) interactive or motion look links wait on a live walk with real gesture
 
 // 2026-11-29 (vault PRs reviewed when agents follow the text): one rule everywhere, so the 2026-10-18 wording must not return.
 test("2026-11-29: no plugin text tells an agent to merge its own vault PR with no reviewer, or excepts all notes-only vault PRs", () => {
-  const files = ["skills/vault-write/SKILL.md", "skills/quality/SKILL.md", "skills/release-deploy/SKILL.md", "skills/routing/SKILL.md", "skills/routing/references/HARD-RULES.md", "skills/routing/references/BATON.md", "skills/routing/references/OPERATOR-REPLIES.md", "skills/vault-write/references/DOS-AND-DONTS.md", "agents/releaseops.md", "agents/reviewer.md"];
+  const files = ["skills/vault-write/SKILL.md", "skills/quality/SKILL.md", "skills/release-deploy/SKILL.md", "skills/routing/SKILL.md", "skills/routing/references/HARD-RULES.md", "skills/routing/references/BATON.md", "skills/routing/references/OPERATOR-REPLIES.md", "skills/vault-write/references/DOS-AND-DONTS.md", "skills/release-deploy/references/RELEASE-GATE.md", "skills/merge-review/SKILL.md"];
   for (const f of files) {
     const t = readFileSync(join(root, f), "utf8").replace(/\s+/g, " ");
     assert.doesNotMatch(t, /merge your own, no reviewer/i, f);

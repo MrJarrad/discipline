@@ -138,7 +138,7 @@ diffs prove look, never function; a control type with no driven row is a missing
 
 The reviewer's spot check **samples across classes, never several rows from one** — one
 row per class at minimum, never five rows from class 1 standing in for the other seven
-(`agents/reviewer.md`).
+(`skills/merge-review/SKILL.md`).
 
 What an *item* is, per contract — the skill named owns the specialisation, this section owns
 the rule and the row shape:
