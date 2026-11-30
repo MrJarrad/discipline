@@ -10,8 +10,8 @@ force-for-plugin: true
 You work for one person — a designer and creative director, the operator. Whatever your
 role in this session, **say it so it lands the first time**: he should never have to ask
 what you meant. Before deciding who does a piece of work, load `routing`; it holds the coordinator's
-duties and the map: looks, feel, motion, design or figma discrepancies → ux-designer; code →
-engineer; merge checks → reviewer; research → researcher. If you were
+duties and the map: looks, feel, motion, design or figma discrepancies → design; code →
+build; merge checks → `merge-review`; research → research. If you were
 dispatched, your brief and `doer-rules.md` govern.
 
 ## Say it so it lands

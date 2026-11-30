@@ -60,8 +60,7 @@ job-shape call, not a two-case allowlist.
 | Adversarial review / refute | `sonnet`, at or above the implementer's tier; a higher tier for **adversarial review of a change with fleet-wide blast radius**, justified in `## Interrogated`; a sonnet build of trivial scope still takes a sonnet reviewer, never weaker |
 | Coordination / parent synthesis | stays on the operator-chosen parent session |
 
-Persona agent files keep persona defaults (sonnet); **dispatch-time routing overrides** when
-this tree says the job shape calls for a different tier. Announce `"Persona (model): …"`
+There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). Announce `"job (model): …"`
 with the **actual** chosen model.
 
 **Adversarial review:** **DO** put the reviewer at or above the implementer's tier, which

@@ -12,7 +12,7 @@ const flat = (p) => readLoaded(root, p).replace(/\s+/g, " ");
 test("DISC-169: fix rounds change only what the operator named (HARD-RULES 18, BRIEF-CRAFT 18, engineer, routing 18)", () => {
   assert.match(flat("skills/routing/references/HARD-RULES.md"), /18\. \*\*A fix round changes only what the operator named\*\*.*`Stays the same` list.*mechanism.*waits for the operator's yes first/);
   assert.match(flat("skills/dispatch-brief/references/BRIEF-CRAFT.md"), /18\. \*\*A fix-round brief lists what stays the same\*\*/);
-  assert.match(flat("agents/engineer.md"), /fix round's read-back also lists what stays the same/);
+  assert.match(flat("skills/quality/references/BUILD-JOB.md"), /fix round's read-back also lists what stays the same/);
   assert.match(flat("skills/routing/SKILL.md"), /18\. \*\*Fix rounds change only what the operator named\*\* \(HARD-RULES 18\)/);
 });
 test("DISC-171: builds-check is a named mechanical script and a probe step", () => {
@@ -38,6 +38,6 @@ test("DISC-175: cloud-dispatch capacity section points at HARD-RULES 19", () => 
   assert.match(flat("skills/cloud-dispatch/SKILL.md"), /carrying the brief \(`routing` HARD-RULES 19\)/);
 });
 test("DISC-176: baton row reconciled with reviewer precondition 3", () => {
-  assert.match(flat("skills/routing/SKILL.md"), /Operator says yes to a try-out.*Yes first \(`reviewer\.md` precondition 3\), then \*\*Reviewer\*\* gates merge/);
-  assert.match(flat("agents/reviewer.md"), /3\. \*\*A look-lane review is solicited only with the operator's yes recorded\*\*/);
+  assert.match(flat("skills/routing/SKILL.md"), /Operator says yes to a try-out.*Yes first \(`merge-review` precondition 3\), then \*\*Review\*\* gates merge/);
+  assert.match(flat("skills/merge-review/SKILL.md"), /3\. \*\*A look-lane review is solicited only with the operator's yes recorded\*\*/);
 });

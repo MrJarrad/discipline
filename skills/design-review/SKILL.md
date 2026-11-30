@@ -23,10 +23,10 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying th
 | **Default** | Every design-review dispatch unless brief names more | Named tasks → heuristic pass (Nielsen-class, scoped to the surface) |
 | **Opt-in: synthetic** | Brief names synthetic / simulated users | Hypothesis only — never a verdict; cite what you'd watch for, not "users would hate this" |
 | **Opt-in: real users** | Brief names real users / usability test | Protocol + findings tied to tasks |
-| **Opt-in: AT-with-people** | Brief names a11y-as-experience / people with AT | Beyond keyboard/labels/contrast (standing can-use-it stays on engineer/reviewer) |
+| **Opt-in: AT-with-people** | Brief names a11y-as-experience / people with AT | Beyond keyboard/labels/contrast (standing can-use-it stays on the build and the review) |
 
-Everyday **can-use-it** (keyboard, labels, no-mouse baseline) stays on **engineer** and
-**reviewer** — not duplicated here unless the brief opts into people-with-AT depth.
+Everyday **can-use-it** (keyboard, labels, no-mouse baseline) stays on the **build** and
+the **review** — not duplicated here unless the brief opts into people-with-AT depth.
 
 ## Default workflow
 
@@ -53,12 +53,12 @@ When the brief names synthetic depth:
 
 ## Relationship to siblings
 
-| Skill / persona | Owns |
+| Skill / job | Owns |
 | --- | --- |
-| `quality` / **reviewer** | Build craft, can-use-it implementation, lab CWV, trust-boundary security |
+| `quality` / `merge-review` | Build craft, can-use-it implementation, lab CWV, trust-boundary security |
 | `audit-build` | Numeric built-vs-Figma / system fidelity |
 | `design-craft` | Token/composition bar when building or on explicit look-right |
-| **ux-designer** | Dispatched persona for this skill — renders evidence when the brief needs viewport proof |
+| a design job | Renders evidence for this skill when the brief needs viewport proof |
 
 ## Checklist before returning
 

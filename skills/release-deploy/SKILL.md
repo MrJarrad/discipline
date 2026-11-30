@@ -136,7 +136,7 @@ Never edit `~/.claude/**` or `.claude/settings*.json` to widen your own access a
 DO: "`gh pr merge` denied → return 'merge blocked by permission rule X; next: parent'".
 DON'T: "add `Bash(gh *)` to settings.json and retry."
 
-**Auto-mode blocking Release Ops on a production deploy is not solved by an in-chat approval —
+**Auto-mode blocking the release gate on a production deploy is not solved by an in-chat approval —
 it needs a user-level `autoMode.allow` rule naming the repo and the commands.** The parent
 cannot read or edit its own settings; the fix is to hand the operator one runnable command
 (with a backup) rather than retry, escalate a permission prompt, or work around it another way
@@ -145,3 +145,5 @@ cannot read or edit its own settings; the fix is to hand the operator one runnab
 ## Where this sits
 
 Owner, bar, and each target's mapping and rollback lever (Workers, npm, Figma plugin): [references/WHERE-THIS-SITS.md](references/WHERE-THIS-SITS.md).
+
+The release gate (preconditions, push, verify, safety): [RELEASE-GATE.md](references/RELEASE-GATE.md).

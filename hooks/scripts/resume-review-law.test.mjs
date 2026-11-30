@@ -34,7 +34,7 @@ test("routing: resume reads origin/main and re-checks running lanes against live
 });
 
 test("no small-fix no-reviewer exemption survives in any live doc", () => {
-  const files = [...walk("skills"), ...walk("agents"), ...walk("output-styles"), "doer-rules.md", "operator-rules.md", "AGENTS.md", "README.md"]
+  const files = [...walk("skills"), ...walk("output-styles"), "doer-rules.md", "operator-rules.md", "AGENTS.md", "README.md"]
     .filter((f) => f.endsWith(".md"));
   for (const f of files) {
     const t = read(f);
@@ -47,9 +47,9 @@ test("no small-fix no-reviewer exemption survives in any live doc", () => {
 });
 
 test("every merge has a reviewer verdict first: reviewer, routing, releaseops, output style", () => {
-  assert.match(read("agents/reviewer.md"), /no small-fix exemption/i);
+  assert.match(read("skills/merge-review/SKILL.md"), /no small-fix exemption/i);
   assert.match(read("skills/routing/SKILL.md"), /every merge has a reviewer verdict/i);
-  assert.match(read("agents/releaseops.md"), /every merge has a reviewer verdict/i);
+  assert.match(read("skills/release-deploy/references/RELEASE-GATE.md"), /every merge has a reviewer verdict/i);
   assert.match(read("skills/routing/references/OPERATOR-REPLIES.md"), /every merge has a reviewer verdict/i);
   assert.match(read("skills/routing/references/HARD-RULES.md"), /every merge has a reviewer verdict/i);
 });

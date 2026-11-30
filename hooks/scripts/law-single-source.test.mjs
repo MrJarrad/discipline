@@ -17,10 +17,13 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(repo, p), "utf8");
 const flat = (text) => text.replace(/\s+/g, " ");
 
+// The job write-ups moved out of agents/ when roles were retired.
+const JOB_FILES = ["skills/quality/references/BUILD-JOB.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/research-synthesis/references/RESEARCH-JOB.md", "skills/release-deploy/references/RELEASE-GATE.md", "skills/issue-triage/references/BRIEF-SETUP.md", "skills/merge-review/SKILL.md"];
+
 // Every agent-consumed doc the plugin ships — the law's blast radius. CHANGED.txt
 // is the release log, not an agent-consumed doc, so it is not swept.
 const shippedDocs = () => [
-  ...readdirSync(join(repo, "agents")).filter((f) => f.endsWith(".md")).map((f) => `agents/${f}`),
+  ...JOB_FILES,
   ...readdirSync(join(repo, "skills"), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => `skills/${d.name}/SKILL.md`)
@@ -41,7 +44,7 @@ const LAWS = [
     // Any restatement anywhere else — the shape a sixth copy would take.
     elsewhere: /NEVER call\s+\*{0,2}`?Agent/i,
     pointer: "`doer-rules.md` § You are the doer",
-    pointedFrom: ["agents/engineer.md", "agents/reviewer.md", "agents/ux-designer.md", "skills/routing/SKILL.md"],
+    pointedFrom: ["skills/quality/references/BUILD-JOB.md", "skills/merge-review/SKILL.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/routing/SKILL.md"],
   },
   {
     law: "the Open gaps wording",
@@ -49,7 +52,7 @@ const LAWS = [
     definition: 'The `Open gaps` field is "none" or a list — never "nothing blocking."',
     elsewhere: /`Open gaps` field is "none" or a list/i,
     pointer: "see `doer-rules.md` § Fixed evidence return",
-    pointedFrom: ["agents/engineer.md", "agents/reviewer.md", "agents/ux-designer.md"],
+    pointedFrom: ["skills/quality/references/BUILD-JOB.md", "skills/merge-review/SKILL.md", "skills/design-craft/references/DESIGN-JOB.md"],
   },
   {
     law: "operator-facing status vocabulary",
@@ -71,11 +74,11 @@ const LAWS = [
     // 1.81.0: the cap dropped from three rounds to one-plus-a-red-round
     // (`lean-lane-cadence-2026-09-16`). The law moved value, not home.
     law: "the review round cap",
-    home: "agents/reviewer.md",
+    home: "skills/merge-review/SKILL.md",
     definition: "**One review round is the default; hard\ncap: 2 review rounds per change.**",
     elsewhere: /hard cap: \d+ review rounds|there is no round [34]/i,
-    pointer: "`agents/reviewer.md` § Round cap",
-    pointedFrom: ["agents/engineer.md", "skills/routing/references/OPERATOR-REPLIES.md", "skills/routing/references/BATON.md", "skills/wrap/SKILL.md", "skills/dispatch-brief/references/REVIEWER-BRIEF.md"],
+    pointer: "`skills/merge-review/SKILL.md` § Round cap",
+    pointedFrom: ["skills/quality/references/BUILD-JOB.md", "skills/routing/references/OPERATOR-REPLIES.md", "skills/routing/references/BATON.md", "skills/wrap/SKILL.md", "skills/dispatch-brief/references/REVIEWER-BRIEF.md"],
   },
   {
     law: "the operator queue printed in full on every status",
@@ -107,7 +110,7 @@ const LAWS = [
     definition: "**Touched gates per row; one full suite per lane.**",
     elsewhere: /touched gates per row/i,
     pointer: "`doer-rules.md` § Repo and safety",
-    pointedFrom: ["agents/engineer.md"],
+    pointedFrom: ["skills/quality/references/BUILD-JOB.md"],
   },
   {
     law: "gate tiering (per-commit vs full-suite)",
@@ -151,10 +154,10 @@ const LAWS = [
   },
   {
     law: "build-identity proof runs a real install in a scratch tree",
-    home: "agents/reviewer.md",
+    home: "skills/merge-review/references/reviewer-evidence-and-floor.md",
     definition: "**A build-identity proof runs each arm in its own scratch tree with a real package install**",
     elsewhere: /build-identity proof runs each arm in its own scratch tree with a real package install/i,
-    pointer: "`agents/reviewer.md` § Evidence",
+    pointer: "`skills/merge-review/references/reviewer-evidence-and-floor.md` § Evidence",
     pointedFrom: [],
   },
 ];

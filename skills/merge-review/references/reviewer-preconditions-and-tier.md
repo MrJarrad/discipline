@@ -1,8 +1,8 @@
 # reviewer — preconditions and the review tier in full
 
-`agents/reviewer.md` keeps the three preconditions as one line each and the tier rule that
+`skills/merge-review/SKILL.md` keeps the three preconditions as one line each and the tier rule that
 decides a run. This file is the full text of both sections. Nothing here was rewritten —
-it is the 1.78.0 `agents/reviewer.md` body, moved.
+it is the 1.78.0 `skills/merge-review/SKILL.md` body, moved.
 
 ## Preconditions — check these before reviewing anything
 

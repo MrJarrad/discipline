@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* workflow-lint — pure static validation for workflow.mjs spec JSON. No I/O
-   beyond the optional personaExists callback (and the CLI entrypoint's own
+   beyond the CLI entrypoint's own
    file read) — every rule here is a plain function of the spec object, so
    it can run before any dispatch, and be tested without touching disk.
 
    Usage (CLI): node workflow-lint.mjs <spec.json>  -> prints errors, exit 1/0
-   Usage (lib): lintSpec(spec, { personaExists }) -> { errors, warnings }     */
+   Usage (lib): lintSpec(spec) -> { errors, warnings }     */
 import { readFileSync, existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,26 +14,29 @@ export const KNOWN_MODELS = ["haiku", "sonnet", "opus"];
 export const KNOWN_EFFORTS = ["low", "medium", "high", "xhigh"];
 export const KNOWN_PERMISSION_MODES = ["bypassPermissions", "acceptEdits", "plan", "default"];
 
-// Minimum maxTurns a persona may run at without maxTurnsOverride:true.
-// Named per persona because burn risk scales with how much a persona
-// typically has to do (an engineer building something vs. a reviewer
-// reading it) — see the commit that introduced this for the operator
-// burn-ruling this schematizes.
+// The job an agent does: what the work is, not who does it. Roles were retired
+// (2026-11-30); know-how lives in skills, loaded through the `skills` field.
+export const JOBS = ["build", "design", "research", "review", "release", "plan"];
+
+// Minimum maxTurns a job may run at without maxTurnsOverride:true.
+// Named per job because burn risk scales with how much a job typically has to
+// do (building something vs. reading it) — see the commit that introduced this
+// for the operator burn-ruling this schematizes.
 export const TURN_FLOORS = {
-  byPersona: {
-    engineer: 100,
-    releaseops: 80,
-    "ux-designer": 60,
-    reviewer: 40,
-    researcher: 40,
-    "project-manager": 40,
+  byJob: {
+    build: 100,
+    release: 80,
+    design: 60,
+    review: 40,
+    research: 40,
+    plan: 40,
   },
   default: 40,
 };
 
 export function floorFor(agent) {
-  if (agent && agent.persona && agent.persona in TURN_FLOORS.byPersona) {
-    return TURN_FLOORS.byPersona[agent.persona];
+  if (agent && agent.job && agent.job in TURN_FLOORS.byJob) {
+    return TURN_FLOORS.byJob[agent.job];
   }
   return TURN_FLOORS.default;
 }
@@ -419,7 +422,7 @@ export function lintPromptServers(prompt, { locus, label } = {}) {
   return { warnings };
 }
 
-export function lintAgent(agent, { personaExists, locus, specHasRulings }) {
+export function lintAgent(agent, { locus, specHasRulings }) {
   const errors = [];
   const warnings = [];
 
@@ -437,9 +440,10 @@ export function lintAgent(agent, { personaExists, locus, specHasRulings }) {
   }
 
   if (agent.persona != null) {
-    if (typeof personaExists === "function" && !personaExists(agent.persona)) {
-      errors.push(`spec-lint: ${locus} agent "${agent.label ?? "?"}" references unknown persona "${agent.persona}"`);
-    }
+    errors.push(`spec-lint: ${locus} agent "${agent.label ?? "?"}" uses the retired persona field — name the work with job (${JOBS.join(", ")}) and load know-how through skills`);
+  }
+  if (agent.job != null && !JOBS.includes(agent.job)) {
+    errors.push(`spec-lint: ${locus} agent "${agent.label ?? "?"}" has unknown job "${agent.job}" (expected one of ${JOBS.join(", ")})`);
   }
 
   if ("skills" in agent && agent.skills != null) {
@@ -458,12 +462,12 @@ export function lintAgent(agent, { personaExists, locus, specHasRulings }) {
   // 2026-08-09: three turn-capped runs ended with the work sitting in the
   // working tree and nothing committed. A turn cap is not something the doer
   // gets to discover in its last turn — the brief has to have told it to
-  // commit as it goes. Warning, not error: an engineer can legitimately be
+  // commit as it goes. Warning, not error: a build job can legitimately be
   // dispatched to investigate rather than to build, and the bare token match
   // is on purpose, since any phrasing that contains the word is a real
   // instruction and the linter has no business grading how it's worded.
-  if (agent.persona === "engineer" && isNonEmptyString(agent.prompt) && !/commit/i.test(agent.prompt)) {
-    warnings.push(`spec-lint: ${locus} "${agent.label ?? "?"}" is a persona=engineer dispatch whose prompt never says "commit" — three turn-capped runs on 2026-08-09 ended with the work uncommitted in the working tree. Tell it to commit after each coherent slice, so a turn cap costs the last slice and not the run.`);
+  if (agent.job === "build" && isNonEmptyString(agent.prompt) && !/commit/i.test(agent.prompt)) {
+    warnings.push(`spec-lint: ${locus} "${agent.label ?? "?"}" is a job=build dispatch whose prompt never says "commit" — three turn-capped runs on 2026-08-09 ended with the work uncommitted in the working tree. Tell it to commit after each coherent slice, so a turn cap costs the last slice and not the run.`);
   }
 
   const stray = looseWorktreeSibling(agent.cwd);
@@ -480,7 +484,7 @@ export function lintAgent(agent, { personaExists, locus, specHasRulings }) {
   const effectiveMaxTurns = "maxTurns" in agent ? agent.maxTurns : undefined; // pre-default; caller applies defaults elsewhere
   const belowFloor = effectiveMaxTurns === null || (typeof effectiveMaxTurns === "number" && effectiveMaxTurns < floor);
   if (belowFloor && agent.maxTurnsOverride !== true) {
-    errors.push(`spec-lint: ${locus} agent "${agent.label ?? "?"}" maxTurns ${effectiveMaxTurns === null ? "null" : effectiveMaxTurns} is below the ${agent.persona ?? "default"} floor of ${floor} — set maxTurns ≥ ${floor} or maxTurnsOverride: true`);
+    errors.push(`spec-lint: ${locus} agent "${agent.label ?? "?"}" maxTurns ${effectiveMaxTurns === null ? "null" : effectiveMaxTurns} is below the ${agent.job ?? "default"} floor of ${floor} — set maxTurns ≥ ${floor} or maxTurnsOverride: true`);
   }
 
   return { errors, warnings };
@@ -506,11 +510,8 @@ function lintVerify(verify, locus, { specHasRulings } = {}) {
   return { errors, warnings };
 }
 
-// lintSpec(spec, { personaExists }) -> { errors, warnings }. personaExists is
-// injected so this module never touches disk itself for that check — the
-// caller (CLI entrypoint, or workflow.mjs's main block) decides how personas
-// resolve.
-export function lintSpec(spec, { personaExists } = {}) {
+// lintSpec(spec) -> { errors, warnings }.
+export function lintSpec(spec) {
   const errors = [];
   const warnings = [];
 
@@ -541,7 +542,7 @@ export function lintSpec(spec, { personaExists } = {}) {
     }
     phase.agents.forEach((agent, aIdx) => {
       const locus = `${phaseLocus} agent[${aIdx}]`;
-      const { errors: agentErrors, warnings: agentWarnings } = lintAgent(agent, { personaExists, locus, specHasRulings });
+      const { errors: agentErrors, warnings: agentWarnings } = lintAgent(agent, { locus, specHasRulings });
       errors.push(...agentErrors);
       warnings.push(...agentWarnings);
 
@@ -566,13 +567,6 @@ export function lintSpec(spec, { personaExists } = {}) {
   });
 
   return { errors, warnings };
-}
-
-// personaExistsOnDisk(persona, pluginRoot) -> boolean. The one place this
-// module touches disk in library use — kept as a separate export so
-// lintSpec/lintAgent stay pure and testable with an injected personaExists.
-export function personaExistsOnDisk(persona, pluginRoot) {
-  return existsSync(join(pluginRoot, "agents", `${persona}.md`));
 }
 
 // realpath-normalizes both sides before comparing: import.meta.url resolves
@@ -603,7 +597,7 @@ if (isMainModule()) {
     console.error(`✗ failed to parse spec JSON: ${err.message}`);
     process.exit(1);
   }
-  const { errors, warnings } = lintSpec(spec, { personaExists: (p) => personaExistsOnDisk(p, pluginRoot) });
+  const { errors, warnings } = lintSpec(spec);
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
   if (errors.length) {
     console.error(`✗ spec-lint failed (${errors.length} error(s)):`);

@@ -1,7 +1,6 @@
 # discipline — Claude Code plugin
 
-This repo is the **discipline plugin** (`.claude-plugin/plugin.json`): skills, agent
-charters, an always-on output style and event hooks, installed from the plugin
+This repo is the **discipline plugin** (`.claude-plugin/plugin.json`): skills, an always-on output style and event hooks, installed from the plugin
 marketplace. It is the canonical home of the library; products consume it, they do not
 fork it.
 
@@ -9,7 +8,6 @@ fork it.
 | Path | What it is |
 |---|---|
 | `skills/<name>/SKILL.md` (+ `references/`) | Auto-triggered craft and delivery skills; the description is the trigger surface |
-| `agents/` | Doer charters (engineer, reviewer, researcher, ux-designer, project-manager, releaseops) |
 | `doer-rules.md` | Standing rules every dispatched doer reads whole; `operator-rules.md` is the operator-facing counterpart |
 | `output-styles/discipline.md` | The always-on voice, role-neutral; the coordinator duties live in `skills/routing/references/OPERATOR-REPLIES.md` |
 | `hooks/hooks.json` + `hooks/bin/` | Event handlers only (commit gate, typecheck marker, progress floors) |
@@ -18,7 +16,7 @@ fork it.
 
 ## Working here
 - One rule, one owner: state a rule in one file and link to it elsewhere
-  (`skills/skill-authoring`, `agents/` point at `doer-rules.md`).
+  (`skills/skill-authoring`, the job write-ups in skills' `references/` point at `doer-rules.md`).
 - Tests: `node --test hooks/scripts/<name>.test.mjs` or `node --test hooks/bin/<name>.test.mjs`;
   there is no single runner yet. Word ceilings and always-read budgets: `hooks/scripts/skill-ceilings.test.mjs`.
 - A release bumps `version` in `.claude-plugin/plugin.json` and `marketplace.json` together

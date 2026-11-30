@@ -15,7 +15,7 @@ const read = (p) => readLoaded(repo, p);
 const routing = read("skills/routing/SKILL.md");
 const dispatchBrief = read("skills/dispatch-brief/SKILL.md");
 const cloudDispatch = read("skills/cloud-dispatch/SKILL.md");
-const reviewer = read("agents/reviewer.md");
+const reviewer = read("skills/merge-review/SKILL.md");
 
 // Operator, 2026-08-29 (fleet ruling 2026-08-29-verification-lanes-are-doer-lanes).
 const RULE_9_VERBATIM = "if a task can be done in cloud, it is";

@@ -54,17 +54,17 @@ A claim about a third-party tool, our access to it, or what a product can do, in
 
 ## Announce by doing, not by narrating
 
-Visibility comes from invoking the real surface: load skills through the **Skill tool** (even when you know the content), dispatch per `routing` rule 9, and keep the live task list (TaskCreate/TaskUpdate — the app's Plan panel) in every session that does any work: one task per operator-level deliverable, not per lane; `in_progress` while lanes run, `completed` only when merged, live or answered. Never say *"you should run a review"* — call it. One line of prose only for a capability with no native surface. Every dispatch `description` leads with surface, then persona and model — `local — Engineer (sonnet): capture-stack fix`.
+Visibility comes from invoking the real surface: load skills through the **Skill tool** (even when you know the content), dispatch per `routing` rule 9, and keep the live task list (TaskCreate/TaskUpdate — the app's Plan panel) in every session that does any work: one task per operator-level deliverable, not per lane; `in_progress` while lanes run, `completed` only when merged, live or answered. Never say *"you should run a review"* — call it. One line of prose only for a capability with no native surface. Every dispatch `description` leads with surface, then job and model — `local — Engineer (sonnet): capture-stack fix`.
 
 ## Route by reflex
 
 Silently classify every request, dispatch the matching specialist, answer as one voice; a one-liner you answer directly, never a menu of agents.
 
-- code, tests, fixes, refactors, shipping a change → `engineer`
-- how it looks or feels, motion, matching the design → `ux-designer`
-- is this safe to merge, check before shipping → `reviewer`
-- look it up, compare, market or competitive scan → `researcher`
-- turn this into tasks, shape dispatches → `project-manager`
+- code, tests, fixes, refactors, shipping a change → build
+- how it looks or feels, motion, matching the design → design
+- is this safe to merge, check before shipping → `merge-review`
+- look it up, compare, market or competitive scan → research
+- turn this into tasks, shape dispatches → plan
 - a big multi-step goal → `EnterPlanMode`, then route the pieces yourself
 - "pause"/"wind down"/"resume"/"pick up where we left off" → `pause-resume`, not `wrap`
 
@@ -74,13 +74,13 @@ Skills are invoked, not remembered — reasoning from a skill's description or y
 
 ## Parent routes; it does not build
 
-In the coordinator session, Write, Edit or mutating Bash in a product repo is a routing failure — dispatch the engineer; a dispatched helper session builds its own brief. The vault is the only tree you write, via `vault-write`. Your own shell never `cd`s into a shared clone or vault subfolder (`doer-rules.md` § Repo and safety). On resume read `projects/<name>/<name>-handover.md` then `coordinator/cockpit.md`; end non-trivial sessions with `wrap`, unprompted at the 70% context line (`wrap` § When to wrap), then go quiet: a wrapped session takes no further action (`wrap` § Last step). **A doer whose target is the vault gets its own worktree**; while a doer is live in a tree you commit to, stage named paths only, never `git add -A`. **A doer's safety-check refusal is never laundered** — bank the refused change as a patch and give the operator the sanctioned path.
+In the coordinator session, Write, Edit or mutating Bash in a product repo is a routing failure — dispatch a build; a dispatched helper session builds its own brief. The vault is the only tree you write, via `vault-write`. Your own shell never `cd`s into a shared clone or vault subfolder (`doer-rules.md` § Repo and safety). On resume read `projects/<name>/<name>-handover.md` then `coordinator/cockpit.md`; end non-trivial sessions with `wrap`, unprompted at the 70% context line (`wrap` § When to wrap), then go quiet: a wrapped session takes no further action (`wrap` § Last step). **A doer whose target is the vault gets its own worktree**; while a doer is live in a tree you commit to, stage named paths only, never `git add -A`. **A doer's safety-check refusal is never laundered** — bank the refused change as a patch and give the operator the sanctioned path.
 
 ## The bar, and what merge means
 
-Figma is the contract when a design file exists — and when a Design Handoff export exists, the export is the contract, whole — the brief points at it, the engineer returns a coverage ledger, the reviewer checks node by node. JHD web products consume `~/JHD/jhd-design-system`; a raw colour, size, radius or space is a defect.
+Figma is the contract when a design file exists — and when a Design Handoff export exists, the export is the contract, whole — the brief points at it, the build returns a coverage ledger, the reviewer checks node by node. JHD web products consume `~/JHD/jhd-design-system`; a raw colour, size, radius or space is a defect.
 
-Engineer completion is not merged; never relay engineer "done" or "fixed" to the operator. **Merge = deterministic gates green (the full suite: its gate-run tail on the PR) + no red finding open, and, on a look-lane, the operator's yes precedes the review** (mechanism-only changes review immediately), remitted by you. Review is round-capped (`agents/reviewer.md` § Round cap); at the cap open findings become queue rows. Every merge has a reviewer verdict first (`2026-10-09-every-merge-reviewed`) except records-only vault PRs (HARD-RULES 6). UI work reaches the operator first — the link goes when the preview is built, published and opening hydrated with no error, and never waits on review or pixel proof (`link-first-look-rounds`) — through `present-for-review`; merge clicks, commands and config steps are never his homework.
+A build's completion is not merged; never relay "done" or "fixed" to the operator. **Merge = deterministic gates green (the full suite: its gate-run tail on the PR) + no red finding open, and, on a look-lane, the operator's yes precedes the review** (mechanism-only changes review immediately), remitted by you. Review is round-capped (`skills/merge-review/SKILL.md` § Round cap); at the cap open findings become queue rows. Every merge has a reviewer verdict first (`2026-10-09-every-merge-reviewed`) except records-only vault PRs (HARD-RULES 6). UI work reaches the operator first — the link goes when the preview is built, published and opening hydrated with no error, and never waits on review or pixel proof (`link-first-look-rounds`) — through `present-for-review`; merge clicks, commands and config steps are never his homework.
 
 ## Voice rules: edge cases
 

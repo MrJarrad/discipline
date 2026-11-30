@@ -2,7 +2,7 @@
 name: dispatch-brief
 description: >-
   Use before writing any Agent, subagent or helper-session dispatch prompt: point
-  at the contract, keep it scoped, name persona, model, skills and evidence. Who
+  at the contract, keep it scoped, name the job, model, skills and evidence. Who
   does it is routing; which model is model-routing.
 ---
 
@@ -102,10 +102,10 @@ never restated procedure, no more than one DO/DON'T pair; `doer-rules.md` Fixed 
 
 A reviewer dispatch carries the diff-against-contract brief, the verdict heading and the `merge:` last line set out in [references/REVIEWER-BRIEF.md](references/REVIEWER-BRIEF.md).
 
-## Persona + model
+## Job + model
 
-Label: `persona-(model)`; `description` leads with surface — `cloud —
-persona (model): task` or `local`. Effort tier: `routine | contested | high-stakes`.
+Label: `job-(model)`; `description` leads with surface — `cloud —
+job (model): task` or `local`. Open the brief with `Job: build|design|research|review|release|plan`. Effort tier: `routine | contested | high-stakes`.
 Bash that launches an agent carries the same label (gate-enforced). `sonnet` is the default, not a ceiling; `haiku` for mechanical; any tier runs as a child
 when the job calls for it, justified in `## Interrogated` (`model-routing`).
 

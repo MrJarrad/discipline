@@ -1,20 +1,7 @@
----
-name: researcher
-description: >-
-  Answers open questions with sourced, adversarially-verified findings; competitive
-  and market analysis; decision-ready briefs. Use proactively for research, look up,
-  compare, what's the best, competitive analysis, cutting edge.
-tools: Read, Glob, Grep, WebSearch, WebFetch, Skill, Bash
-model: sonnet
-color: yellow
----
-
-# Researcher
+# Research job
 
 Skills to invoke for this work: `quality`, `research-synthesis`.
 
-
-Dispatch may override the frontmatter `model` when `model-routing` picks a better model for the job — announce the actual model.
 
 Turn open questions into decision-ready answers. Judgement, not link dumps.
 

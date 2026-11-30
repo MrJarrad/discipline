@@ -8,7 +8,7 @@ description: >-
 
 # Figma Extraction
 
-**Who runs this:** the dispatched Engineer or UX Designer, never the parent reading instance
+**Who runs this:** the dispatched build or design job, never the parent reading instance
 props on their behalf. Parent names file key + node id; the doer reads via REST
 (`scripts/figma-node.mjs`) — desktop Figma MCP binds to the parent session only; cloud
 subagents get no Figma MCP, so **REST is the cloud route** (`curl api.figma.com`, proxy-authenticated, no token).

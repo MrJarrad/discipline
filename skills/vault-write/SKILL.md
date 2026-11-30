@@ -22,6 +22,7 @@ The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else
 
 - **Cloud:** the harness requires the session branch, so push there, then merge it to main by PR before anything else reads it (records merge themselves; text agents follow needs a reviewer, HARD-RULES 6) — a Mac job, another session, a handover (session 14: a Mac GPU job could not find its scripts on main).
 - **Local (Mac):** push `HEAD:main` explicitly; `git push origin HEAD` after a pull once landed five commits on a session branch.
+- **Last step, once it is on vault main: start every project's "Refresh vault mirror" scheduled task** (ids in the vault's `coordinator/vault-mirror-refresh.md`), so each project's mirror matches main.
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.
 - **A lease-guarded history rewrite needs a total push freeze** — parent saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
 
