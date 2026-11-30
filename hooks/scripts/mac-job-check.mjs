@@ -38,9 +38,9 @@ export const BATTERY_LABEL = /on battery/i;
 export const BATTERY_STOP = /(?<!\b(?:not|never|don't|dont)\s+)\bstop\b[^.\n]*\bbattery\b|\bbattery\b[^.\n]*(?<!\b(?:not|never|don't|dont)\s+)\bstop\b/i;
 /* DISC-404 (HARD-RULES 25; a laptop check ran an hour and returned nothing, 28 Nov): a job names a time cap inside itself
    (the Mac has no `timeout`; Remote Control has no built-in cap) and always writes its report, even when it stops early or times out. */
-export const TIME_CAP = /\balarm\s+\d+|\btime[- ]?cap\b[^.\n]*\d+\s*(?:s|secs?|seconds?|m|mins?|minutes?|h|hours?)\b/i;
+export const TIME_CAP = /\balarm\W{0,2}\d+|\btime[- ]?cap\b[^.\n]*\d+\s*(?:s|secs?|seconds?|m|mins?|minutes?|h|hours?)\b/i;
 export const REPORT_PLACE = /Drop-outbox\//;
-export const REPORT_ALWAYS = /\b(?:even (?:if|when)|whether|always)\b[^.\n]*\b(?:stops? early|times? out|timed out|timeout|fails?|capped|hits? the cap)\b/i;
+export const REPORT_ALWAYS = /\breport\b[^.\n]*\b(?:even (?:if|when)|whether|regardless)\b[^.\n]*\b(?:stops? early|times? out|timed out|timeout|fails?|capped|hits? the cap)\b/i;
 // A "PART n" line opens a section; it is empty when only blank or `---` lines precede the next PART line or the end.
 function emptyParts(body) {
   const out = [];

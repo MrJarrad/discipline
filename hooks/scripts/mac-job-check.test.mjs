@@ -216,5 +216,7 @@ test("DISC-404: a brief that does not promise a report on early stop or timeout 
   assert.match(macJobProblems(job("repo: ~/x", base)).join("\n"), /report/);
   assert.match(macJobProblems(job("repo: ~/x", base + "Report to ~/JHD/Drop-outbox/job/.\n")).join("\n"), /report/);
   assert.match(macJobProblems(job("repo: ~/x", base + "Always report, even if it times out.\n")).join("\n"), /Drop-outbox/);
+  assert.match(macJobProblems(job("repo: ~/x", base + "Report to ~/JHD/Drop-outbox/job/. Always run the tests, fail loudly.\n")).join("\n"), /report/);
+  assert.deepEqual(macJobProblems(job("repo: ~/x", "No background tasks, no subagents. Record `pmset -g batt`; on battery, label numbers on battery and run.\nperl -e 'alarm(600)' npm test\nWrite the report to ~/JHD/Drop-outbox/job/ even if it times out.\n")), []);
   assert.deepEqual(macJobProblems(job("repo: ~/x", base + "Report to ~/JHD/Drop-outbox/job/ whether the job finishes, fails or times out.\n")), []);
 });

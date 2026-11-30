@@ -1,6 +1,6 @@
 1.217.2 — laptop-job time cap and report-back lint (backlog DISC-404; HARD-RULES 25):
 `mac-job-check.mjs` now refuses a job brief that names no time cap (an `alarm N` line or "Time cap: N minutes") or does not promise a report to `~/JHD/Drop-outbox/<job>/` even if the job stops early or times out. `git add` of a queue/mac job runs the same lint through the dispatch gate. MAC-JOBS.md carries the rule. Matches the Remote Control ruling 2026-11-29 (vault #1943): cap inside the job with `perl -e 'alarm 600'`.
-Tests: two new cases red before the change; full plugin suite below.
+Tests: two new cases red before the change; full plugin suite 2784 pass, 7 fail (the same 7 fail on main).
 encoded: 1.217.2 — backlog DISC-404; HARD-RULES 25.
 
 1.217.1 — idea lifecycle wording follow-up (backlog DISC-421; discipline review of #295):
