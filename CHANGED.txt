@@ -1,7 +1,7 @@
-1.220.0 — automation threads resolve themselves (backlog DISC-427; operator 30 Nov):
+1.220.0 — automation threads resolve themselves (backlog DISC-428; operator 30 Nov):
 A thread a scheduled task or automation starts (vault mirror refresh, Status Board comments, Mac jobs) resolves itself when it finishes cleanly, with no chat text; it stays open only when it failed or needs the operator, and its one message says which. One clause in HARD-RULES 26(d), beside "a finished thread with nothing owed is resolved"; the board comment task prompt gains a step 6 (resolve on a clean finish, including "nothing to answer"); MAC-JOBS gains one line. Tasks already created keep their stored prompts, and the plugin rule covers them; the vault's `coordinator/vault-mirror-refresh.md` prompt for new tasks says the same.
 Rule budget: numbered HARD-RULES stay 26; HARD-RULES ceiling 6333 to 6366 with a comment. Pinned in `release-1219-law.test.mjs` (now also covers 1.220.0).
-encoded: 1.220.0 — backlog DISC-427; rulings [[2026-11-30-automation-threads-resolve-themselves]].
+encoded: 1.220.0 — backlog DISC-428; rulings [[2026-11-30-automation-threads-resolve-themselves]].
 
 1.219.0 — the 30 Nov rulings: vault-only merges, Status Boards, Capture Figma moves to Discipline (backlog DISC-425):
 (A) Vault-only PRs merge on an independent reviewer's `merge: yes` with no operator go; a discipline plugin release, product code, looks, laptop runs and destructive calls keep his typed go; a PR mixing vault with product or plugin files is not vault-only; a permission guard that still asks for his words wins. One sentence in HARD-RULES 6 (heading reworded), a BATON row for vault-only builds, the "Merged main changes unreleased" row now says a plugin release waits for his typed go, vault-write points at rule 6, the merge gate's header names the ruling. The gate's logic is unchanged: it already cleared a vault PR on a reviewer's yes and never read a go.
