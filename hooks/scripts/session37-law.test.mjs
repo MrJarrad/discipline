@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
 const gate = join(root, "hooks", "bin", "agent-dispatch-gate.mjs");
 const sweep = join(here, "lane-sweep.mjs");
-const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run.\n";
+const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
 
 function runGate(tool_input, cwd) {
   const r = spawnSync("node", [gate], { input: JSON.stringify({ tool_name: "Bash", tool_input, cwd }), encoding: "utf8" });

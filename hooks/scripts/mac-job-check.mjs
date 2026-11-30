@@ -36,6 +36,11 @@ export const CONDITIONAL_INSTALL = (() => {
 export const PMSET_RECORD = /pmset\s+-g\s+batt/i;
 export const BATTERY_LABEL = /on battery/i;
 export const BATTERY_STOP = /(?<!\b(?:not|never|don't|dont)\s+)\bstop\b[^.\n]*\bbattery\b|\bbattery\b[^.\n]*(?<!\b(?:not|never|don't|dont)\s+)\bstop\b/i;
+/* DISC-404 (HARD-RULES 25; a laptop check ran an hour and returned nothing, 28 Nov): a job names a time cap inside itself
+   (the Mac has no `timeout`; Remote Control has no built-in cap) and always writes its report, even when it stops early or times out. */
+export const TIME_CAP = /\balarm\W{0,2}\d+|\btime[- ]?cap\b[^.\n]*\d+\s*(?:s|secs?|seconds?|m|mins?|minutes?|h|hours?)\b/i;
+export const REPORT_PLACE = /Drop-outbox\//;
+export const REPORT_ALWAYS = /\breport\b[^.\n]*\b(?:even (?:if|when)|whether|regardless)\b[^.\n]*\b(?:stops? early|times? out|timed out|timeout|fails?|capped|hits? the cap)\b/i;
 // A "PART n" line opens a section; it is empty when only blank or `---` lines precede the next PART line or the end.
 function emptyParts(body) {
   const out = [];
@@ -78,6 +83,10 @@ export function macJobProblems(text) {
     problems.push('brief lacks the power record (`pmset -g batt` in the report): numbers need their power state');
   else if (!BATTERY_LABEL.test(body))
     problems.push('brief lacks the "on battery" label (label numbers "on battery" when pmset shows battery power, and run)');
+  if (body.trim() && !TIME_CAP.test(body))
+    problems.push("brief names no time cap: cap the job inside itself (`perl -e 'alarm 600; exec @ARGV' …`, the Mac has no `timeout`) or write \"Time cap: N minutes\" (DISC-404, HARD-RULES 25: a laptop check ran an hour and returned nothing)");
+  if (body.trim() && !(REPORT_PLACE.test(body) && REPORT_ALWAYS.test(body)))
+    problems.push("brief does not promise a report on every exit: name ~/JHD/Drop-outbox/<job>/ and say the report is written even if the job stops early or times out (DISC-404, HARD-RULES 25)");
   for (const part of emptyParts(body)) problems.push(`${part} has no body: a PART heading must be followed by its steps before the next PART or the end`);
   if (CONDITIONAL_INSTALL.test(body))
     problems.push("brief installs only if node_modules or the dependency is missing: a stale install stays in place (s83: a 0.12.0 checker left from an earlier install failed the pull job 14/30). Say npm ci outright");

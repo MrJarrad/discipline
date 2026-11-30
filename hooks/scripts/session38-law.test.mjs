@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkBashKillByName, checkBashForcePush, checkBashMacJob } from "../bin/agent-dispatch-gate.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run.\n";
+const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
 const BAD_JOB = "---\nrepo: ~\n---\nx\n";
 const tmp = (p) => mkdtempSync(join(realpathSync(tmpdir()), p));
 
