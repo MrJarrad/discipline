@@ -6,12 +6,10 @@
 // before a merged fix shows the fix missing (19 of 80 preview builds, 24-30 Nov).
 //   node preview-check.mjs --url <preview url> --slug <owner/repo> [--base main]
 // Exit 0 send the link · 1 not the branch head (still building, or an old link) · 2 main not inside it ·
-//      3 could not read (no /api/build, GitHub unreadable). A pass is recorded for the send hook.
+//      3 could not read (no /api/build, GitHub unreadable). The send hook runs this on every send.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { homedir } from "node:os";
+import { realpathSync } from "node:fs";
 
 export const EXIT = { OK: 0, NOT_HEAD: 1, BEHIND_BASE: 2, UNREADABLE: 3 };
 const short = (s) => String(s).slice(0, 7);
@@ -27,7 +25,7 @@ export const stampedSlug = (url) => {
 
 /** served: { commit, branch } from /api/build · branchHead(branch) → sha · compare(base, sha) → { behind } */
 export function judgePreview({ served, base = "main", branchHead, compare }) {
-  if (!served?.commit || !served?.branch) return { code: EXIT.UNREADABLE, message: "the preview has no build stamp (/api/build): this product does not stamp its builds yet, so its link cannot be checked" };
+  if (!served?.commit || !served?.branch) return { code: EXIT.UNREADABLE, message: "the preview has no build stamp (/api/build): this product does not stamp its builds yet, or this branch predates the stamp (merge main in and push), so its link cannot be checked" };
   const head = branchHead(served.branch);
   if (!head.ok) return { code: EXIT.UNREADABLE, message: `could not read ${served.branch} on GitHub: ${head.error}` };
   if (head.sha !== served.commit) {
@@ -42,17 +40,6 @@ export function judgePreview({ served, base = "main", branchHead, compare }) {
   return { code: EXIT.OK, message: `serves ${short(served.commit)}, the head of ${served.branch}, with all of ${base} inside it` };
 }
 
-/* The record the send hook reads: origin → { commit, at }. */
-export const ledgerPath = () => process.env.PREVIEW_CHECK_LEDGER || join(homedir(), ".claude", "preview-checks.json");
-export function readLedger(path = ledgerPath()) {
-  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return {}; }
-}
-export function recordPass(origin, commit, now = Date.now(), path = ledgerPath()) {
-  const ledger = readLedger(path);
-  ledger[origin] = { commit, at: now };
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify(ledger, null, 1));
-}
 
 const gh = (path) => {
   const r = spawnSync("gh", ["api", path], { encoding: "utf8" });
@@ -83,7 +70,6 @@ async function main(args) {
     branchHead: (b) => { const r = gh(`repos/${slug}/commits/${encodeURIComponent(b)}`); return r.ok ? { ok: true, sha: r.body.sha } : r; },
     compare: (b, sha) => { const r = gh(`repos/${slug}/compare/${encodeURIComponent(b)}...${sha}`); return r.ok ? { ok: true, behind: r.body.behind_by } : r; },
   });
-  if (res.code === EXIT.OK) recordPass(origin, served.commit);
   (res.code === EXIT.OK ? console.log : console.error)(`preview-check: ${origin}: ${res.message}`);
   process.exit(res.code);
 }

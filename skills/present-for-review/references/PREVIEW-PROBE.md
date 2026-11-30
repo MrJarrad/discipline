@@ -9,8 +9,9 @@ Nov). The operator then reports already-fixed issues and cannot review the chang
 1. **A stamped product: run `preview-check.mjs --url <link>`** (`hooks/scripts/`, `NODE_USE_ENV_PROXY=1` in a
    cloud session) and send the link only on exit 0. It reads the build the preview serves from its own
    `/api/build` and passes only when that is the branch head with all of main inside it; exit 1 the build has
-   not landed (or the link is old), exit 2 merge main in and push. The `preview-link-gate` hook blocks a message
-   carrying a stamped preview link not checked in the last 10 minutes. Stamped today: the portfolio previews
+   not landed (or the link is old), exit 2 merge main in and push. The `preview-link-gate` hook runs the same check on every message
+   carrying a stamped preview link and blocks it on any failure. `/api/build` sits behind Cloudflare Access:
+   a cloud session's proxy authorises it; elsewhere the check fails closed (exit 3), so send from cloud. Stamped today: the portfolio previews
    and preview.jarrad.design (`STAMPED` in the script); a product joins by serving `/api/build`.
 2. **A product with no stamp yet:** once the Cloudflare builds API shows the build for your sha as the latest
    successful one for the branch (the check run's summary lists `Version ID:`), load the served page in headless

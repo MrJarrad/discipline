@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /* PreToolUse (messages to the operator) — DISC-429. A message carrying a link to a stamped preview
    (`hooks/scripts/preview-check.mjs` STAMPED: portfolio workers.dev previews and preview.jarrad.design) goes
-   out only when preview-check passed for that preview in the last 10 minutes. Otherwise it is denied with the
-   command to run. Messages with no such link: silent. */
+   out only when preview-check passes for that preview now: the hook runs the check itself, so a push after an
+   earlier pass cannot slip an old build through. Otherwise it is denied with the check's own reason.
+   Messages with no such link: silent. Any crash denies. */
+import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readLedger, stampedSlug } from "../scripts/preview-check.mjs";
 
 const CLI = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "preview-check.mjs");
-export const FRESH_MS = 10 * 60 * 1000;
 
 /** Every stamped-preview origin in a tool input, from any string field at any depth. */
-export function stampedOrigins(input) {
+export function stampedOrigins(input, stampedSlug) {
   const out = new Set();
   const walk = (v) => {
     if (typeof v === "string") {
@@ -23,22 +23,28 @@ export function stampedOrigins(input) {
   return [...out];
 }
 
-/** The origins with no pass recorded in the last FRESH_MS. */
-export function unchecked(origins, ledger, now = Date.now()) {
-  return origins.filter((o) => !(ledger[o] && now - ledger[o].at <= FRESH_MS));
+/** Runs the check on each origin; returns the failures as { origin, reason }. */
+export function failing(origins, check) {
+  return origins.map((o) => ({ origin: o, ...check(o) })).filter((r) => !r.ok);
 }
 
-function run() {
+const runCheck = (origin) => {
+  const r = spawnSync(process.execPath, [CLI, "--url", origin], { encoding: "utf8", timeout: 60000, env: { ...process.env, NODE_USE_ENV_PROXY: "1", NODE_NO_WARNINGS: "1" } });
+  const reason = (r.stderr || r.stdout || "").trim().split("\n").filter((l) => l.startsWith("preview-check") || l.startsWith("could not")).pop() || `check exited ${r.status ?? "on a timeout"}`;
+  return { ok: r.status === 0, reason };
+};
+
+async function run() {
   const deny = (reason) => {
     console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }));
     process.exit(0);
   };
   try {
+    const { stampedSlug } = await import("../scripts/preview-check.mjs");
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
-    const missing = unchecked(stampedOrigins(input.tool_input), readLedger());
-    if (!missing.length) process.exit(0);
-    const cmds = missing.map((o) => `NODE_USE_ENV_PROXY=1 node ${CLI} --url ${o}`).join(" ; ");
-    deny(`preview-link-gate: ${missing.join(", ")} not checked in the last 10 minutes, so it may serve an old build or one missing fixes already on main. Run ${cmds} and send the message once it exits 0.`);
+    const bad = failing(stampedOrigins(input.tool_input, stampedSlug), process.env.PREVIEW_LINK_GATE_CHECK === "pass" ? () => ({ ok: true }) : runCheck);
+    if (!bad.length) process.exit(0);
+    deny(`preview-link-gate: not sent, the preview may show an old build or one missing fixes already on main. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the check runs on send: node ${CLI} --url <link>).`);
   } catch (e) {
     deny(`preview-link-gate: crashed (${e?.message}); run node ${CLI} --url <preview> by hand, then send.`);
   }

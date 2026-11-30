@@ -1,10 +1,7 @@
 // Run: node --test hooks/scripts/preview-check.test.mjs (DISC-429)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { judgePreview, EXIT, stampedSlug, recordPass, readLedger } from "./preview-check.mjs";
+import { judgePreview, EXIT, stampedSlug } from "./preview-check.mjs";
 
 const HEAD = "a".repeat(40), OLD = "b".repeat(40);
 const served = (commit, branch = "preview/x") => ({ commit, branch, builtAt: "2026-11-30T12:00:00Z" });
@@ -47,8 +44,3 @@ test("stamped hosts: portfolio previews and preview.jarrad.design only", () => {
   assert.equal(stampedSlug("not a url"), null);
 });
 
-test("a pass is recorded per origin", () => {
-  const path = join(mkdtempSync(join(tmpdir(), "pc-")), "ledger.json");
-  recordPass("https://a.example", HEAD, 1000, path);
-  assert.deepEqual(readLedger(path)["https://a.example"], { commit: HEAD, at: 1000 });
-});
