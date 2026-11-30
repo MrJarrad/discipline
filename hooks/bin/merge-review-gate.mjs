@@ -12,6 +12,7 @@
    Records-only MrJarrad/jhd-vault PRs (handovers, queue rows, evidence, references: no text agents follow) are the
    coordinator's own merge; a vault PR touching CLAUDE.md, fleet/rulings/, a brief, CONTRACT/status-doc, scripts, hooks,
    .claude or CI needs a reviewer's merge: yes on the pinned head (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`).
+   That yes is the whole bar for a vault-only PR: no operator go is read or required (`2026-11-30-vault-only-changes-merge-on-independent-review`).
    Records-only is proven by a `get_files`
    read in the session (`notesOnly`) that listed every page, page 1 through a
    short one (a full page may hide more files), and the merge still pins

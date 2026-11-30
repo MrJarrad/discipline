@@ -7,6 +7,7 @@ Moved verbatim from `skills/routing/SKILL.md` (DISC-351 step 8); the skill point
 | **Doer read-back returned** | **Parent** answers or says go — same agent, same context, continues |
 | Build landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); his yes is the merge go → **Review** on that head; merge on `merge: yes` (`2026-11-26-s115-approved-work-merges-without-second-ask`) |
 | Build landed (behaviour / plugin / product) | **Review**, once gates are green |
+| Build landed, **vault-only** | **Review** by a reviewer who is not the builder; merge on `merge: yes`, no operator go (`2026-11-30-vault-only-changes-merge-on-independent-review`, HARD-RULES 6) |
 | Build landed, **small fix** (single file, gates green) | **Review** (LIGHT) like any other change — every merge has a reviewer verdict first, however small (`2026-10-09-every-merge-reviewed`; records-only vault PRs excepted, HARD-RULES 6); brief **states the review record** |
 | **Operator says yes to a try-out** | Yes first (`merge-review` precondition 3), then **Review** gates merge, or park aloud, before that slot reopens (rule 17) |
 | **Research returns** | **Parent** turns the return into a queue decision row (`row-add.mjs`) the turn it lands; never leaves it in chat |
@@ -20,7 +21,7 @@ Moved verbatim from `skills/routing/SKILL.md` (DISC-351 step 8); the skill point
 | **Progress file silent 15 minutes** | **Parent reads the worktree diff directly** — no stop yet; an ETA reply quotes the dispatch time against the last milestone (`doer-rules.md` § You are the doer) |
 | **Progress file silent 30 minutes** | **Parent stops the lane** — fresh `Agent`, re-briefed from the last recorded milestone (`doer-rules.md` § You are the doer) |
 | **Lane stopped/interrupted** (session end, crash, notification status stopped) | **Parent reads the worktree diff + progress file** — **fresh** `Agent` only, never a resume (`lanes-survive-interruption`, Resume section above) |
-| **Merged main changes unreleased** | **Parent** releases (`RELEASE-PATH.md` § Release follows merge); no operator row, one line after — except a look or behaviour change, where his tap on the preview card is the go |
+| **Merged main changes unreleased** | **Parent** releases (`RELEASE-PATH.md` § Release follows merge); no operator row, one line after — except a look or behaviour change, where his tap on the preview card is the go, and a discipline plugin release, which waits for his typed go |
 | **Lane landed** | **Parent runs** `node <plugin>/hooks/scripts/lane-end.mjs` on the completion notification — sweep, queue-row replace + verify, backlog-row flip (`--backlog`), evidence commit + push, drift check, PR gate-run tail read — one call (`spend-levers` rule 5, `lists-never-stale`); archive its helper (rule 19) |
 | **Preview build / rulebook sync / DS regen / merge-after-review** | **Parent runs the script** — [MECHANICAL-SCRIPTS.md](MECHANICAL-SCRIPTS.md) |
 
