@@ -1,4 +1,4 @@
-// 1.219.0: rulings 2026-11-30 vault-only merge, Status Boards replace Status docs, Capture Figma moves to Discipline.
+// 1.219.0 and 1.220.0: the 30 Nov rulings (vault-only merge, Status Boards, Capture Figma, automation threads resolve themselves).
 // One assertion per encoded rule. Run: node --test hooks/scripts/release-1219-law.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,4 +37,10 @@ test("Capture Figma belongs to the Discipline project; Capture is Capture.app on
 test("the numbered rule count does not rise (Discipline goal 1)", () => {
   const n = readFileSync(join(root, HARD), "utf8").split("\n").filter((l) => /^[0-9]+\. /.test(l)).length;
   assert.equal(n, 26);
+});
+
+test("1.220.0: automation threads resolve themselves on a clean finish (HARD-RULES 26(d))", () => {
+  has(HARD, "**Automation threads** (a scheduled task's run: mirror refresh, board comments, Mac jobs) resolve themselves on a clean finish, silently; only a failure or an ask for him keeps one open");
+  has("skills/status-board/references/comment-task-prompt.md", "Finished cleanly (including step 2's nothing to answer): resolve this thread.");
+  has("skills/cloud-dispatch/references/MAC-JOBS.md", "**A Mac job's thread resolves itself on a clean finish**");
 });
