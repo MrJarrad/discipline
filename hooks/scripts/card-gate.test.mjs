@@ -194,3 +194,55 @@ test("DISC-431 CLI: deleting docs/features/inventory.md fails like the portfolio
   assert.equal(r.code, 1);
   assert.match(r.out.cardGate.reason, /deletes docs\/features\/inventory\.md/);
 });
+
+// 1.224.0 regression (portfolio PR 771): --pr fetched two commits deep, so a PR of more than one commit, or one
+// whose base moved on, had no merge base and was refused; on a full clone the fetch also made it shallow.
+// Fixture: origin with a few commits of main, a PR of `commits` commits, main moved on, and refs/pull/9/head and
+// refs/pull/9/merge as GitHub builds them. The clone is taken before the PR exists, full or one commit deep.
+const prRepo = ({ commits, shallow, messages = [] }) => {
+  const d = mkdtempSync(join(tmpdir(), "cardgate-pr-"));
+  const origin = join(d, "origin.git"), w = join(d, "work"), clone = join(d, "clone");
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin]);
+  const work = repo(); execFileSync("git", ["-C", d, "clone", "-q", "--no-hardlinks", work, w]);
+  sh(w, "remote", "set-url", "origin", origin);
+  for (let i = 0; i < 3; i++) { writeFileSync(join(w, `n${i}.md`), `${i}\n`); sh(w, "add", "-A"); sh(w, "commit", "-qm", `main ${i}`); }
+  sh(w, "push", "-q", "origin", "main");
+  execFileSync("git", ["clone", "-q", ...(shallow ? ["--depth", "1"] : []), `file://${origin}`, clone]);
+  sh(w, "checkout", "-qb", "pr");
+  for (let i = 0; i < commits; i++) {
+    writeFileSync(join(w, "src/components/time-circuits.tsx"), `v${i}\n`);
+    sh(w, "add", "-A"); sh(w, "commit", "-qm", messages[i] || `pr ${i}`);
+  }
+  const head = sh(w, "rev-parse", "HEAD");
+  sh(w, "push", "-q", "origin", "HEAD:refs/pull/9/head");
+  sh(w, "checkout", "-q", "main"); writeFileSync(join(w, "moved.md"), "m\n"); sh(w, "add", "-A"); sh(w, "commit", "-qm", "main moves on");
+  sh(w, "push", "-q", "origin", "main");
+  sh(w, "merge", "-q", "--no-ff", "-m", "merge", head); sh(w, "push", "-q", "origin", "HEAD:refs/pull/9/merge");
+  return { clone, head };
+};
+const runPr = (clone) => { const r = spawnSync(process.execPath, [cli, "--repo", clone, "--pr", "9"], { encoding: "utf8" }); return { code: r.status, out: JSON.parse(r.stdout).cardGate }; };
+
+for (const shallow of [false, true]) {
+  const kind = shallow ? "a shallow clone" : "a full clone";
+  test(`--pr on ${kind}: a three-commit PR whose base moved on is read, not refused for a missing merge base`, () => {
+    const { clone, head } = prRepo({ commits: 3, shallow });
+    const r = runPr(clone);
+    assert.equal(r.out.reason, undefined, r.out.reason);
+    assert.equal(r.out.head, head);
+    assert.deepEqual(r.out.files, ["src/components/time-circuits.tsx"]);
+    assert.equal(r.code, 1, "the PR changes a mapped module with no card");
+    assert.equal(r.out.missing[0].card, "docs/site/cards/time-circuits.md");
+  });
+  test(`--pr on ${kind}: \`Card: no change\` in the first of three commits is found`, () => {
+    const { clone } = prRepo({ commits: 3, shallow, messages: ["tidy\n\nCard: no change — rename only"] });
+    const r = runPr(clone);
+    assert.equal(r.code, 0, JSON.stringify(r.out));
+    assert.equal(r.out.exempt, "rename only");
+  });
+}
+
+test("--pr on a full clone leaves it full (the fetch writes no .git/shallow)", () => {
+  const { clone } = prRepo({ commits: 2, shallow: false });
+  runPr(clone);
+  assert.equal(sh(clone, "rev-parse", "--is-shallow-repository"), "false");
+});
