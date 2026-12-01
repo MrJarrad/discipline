@@ -1,4 +1,4 @@
-// 1.219.0 and 1.220.0: the 30 Nov rulings (vault-only merge, Status Boards, Capture Figma, automation threads resolve themselves).
+// 1.219.0, 1.220.0 and 1.222.0: the 30 Nov rulings (vault-only merge, Status Boards, Capture Figma, automation threads resolve themselves) and 1 Dec (every thread resolves unless working or waiting).
 // One assertion per encoded rule. Run: node --test hooks/scripts/release-1219-law.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -43,4 +43,9 @@ test("1.220.0: automation threads resolve themselves on a clean finish (HARD-RUL
   has(HARD, "**Automation threads** (a scheduled task's run: mirror refresh, board comments, Mac jobs) resolve themselves on a clean finish, silently; only a failure or an ask for him keeps one open");
   has("skills/status-board/references/comment-task-prompt.md", "Finished cleanly (including step 2's nothing to answer): resolve this thread.");
   has("skills/cloud-dispatch/references/MAC-JOBS.md", "**A Mac job's thread resolves itself on a clean finish**");
+});
+
+test("1.222.0: a thread stays open only while working or waiting; the coordinator resolves the rest without asking (HARD-RULES 26(d))", () => {
+  has(HARD, "**A thread stays open only while working or waiting on something** (his answer or look, a review, a merge, a scheduled wake); the coordinator resolves every other one that turn, never asking");
+  has(HARD, "a leftover draft PR nobody drives holds nothing open");
 });
