@@ -11,24 +11,6 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const flat = (p) => read(p).replace(/\s+/g, " ");
 const HR = "skills/routing/references/HARD-RULES.md";
 
-test("every create_session prompt opens with the run-it-now line and closes with the send to @parent", () => {
-  const OPEN = 'opens "This message is your task — run it now."';
-  const CLOSE = 'closes "Send the full return to the parent with send_message (session_id "@parent")."';
-  assert.ok(flat("skills/dispatch-brief/SKILL.md").includes(`**A \`create_session\` brief** ${OPEN.replace(/"$/, '",')} writes the parent's id to \`~/.claude/helper-session\` first, ${CLOSE}`));
-  const r = flat(HR);
-  assert.ok(r.includes('Every `create_session` prompt opens with "This message is your task — run it now."'));
-  assert.ok(r.includes('Every `create_session` brief closes with "Send the full return to the parent with send_message (session_id "@parent")."'));
-});
-
-test("the helper brief opener is named where helpers are dispatched", () => {
-  assert.ok(flat(HR).includes('then the step "First run: mkdir -p ~/.claude && echo <parent id> > ~/.claude/helper-session"'));
-});
-
-test("the parent arms one send_later sweep per helper dispatch as the backstop", () => {
-  assert.ok(flat(HR).includes("The parent arms one `send_later` sweep about 50 minutes out per `create_session` dispatch as the backstop, and deletes it when the return arrives."));
-  assert.ok(flat("skills/cloud-dispatch/references/HELPER-SESSIONS.md").includes("Arm one `send_later` about 50 minutes out per dispatch"));
-});
-
 test("release: 1.155.0 has its CHANGED.txt entry with the encoded line", () => {
   const entry = read("CHANGED.txt").split("\n\n").find((e) => e.startsWith("1.155.0 — "));
   assert.ok(entry);

@@ -30,7 +30,7 @@ wave; LCP ≤2.5s at p75. `priority` alone does not set `fetchPriority` on `next
 - **DON'T:** *"`next/image` is already optimized, so the defaults are fine"* — the
   reasoning that ships every route's hero lazy-loaded, directly worsening LCP for every
   first-time mobile visitor.
-- **Needs a runtime lane** (throttled trace / Lighthouse) — not grep-checkable this round.
+- **Needs a runtime job** (throttled trace / Lighthouse) — not grep-checkable this round.
 
 ### Law 2 — Focus ring survives forced-colors (§6 #2, §G "Focus ring visibility")
 
@@ -67,7 +67,7 @@ was named and accepted as a deliberate trade.
 - **DON'T:** *"the Vercel/industry checklists dropped font-smoothing so I removed it in a
   cleanup"* — this is an operator aesthetic ruling; canon does not override it.
 - **Grep-checkable:** presence of `-webkit-font-smoothing: antialiased` is never a
-  warning — ratified-keep means the grep lane must never flag it, so no `forbid`/`require`
+  warning — ratified-keep means the grep job must never flag it, so no `forbid`/`require`
   check exists for this row.
 
 ### Law 4 — Print stylesheet (§6 #4, §K)
@@ -146,7 +146,7 @@ release-only; **engineer and reviewer** must cite lab CWV on UI diffs or name th
 - **DON'T:** *"the site feels fast"* — the exact unfalsifiable-performance-claim reasoning
   the report calls out; without measurement, every performance claim on the surface is
   unverifiable by construction.
-- **Lab lane (UI diffs):** engineer/reviewer duty — attach numbers or BLOCK. **Field lane
+- **Lab job (UI diffs):** engineer/reviewer duty — attach numbers or BLOCK. **Field job
   (release):** `web-vitals` reporting + budget in release gate — not every PR.
 
 ### Law 10 — Video colour metadata + audio loudness (§6 #10, §E)
@@ -160,7 +160,7 @@ measurement keeps every film within ±1 LU of the target integrated loudness.
 - **DON'T:** *"it looked fine in the export"* — the reasoning that ships a film Safari may
   render flatter than Chrome (guessed BT.709-vs-sRGB conversion) and that may blow out a
   user's ears on unmute relative to the rest of the web.
-- **Needs a runtime lane** (`ffprobe`/`ffmpeg` pipeline step) — not grep-checkable this
+- **Needs a runtime job** (`ffprobe`/`ffmpeg` pipeline step) — not grep-checkable this
   round.
 
 ### Law 11 — Media never loads blank or half-painted (§6 #11, `media-loading`)
@@ -176,20 +176,20 @@ to the fastest motion, capped concurrent video decode, first-frame posters): `me
   `drag`) on both browsers; attach every count to the evidence return.
 - **DON'T:** *"it loaded fine when I looked at it"* — a look pass proves nothing the probe
   doesn't already measure at 0.
-- **Runtime lane, not grep-checkable** — `media-load-probe.mjs` is the mechanism; engineer
+- **Runtime job, not grep-checkable** — `media-load-probe.mjs` is the mechanism; engineer
   and reviewer both run it on any media-touching diff.
 
 ---
 
 ## Runtime-lane TODO
 
-Laws 1, 10 and 11 need a **runtime measurement lane** (throttled trace / Lighthouse for LCP
+Laws 1, 10 and 11 need a **runtime measurement job** (throttled trace / Lighthouse for LCP
 hero priority; `ffprobe`/`ffmpeg` pipeline assertions for video colour/loudness;
 `media-load-probe.mjs` for empty-visible-media) that does not exist yet as automated CI.
 **Law 9 lab CWV on UI diffs** is engineer/reviewer duty now — attach lab numbers or name the
 gap; field CrUX + release-gate budgets stay release-only. This round intentionally does not
 build full field CWV CI — see `hooks/scripts/technical-design-check.mjs` for the grep-lane that
-covers laws 2 (partial), 4, 5 (partial), 6, 7, 8. Building the field/runtime release lane is
+covers laws 2 (partial), 4, 5 (partial), 6, 7, 8. Building the field/runtime release job is
 follow-up work, not silently deferred: track it before claiming field Law 9 as enforced
 rather than merely documented.
 

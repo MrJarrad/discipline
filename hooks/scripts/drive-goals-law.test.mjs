@@ -13,11 +13,11 @@ test("HARD-RULES 26: parallel hypotheses, Mac waits never stall, agreed steps st
   const r = flat("skills/routing/references/HARD-RULES.md");
   const rule = r.slice(r.indexOf("26. **Drive the goal"));
   for (const s of [
-    "up to 3 at once inside rule 15's cap, each its own lane",
+    "up to 3 at once inside rule 15's cap, each its own thread",
     "one Mac job measures every arm (A, B, C) in one run and checkpoints each arm to disk",
     "a time cap reports partial data and never none",
     "build every cloud-doable step",
-    "An agreed next step (a plan, a card answer) has a lane or thread the turn it is agreed",
+    "An agreed next step (a plan, a card answer) has a thread the turn it is agreed",
     "an agreed step with no owner is a defect",
     "The hourly idle check acts, never only nudges",
     "splits a stalled serial run into parallel smaller jobs and re-queues them",

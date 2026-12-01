@@ -12,9 +12,9 @@ Every task that reaches a doer subagent must clear a quality bar first. This ski
 
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before triaging.
 
-## Part-name fidelity before a lane opens
+## Part-name fidelity before a job opens
 
-Before a lane opens on a feedback row that names a physical/visual part or element,
+Before a job opens on a feedback row that names a physical/visual part or element,
 resolve the term against the project glossary (`define-terms`) and quote it back to the
 operator using **the name of the actual thing, wherever it's defined** — a layer,
 component, class, token, style, or file — a confirmation is one line, never a question
@@ -23,12 +23,12 @@ different things); if the glossary doesn't already have their term, ask "which o
 don't guess it from a screenshot (hoverboard 2026-09-08). A feedback row about a
 property the operator could settle in one line — a material or physical part, a code
 convention, a library or approach, a behaviour, content, a data shape, a naming
-choice — routes through `grilling`'s assumption gate before a lane opens.
+choice — routes through `grilling`'s assumption gate before a job opens.
 
 - **DO:** "Row 4: `disc` edge (operator: 'the part that peeks out of the thruster')"
 - **DON'T:** "Row 4: ring rim smoothing"
 
-**Crop before lane.** Before a feedback row opens a lane, reproduce the operator's framing —
+**Crop before job.** Before a feedback row opens a job, reproduce the operator's framing —
 crop, viewport, lighting mode — and name the part visible in it. When an ask can move two
 mechanisms with different costs, the row names both and the operator picks.
 

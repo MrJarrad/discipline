@@ -29,4 +29,4 @@ raw value, or a "recommended" answer promoted to a rule.
 whose Locked-decisions Source cell is anything outside the three kinds above, whose header
 still reads `Means technically`, or whose quote cell carries a backticked mechanism identifier
 (a `--custom-prop`, a `name()` call, an easing curve/token, or a code-file path) — that
-identifier could only have been authored by the parent.
+identifier could only have been authored by the thread.

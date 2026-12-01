@@ -17,7 +17,7 @@ Workshopped across five live test reads and operator-ratified 2026-08-26 (vault:
 original three-step order, absorbing it rather than stacking a second competing order
 alongside it: steps 1-2 below ARE "what are we building?", step 4 IS "what is it made
 of?", and values stay last in both. Every read of a Figma target — component,
-template, block, whole file — runs in this order, no matter which lane (MCP/REST/bank)
+template, block, whole file — runs in this order, no matter which job (MCP/REST/bank)
 or which step below supplies the mechanics:
 
 0. **Names, components, sketches** (rulings `role-based-layer-naming`, `2026-08-08-sketch-to-system`, `process-laws-2026-08-08`). Layers in relational blocks are named by role, `primary` / `secondary`, never `left` / `right` / `top`; a rename suggestion uses role words. A component's config outranks its instances; when component and every instance disagree, ask. A raw-frame sketch is buildable contract: read it with the same rigor and build it system-shaped.
@@ -44,13 +44,13 @@ or which step below supplies the mechanics:
    anatomy: grid and composition (Step 3), per-element placement and col-spans, slots,
    sizing chains (hug/fill/fixed — Step 4's binding chain rule below), states read
    two-tier (page states as sibling frames in the bank's `exampleStructure` bucket per
-   the Template-layout lane, component states as variant properties per the layer
-   model's Components layer), and copy (the Copy lane) — all read as structure before
+   the Template-layout job, component states as variant properties per the layer
+   model's Components layer), and copy (the Copy job) — all read as structure before
    any of it is reduced to a number. Read each level against the truth the opinion
    gradient assigns it, not a truth borrowed from an adjacent level
    ([[design-system-opinion-gradient]]):
    - *Page layouts:* blocks in order, variant + props **as authored — overrides are
-     the layout's opinion, read as intent, never drift** (template-layout lane
+     the layout's opinion, read as intent, never drift** (template-layout job
      principle, and the opinion gradient's "per-instance overrides are not drift"
      rule); layout grid; placement with positioning intent (pinned/sticky/scrolling);
      page-tier states via sibling Example frames; M/D are ONE opinion through each

@@ -19,7 +19,7 @@ test("s91: a reviewer brief says post your verdict on the PR, never do not comme
 });
 
 test("s90 3: an operator-approved branch delete is a Mac job, not a cloud push", () => {
-  assert.ok(flat("skills/cloud-dispatch/references/MAC-JOBS.md").includes("**An operator-approved branch delete is the same one-minute Mac job**"));
+  assert.ok(flat("skills/routing/references/MAC-JOBS.md").includes("**An operator-approved branch delete is the same one-minute Mac job**"));
 });
 
 test("s90 4: a draft PR is marked ready before the merge call; the verdict is read with get_comments", () => {

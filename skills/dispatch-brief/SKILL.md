@@ -12,22 +12,22 @@ description: >-
 
 **The brief points at the contract; it never restates it.** Doer law: `doer-rules.md`.
 
-**The brief carries the operator's words, never the parent's guesses**: the operator's
+**The brief carries the operator's words, never the thread's guesses**: the operator's
 words and images are the contract, quoted verbatim; no invented numbers; outcomes and
 their measurement, never mechanisms; a confirmed read-back (`grilling`) is quoted in the
-brief for any visual note; the parent's own additions are prefixed "parent:".
+brief for any visual note; the thread's own additions are prefixed "thread:".
 
 Doer-blind facts: [BRIEF-CRAFT.md](references/BRIEF-CRAFT.md).
 
 ## Interrogate the brief
 
 Above line, the brief is read as the doer would and answered against a fixed
-set; findings fix the brief. Run by a read-only `haiku` agent, or the parent inline for
+set; findings fix the brief. Run by a read-only `haiku` agent, or the thread inline for
 line: [INTERROGATE.md](references/INTERROGATE.md).
 
 ## Pick the contract
 
-| # | Operator gives | Contract | Parent adds | Verified by |
+| # | Operator gives | Contract | Thread adds | Verified by |
 |---|---|---|---|---|
 | 1 | Handoff export pair | the export | `## Source contract`, lock rows | binding diff |
 | 2 | Figma, no export | file+node | `capture-figma`, live read | `audit-build` |
@@ -56,9 +56,9 @@ copy overrides. A brief that paraphrases the export instead of pointing at it is
 
 The doer loads **`handoff-to-code`** under a Source contract.
 
-**One contract unit per lane, always** — one export `COMPONENT_SET`, one captured page, one
-component. A brief covering more than one is malformed at any model; the parent slices, one
-lane each. Done-when names the **coverage ledger** (`qa-acceptance`)
+**One contract unit per job, always** — one export `COMPONENT_SET`, one captured page, one
+component. A brief covering more than one is malformed at any model; the thread slices, one
+job each. Done-when names the **coverage ledger** (`qa-acceptance`)
 ([ACCURACY.md](references/ACCURACY.md)).
 
 ## Locked decisions
@@ -82,18 +82,18 @@ kinds only, quote plus its source, banned mechanism content, gate-enforced:
 
 - **Goal** — what exists when done.
 - **Context** — contract pointer, repo/branch/cwd, primer.
-- **Constraints** — rulings quoted, gates, a literal `Skills:` line, push policy; **worktree name** (lane kind + sha), **gate timeout** (suite length, foreground), **`Rung:`** (`routing` § Rung ladder) with done-when in its terms, **`Size:`** (`line | component | system`, `doer-rules.md` § Size class) fixing the gate set, skill count, evidence, screenshots and upload policy for the lane. Geometry/pipeline briefs state their **invariants** — what must not change. **A look value binds every consumer to one token** — list consumers ([VALUE-CONSUMERS.md](references/VALUE-CONSUMERS.md)). A **measurement-named AC** (ratio, ΔE, CV) checks at the operator's crop first. A gate brief names **the contract path read at run time**; a pinning gate converts now. **Every brief above `line` carries the fixed House rules block** — [HOUSE-RULES.md](references/HOUSE-RULES.md), copied whole, never restated.
-- **Done-when** — the contract's verification; for UI, motion or prototype work **the preview built, published, opening hydrated, no error, link sent** to a page showing the change (`link-first-look-rounds`; `present-for-review` § Link checks); the operator is the cheapest visual gate. **DO:** *"Rebuilt; re-run it."* **DON'T:** screenshot packs. Built-region after-yes proof is **pixel proof at the operator's framing** — computed-style reads are not proof ([ACCURACY.md](references/ACCURACY.md)). **The read-back precedes the build**: above line, the doer's first return is `## Read-back` and it stops for `next: parent (go?)` before any edit — never on `line`, gate-warned; the parent's reply is one line (`doer-rules.md` § You are the doer; `spend-levers` rules 1, 3, 2026-09-22). Evidence is the ledger plus gate tails only, narrative to the progress file (`spend-levers` rule 2). **The read-back states which object a dimension sizes** — a bare number ("48 or 64px wide") is read back against the thing it measures (board, canvas, instance) before dispatch ("48 or 64px" built as a 48px canvas made a 12px stick). **The brief restates the visible behaviour as a pixel check, not just the mechanism**, and states any parent trade against the look in the read-back, before the build (`hoverboard-loader-curve-lessons-2026-09-28` items 3–4). **Verification inside a lane is one deterministic repro plus three reps** — a heavier sweep is its own lane, after the fix (`doer-rules.md` § Size class). **A UI lane's done-when names a driven row per control type** ([ACCURACY.md](references/ACCURACY.md)). **A media-touching lane's done-when names the `media-load-probe.mjs` count** (deployed build, phone viewport, CPU+network throttle, Chromium+WebKit) at 0 — `media-loading`.
+- **Constraints** — rulings quoted, gates, a literal `Skills:` line, push policy; **worktree name** (job kind + sha), **gate timeout** (suite length, foreground), **`Rung:`** (`routing` § Rung ladder) with done-when in its terms, **`Size:`** (`line | component | system`, `doer-rules.md` § Size class) fixing the gate set, skill count, evidence, screenshots and upload policy for the job. Geometry/pipeline briefs state their **invariants** — what must not change. **A look value binds every consumer to one token** — list consumers ([VALUE-CONSUMERS.md](references/VALUE-CONSUMERS.md)). A **measurement-named AC** (ratio, ΔE, CV) checks at the operator's crop first. A gate brief names **the contract path read at run time**; a pinning gate converts now. **Every brief above `line` carries the fixed House rules block** — [HOUSE-RULES.md](references/HOUSE-RULES.md), copied whole, never restated.
+- **Done-when** — the contract's verification; for UI, motion or prototype work **the preview built, published, opening hydrated, no error, link sent** to a page showing the change (`link-first-look-rounds`; `present-for-review` § Link checks); the operator is the cheapest visual gate. **DO:** *"Rebuilt; re-run it."* **DON'T:** screenshot packs. Built-region after-yes proof is **pixel proof at the operator's framing** — computed-style reads are not proof ([ACCURACY.md](references/ACCURACY.md)). **The read-back precedes the build**: above line, the doer's first return is `## Read-back` and it stops for `next: parent (go?)` before any edit — never on `line`, gate-warned; the thread's reply is one line (`doer-rules.md` § You are the doer; `spend-levers` rules 1, 3, 2026-09-22). Evidence is the ledger plus gate tails only, narrative to the progress file (`spend-levers` rule 2). **The read-back states which object a dimension sizes** — a bare number ("48 or 64px wide") is read back against the thing it measures (board, canvas, instance) before dispatch ("48 or 64px" built as a 48px canvas made a 12px stick). **The brief restates the visible behaviour as a pixel check, not just the mechanism**, and states any thread trade against the look in the read-back, before the build (`hoverboard-loader-curve-lessons-2026-09-28` items 3–4). **Verification inside a job is one deterministic repro plus three reps** — a heavier sweep is its own job, after the fix (`doer-rules.md` § Size class). **A UI job's done-when names a driven row per control type** ([ACCURACY.md](references/ACCURACY.md)). **A media-touching job's done-when names the `media-load-probe.mjs` count** (deployed build, phone viewport, CPU+network throttle, Chromium+WebKit) at 0 — `media-loading`.
 - **`## Interrogated`** — result, or "inline, clear".
 - **`## Progress`** — the progress-file path, above line (`doer-rules.md` § You are the
   doer). Default `<lane evidence dir>/progress.md` in the vault; name it explicitly when the
-  lane's evidence dir differs. **line** lanes omit this field.
+  job's evidence dir differs. **line** jobs omit this field.
 
-**A `create_session` brief** opens "This message is your task — run it now.", writes the parent's id to `~/.claude/helper-session` first, closes "Send the full return to the parent with send_message (session_id "@parent")." (`routing` HARD-RULES 19, DISC-216; verdicts, vault branch: HELPER-SESSIONS). Repos and access: HELPER-SESSIONS §1.
+**A thread brief** is the coordinator's note when it starts a thread: neutral (`coordinator/neutral-briefs-never-steer.md`), the operator's words attached by id, the goal and its number, the repos to attach, and the scope fence; the thread replies in its own thread, never by `send_message` to a thread.
 
 **Target brief length: under 250 words**, lock table and House rules block excluded.
 
-## What the parent does not add
+## What the thread does not add
 
 One batch; the scenario row's "verified by", not matrices; skill **names**,
 never restated procedure, no more than one DO/DON'T pair; `doer-rules.md` Fixed return.
@@ -126,8 +126,8 @@ Every continuation or slice brief carries `## State (untrusted draft; verify)`: 
 [ ] Push policy
 [ ] Every number sourced or knobbed
 [ ] No mechanism prescribed
-[ ] Parent additions marked "parent:"
-[ ] One contract unit per lane
+[ ] Thread additions marked "thread:"
+[ ] One contract unit per job
 [ ] Pixel proof named after the yes
 [ ] Brief interrogated (or inline, clear); `## Interrogated` recorded
 [ ] `## Progress` path named (above line)

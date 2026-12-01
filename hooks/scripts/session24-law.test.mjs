@@ -10,11 +10,11 @@ import { readLoaded } from "./skill-text.mjs"; // a SKILL.md path reads as the l
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readLoaded(root, p).replace(/\s+/g, " ");
 
-test("ACCURACY: whole window, header included, parent opens one; position AND visibility", () => {
+test("ACCURACY: whole window, header included, thread opens one; position AND visibility", () => {
   const t = flat("skills/dispatch-brief/references/ACCURACY.md");
-  assert.match(t, /operator's whole window, header included, never a crop.*the parent opens one before relaying/);
+  assert.match(t, /operator's whole window, header included, never a crop.*the thread opens one before relaying/);
   assert.match(t, /names position AND visibility \(opacity, display, clip\)/);
 });
 test("BRIEF-CRAFT: Constraints names a rule the doer already broke", () => {
-  assert.match(flat("skills/dispatch-brief/references/BRIEF-CRAFT.md"), /A rule the lane's doer already broke once is named in the Constraints line\*\*, not only in the House rules block/);
+  assert.match(flat("skills/dispatch-brief/references/BRIEF-CRAFT.md"), /A rule the job's doer already broke once is named in the Constraints line\*\*, not only in the House rules block/);
 });

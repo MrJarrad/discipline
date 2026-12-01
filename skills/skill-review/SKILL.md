@@ -11,7 +11,7 @@ description: >-
 Candidates arrive faster than they can be vetted by feel. Installing on README
 marketing produces two failure modes, both costly: adopting something that
 duplicates or conflicts with the estate (a second memory loop next to
-rulings + auto-memory + wrap; a capability that contradicts a standing
+rulings + auto-memory + thread close-out; a capability that contradicts a standing
 ruling), or dismissing something with a genuinely missing capability because
 nobody read past the pitch. This skill is the checklist that keeps the
 verdict grounded in what the candidate actually does, not what it says it
@@ -73,7 +73,7 @@ incident). A repo's own numbers are never independent evidence of its own legiti
 
 Never compare against "our system" in the abstract. Name the specific
 estate piece the candidate competes with or extends (e.g. "the auto-memory
-directory + `wrap`'s Learn step," not "our memory stuff"), and check
+directory + the close-out's lessons step," not "our memory stuff"), and check
 `fleet/rulings/` for anything the candidate's core function might
 contradict outright.
 

@@ -35,16 +35,10 @@ test("routing: question shape goes to the Researcher; session start greps next-s
   assert.match(h, /setup defect to close/);
 });
 
-test("cloud install is frozen-lockfile; a lane never commits the lockfile", () => {
+test("cloud install is frozen-lockfile; a job never commits the lockfile", () => {
   const r = read("doer-rules.md");
   assert.match(r, /pnpm install --frozen-lockfile/);
   assert.match(r, /never\s+commits the lockfile unless the task changes dependencies/);
-});
-
-test("output style: numbered chat rows and a Build in Progress heading", () => {
-  const s = read("skills/routing/references/OPERATOR-REPLIES.md");
-  assert.match(s, /each open row prints as a numbered item/);
-  assert.match(s, /## Build in Progress/);
 });
 
 test("Mac jobs carry only the Mac-bound step, pull the vault, and tags go via the Mac", () => {
@@ -66,11 +60,4 @@ test("figma defaults are display conventions; annotations never restate properti
   assert.match(h, /never the build\s+default and never a deviation/);
   assert.match(h, /Annotations never restate or contradict a component property/);
   assert.match(h, /Annotations carry motion, interaction and behaviour only/);
-});
-
-test("standing per-project backlog; Needed from you prints queue plus backlog", () => {
-  const w = read("skills/wrap/references/SECTIONS.md");
-  assert.match(w, /projects\/<name>\/<name>-backlog\.md/);
-  assert.match(w, /picked FROM the backlog and never replaces\s+it/);
-  assert.match(read("skills/routing/references/OPERATOR-REPLIES.md"), /queue plus backlog/);
 });

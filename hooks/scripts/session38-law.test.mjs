@@ -147,16 +147,6 @@ test("discipline backlog is session-only: an empty Open section (done with a PR,
   assert.equal(r.status, 0, r.stdout);
   assert.doesNotMatch(r.stdout, /disc-open/);
 });
-test("wrap points at the ruling and the check; the wrap reference states what it fails on", () => {
-  has("skills/wrap/SKILL.md", "--discipline-empty");
-  has("skills/wrap/references/REPORT-AND-LEARN.md", "2026-10-19-discipline-backlog-is-session-only");
-  has("skills/wrap/references/REPORT-AND-LEARN.md", "fails on every row left under `## Open` in the DISC backlog");
-});
-test("the three queued lessons each have a pointer line in the skill that owns the moment", () => {
-  has("skills/vault-recall/SKILL.md", "2026-10-18-check-parallel-sessions-before-resuming");
-  has("skills/pause-resume/SKILL.md", "2026-10-18-interrupt-stops-background-lanes");
-  has("skills/research-synthesis/SKILL.md", "2026-10-18-pattern-reads-start-from-the-reference");
-});
 test("CHANGED.txt names the ruling and all three lessons under 1.152.1", () => {
   const top = readFileSync(join(root, "CHANGED.txt"), "utf8").split("\n\n").find((e) => e.startsWith("1.152.1 — "));
   for (const n of ["2026-10-19-discipline-backlog-is-session-only", "2026-10-18-check-parallel-sessions-before-resuming", "2026-10-18-interrupt-stops-background-lanes", "2026-10-18-pattern-reads-start-from-the-reference"])

@@ -67,8 +67,3 @@ test("an item whose id the vault does not hold is reported unknown and never mov
   assert.deepEqual(p.unknown, ["PF-777"]);
   assert.equal(p.ops.filter((o) => JSON.stringify(o).includes("PF-777")).length, 0);
 });
-
-test("no doc still tells a session to write the retired Running now section", () => {
-  for (const f of ["skills/pause-resume/SKILL.md", "skills/wrap/references/SECTIONS.md", "skills/routing/references/OPERATOR-REPLIES.md"])
-    assert.doesNotMatch(readFileSync(join(root, f), "utf8"), /"Running now"|\*\*Running now\*\*/, f);
-});

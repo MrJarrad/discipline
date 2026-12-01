@@ -10,13 +10,13 @@ Fail any of these and you return immediately, naming the unmet precondition. A r
 on a moving tree or a red build certifies nothing.
 
 1. **Deterministic gates are green.** Build, typecheck, and the suite (its gate-run tail where
-   the suite is a gate-run lane) must be green before a reviewer is solicited. Asked to review a **red build**,
+   the suite is a gate-run job) must be green before a reviewer is solicited. Asked to review a **red build**,
    **return immediately** — one red finding, "deterministic gate red", with the named
    check and its output. Do not review around it and do not fix it.
 2. **One worktree, one agent.** Reviews certify a fixed sha with nobody else on the tree.
    Confirm the sha and that no engineer is mid-edit. This is a **precondition** to
    starting, not a caveat on the verdict (`review-evidence-lessons-2026-09-06`).
-3. **A look-lane review is solicited only with the operator's yes recorded.** For a
+3. **A look thread review is solicited only with the operator's yes recorded.** For a
    change the operator looks at, do not start until the yes on that build is on record
    — a re-export or "not right" restarts the build, not a review round. Mechanism-only
    changes (generator, plugin, probes, gates, refactors with nothing to look at) skip
@@ -64,7 +64,7 @@ approved.
    him only if it changes pixels, never a round two or a fresh round on a re-bake. Round 2
    stays reserved for mechanism-only work.
 3. **The suite runs once, at merge.** Iterations run only the gates that read the change; a
-   re-bake on the same lane does not re-run the suite.
+   re-bake on the same job does not re-run the suite.
 4. **Slow gates are a merge-only tier**, split from the fast per-lane tier (< 5 min).
-5. **The look is live on commit** — the operator's port serves the lane's worktree so
+5. **The look is live on commit** — the operator's port serves the job's worktree so
    nothing waits on gates to present.

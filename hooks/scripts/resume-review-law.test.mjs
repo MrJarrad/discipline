@@ -16,30 +16,13 @@ const walk = (d) =>
     return statSync(join(repo, rel)).isDirectory() ? walk(rel) : [rel];
   });
 
-test("pause-resume: resume fetches origin/main and reads cockpit/handover from it before any dispatch", () => {
-  const s = read("skills/pause-resume/SKILL.md");
-  assert.match(s, /git fetch origin main/);
-  assert.match(s, /origin\/main/);
-  assert.match(s, /cockpit/i);
-  assert.match(s, /re-check every .running. lane/i);
-  assert.match(s, /live PR/i);
-});
-
-test("routing: resume reads origin/main and re-checks running lanes against live PR/branch state", () => {
-  const r = read("skills/routing/SKILL.md");
-  const sec = r.slice(r.indexOf("## Resume vs fresh"), r.indexOf("## Baton handoff table"));
-  assert.match(sec, /git fetch origin main/);
-  assert.match(sec, /live PR/i);
-  assert.match(read("skills/routing/references/HARD-RULES.md"), /git fetch origin main/);
-});
-
 test("no small-fix no-reviewer exemption survives in any live doc", () => {
   const files = [...walk("skills"), ...walk("output-styles"), "doer-rules.md", "operator-rules.md", "AGENTS.md", "README.md"]
     .filter((f) => f.endsWith(".md"));
   for (const f of files) {
     const t = read(f);
     assert.doesNotMatch(t, /small fix(es)? ships? with no reviewer/i, f);
-    assert.doesNotMatch(t, /\*\*No reviewer\*\* — engineer \+ parent check/, f);
+    assert.doesNotMatch(t, /\*\*No reviewer\*\* — engineer \+ thread check/, f);
     assert.doesNotMatch(t, /small-fix path/i, f);
     assert.doesNotMatch(t, /small-fix no-reviewer/i, f);
     assert.doesNotMatch(t, /on the small-fix/i, f);

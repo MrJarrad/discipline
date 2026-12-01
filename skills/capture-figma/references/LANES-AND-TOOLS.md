@@ -1,6 +1,6 @@
-# capture-figma — lanes, the tool ladder and REST mechanics
+# capture-figma — jobs, the tool ladder and REST mechanics
 
-Which lane and which rung answers a question, the `figma-node.mjs` command surface, the known live limits, the Code Connect ruling, and the Cloud/Mac plugin sync. SKILL.md names the three lanes and the four rungs; this is how each one is actually driven. Nothing here was rewritten — it is the 1.78.0 SKILL.md body, moved.
+Which job and which rung answers a question, the `figma-node.mjs` command surface, the known live limits, the Code Connect ruling, and the Cloud/Mac plugin sync. SKILL.md names the three jobs and the four rungs; this is how each one is actually driven. Nothing here was rewritten — it is the 1.78.0 SKILL.md body, moved.
 
 ## Cloud vs Mac (plugin sync)
 
@@ -12,10 +12,10 @@ Which lane and which rung answers a question, the `figma-node.mjs` command surfa
 - **Cloud** fleet install symlinks the captures ground → `vault/estate/captures` (`~/JHD/captures`
   no longer exists as a standalone path since the 2026-08-25 estate split). Pull vault
   before reading if a mid-session publish just landed. Taxonomy: vault `estate/capture-tools.md`.
-- Live Figma without local JSON needs Environment secret **`FIGMA_TOKEN`** (REST lane) on the Mac.
-  In a cloud session `api.figma.com` is proxy-authenticated and needs none (§ No-export lanes, Cloud route).
+- Live Figma without local JSON needs Environment secret **`FIGMA_TOKEN`** (REST job) on the Mac.
+  In a cloud session `api.figma.com` is proxy-authenticated and needs none (§ No-export jobs, Cloud route).
 
-## Lane choice — three lanes, one hierarchy
+## Job choice — three jobs, one hierarchy
 
 MCP, REST, and the live listener are correct at different layers — pick by what's
 available and what you're reading, not by habit:
@@ -24,21 +24,21 @@ available and what you're reading, not by habit:
    dependencies beyond the Figma desktop MCP bridge (operator ruling). Every stage in
    Steps 1-4, "The order," and Recapture is written against MCP tool calls
    (`get_variable_defs`, `get_metadata`, `get_screenshot`) precisely so the skill is
-   self-sufficient with nothing else installed or configured. Use this lane whenever
+   self-sufficient with nothing else installed or configured. Use this job whenever
    `FIGMA_TOKEN` isn't available, or the target file needs a one-off, human-in-loop read.
-2. **REST lane, when `FIGMA_TOKEN` exists — pinned tree/versions.** For tree/structure
+2. **REST job, when `FIGMA_TOKEN` exists — pinned tree/versions.** For tree/structure
    (pages, frames, components, variant matrices) and real version pinning,
    `~/JHD/figma-plugins/main/capture-figma/listener/figma-capture.mjs` (snapshot/delta)
    plus `figma-node.mjs` against the plain REST API (`depth`/`ids` omitted) is
    best-in-class: no active-tab constraint, no lazy-page gaps, real `?version=` pinning
    (research decision — the original research note did not survive the vault's
    2026-07-31 legacy purge; a fresh decision record, if this needs re-grounding, belongs
-   at `projects/capture-figma/decisions/`). Use this lane for anything that needs to be
+   at `projects/capture-figma/decisions/`). Use this job for anything that needs to be
    pinned to a specific version id and diffed structurally later (`figma-capture.mjs
    versions` / `snapshot --version <id>` / `delta`). This listener family moved out of
    the discipline plugin to `~/JHD/figma-plugins/main/capture-figma/listener/` in the
    2026-08-25 estate split — the discipline plugin no longer carries its own copy.
-3. **Active variables/styles/components lane — Capture Figma sync plugin.** For variables,
+3. **Active variables/styles/components job — Capture Figma sync plugin.** For variables,
    styles, and component/layer-binding exports with full mode coverage, the ACTIVE exporter
    lives in **`~/JHD/figma-plugins/main/capture-figma`** at `figma-sync/` (import
    `~/JHD/figma-plugins/main/capture-figma/figma-sync/manifest.json` in Figma
@@ -50,7 +50,7 @@ available and what you're reading, not by habit:
    on `localhost:4411`) when it is up. Optional `CAPTURE_AUTO_PUBLISH=1` →
    `publish-captures.sh`. No Local/Remote toggle.
 
-Ad-hoc/live-lookup: even when the REST or listener lane is the default for a file, MCP
+Ad-hoc/live-lookup: even when the REST or listener job is the default for a file, MCP
 remains the right tool for a quick live check against whatever's on screen right now —
 confirming a single value, sanity-checking a pull, walking a file nobody has piped a
 token for yet.
@@ -83,7 +83,7 @@ that answers the question:
 1. **Figma MCP first — design context, text content, variables.** `get_design_context`
    for composition/intent, `get_variable_defs` for the token graph, `get_metadata` for
    structure and variant matrices. This is the portability floor (no token, no listener,
-   works on any file the desktop app has open) and the only lane that reaches live text
+   works on any file the desktop app has open) and the only job that reaches live text
    content and variables without an Enterprise plan.
 2. **REST scripts second — tree walks and PNG export.** `scripts/figma-node.mjs` (`node`
    for a pruned subtree, `image` for a rendered PNG) against a known node id, no
@@ -109,7 +109,7 @@ that answers the question:
 - **REST `variables/local` is Enterprise-gated.** `figma-node.mjs vars` hits `GET
   /v1/files/:key/variables/local`, which 403s on non-Enterprise plans (the script detects
   this and exits 2 rather than fabricating a result). The live path for variables on a
-  non-Enterprise file is the MCP `get_variable_defs` lane, not REST.
+  non-Enterprise file is the MCP `get_variable_defs` job, not REST.
 
 **Code Connect is explicitly OUT** (operator ruling, 2026-08-25: Enterprise-only,
 "quite expensive" — would replace the capture plugin if it were available, it isn't).
@@ -121,12 +121,12 @@ scratch. The capture-figma plugin (`~/JHD/figma-plugins/main/capture-figma`) sta
 house name-mapping truth; this table is downstream of it, not a replacement for it.
 
 The steps below (Steps 1-4, the layer model, "The order," recapture) are written as the
-MCP-only procedure — the portability floor. When a REST or listener lane is available, run
+MCP-only procedure — the portability floor. When a REST or listener job is available, run
 the same conceptual stages (architecture → styles/variables → components → blocks) through
-that lane's output instead of MCP tool calls; the sequence and the operator rulings don't
+that job's output instead of MCP tool calls; the sequence and the operator rulings don't
 change, only which tool produces each layer's data.
 
-## REST node lane — no active tab needed
+## REST node job — no active tab needed
 
 For a single already-known node id, `scripts/figma-node.mjs` (same `FIGMA_TOKEN`
 convention as `figma-capture.mjs`) reads it straight from the REST API — no desktop app,
@@ -144,21 +144,21 @@ no active-tab dependency, no risk of reading whatever tab happens to be focused.
   `~/JHD/figma-plugins/main/capture-figma/captures/renders/<key>-<id>.png` (dir created if missing).
 - **`vars <fileKey>`** — `GET /v1/files/:key/variables/local`. Enterprise-plan gated: on
   403 it prints the documented explanation and exits 2 rather than fabricating a result —
-  fall back to the MCP `get_variable_defs` lane below.
+  fall back to the MCP `get_variable_defs` job below.
 - Errors are specific: 403/404/429 each get a distinct message, and 429 respects a
   `Retry-After` response header (single retry) before falling back to a fixed 2s wait.
 
-**When to prefer this over the desktop MCP lane:** always, whenever the node id is
+**When to prefer this over the desktop MCP job:** always, whenever the node id is
 already known (from a prior capture, a pasted figma.com link, a delta report) — it has
 no active-tab constraint, so it can't accidentally read the wrong tab, and it doesn't
-require the desktop app to be open at all. Reach for the desktop MCP lane instead only
+require the desktop app to be open at all. Reach for the desktop MCP job instead only
 for **live selection** — a human-in-loop walk where nothing is yet pinned to a node id,
 or the operator is actively clicking around the canvas to find the right node.
 
-## No-export lanes (DISC-184, ruling `2026-10-17-keep-design-handoff`)
+## No-export jobs (DISC-184, ruling `2026-10-17-keep-design-handoff`)
 
 When no export pair exists for the target, three reads an export would have carried are taken
-live. Each output names what its lane lost.
+live. Each output names what its job lost.
 
 | Read | Call | Lost — name it in the output |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ live. Each output names what its lane lost.
 Spec comments come back from REST as plain text at one anchor, without their links or images. Map them by the `[comment:<uuid>]` markers `figma.spec.getContent` returns, never by wording, and ask the operator for any link or image a comment refers to.
 
 Export-only, not readable live: `codeSyntax` per mode, `cssClass`, pair hashes, changelog. A
-lane that needs them asks for an export.
+job that needs them asks for an export.
 
 **Export exists — annotation spot check.** Fetch the export's annotated node ids over REST and
 compare each live `annotations[].label` with the export layer's `annotations[].label`. A label that
@@ -179,4 +179,4 @@ differs, or is present on one side only, is reported before the build as an expo
 
 **Cloud route.** `curl -s "https://api.figma.com/v1/files/<key>/nodes?ids=<id>"` with no auth
 header — also `/versions`, `/dev_resources`, `/images/<key>`. Brief a Figma-reading subagent
-with this route; the parent alone holds the MCP and `use_figma` writes.
+with this route; the thread alone holds the MCP and `use_figma` writes.

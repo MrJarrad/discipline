@@ -34,7 +34,7 @@ const auditBuild = read("skills/audit-build/SKILL.md");
 const modelRouting = read("skills/model-routing/SKILL.md");
 const routing = read("skills/routing/SKILL.md");
 const webappTesting = read("skills/webapp-testing/SKILL.md");
-const wrap = read("skills/wrap/SKILL.md");
+const releasePath = read("skills/release-deploy/references/RELEASE-PATH.md");
 const vaultWrite = read("skills/vault-write/SKILL.md");
 const skillAuthoring = read("skills/skill-authoring/SKILL.md");
 const releaseDeploy = read("skills/release-deploy/SKILL.md");
@@ -100,7 +100,7 @@ test("AC-S is one AC, never expanded per node", () => {
 // 1.85.0 (`accuracy-before-the-link`): the deviation table became the coverage
 // ledger and generalised past the export — the assertion moves with the law.
 test("the engineer returns a coverage ledger under a Source contract", () => {
-  carries(doerRules, "Every lane also returns a **coverage ledger** — one row per item in its contract");
+  carries(doerRules, "Every job also returns a **coverage ledger** — one row per item in its contract");
   carries(engineer, "one row per node id in scope plus one per lock row");
 });
 
@@ -129,8 +129,8 @@ test("the mechanism rule ships with a DO/DON'T pair", () => {
   assert.match(mech, /\*\*DON'T:\*\*/);
 });
 
-test("issue-triage reproduces the operator's framing before a lane opens", () => {
-  carries(issueTriage, "Before a feedback row opens a lane, reproduce the operator's framing — crop, viewport, lighting mode — and name the part visible in it.");
+test("issue-triage reproduces the operator's framing before a job opens", () => {
+  carries(issueTriage, "Before a feedback row opens a job, reproduce the operator's framing — crop, viewport, lighting mode — and name the part visible in it.");
   carries(issueTriage, "When an ask can move two mechanisms with different costs, the row names both and the operator picks.");
   assert.match(issueTriage, /One ask may be two levers/);
 });
@@ -196,9 +196,9 @@ test("dispatch-brief carries the State-section rule verbatim", () => {
 
 // 1.85.0: one component per brief became one CONTRACT UNIT per lane, and a wide
 // brief is no longer an escalation to opus — it is malformed at any model.
-test("one contract unit per lane, in both the brief skill and model-routing", () => {
-  carries(modelRouting, "**one contract unit per lane, always**");
-  carries(dispatchBrief, "**One contract unit per lane, always**");
+test("one contract unit per job, in both the brief skill and model-routing", () => {
+  carries(modelRouting, "**one contract unit per job, always**");
+  carries(dispatchBrief, "**One contract unit per job, always**");
 });
 
 test("fresh means fresh: a clean rebuild names the export and the wiring loci only", () => {
@@ -278,7 +278,7 @@ test("handoff-to-code names the generator warnings it must not build around", ()
 test("handoff-to-code carries Build standards 1-5 as the mechanism rules", () => {
   const step = handoffSteps.slice(
     handoffSteps.indexOf("### 4. Implement against tokens only"),
-    handoffSteps.indexOf("### 5. Copy is a lane"),
+    handoffSteps.indexOf("### 5. Copy is a job"),
   );
   assert.ok(step.length > 0, "handoff-to-code must carry the Build standards step");
   carries(step, "A right number produced by the wrong mechanism is a defect.");
@@ -311,9 +311,9 @@ test("capture-figma hands token consumption to handoff-to-code", () => {
   // The lanes capture-figma keeps.
   for (const kept of [
     "## Read order — the law, before any other step",
-    "## Lane choice — three lanes, one hierarchy",
-    "## Copy lane — mandatory, equal to variables and geometry",
-    "## Template-layout lane — read layouts, not just component inventories",
+    "## Job choice — three jobs, one hierarchy",
+    "## Copy job — mandatory, equal to variables and geometry",
+    "## Template-layout job — read layouts, not just component inventories",
     "## Recapture and change tracking",
   ]) {
     carries(captureFigma, kept, `capture-figma must keep: ${kept}`);
@@ -328,11 +328,11 @@ test("the Source contract names handoff-to-code as the doer's skill", () => {
 
 // --- A5: the lesson ledger ----------------------------------------------
 
-test("wrap carries lessons-ship-or-say-why-not and the release checklist", () => {
-  carries(wrap, "**Lessons ship or say why not.**");
-  carries(wrap, "Every file in `fleet/lessons/` and `fleet/rulings/` carries `encoded: <semver> | pre-1.73.0 | queued | skipped(<reason>)`.");
-  carries(wrap, "a lesson with no `encoded:` field is a wrap failure");
-  carries(wrap, "the commit gate refuses a `plugin.json` bump while any lesson or ruling is still `queued`, and `CHANGED.txt` names the lessons this version encoded.");
+test("RELEASE-PATH carries lessons-ship-or-say-why-not and the release checklist", () => {
+  carries(releasePath, "**Lessons ship or say why not.**");
+  carries(releasePath, "Every file in `fleet/lessons/` and `fleet/rulings/` carries `encoded: <semver> | pre-1.73.0 | queued | skipped(<reason>)`.");
+  carries(releasePath, "a lesson with no `encoded:` field is a close-out failure");
+  carries(releasePath, "the commit gate refuses a `plugin.json` bump while any lesson or ruling is still `queued`, and `CHANGED.txt` names the lessons this version encoded.");
 });
 
 test("vault-write's frontmatter template carries the encoded field and the index exemption", () => {
@@ -372,7 +372,7 @@ test("the ratified rule texts have not grown past their ratified length", () => 
     ["source contract", dispatchBrief, "When a Design Handoff export exists", 87],
     ["mechanism named", promptCraft, "A brief states how each locked value is produced", 108],
     ["structure check", reviewer, "Pixel-identical is necessary, not sufficient", 80],
-    ["crop before lane", issueTriage, "Before a feedback row opens a lane", 50],
+    ["crop before job", issueTriage, "Before a feedback row opens a job", 50],
   ];
   for (const [name, text, anchor, bar] of bars) {
     const para = paragraph(text, anchor);
@@ -448,8 +448,8 @@ test("the agent evidence-return sections point at doer-rules for the Open gaps w
 test("dispatch-brief carries the continuation-slice trigger verbatim", () => {
   carries(
     dispatchBrief,
-    "**Lock widened, doer unreachable → continuation slice, not a new lane.** When the lock " +
-    "widens mid-flight and the running doer cannot be reached, let the lane land, then brief a " +
+    "**Lock widened, doer unreachable → continuation slice, not a new job.** When the lock " +
+    "widens mid-flight and the running doer cannot be reached, let the job land, then brief a " +
     "continuation slice on the same branch carrying the widened rows; review once, after the " +
     "last slice.",
   );
@@ -483,12 +483,11 @@ test("no operator-facing doc says 'nothing blocking' outside the banned-word exa
 // evidence piles up must say where it goes, or the repo side is the only thing
 // holding the line and it only fires after the fact.
 
-test("present-for-review and wrap both send round evidence to the vault captures", () => {
+test("present-for-review and the thread close-out both send round evidence to the vault captures", () => {
   const presentForReview = read("skills/present-for-review/SKILL.md");
-  const wrap = read("skills/wrap/SKILL.md");
   carries(presentForReview, "**Evidence never lands in the product repo.**");
-  carries(wrap, "**Evidence and probes never live in a product repo.**");
-  for (const [name, text] of [["present-for-review", presentForReview], ["wrap", wrap]]) {
+  assert.match(read("skills/routing/SKILL.md"), /archive round\s+evidence to the vault captures[^.]*`scripts\/evidence-archive\.mjs`/);
+  for (const [name, text] of [["present-for-review", presentForReview]]) {
     assert.match(
       text,
       /~\/JHD\/vault\/main\/estate\/captures\/<product>-evidence\//,

@@ -22,7 +22,7 @@ never a default to confirm (neutral-briefs rule).
 0. **First step, above line:** return `## Read-back` — the contract items you
    will build (enumerated), the assumptions you would otherwise make, and your questions —
    then stop with `next: parent (go?)` before any research runs. Continue in the same
-   context once the parent answers or says go (`doer-rules.md` § You are the doer).
+   context once the thread answers or says go (`doer-rules.md` § You are the doer).
    Then keep the progress file at the brief's `## Progress` path — every line reads `step N
    of M — <name> — done` or `— in progress: <what>`, against the steps the read-back
    numbered (`doer-rules.md` § You are the doer). No polling loops

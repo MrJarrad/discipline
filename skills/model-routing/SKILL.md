@@ -1,7 +1,7 @@
 ---
 name: model-routing
 description: >-
-  Use before any Agent call, helper session or workflow spec to pick the model and
+  Use before any Agent call, thread brief or workflow spec to pick the model and
   effort for the job by shape, complexity and token cost. Loaded by routing; brief
   structure is dispatch-brief.
 ---
@@ -9,9 +9,9 @@ description: >-
 # Model Routing
 
 **Goal:** best model for the job — quality ceiling first, then efficiency/token cost.
-Not "always sonnet," not "always the parent chat," not habit.
+Not "always sonnet," not "always the coordinator's model," not habit.
 
-An unset `model` on an Agent dispatch silently inherits the parent session's own
+An unset `model` on an Agent dispatch silently inherits the thread's own
 (top-tier) model — a burn vector. **Always set `model` explicitly** from this tree.
 
 ## Decision tree (three axes, in order)
@@ -47,18 +47,18 @@ job-shape call, not a two-case allowlist.
 | Cell | Default pick |
 |---|---|
 | Trivial / mechanical (vault mirror refreshes, routine checks, sweeps) | `haiku` |
-| Standard implement / fix / tests / most PR work | `sonnet` — **one contract unit per lane, always** (one export `COMPONENT_SET`, one captured page, one component): a brief covering more than one is **malformed at any model**, never a reason to pick a bigger one (`dispatch-brief`) |
+| Standard implement / fix / tests / most PR work | `sonnet` — **one contract unit per job, always** (one export `COMPONENT_SET`, one captured page, one component): a brief covering more than one is **malformed at any model**, never a reason to pick a bigger one (`dispatch-brief`) |
 | Design/UX **implementation** against a locked Figma/spec | `sonnet` |
 | Design call **judged by eye** (Figma match, motion feel; no locked answer) | hard-work tier, after grilling for the lock; `## Interrogated`: "design call" |
 | **Hard debugging or perf** (cause unknown, reasoning over profiles or traces) | hard-work tier; `## Interrogated`: "hard debug". A fix with a named cause stays `sonnet` |
 | Research / competitive / cited facts | `sonnet` with tool access and a cited-retrieval evidence contract — never a "cheaper because cheaper" downgrade to haiku |
 | Surface (before the model) | cloud; local only with a `Local because: (a\|b\|c)` line (`routing` HARD-RULES 9, gate-enforced) |
-| Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy lane" (DISC-235) |
+| Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy job" (DISC-235) |
 | First slice of a new product or tool | `opus`, `## Interrogated`: "novel architecture, no contract to point at"; later slices return to `sonnet` (`2026-10-09-first-slice-of-a-new-product-is-opus`) |
 | Architecture / coordination | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
 | Independent merge review / refute | hard-work tier; `## Interrogated`: "merge review"; never below the builder's tier |
 | `fable` | outside published copy, only when the hard-work tier is `opus` and it got stuck |
-| Coordination / parent synthesis | stays on the operator-chosen parent session |
+| Coordination / synthesis | stays on the coordinator's operator-chosen model |
 
 There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). Announce `"job (model): …"`
 with the **actual** chosen model.
@@ -89,7 +89,7 @@ When a dispatch at one tier fails or stalls, escalate by the rule in [references
 
 Every dispatch brief names an **effort tier** (`dispatch-brief`). This table is where the
 tier becomes a model and an `effort` level, so deliberation follows the work rather than
-the parent's habit. Set it as `effort` on the dispatch; the real levels are `low`, `medium`,
+the thread's habit. Set it as `effort` on the dispatch; the real levels are `low`, `medium`,
 `high`, `xhigh`, `max`, by model (code.claude.com/docs/en/sub-agents § effort).
 
 | Effort tier | The work | Model | `effort` |
@@ -147,7 +147,7 @@ Before resuming a long-running agent rather than starting a fresh one, read [ref
 
 ## Historical burn lesson (2026-07-26)
 
-One day burned heavily with **no turn/scope caps**, serial near-duplicate lanes, and
+One day burned heavily with **no turn/scope caps**, serial near-duplicate jobs, and
 session collisions — not because the “wrong tier name” was chosen. Lesson: explicit
 model + scoped briefs + parallel independent dispatches + turn caps + incremental
 commits.

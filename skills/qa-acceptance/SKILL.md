@@ -58,7 +58,7 @@ into the test is unverified** — the check must read the contract at run time a
 the mechanism (grid placement, token binding, the ruling's constant), never a number, stamp
 or hash carried into the assertion by hand (operator ruling, 2026-09-19).
 
-**Evidence that holds**: timing, enumeration, measurement, load A/B, eye-vs-number, sound and served-build checks each carry a rule learned on real lanes. Read [references/EVIDENCE-THAT-HOLDS.md](references/EVIDENCE-THAT-HOLDS.md) before claiming any of them.
+**Evidence that holds**: timing, enumeration, measurement, load A/B, eye-vs-number, sound and served-build checks each carry a rule learned on real jobs. Read [references/EVIDENCE-THAT-HOLDS.md](references/EVIDENCE-THAT-HOLDS.md) before claiming any of them.
 
 ### 3. Block the close on any unmet or unverified AC
 
@@ -89,7 +89,7 @@ ledger; **component** — the full coverage ledger below plus its covering tests
 today's full process. Naming the wrong depth for the class is a defect, not a shortcut.
 
 **Enumeration is the gate.** A list of what went wrong cannot show what was never looked at:
-the return carries a **coverage ledger** — one row per item in the lane's contract, written
+the return carries a **coverage ledger** — one row per item in the job's contract, written
 **before** the work, not assembled from the findings afterwards.
 
 | item | source ref | built at `file:line` | measured value | mode | status |
@@ -128,13 +128,13 @@ reached the live site).
 
 **Interactive UI is verified by operating it, not by looking at it** (`ui-controls-never-clicked-2026-10-05`:
 a rebuilt panel passed on screenshots, a pixel diff and an every-knob-has-a-row test while every
-dropdown was broken). A lane that builds or rebuilds interactive UI carries **one class-5 row per
+dropdown was broken). A job that builds or rebuilds interactive UI carries **one class-5 row per
 control type it ships** (select, toggle, slider, input, button, menu, tab, whatever is there), each
 driven with **real mouse and keyboard input** against the running build, asserting the effect: it
 **opens, picks, applies** (the value changes and the thing it governs responds). Screenshots and pixel
 diffs prove look, never function; a control type with no driven row is a missing row, red.
 
-**On a look lane the ledger's measured rows and pixel proof run after the operator's yes** (`link-first-look-rounds`, 2026-10-09); before the link the gate is the preview opening hydrated, no error.
+**On a look thread the ledger's measured rows and pixel proof run after the operator's yes** (`link-first-look-rounds`, 2026-10-09); before the link the gate is the preview opening hydrated, no error.
 
 The reviewer's spot check **samples across classes, never several rows from one** — one
 row per class at minimum, never five rows from class 1 standing in for the other seven

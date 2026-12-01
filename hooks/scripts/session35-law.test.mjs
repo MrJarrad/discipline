@@ -13,7 +13,6 @@ const missing = (n) => () => { throw new Error(`${n} is not exported`); };
 const { neededFromYou } = nfy;
 const renderUpcoming = nfy.renderUpcoming ?? missing("renderUpcoming");
 const vaultBlobBase = nfy.vaultBlobBase ?? missing("vaultBlobBase");
-import { check } from "../bin/needed-from-you-stop.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
@@ -60,23 +59,8 @@ test("(A1 residual, #111) every page is read at the same perPage: mixed sizes le
 });
 
 /* --- A2: the helper rules are stated once --- */
-test("(A2) HARD-RULES 19 owns the opener, the sweep cadence and the archive trigger; the recipe points at it without restating", () => {
-  const rules = flat("skills/routing/references/HARD-RULES.md");
-  for (const s of ["start now, no go needed", "within 5 minutes of dispatch and on every wake", "answers a blocked helper the same turn", "superseded round's helper is archived then"]) assert.ok(rules.includes(s), s);
-  const recipe = flat("skills/cloud-dispatch/references/HELPER-SESSIONS.md");
-  for (const s of ["start now, no go needed", "within 5 minutes", "same turn", "superseded round", "Helper · <task", "no action needed"]) assert.ok(!recipe.includes(s), `the recipe restates: ${s}`);
-  assert.match(recipe, /HARD-RULES 19/);
-  assert.ok(!/\.\. Do not queue/.test(flat("skills/cloud-dispatch/SKILL.md")), "stray double full stop");
-});
 
 /* --- A3: a helper's read-back and return reach the parent by send_message --- */
-test("(A3) the recipe requires every read-back and the final return to go to the parent with send_message, and says the transcript is not a channel", () => {
-  const f = "skills/cloud-dispatch/references/HELPER-SESSIONS.md";
-  has(f, "every read-back and the final return go to the parent with `send_message` using the parent id above");
-  has(f, "the helper's own transcript is not a channel to the parent");
-  has(f, "**and sends the same return to the parent with `send_message`**");
-  has(f, "A read-back written only in its transcript does not reach the parent.");
-});
 
 /* --- DISC-197: ## Upcoming --- */
 const FM = (px, kind) => `---\nname: x\nkind: ${kind}\nprefix: ${px}\n---\n`;
@@ -122,17 +106,4 @@ test("(DISC-197) with no GitHub remote the section names the file path and says 
   const up = renderUpcoming(neededFromYou(v, ["PF"]), vaultBlobBase(v, () => { throw new Error("none"); }));
   assert.match(up, /PF — portfolio backlog: `projects\/portfolio\/portfolio-backlog\.md` \(the vault has no GitHub remote, so no link\)/);
   assert.ok(!up.includes("http"));
-});
-
-test("(DISC-197) the Stop hook accepts Upcoming above the block, treats it as a status reply, and still wants the block last", () => {
-  const v = vault(null);
-  writeFileSync(join(v, "projects/portfolio/portfolio-queue.md"), FM("PF", "queue") + "| # | Needed | Where | Why | Recommended |\n| - | - | - | - | - |\n| PF-5 | look at footer | | | |\n");
-  const block = "## Needed from you\n\n### PF — portfolio\n\n1. **Footer** PF-5 look.\n";
-  const up = "## Upcoming\n\n- [PF — portfolio backlog](https://github.com/MrJarrad/jhd-vault/blob/main/projects/portfolio/portfolio-backlog.md)\n\n";
-  const T = "2026-10-19T10:00:00.000Z";
-  assert.equal(check({ text: `Status.\n\n## Build in Progress\n\n- lane\n\n${up}${block}`, userTs: T, vault: v }), null);
-  assert.match(check({ text: `Status.\n\n${up}`, userTs: T, vault: v }), /no `## Needed from you` block/);
-  assert.match(check({ text: `${block}\n${up}`, userTs: T, vault: v }), /last section/);
-  has("skills/routing/references/OPERATOR-REPLIES.md", "**`## Upcoming` sits above `## Needed from you` when a reply prints it**");
-  has("skills/routing/references/OPERATOR-REPLIES.md", "never hand-build a link");
 });

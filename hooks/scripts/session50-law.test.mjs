@@ -18,36 +18,10 @@ test("L1: an ask that cites rows is checked first — HARD-RULES 14 names the ro
   assert.ok(s.includes("`row-add.mjs --to queue` refuses a row naming its project's IDs unless each is open and `list-drift-check.mjs` ran in the last 15 minutes."));
 });
 
-test("L3: a yes opens a lane the same turn — HARD-RULES 23, and the digest points at it", () => {
-  const s = flat("skills/routing/references/HARD-RULES.md");
-  assert.ok(s.includes("23. **A yes opens a lane the same turn**"));
-  assert.ok(s.includes("When the operator says yes to a build row, the parent dispatches it that turn and writes the lane's branch or PR into the row's Notes."));
-  assert.ok(read("hooks/scripts/session-resume.mjs").includes("(routing HARD-RULES 23)"));
-});
-
-test("L4: at session start the parent sends each Re-point row its message — HARD-RULES 19", () => {
-  const s = flat("skills/routing/references/HARD-RULES.md");
-  assert.ok(s.includes("**At session start the parent sends each Re-point row its message**"));
-  assert.ok(s.includes("the sweep's `## Re-point` list carries one `send_message` text per helper whose parent wrapped, naming the new parent's id; send it once, that turn."));
-});
-
-test("L5: a reviewer helper sends its verdict block to the parent verbatim — one home, two pointers", () => {
-  const h = flat("skills/cloud-dispatch/references/HELPER-SESSIONS.md");
-  assert.ok(h.includes("**A reviewer helper sends its verdict block to the parent verbatim**"));
-  assert.ok(h.includes("adds, under it, `reviewer: <its own session id>` (from `get_session`); the parent posts the block on the PR unchanged, and the merge gates read that line."));
-  assert.ok(flat("skills/dispatch-brief/SKILL.md").includes("DISC-216; verdicts, vault branch: HELPER-SESSIONS"));
-  assert.ok(flat("skills/merge-review/SKILL.md").includes("Posted by the parent for you, it adds `reviewer: <your session id>` under the heading"));
-});
-
-test("L6: the helper's own vault branch is named in the brief", () => {
-  const h = flat("skills/cloud-dispatch/references/HELPER-SESSIONS.md");
-  assert.ok(h.includes("**A brief that lets the helper write the vault names the helper's own vault branch**"));
-});
-
 test("L7: a Mac job's PR merges in the same turn it is filed — HARD-RULES 9, the one home", () => {
   const s = flat("skills/routing/references/HARD-RULES.md");
   assert.ok(s.includes("**Queuing a Mac job merges the vault branch to main in the same action**"));
-  assert.ok(s.includes("The PR that files the job carries a reviewer's `merge: yes` on its head (`MAC-JOBS.md`); the parent merges it that turn."));
+  assert.ok(s.includes("The PR that files the job carries a reviewer's `merge: yes` on its head (`MAC-JOBS.md`); the thread merges it that turn."));
   assert.ok(!read("doer-rules.md").includes("Queuing a Mac job merges"), "one home: HARD-RULES 9");
 });
 

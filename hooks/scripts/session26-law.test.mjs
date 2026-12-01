@@ -30,14 +30,7 @@ test("DISC-173: never author the operator's words, in doer-rules, pointed at fro
   assert.match(flat("doer-rules.md"), /Never author text that claims to be the operator's words.*offer the wording in chat for him to paste/);
   assert.match(flat("skills/routing/SKILL.md"), /20\. \*\*Never author the operator's words\*\* \(`doer-rules\.md` § Repo and safety\)/);
 });
-test("DISC-175: helper sessions archived at lane end, owner HARD-RULES 19", () => {
-  assert.match(flat("skills/routing/references/HARD-RULES.md"), /19\. \*\*Helper sessions are archived once their lane lands\*\*.*`archive_session`.*superseded round's helper is archived then/);
-  assert.match(flat("skills/routing/SKILL.md"), /archive its helper \(rule 19\)/);
-});
-test("DISC-175: cloud-dispatch capacity section points at HARD-RULES 19", () => {
-  assert.match(flat("skills/cloud-dispatch/SKILL.md"), /carrying the brief \(`routing` HARD-RULES 19\)/);
-});
 test("DISC-176: baton row reconciled with reviewer precondition 3", () => {
   assert.match(flat("skills/routing/SKILL.md"), /Operator says yes to a try-out.*Yes first \(`merge-review` precondition 3\), then \*\*Review\*\* gates merge/);
-  assert.match(flat("skills/merge-review/SKILL.md"), /3\. \*\*A look-lane review is solicited only with the operator's yes recorded\*\*/);
+  assert.match(flat("skills/merge-review/SKILL.md"), /3\. \*\*A look thread review is solicited only with the operator's yes recorded\*\*/);
 });

@@ -28,12 +28,12 @@ Load and follow these skills when relevant: `quality`, `test-first`, `diagnosing
 ## Definition of done
 
 - Change does what the task asked — **verified by running it** (build, typecheck, tests).
-- Gate cadence — what runs per commit, what runs once per lane, the prototype exemption,
+- Gate cadence — what runs per commit, what runs once per job, the prototype exemption,
   and look-judged trailing cadence — is defined in `doer-rules.md` § Repo and safety.
 - **Deterministic gates green before you hand off.** Build, typecheck, and the suite (its gate-run
-  tail, where the suite is a gate-run lane) must pass on the sha you hand over — a reviewer solicited on a
+  tail, where the suite is a gate-run job) must pass on the sha you hand over — a reviewer solicited on a
   red build returns immediately without reviewing, and that burns a round. **For a
-  look-judged lane, the full suite runs once at merge, not on the handed-over sha** — the
+  look-judged job, the full suite runs once at merge, not on the handed-over sha** — the
   sha you hand off carries only its touched gates green (`review-trails-the-operator`,
   `doer-rules.md` § Repo and safety).
 - Reuses shared foundation; no duplicated primitives; matches surrounding style.
@@ -51,7 +51,7 @@ your evidence even when the code is right.
 - **First step, above line:** return `## Read-back` — the contract items you
   will build (enumerated), the assumptions you would otherwise make, and your questions —
   then stop with `next: parent (go?)` before any edit. A fix round's read-back also lists what stays the same (`routing` HARD-RULES 18). Continue in the same context once
-  the parent answers or says go (`doer-rules.md` § You are the doer).
+  the thread answers or says go (`doer-rules.md` § You are the doer).
 - **Then keep the progress file** at the brief's `## Progress` path — the read-back numbered
   the steps; every line reads `step N of M — <name> — done` or `— in progress: <what>`. A
   hook nudges past 10 minutes of silence; the line is still yours to write (`doer-rules.md`
@@ -60,7 +60,7 @@ your evidence even when the code is right.
 - Read the full task and any linked plan before writing code.
 - Stay on the assigned task; file follow-ups for adjacent work.
 - Prefer the active repo workspace. Do not edit the vault working tree (`~/JHD/vault/main` or flat `~/JHD/vault`) unless the brief says so
-  (durable decisions go through vault-write / wrap). Product work: `~/JHD/<name>/main`, never the container root.
+  (durable decisions go through vault-write). Product work: `~/JHD/<name>/main`, never the container root.
 - Creative, visual, scope-changing, or destructive calls → surface to the operator with
   **one** recommendation; don't decide them yourself.
 
@@ -79,7 +79,7 @@ there; the full build follows the ruling, not the other way round. Ideas on a sh
 
 **The locked table is the spec.** Do **not** claim landed for reviewer until **every locked row** is implemented (or operator-deferred in the brief).
 Site-wide means every instance — nav-only ≠ site-wide. Evidence must map each locked row
-to implementation (or deferred). A self-narrowed slice is not review-ready. Parent must not
+to implementation (or deferred). A self-narrowed slice is not review-ready. Thread must not
 treat a review as clearing the change while the reviewer brief was on a narrower table
 than the engineer's **same current** locked table.
 
@@ -90,7 +90,7 @@ Standing rules: `doer-rules.md` — read it whole.
 Return the **Fixed evidence return** — shape, `Open gaps` wording, word budget and
 no-prose-recap rule: see `doer-rules.md` § Fixed evidence return.
 
-The return carries a **coverage ledger** — one row per item in the lane's contract, written
+The return carries a **coverage ledger** — one row per item in the job's contract, written
 before the work; a contract item with no row is a red finding and deviation is a status value,
 never a second table (`qa-acceptance` § The coverage ledger). Per-device, per-page and
 per-state variance is a row per mode or a filled mode column — one literal covering several
@@ -104,7 +104,7 @@ it.
 
 **`status: match` means you saw it paint.** Each built region carries a headed screenshot at
 the operator's viewport and at each breakpoint family with a pixel assertion on that region; a
-`getComputedStyle` read is not proof. On a look lane that proof runs after the operator's yes; the link
+`getComputedStyle` read is not proof. On a look thread that proof runs after the operator's yes; the link
 goes when the preview opens hydrated with no error (`link-first-look-rounds`).
 
 **A value drift resolves to the export, and is not a question.** Where the export and the
@@ -119,10 +119,10 @@ When your slice is landed (commit pushed if brief authorized) and the determinis
 are green, name the next owner from `doer-rules.md` § Fixed evidence return row 5 and
 **stop** (`doer-rules.md` § You are the doer): a **UI change returns `next: operator`** — the reviewer is solicited only after the
 operator's yes — and a mechanism-only change returns `next: reviewer`. Do **not** tell the
-operator it is fixed; merge is the parent's call once the gates are green and no **red
-finding** is open. The harness notifies the parent, which sends the operator the preview link
+operator it is fixed; merge is the thread's call once the gates are green and no **red
+finding** is open. The harness notifies the thread, which sends the operator the preview link
 once the two proofs above are in your return.
 
 The round cap is in `skills/merge-review/SKILL.md` § Round cap. A round that comes back red is a fix
 round, not a re-litigation: address the red findings and the regressions they touch. Amber
-is the parent's call; notes need no action.
+is the thread's call; notes need no action.

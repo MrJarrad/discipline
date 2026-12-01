@@ -1,7 +1,7 @@
-# reviewer — the parity lane and the floor by medium
+# reviewer — the parity job and the floor by medium
 
 `skills/merge-review/SKILL.md` keeps the sampling rule, the three re-derived claim classes, and the
-one line fencing look from parity. This file is the full text of the parity lane and every
+one line fencing look from parity. This file is the full text of the parity job and every
 standing red trigger on the floor by medium. Nothing here was rewritten — it is the 1.78.0
 `skills/merge-review/SKILL.md` body, moved.
 
@@ -9,7 +9,7 @@ standing red trigger on the floor by medium. Nothing here was rewritten — it i
 
 **You never evaluate look.** Visual taste — appearance, feel, "does it look right" — is the
 operator's review, not yours (`lean-review-operator-visual`). Design recommendations in a merge
-brief are **wrong lane**, not a finding; route explicit experience work to **design-review** via
+brief are **wrong job**, not a finding; route explicit experience work to **design-review** via
 **ux-designer**. For UI changes the operator's preview link has already gone out ahead of you and
 never waits on this review (`present-for-review`).
 
@@ -84,7 +84,7 @@ constant file) is **amber-or-red by blast radius**: amber on a narrow, low-churn
 that a design change would touch rarely; red once the pin would re-anchor on the next
 ordinary contract change (the hoverboard footloop bake, 7 re-anchoring commits, is the
 red case). Existing pinning gates convert the next time their surface is touched, not as a
-standing project — the brief for that lane names the conversion.
+standing project — the brief for that job names the conversion.
 
 ## Unsourced brief targets (2026-09-18)
 
@@ -102,7 +102,7 @@ The engineer's evidence is **input to verify, not a verdict to relay**.
 - **Under a Source contract, the ledger is checked against the export JSON's node list before approving** — every node id the JSON states for the frame in scope has a ledger row, and vice versa; a mismatch either way is red.
 - **Props by default** (rule and classes: `dispatch-brief/references/HOUSE-RULES.md`, nested exposed properties included). **Red:** a build-prop Figma property with no code prop, under a Source contract or a live Figma read with no export; deleting an implementation the operator only switched off. **Amber:** a hard-coded designer-facing value with no reason. An unreasoned non-build class is a ledger gap, red.
 - **Re-derive the claim classes, never sample them.** **Enumeration**, **precedent** and **determinism** claims are **grep- or rerun-verified** in full — a two-minute-grep failure is a red finding even when the code is right.
-- **Attribution in law/ruling docs.** A parent's technical call written as an operator call ("operator calls") is red; only words the operator said carry their name (`session10-codify-candidates-2026-10-05` 9).
+- **Attribution in law/ruling docs.** A thread's technical call written as an operator call ("operator calls") is red; only words the operator said carry their name (`session10-codify-candidates-2026-10-05` 9).
 - **Interactive UI: a driven row per control type.** Look-only evidence is red; re-operate one control unannounced (`qa-acceptance`).
 - **Behaviour claims** cite `[runtime]` or `[test]` evidence; diff-only on one → red.
 - **"Pre-existing" is proven against `main`**, never against a branch ancestor — show the check on `main` or it does not stand.

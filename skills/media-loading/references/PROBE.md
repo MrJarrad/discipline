@@ -15,7 +15,7 @@ Two independent counts, both must be **0**:
   the element into an offscreen canvas and read its pixels back (`drawImage`
   + `getImageData`); that samples the SOURCE, so it still read "painted" on a
   slot that's clipped by an `overflow:hidden` ancestor, covered by an opaque
-  sibling, `visibility:hidden`, or at `opacity:0` behind a parent (the holding-page
+  sibling, `visibility:hidden`, or at `opacity:0` behind a thread (the holding-page
   precedent: "screenshot + pixel region-stats"). The method, per sampled frame:
   1. Take a full-page screenshot (`page.screenshot()`), decoded by
      `lib/png-lib.mjs` (Node's built-in `zlib` only — no image-processing
@@ -118,7 +118,7 @@ still flags, so a missing tile above or around a full-width heading is still a h
 | `--paced` | off | Opts `scroll`/`drag` into the old short, evenly-spaced crawl (`STEP_PACE_MS`, 500ms/step) — never the default any more, and never proof of fast-motion behaviour on its own (it gives the page's own decode pipeline time to keep up that a real fast fling never grants: on the holding page a paced run read 0 misses where the same session at real fling speed read 16-36). Prints its own caveat note whenever used. |
 | `--network fast3g\|slow3g\|none` | `none` | Throttle profile (real CDP bandwidth shaping on Chromium; latency-only approximation on WebKit — no CDP there). |
 | `--frames N` | `24` | Sample count for `load`'s fixed-frame mode, or `--paced`'s. |
-| `--duration MS` | `0` (off, meaning the default fling length) | For `scroll`/`drag` (not `--paced`), extends the realistic fling/drag **session** — repeated varied-distance gestures, not one smooth crawl — past the default `8000`ms. Round 10's own finding: a short synthetic drag didn't disagree with the operator's real phone until the session ran 60s+ — use `--duration 60000` or longer for the run that closes a lane. |
+| `--duration MS` | `0` (off, meaning the default fling length) | For `scroll`/`drag` (not `--paced`), extends the realistic fling/drag **session** — repeated varied-distance gestures, not one smooth crawl — past the default `8000`ms. Round 10's own finding: a short synthetic drag didn't disagree with the operator's real phone until the session ran 60s+ — use `--duration 60000` or longer for the run that closes a job. |
 | `--settle MS` | `0` | After the session ends, wait this long and take one final sample — round 13's "first screen settled" check (does a background warm/decode task ever actually resolve once the reader stops moving). |
 | `--reps N` | `1` | Repeat the whole run this many times; every rep is printed, never averaged away. |
 | `--gap-tolerance PX` | `24` | Minimum candidate gap height (anti-aliasing seam floor) before it's even considered against the frame's own rhythm. |
@@ -157,7 +157,7 @@ node hooks/scripts/media-load-probe.mjs https://example.com \
 
 A headless/bundled-browser run (no `--channel`, no `--headed`) is still worth
 running — it's fast and catches the same code-level regressions — but the
-probe prints a floor-not-proof note on every such run; don't close a lane on
+probe prints a floor-not-proof note on every such run; don't close a job on
 that note alone.
 
 The old short, evenly-spaced crawl is still available (`--paced`), but it is
@@ -203,7 +203,7 @@ failure method 3 exists to stop), and never a canvas read of the element's
 own source bitmap either (that samples the
 SOURCE, not the composited page, so it still reads PASS on a slot that's
 clipped by an `overflow:hidden` ancestor, covered by an opaque sibling,
-`visibility:hidden`, or at `opacity:0` behind a parent). The paint signal is
+`visibility:hidden`, or at `opacity:0` behind a thread). The paint signal is
 a full-page screenshot, cropped per slot to its rect intersected with the
 viewport and every clipping ancestor, classified against the page background
 and any named placeholder colours **plus internal structure past a real

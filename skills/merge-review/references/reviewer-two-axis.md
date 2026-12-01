@@ -42,7 +42,7 @@ Sources, in order:
 locks (e.g. site-wide) mean **every instance**. A subset of a whole-surface lock is a **red
 finding — spec incomplete**, quoting the missing rows. If you **observe** a lock-row miss,
 it is red: **noted without failing is not a clear review**. If your brief is missing
-session-lock rows you can see, that is red — parent malformation; name **next: engineer**
+session-lock rows you can see, that is red — thread malformation; name **next: engineer**
 (`resume`) with the gaps.
 
 ### Structure check

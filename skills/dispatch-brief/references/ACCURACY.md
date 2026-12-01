@@ -1,26 +1,26 @@
-# Accuracy in the brief — one contract unit per lane, pixel proof after the yes
+# Accuracy in the brief — one contract unit per job, pixel proof after the yes
 
 Operator ruling 2026-09-20, `accuracy-before-the-link`: *"We need to fix the discipline. So we
 aren't in this situation. How do we build more accurately to begin with. You also used open on
 this task and outcome was sloppy."* The model is not the lever — brief shape and coverage are.
 
-## One contract unit per lane, always
+## One contract unit per job, always
 
 **A brief covering more than one contract unit is malformed at any model, at any effort tier.**
 A contract unit is one export `COMPONENT_SET`, one captured page, one component, one motion
-source. A whole-surface brief is not an `opus` job; it is a slicing failure. The parent slices
-and dispatches one lane per unit, each with its own ids, its own lock rows and its own coverage
+source. A whole-surface brief is not an `opus` job; it is a slicing failure. The thread slices
+and dispatches one job per unit, each with its own ids, its own lock rows and its own coverage
 ledger (`qa-acceptance` § The coverage ledger).
 
-**The layout-example pair travels with the lane as context, not as a second unit.** Examples
-of the lane's component live in their own export pair; the brief names it beside the
+**The layout-example pair travels with the job as context, not as a second unit.** Examples
+of the job's component live in their own export pair; the brief names it beside the
 component's export so the doer can derive the page × state × device composition table before
-building. Naming it is not widening the lane — omitting it, when one exists, is a malformed
+building. Naming it is not widening the job — omitting it, when one exists, is a malformed
 brief.
 
-- **DO:** one lane per `COMPONENT_SET` — `#4719:258951 NavigationFooter`, nodes listed, its
+- **DO:** one job per `COMPONENT_SET` — `#4719:258951 NavigationFooter`, nodes listed, its
   example pair named as context.
-- **DON'T:** *"rebuild the nav and footer site-wide"* — one lane, two component sets, no ledger
+- **DON'T:** *"rebuild the nav and footer site-wide"* — one job, two component sets, no ledger
   that can be counted.
 
 Escalating the model instead of slicing is the failure this rule names: the nav rebuild ran on
@@ -33,7 +33,7 @@ Applying a ruling to a new element is a look call: it goes to the operator as a 
 
 ## Driven rows for interactive UI
 
-An interactive-UI lane's done-when names **one driven row per control type it ships** — real mouse
+An interactive-UI job's done-when names **one driven row per control type it ships** — real mouse
 and keyboard input against the running build, asserting open/pick/apply (`qa-acceptance` § The
 eight row classes). Screenshots and pixel diffs prove look, not function
 (`ui-controls-never-clicked-2026-10-05`).
@@ -43,14 +43,14 @@ eight row classes). Screenshots and pixel diffs prove look, not function
 **Measure what he sees, not one property:** a done-when for pinned, hidden or shown names position AND visibility (opacity, display, clip); a header at y = 0 had faded to opacity 0 and passed as pinned.
 
 A built region's after-yes proof is a **headed screenshot at the operator's viewport and at each
-breakpoint family, with a pixel assertion on that region**. The screenshot is the operator's whole window, header included, never a crop of the edge or detail in question; the parent opens one before relaying "checked" (a pinned-grid round passed on 200px edge crops while the full window showed a 40%-of-screen white block). A `getComputedStyle` read proves a
+breakpoint family, with a pixel assertion on that region**. The screenshot is the operator's whole window, header included, never a crop of the edge or detail in question; the thread opens one before relaying "checked" (a pinned-grid round passed on 200px edge crops while the full window showed a 40%-of-screen white block). A `getComputedStyle` read proves a
 declaration exists, not that anything painted — a footer that never painted passed
 computed-style checks three rounds running. Inside a blend, filter or clip group, sample painted pixels at the operator's crop; computed style alone passed a slate box in s73.
 
 Look rounds are link-first (`link-first-look-rounds`, 2026-10-09, superseding the before-the-link half
-of `accuracy-before-the-link`): the lane's done-when is the preview opening hydrated with no error and
+of `accuracy-before-the-link`): the job's done-when is the preview opening hydrated with no error and
 the link sent; this proof, the build-vs-export audit and scenario sweeps run **after the operator's yes**,
 sized to what merge needs. The proof never delays the link and it never reviews how the region looks. The operator remains the visual gate
 (`doer-rules.md` § Fixed evidence return; `present-for-review`).
 
-Figma-contract reviewer: helper session only; check the lane's tool list first. An in-session reviewer has no Figma tools and no ToolSearch, returns "contract unverified", and the pass is redone (s75, pf #580: two rounds).
+Figma-contract reviewer: a thread or subagent with the Figma tools only; check its tool list first. A reviewer without them has no Figma tools and no ToolSearch, returns "contract unverified", and the pass is redone (s75, pf #580: two rounds).

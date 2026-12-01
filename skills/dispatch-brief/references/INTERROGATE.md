@@ -4,7 +4,7 @@ Operator ruling 2026-09-20, `brief-is-the-lever`: *"there's generally nothing th
 about frontend work that the right and accurate brief... wouldn't be easy enough for cheaper
 models."* The lever is the brief, not the model. Before any dispatch above line,
 the brief is read as the doer would — pointers followed, nothing assumed — and answered
-against a fixed set. Findings fix the brief; only then does the lane open.
+against a fixed set. Findings fix the brief; only then does the job open.
 
 ## The fixed question set
 
@@ -24,12 +24,12 @@ against a fixed set. Findings fix the brief; only then does the lane open.
 
 ## Export deltas go to the operator before the build
 
-When a fresh export differs from what is live on an existing component, the brief's author lists the deltas as one operator row before the lane opens, not in a look round: the operator expected "just a name update" and was surprised by changes he had never been shown.
+When a fresh export differs from what is live on an existing component, the brief's author lists the deltas as one operator row before the job opens, not in a look round: the operator expected "just a name update" and was surprised by changes he had never been shown.
 
 ## Who runs it
 
 **Above line:** a read-only `haiku` agent, findings only, never `Agent`s further.
-**line:** the parent, inline.
+**line:** the thread, inline.
 
 Template:
 

@@ -1,5 +1,5 @@
 /* backlog-rank — DISC-336 (ruling 2026-11-15-s91-autonomous-backlog-throughput): the one place that classes every
-   open backlog row and ranks the ones a helper can start today. Pure over a vault checkout; next-row.mjs prints it.
+   open backlog row and ranks the ones a helper can start today. Pure over a vault checkout; status-layout.mjs ranks with it (next-row.mjs retired 1 Dec 2026).
 
    Class of a row (first match wins):
      busy        status `in flight (…)` — a helper already holds it; counts as working, never offered

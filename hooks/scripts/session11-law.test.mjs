@@ -19,14 +19,3 @@ test("figma-aspect-lock-is-ratio: a locked aspectRatio builds the ratio, never t
   assert.match(read("skills/handoff-to-code/SKILL.md") + "\n" + read("skills/handoff-to-code/references/steps.md"), /locked `aspectRatio` builds the ratio, never the fixed height/);
   assert.match(read("skills/handoff-to-code/references/schema-v9-hints.md"), /figma-aspect-lock-is-ratio-2026-10-06[\s\S]*never the literal height/);
 });
-
-test("backlog 80: cloud-dispatch claims from origin/main only, agreeing with routing rule 9", () => {
-  const c = read("skills/cloud-dispatch/SKILL.md");
-  assert.match(c, /on origin\/main is claimed/);
-  assert.doesNotMatch(c, /or any\s+`claude\/\*` branch is claimed/);
-  assert.match(read("skills/routing/references/HARD-RULES.md"), /the runner claims only\s+from main/);
-});
-
-test("backlog 81: cloud-dispatch names the Mac-job repo: check", () => {
-  assert.match(read("skills/cloud-dispatch/SKILL.md"), /hooks\/scripts\/mac-job-check\.mjs <file>/);
-});

@@ -41,7 +41,7 @@ agent to finish.
 
 For a brief on how something looks or feels, state **what must be true and how it is
 measured at the operator's framing** — never the mechanism that produces it. How to
-build it is the doer's; a mechanism the parent wants considered is offered as "one
+build it is the doer's; a mechanism the thread wants considered is offered as "one
 option, not required," never prescribed as the approach (operator ruling 2026-09-18,
 `brief-carries-operator-words`). This sits beside, not against, "Mechanism named" below:
 that section names the *structural* mechanism a locked value must be built by (grid vs
@@ -54,10 +54,10 @@ arithmetic, token vs literal) — this one keeps the *look/feel* solution open.
 
 When the operator's instruction says how to combine material, restate it back in his words
 first: which parts, joined how. "Using the beginning of both together" meant the first
-sentence of each draft; the parent took one phrase and drafted the wrong thing (s44). Restate,
+sentence of each draft; the thread took one phrase and drafted the wrong thing (s44). Restate,
 then draft; a one-line mismatch costs less than a redraft.
 
-**Before a research or build lane on an operator idea, restate the outcome in one sentence and get his yes.** A researcher answering the parent's framing is not the operator confirming it (s70: "users who just have a coded design system" meant mapping raw values to a coded system's tokens; it was framed as reading Figma variables without the plugin, confirmed by a researcher and built, then parked).
+**Before a research or build job on an operator idea, restate the outcome in one sentence and get his yes.** A researcher answering the thread's framing is not the operator confirming it (s70: "users who just have a coded design system" meant mapping raw values to a coded system's tokens; it was framed as reading Figma variables without the plugin, confirmed by a researcher and built, then parked).
 
 ## Mechanism named
 

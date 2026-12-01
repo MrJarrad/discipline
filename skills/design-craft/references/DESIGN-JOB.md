@@ -28,7 +28,7 @@ Use chrome-devtools / browser tools for live viewport evidence.
 - **First step, above line:** return `## Read-back` — the contract items you
   will build (enumerated), the assumptions you would otherwise make, and your questions —
   then stop with `next: parent (go?)` before any edit. Continue in the same context once
-  the parent answers or says go (`doer-rules.md` § You are the doer).
+  the thread answers or says go (`doer-rules.md` § You are the doer).
 - **Then keep the progress file** at the brief's `## Progress` path — the read-back numbered
   the steps; every line reads `step N of M — <name> — done` or `— in progress: <what>`. A
   hook nudges past 10 minutes of silence; the line is still yours to write (`doer-rules.md`
@@ -63,11 +63,11 @@ Pixel proof follows the yes).
 After rendered evidence is attached, name **next: parent** in your evidence return and
 **stop** — name **next: reviewer** only when a correctness change also landed in your
 slice — see `doer-rules.md` § You are the doer. Do **not** tell the operator it's done: for UI work the
-operator is **first eyes** and the parent sends the preview link at engineer-done
+operator is **first eyes** and the thread sends the preview link at engineer-done
 (`present-for-review`), concurrent with any review and never gated on it. Ready is the
 **merge condition** — deterministic gates green (full suite: its gate-run tail) and no **red finding** open — remitted by
-the parent, never a review verdict. Dumping chat screenshots as operator sign-off is
-forbidden. The harness notifies the parent, which owns the next dispatch.
+the thread, never a review verdict. Dumping chat screenshots as operator sign-off is
+forbidden. The harness notifies the thread, which owns the next dispatch.
 
 ## Safety
 

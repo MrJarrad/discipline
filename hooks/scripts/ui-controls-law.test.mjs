@@ -17,8 +17,8 @@ test("qa-acceptance owns the rule: a driven row per control type", () => {
   assert.match(q, /\*\*opens, picks, applies\*\*/);
 });
 
-test("dispatch-brief done-when names the driven rows for a UI lane", () => {
-  assert.match(read("skills/dispatch-brief/SKILL.md"), /A UI lane's done-when names a driven row per control type\*\* \(\[ACCURACY\.md\]/);
+test("dispatch-brief done-when names the driven rows for a UI job", () => {
+  assert.match(read("skills/dispatch-brief/SKILL.md"), /A UI job's done-when names a driven row per control type\*\* \(\[ACCURACY\.md\]/);
   assert.match(read("skills/dispatch-brief/references/ACCURACY.md"), /one driven row per control type it ships\*\* — real mouse\s+and keyboard input/);
 });
 

@@ -27,7 +27,7 @@ test("doer-rules tie-break: a fix that conflicts with a ruling raises one decisi
   for (const s of [
     "conflicts with an existing ruling or decision is neither patched silently nor stalled",
     "return the conflict, the proper fix, the patch and your recommendation",
-    "for the parent to raise as one decision card; never address the operator",
+    "for the thread to raise as one decision card; never address the operator",
     "patch now, log a rebuild row with a trigger date",
   ]) assert.ok(rule.includes(s), s);
 });
@@ -38,8 +38,4 @@ test("reviewer Structure check: a symptom-hiding change is red unless labelled t
   assert.ok(r.indexOf("A change that hides the symptom") > r.indexOf("### Structure check"));
   for (const a of ["skills/merge-review/SKILL.md", "skills/design-craft/references/DESIGN-JOB.md", "skills/quality/references/BUILD-JOB.md"])
     assert.ok(flat(a).includes("`doer-rules.md`"), a);
-});
-
-test("cloud-dispatch no longer cites three standing footnotes", () => {
-  assert.ok(!flat("skills/cloud-dispatch/SKILL.md").includes("three standing footnotes"));
 });

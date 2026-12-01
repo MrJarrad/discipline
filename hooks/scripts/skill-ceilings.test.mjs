@@ -33,7 +33,6 @@ const CEILINGS = [
   { skill: "capture-figma", ceiling: 1324, before: 9578 },
   { skill: "routing", ceiling: 1492, before: 3254 },
   { skill: "motion", ceiling: 1040, before: 5552 },
-  { skill: "wrap", ceiling: 1031, before: 3115 },
   { skill: "merge-review", ceiling: 1814, before: 2017 },
   { skill: "markup-standard", ceiling: 1200, before: 2778 },
   // vault-write 1234 -> 1236 (2026-11-29 vault-PR review rule, measured with bodyWords): the one "merge your own, no reviewer" clause is now "records merge themselves; text agents follow needs a reviewer, HARD-RULES 6" (+2 words, no rule added or retired).
@@ -81,7 +80,6 @@ const RATCHETS = [
   { skill: "present-for-review", ceiling: 1189 }, // +3: the pointer to § Communication forms
   { skill: "release-deploy", ceiling: 1456 },
   { skill: "qa-acceptance", ceiling: 1441 },
-  { skill: "cloud-dispatch", ceiling: 1315 },
   { skill: "grilling", ceiling: 1420 },
   { skill: "webapp-testing", ceiling: 1337 },
   { skill: "dispatch-brief", ceiling: 1372 },
@@ -119,7 +117,6 @@ export const TRIGGER_PHRASES = {
   "capture-figma": ["match the figma", "figma.com"],
   "capture-motion-source": ["Jitter", "Lottie", "animation"],
   "capture-website": ["look at this site", "design reference", "capture-figma"],
-  "cloud-dispatch": ["Claude cloud", "helper session"],
   "code-minimalism": ["abstraction", "more code than the task needs"],
   "define-terms": ["two words name one idea", "just to be clear", "which part do you mean", "feedback row naming a part"],
   "design-craft": ["make it look right", "polish this UI"],
@@ -141,7 +138,6 @@ export const TRIGGER_PHRASES = {
   "nextjs": ["Next.js", "App Router"],
   "ops-inbox": ["what's on my plate", "draft my standup"],
   "status-board": ["Status Board", "board comment"],
-  "pause-resume": ["pause", "pick up where we left off"],
   "present-for-review": ["preview link", "send him the link", "present it"],
   "prompt-craft": ["task prompt", "brief"],
   "prototype": ["quick concept", "throwaway"],
@@ -159,7 +155,6 @@ export const TRIGGER_PHRASES = {
   "vault-write": ["vault", "decision", "ruling"],
   "verify-finding": ["does X exist", "what calls Y"],
   "webapp-testing": ["Playwright", "screenshot"],
-  "wrap": ["wrap up", "close out", "hand over", "ending a coordination session"],
   "merge-review": ["ready to merge", "check before shipping"],
 };
 
@@ -237,11 +232,13 @@ export const BUDGETS = [
   // HARD-RULES 6333 -> 6366 (1.220.0, ruling 2026-11-30-automation-threads-resolve-themselves; measured with bodyWords): one clause in 26(d) widens "a finished thread is resolved" to threads a scheduled task starts; no numbered rule added (count stays 26).
   // HARD-RULES 6366 -> 6406 (1.223.0, ruling 2026-12-01-threads-resolve-unless-working-or-waiting; measured with bodyWords): 26(d) says a thread stays open only while working or waiting, the coordinator resolves the rest without asking, and a leftover draft PR holds nothing open; no numbered rule added (count stays 26).
   // HARD-RULES 6406 -> 6544 (1.226.0, ruling 2026-12-01-keep-work-moving-past-blockers, DISC-437; measured with bodyWords): 26(e) makes the checklist the live plan (plan-stop.mjs binds it), blockers fork, his asks reach him with the link, cross-project asks are backlog rows, releases hold no work; no numbered rule added (count stays 26).
-  { file: "skills/routing/references/HARD-RULES.md", words: 6544, target: 2500 },
+  // HARD-RULES 6544 -> 4999 (1 Dec 2026, projects and threads replace sessions; measured with bodyWords): rules 11, 19 and 24 retired, 8, 12, 13, 15, 16, 17, 20 and 23 rewritten for coordinator, thread and subagent; the lane-capacity, next-row and Status-doc Stop-hook paragraphs gone.
+  { file: "skills/routing/references/HARD-RULES.md", words: 4999, target: 2500 },
   // OPERATOR-REPLIES 2255 -> 2393: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review.
   // OPERATOR-REPLIES 2393 -> 2396 (idea lifecycle follow-up 1.217.1): the Needed-from-you line names the 30-day idea rule (+3 words, measured).
   // OPERATOR-REPLIES 2396 -> 2409 (1.219.0): the Status doc paragraph points at the board rule (+13 words, measured).
-  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2409, lines: 132, target: 1500 },
+  // OPERATOR-REPLIES 2409 -> 1785, 132 -> 88 lines (1 Dec 2026): the Needed-from-you mechanics become "Asks, the queue and the Status Board"; session titles, helper sweeps and wrap lines retired.
+  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 1785, lines: 88, target: 1500 },
   // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+120 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.
   // doer-rules 4005 -> 4027 (idea lifecycle, operator 2026-11-29): the ideas-are-rows entry now names the idea status and the 30-day offer (+22 words, measured with this test's bodyWords).
   // doer-rules 4027 -> 4062 (goals standard, operator 2026-11-30): point (7) on goals, routes and review (+35 words, measured); the detail lives in routing/references/GOALS.md.
@@ -270,20 +267,11 @@ test("no skill body is over 1,500 words", () => {
   assert.deepEqual(over, [], "skill bodies over 1,500 words");
 });
 
-// Thread close-out (1.213.0): a project thread resolves by filing results, updating its Status row and resolving;
-// the coordinator's seven-section wrap stays below it, and pause-resume opens with the one-line thread pause.
-test("wrap names the thread close-out path ahead of the coordinator's wrap", () => {
-  const w = read("skills/wrap/SKILL.md").replace(/\s+/g, " ");
-  const at = (s) => w.indexOf(s);
-  assert.ok(at("## Thread close-out") > -1 && at("## Thread close-out") < at("## Hard fail"), "close-out comes first");
-  assert.ok(at("## Thread close-out") < at("## The coordinator's wrap: seven sections"));
-  assert.match(w, /file each result, decision and lesson with `vault-write`; update your row where `coordinator\/status-doc\.md` says; resolve the thread/);
-  assert.match(w, /handover only when work continues and no thread owns it/);
-  assert.match(w, /Context fill \(70%\) triggers this path too/);
-});
-test("wrap and pause-resume still fire for their trigger words", () => {
-  const d = (n) => /description:\s*>-\s*([\s\S]*?)\n---/.exec(read(`skills/${n}/SKILL.md`))[1].replace(/\s+/g, " ").toLowerCase();
-  for (const p of ["wrap up", "close out", "hand over", "ending a coordination session"]) assert.ok(d("wrap").includes(p), p);
-  for (const p of ["pause", "resume", "pick up where we left off"]) assert.ok(d("pause-resume").includes(p), p);
-  assert.match(read("skills/pause-resume/SKILL.md").replace(/\s+/g, " "), /A thread pauses by saying in one line what it waits on and who owns the next step/);
+// Thread close-out (1 Dec 2026): a project thread resolves by filing results, moving its board card and resolving;
+// the coordinator wrap, pause-resume and cloud-dispatch were retired with sessions.
+test("routing carries the thread close-out, and nothing ships a wrap or pause-resume skill", () => {
+  const r = read("skills/routing/SKILL.md").replace(/\s+/g, " ");
+  assert.match(r, /## Thread close-out/);
+  assert.match(r, /A thread resolves once nothing it owns is working or waiting/);
+  for (const gone of ["wrap", "pause-resume", "cloud-dispatch"]) assert.ok(!existsSync(join(repo, "skills", gone)), `skills/${gone} is retired`);
 });
