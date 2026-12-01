@@ -8,9 +8,9 @@ Operator, 1 Dec 2026: the view should be "a way for me to understanding if model
 
 ## Pick the thread's model when the thread starts
 
-Portfolio, 1 Dec 2026: every thread ran on the project default (Sonnet), so nothing ran on Fable. Routing had only picked models for subagents. Now the coordinator picks the thread's own model from the job table below when it starts the thread, and names it in the thread's first message. A coordinator sets a thread's model only on Jarrad's word, so the standing instruction is this line in every project's instructions (added by Jarrad in each project's settings):
+Portfolio, 1 Dec 2026: every thread ran on the project default (Sonnet), so the hard work never ran on a bigger model. Routing had only picked models for subagents. Now the coordinator picks the thread's own model from the job table below when it starts the thread, and names it in the thread's first message. A coordinator sets a thread's model only on Jarrad's word, so the standing instruction is this line in every project's instructions (added by Jarrad in each project's settings):
 
-> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Fable for hard debugging and perf, independent merge reviews, design calls judged by eye and published copy; Sonnet otherwise.
+> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; Opus for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable only when Opus gets stuck on a step.
 
 ## Log a row when the thread resolves
 
@@ -35,20 +35,20 @@ ArtifactData set
 | `movedTo` | when `escalated`, the model the work moved to; else `""` |
 | `note` | one plain sentence: what made it a redo or a move up, else `""` |
 
-**Job words** and the model the routing table gives each (the page flags any other):
+**Job words** and the model the routing table gives each (the page flags any other). The ladder (operator 1 Dec: the cheapest model that is truly enough): `haiku`, `sonnet` default, `opus` for hard work, `fable` only when `opus` got stuck, which is an `escalated` row on the `opus` thread and a new row on the `fable` one:
 
 | Job | Table says |
 |---|---|
 | `build` (implement against a contract) | `sonnet` |
 | `fix` (a bug with a named cause) | `sonnet` |
-| `debug` (hard debugging or perf, cause unknown) | `fable` |
-| `review` (independent merge review) | `fable` |
-| `design-call` (judged by eye: Figma match, motion feel) | `fable` |
-| `copy` (published words a user reads) | `fable` |
+| `debug` (hard debugging or perf, cause unknown) | `opus` |
+| `review` (independent merge review) | `opus` |
+| `design-call` (judged by eye: Figma match, motion feel) | `opus` |
+| `copy` (published words a user reads) | `opus` or `fable` (the DISC-235 copy cell) |
 | `research` | `sonnet` |
 | `docs` (vault and doc updates) | `sonnet` |
 | `architecture` | `sonnet` |
-| `ops` (sweeps, mirror refreshes, card checks, board updates) | `haiku` or `sonnet` |
+| `ops` (sweeps, mirror refreshes, card checks, board updates) | `haiku` |
 
 **Outcome.** `first-time`: it landed with no second round. `redo`: the same model needed another round (a reviewer's `merge: no`, or Jarrad asking again for the same thing). `escalated`: the work moved to a bigger model, in this thread or a new one. A subagent's own model is not a row; the thread's job and its end state are.
 
@@ -59,7 +59,7 @@ When the page's table changes, change the `TABLE` constant in the page's `index.
 A scheduled task, "Weekly model routing review" (`trig_01K7AGEuGkArUiH48CfBT4Tt`, Mondays 7:43 London), starts a fresh Discipline thread. It:
 
 1. Reads `data/routing/runs` for the last seven days (ArtifactData `query`, `date >=` that Monday minus seven days).
-2. Per job and model: threads, first-time share, redos, moves up. A cell is a candidate when it has at least 5 threads and either lands first time under 70% on a cheaper model (route it up) or lands first time at 95% or more on `fable` for work the table could give `sonnet` (route it down).
+2. Per job and model: threads, first-time share, redos, moves up. A cell is a candidate when it has at least 5 threads and either lands first time under 70% on a cheaper model (route it up) or lands first time at 95% or more on a model above the table's (route it down).
 3. Writes one row to `data/routing/reviews` (doc id the Monday's date): `{week, threads, proposal, status, pr}`. No candidate: proposal "No change", status "no change".
 4. For each candidate: a pull request on `MrJarrad/discipline` that edits the cell in `skills/model-routing/SKILL.md` and this table, with the numbers in its body, reviewed by an independent reviewer. It stops at the reviewed PR: a plugin release needs Jarrad's typed go. The review asks him once, on a card, through the coordinator.
 5. Files a snapshot to the vault: `projects/jhd-discipline/routing-reviews/<YYYY-MM-DD>.md` with the week's table, through `vault-write`.
