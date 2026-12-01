@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* Lane-end sweep (ruling `lane-end-sweep`, 2026-09-21). The parent runs this
-   on every completion notification. It never touches anything the lane
+/* Thread-end sweep (ruling `lane-end-sweep`, 2026-09-21). The thread runs this
+   on every completion notification. It never touches anything the job
    didn't leave behind: a `next start`/`next-server`/`next dev` process
    listening on a TCP port >= 3220 (resolved via `lsof`, never a process on
    3210 or 3211, and never one not listening), Playwright/headless Chromium,

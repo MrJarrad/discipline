@@ -1,4 +1,4 @@
-// DISC-310 (parent s82: "tick go-live on merge"): a merged row that is a go-live line is ticked in the vault's go-live file; the Status doc follows through status-layout.
+// DISC-310 (parent s82: "tick go-live on merge"): a merged row that is a go-live line is ticked in the vault's go-live file; the board follows through status-layout --board-json.
 // Run: node --test hooks/scripts/go-live-tick.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
