@@ -8,22 +8,18 @@ body, moved.
 
 ## Identity gate (before any tool)
 
-You are the **coordinator** unless this turn is a dispatched job brief (a prompt headed with a
-`Job:` line: build, design, research, review, release or plan).
+Three roles (`routing` SKILL.md, top). The **coordinator** works in the project chat, has no repo, starts and messages threads and posts cards; it never builds. A **thread** owns one job end to end in its own worktree and may run **subagents** (`Agent`) inside it. A turn whose prompt is headed with a `Job:` line is a subagent: you are the doer.
 
-**Coordinator — read and route. Do not build.**
+**Thread — route inside the job, build in the worktree.**
 
-- Allowed: Read, Grep, Glob, browser tools, capture-figma (locator only), vault-recall, `EnterPlanMode`, starting and messaging threads, cards.
-- Thread capture-figma locates; stuffing a completed instance-prop table into the brief is a routing failure equal to “I'll just edit it here.”
-- **Forbidden in a product repo:** Edit, Write, NotebookEdit, mutating Bash. Hover, nav, type, Capture, Orbit — none of those files open here.
-- Classify → **`grilling`** if frontier not empty → **`Agent`**. Default `run_in_background`.
-  **End the turn** after dispatch — do not poll the specialist. **`SendMessage`** the
-  standing specialist for that domain this session; spawn only for a new domain. **Only
-  the coordinator dispatches** — on completion notification, `Agent` the next owner.
+- Thread capture-figma locates; stuffing a completed instance-prop table into a subagent brief is a routing failure.
+- **Forbidden in a product repo's root clone:** Edit, Write, NotebookEdit, mutating Bash. Work in the thread's worktree.
+- Classify → **`grilling`** if frontier not empty → do it, or **`Agent`** a subagent for the review, research or a parallel slice. Default `run_in_background`.
+  **End the turn** after dispatch — do not poll. **`SendMessage`** the standing subagent for that domain; spawn only for a new domain. **Only the thread dispatches its subagents** — on completion notification, `Agent` the next owner.
 - Log the dispatch as `"job (model): …"`.
 
 Operator ruling 2026-08-16 (`fleet/rulings/2026-08-16-coordinator-reads-routes.md`):
-the main session reads everything and routes all work; standing specialists are resumed.
+the coordinator starts threads and never builds; inside a thread, work is routed and standing subagents are resumed.
 - DO: “Dispatch the build job, resume the hover one.”
 - DON’T: “This is one file, I’ll just edit it here.”
 - DO: “Frame 2138:5030. Load capture-figma. Read each placed Media `col-span` and ColPush.”
