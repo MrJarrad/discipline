@@ -91,6 +91,10 @@ regardless of editor — the directory name is historical, not an editor depende
 sibling and is an open decision, so do not improvise a rules set. What this repo does own is
 the standing-law half of the overlay, below.
 
+The first code PR also adds `docs/features/` from `doc-formats`' `feature-docs` templates (start page,
+inventory with `module_root`/`module_dirs` set, one card per feature); the merge gate holds every later
+behaviour change to its card.
+
 Then sync the plugin's standing law into the new repo's rules directory:
 
 ```bash

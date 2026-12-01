@@ -38,6 +38,13 @@ Read [REGISTRY.md](REGISTRY.md), [GLOSSARY.md](GLOSSARY.md), and [NAMING.md](NAM
 **Do:** Read `SCOPE.template.md`, follow `discover-scope`'s gather/research/validate content rules, save
 to `docs/discovery/{slug}/SCOPE.md`.
 
+### Documenting how a product works
+
+**Do:** Use `templates/feature-docs/` in `docs/features/`: start page, inventory with `module_root` and
+`module_dirs` set, one card per feature. Update the card in the PR that changes the behaviour.
+
+**Don't:** Write a free-form README per folder, or a DOCUMENTATION doc for one feature.
+
 ### Writing a DOCUMENTATION doc
 
 **Do:** Read `DOCUMENTATION.template.md`, keep it to how-it-works content, save to `docs/{topic-kebab}.md`.

@@ -23,7 +23,8 @@ Templates live in `templates/` next to this file.
 | Template | Use when | Owning skill |
 | -------- | -------- | ------------ |
 | [SCOPE.template.md](templates/SCOPE.template.md) | Discovery scope — confirmed/assumed/open, before shaping | `discover-scope` |
-| [DOCUMENTATION.template.md](templates/DOCUMENTATION.template.md) | Explaining how a shipped feature/flow/subsystem works | any skill writing docs |
+| [feature-docs/](templates/feature-docs/) (README, INVENTORY, CARD) | Every product repo's how-it-works docs: a start page, an inventory mapping each module to one feature, and one card per feature, in `docs/features/` | any skill shipping product code |
+| [DOCUMENTATION.template.md](templates/DOCUMENTATION.template.md) | A cross-cutting subsystem no single feature owns (deploy, styles) | any skill writing docs |
 
 **Not templated here — owned elsewhere, see [references/REGISTRY.md](references/REGISTRY.md):** the shaped
 project doc (`shape-stress`, six sections), CONTEXT.md (`define-terms`, glossary only), ADRs
