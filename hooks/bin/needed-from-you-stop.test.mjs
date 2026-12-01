@@ -410,7 +410,7 @@ test("DISC-327: a quoted script path, a timeout/command prefix and a --dry-run i
 // must leave it in the agreed layout. The hook cannot call the connector, so it runs the layout plan on the last doc read AFTER the turn's last write.
 import { layoutDoc } from "../scripts/fixtures/status-doc-live.mjs";
 const READ = "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__read";
-const doc = (id) => ({ id, chip: 0, text: `(${id}) Look at it. Waiting on you.` });
+const doc = (id) => ({ id, chip: 0, text: `(${id}) Look at it.` });
 const IN_LAYOUT = () => layoutDoc({ base: "https://x", upNext: { Portfolio: ["Nothing."] }, sections: { "Ready for you": { Portfolio: [doc("PF-5"), doc("PF-6"), doc("PF-8")].map((d) => ({ ...d, id: `i${d.id.replace("-", "")}` })) } } });
 const OUT_OF_LAYOUT = () => layoutDoc({ base: "https://x", upNext: { Portfolio: ["Nothing."] }, sections: { "Ready for you": { Portfolio: [doc("PF-6"), doc("PF-8")].map((d) => ({ ...d, id: `i${d.id.replace("-", "")}` })) } } }); // the open row PF-5 is missing from the doc
 const readCall = (id) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id, name: READ, input: { ref: { object: "node", id: "doc" }, container: { kind: "doc", id: DOC_ID }, payload: { kind: "view" } } }] } });
