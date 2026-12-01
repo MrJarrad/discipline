@@ -6,7 +6,7 @@ hand-pushed `release` branch, no promote from a branch. Helper PRs open as **dra
 planned step the thread takes after the gates and review; a helper may do it itself only under ruling
 `2026-10-15-agents-may-undraft-reviewed-prs` (passing gate run and reviewer verdict with no red finding; `routing` HARD-RULES 22). The gate evidence is the one
 gate-run tail comment (`doer-rules.md` § Gate-run tail): one format, parsed by `merge-after-review.mjs` and
-`lane-end.mjs`.
+`thread-end.mjs`.
 
 
 ## Release follows merge (DISC-178, ruling `2026-10-15-release-follows-merge`)

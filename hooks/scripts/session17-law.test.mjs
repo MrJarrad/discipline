@@ -15,7 +15,7 @@ test("1.126.0 CHANGED entry exists; manifests and the top CHANGED entry carry on
   assert.match(read("CHANGED.txt"), /^1\.126\.0 — .*disk-and-parallel-lanes/m);
 });
 
-test("routing HARD-RULES 13: lane-end sweep drops node_modules/.next, never a root clone", () => {
+test("routing HARD-RULES 13: thread-end sweep drops node_modules/.next, never a root clone", () => {
   const h = read("skills/routing/references/HARD-RULES.md");
   assert.match(h, /node_modules` and `\.next`/);
 });

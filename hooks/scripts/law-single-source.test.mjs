@@ -93,7 +93,7 @@ const LAWS = [
     home: "doer-rules.md",
     definition: "**One worktree name per job, and you remove only your own.**",
     elsewhere: /one worktree name per lane/i,
-    pointer: "lane-named worktree",
+    pointer: "job-named worktree",
     pointedFrom: ["skills/dispatch-brief/SKILL.md"],
   },
   {

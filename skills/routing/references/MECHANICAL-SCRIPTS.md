@@ -16,6 +16,6 @@ never inside a brief.
 
 Each script accepts `--dry-run` and has its own law test driving it against a scratch git
 repo (never a real remote) with `gh`/`pnpm` stubbed on `PATH`. Boundaries: a script never
-edits product source; a non-zero exit prints exactly what it did not do. `lane-end.mjs`
+edits product source; a non-zero exit prints exactly what it did not do. `thread-end.mjs`
 chains `--then-merge <owner/repo#n> --repo <path> [--then-build]` to call
 `merge-after-review.mjs` (then `release-build.mjs`) after a landed job's queue-row write.

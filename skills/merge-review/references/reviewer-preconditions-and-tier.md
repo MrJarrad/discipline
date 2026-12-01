@@ -65,6 +65,6 @@ approved.
    stays reserved for mechanism-only work.
 3. **The suite runs once, at merge.** Iterations run only the gates that read the change; a
    re-bake on the same job does not re-run the suite.
-4. **Slow gates are a merge-only tier**, split from the fast per-lane tier (< 5 min).
+4. **Slow gates are a merge-only tier**, split from the fast per-PR tier (< 5 min).
 5. **The look is live on commit** — the operator's port serves the job's worktree so
    nothing waits on gates to present.

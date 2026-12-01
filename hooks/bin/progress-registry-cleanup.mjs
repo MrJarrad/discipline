@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* SubagentStop — the primary half of "lanes are removed from the registry
-   on completion or lane-sweep" (`progress-hooks` fix round, 2026-09-27).
+   on completion or thread-sweep" (`progress-hooks` fix round, 2026-09-27).
    Fires in the PARENT session the moment a dispatched doer's own session
    ends — the exact moment its lane stops needing to be watched. Resolves
    the just-finished session's own progress path the same way
@@ -20,7 +20,7 @@
 
    A lane the dispatch gate never registered (a `line` lane, or a dispatch
    this hook cannot resolve a path for) removes nothing — a no-op, not an
-   error. `lane-sweep.mjs` is the backstop for a lane whose SubagentStop
+   error. `thread-sweep.mjs` is the backstop for a lane whose SubagentStop
    never fired at all (a crashed or force-stopped session) — see its own
    `--purge-stale-registry` mode. */
 import { readFileSync, existsSync } from "node:fs";

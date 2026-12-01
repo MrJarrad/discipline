@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { replaceRowById } from "./lane-end.mjs";
+import { replaceRowById } from "./thread-end.mjs";
 import { isStruckRow } from "./queue-write-check.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");

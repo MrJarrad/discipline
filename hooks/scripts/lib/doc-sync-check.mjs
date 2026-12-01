@@ -50,7 +50,7 @@ function nodeInvocation(words) {
   if (t(i) !== "node") return null;
   i++;
   while (t(i)?.startsWith("-")) i++;
-  const m = /(?:^|\/)(row-add|lane-end|go-live-tick)\.mjs$/.exec(t(i) || "");
+  const m = /(?:^|\/)(row-add|thread-end|go-live-tick)\.mjs$/.exec(t(i) || "");
   return m ? { script: m[1], args: words.slice(i + 1) } : null;
 }
 const isFlag = (args, flag) => args.some((a) => !a.q && (a.t === flag || a.t.startsWith(`${flag}=`)));

@@ -33,7 +33,7 @@ for (const [name, argsFor] of [
   ["list-drift-check", (v) => ["--vault", v]],
   ["queue-migrate", (v) => ["--vault", v]],
   ["vault-pr-files", (v) => ["--vault", v, "--pr", "1"]],
-  ["lane-end", (v) => ["--vault", v, "--id", "PF-5", "--text", "PF-5 | x", "--offline", "--session-dir", join(v, "nope")]],
+  ["thread-end", (v) => ["--vault", v, "--id", "PF-5", "--text", "PF-5 | x", "--offline", "--session-dir", join(v, "nope")]],
 ]) {
   test(`DISC-243: ${name} given a container root behaves exactly as given main/`, () => {
     // a fresh vault per run: session-resume and list-drift-check may fix files in place

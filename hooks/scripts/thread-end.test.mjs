@@ -1,10 +1,10 @@
-// lane-end — the one deterministic parent call per lane-completion
+// thread-end — the one deterministic parent call per lane-completion
 // notification (`spend-levers` rule 5, 2026-09-22; round 2 fix same day:
 // 1.132.0, backlog 166: rows are keyed by a project-prefixed ID (`--id PF-9`),
 // resolved to that project's own queue file — a same-numbered row in another
 // project is in another file and can neither be refused nor overwritten).
 // Tests the pure row-lookup/replace logic only — no disk, git or gh here.
-// Run: node --test hooks/scripts/lane-end.test.mjs
+// Run: node --test hooks/scripts/thread-end.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -12,11 +12,11 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { replaceRowById, parseArgs } from "./lane-end.mjs";
+import { replaceRowById, parseArgs } from "./thread-end.mjs";
 import { discoverFiles } from "./lib/queue-ids.mjs";
 import { lockPath } from "./lib/row-alloc.mjs";
 
-const scriptPath = fileURLToPath(new URL("./lane-end.mjs", import.meta.url));
+const scriptPath = fileURLToPath(new URL("./thread-end.mjs", import.meta.url));
 
 
 test("parseArgs reads flag/value pairs", () => {
@@ -80,7 +80,7 @@ test("same number in two projects: writing PF-5 leaves HB-5 byte-identical (sepa
 });
 
 // --- --then-merge / --then-build (scripts-not-agents Boundaries, 2026-09-22:
-// "lane-end.mjs may call 4 then 1 via flags") ---------------------------------
+// "thread-end.mjs may call 4 then 1 via flags") ---------------------------------
 
 function makeVaultWithQueue() {
   const remoteDir = mkdtempSync(join(tmpdir(), "lane-end-vault-remote-"));
@@ -169,9 +169,9 @@ test("--then-merge calls merge-after-review.mjs against the named PR and repo", 
 });
 
 // --- law: bare + worktrees layout (2026-09-22-scripts-not-agents § Layout) -
-// lane-end.mjs delegates all repo git work to merge-after-review.mjs /
+// thread-end.mjs delegates all repo git work to merge-after-review.mjs /
 // release-build.mjs — this proves the chain composes against a bare-layout
-// target without lane-end.mjs itself needing any layout-aware code.
+// target without thread-end.mjs itself needing any layout-aware code.
 
 function makeBareLayoutTargetRepoWithPr() {
   const remoteDir = mkdtempSync(join(tmpdir(), "lane-end-bl-remote-"));
@@ -278,7 +278,7 @@ function laneEndWithBacklog(extra, { bodyCommit = false } = {}) {
   return { vault, r, sha };
 }
 
-test("lane-end flips the backlog row to done in the lane's own commit, then fails on remaining drift", () => {
+test("thread-end flips the backlog row to done in the lane's own commit, then fails on remaining drift", () => {
   const { vault, r, sha } = laneEndWithBacklog([]);
   const text = readFileSync(join(vault, "projects", "p", "p-backlog.md"), "utf8");
   assert.match(text, new RegExp(`\\| TP-101 \\| thing \\| d \\| done \\(#7 ${sha}\\) \\|`));
@@ -290,7 +290,7 @@ test("lane-end flips the backlog row to done in the lane's own commit, then fail
   assert.match(r.stderr + r.stdout, /drift projects\/p\/p-backlog\.md row TP-102/);
 });
 
-test("lane-end refuses a status outside the fixed set before writing anything", () => {
+test("thread-end refuses a status outside the fixed set before writing anything", () => {
   const vault = makeVaultWithQueue();
   mkdirSync(join(vault, "projects", "p"), { recursive: true });
   writeFileSync(join(vault, "projects", "p", "p-backlog.md"), BACKLOG_TEXT);
@@ -396,7 +396,7 @@ test("replaceRowById refuses replacement text containing a newline", () => {
   assert.match(r.reason, /newline/);
 });
 
-test("lane-end restores the queue's pre-write bytes when the post-write lint fails", () => {
+test("thread-end restores the queue's pre-write bytes when the post-write lint fails", () => {
   const vault = makeVaultWithQueue();
   const qpath = join(vault, "projects", "p", "p-queue.md");
   const bad = "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-1 | old row |\n| TP-2 | dup |\n| TP-2 | dup again |\n";
@@ -433,7 +433,7 @@ test("DISC-167 A1: --backlog-add re-reads the backlog after taking the lock (a w
   writeFileSync(join(vault, "projects", "p", "p-queue.md"), "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-500 | old row |\n");
   const bpath = join(vault, "projects", "p", "p-backlog.md");
   writeFileSync(bpath, BACKLOG_TEXT);
-  // A holder owns the lock, appends TP-900 to the backlog, then lets go; lane-end is already waiting.
+  // A holder owns the lock, appends TP-900 to the backlog, then lets go; thread-end is already waiting.
   const holder = `import { acquireVaultLock } from ${JSON.stringify(rowAllocUrl)}; import { readFileSync, writeFileSync } from "node:fs";
     const rel = acquireVaultLock(${JSON.stringify(vault)}); console.log("held");
     setTimeout(() => { const t = readFileSync(${JSON.stringify(bpath)}, "utf8"); writeFileSync(${JSON.stringify(bpath)}, t.replace("\\n\\n## Done", "\\n| TP-900 | racer | d | open |\\n\\n## Done")); rel(); }, 600);`;
@@ -451,7 +451,7 @@ test("DISC-167 A1: --backlog-add re-reads the backlog after taking the lock (a w
   assert.match(after, /\| TP-901 \| a new finding/);
 });
 
-test("DISC-167 A2: lane-end drops the lock before it commits and pushes", () => {
+test("DISC-167 A2: thread-end drops the lock before it commits and pushes", () => {
   const vault = makeVaultWithQueue();
   writeFileSync(join(vault, "projects", "p", "p-queue.md"), "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-500 | old row |\n");
   writeFileSync(join(vault, "projects", "p", "p-backlog.md"), BACKLOG_TEXT);
@@ -468,7 +468,7 @@ test("DISC-167 A2: lane-end drops the lock before it commits and pushes", () => 
   assert.equal(existsSync(seen), false, "lock was still held while git ran");
 });
 
-test("DISC-168: an unrowed idea sheet in the vault does not stop lane-end writing the row; the drift report names it", () => {
+test("DISC-168: an unrowed idea sheet in the vault does not stop thread-end writing the row; the drift report names it", () => {
   const vault = makeVaultWithQueue();
   mkdirSync(join(vault, "projects", "p", "evidence", "x"), { recursive: true });
   writeFileSync(join(vault, "projects", "p", "evidence", "x", "ideas.md"), "---\nname: x\ndescription: \"Idea sheet (rung 2)\"\n---\n\n## 1. A\n\ntext\n");
@@ -479,9 +479,9 @@ test("DISC-168: an unrowed idea sheet in the vault does not stop lane-end writin
   rmSync(vault, { recursive: true, force: true });
 });
 
-// DISC-253: after the lane's own row, lane-end lists every other open row a merged PR names, so a row
+// DISC-253: after the lane's own row, thread-end lists every other open row a merged PR names, so a row
 // closed by a PR that never cites it is flipped or explained, not left open for weeks. Report-only.
-test("DISC-253: lane-end prints 'also named by merged PRs' for an open row only a PR body names", () => {
+test("DISC-253: thread-end prints 'also named by merged PRs' for an open row only a PR body names", () => {
   const { r } = laneEndWithBacklog([], { bodyCommit: true });
   const out = r.stdout + r.stderr;
   assert.match(out, /also named by merged PRs.*TP-103/);
@@ -515,8 +515,8 @@ test("DISC-268: --helper <session id> records the landed helper in <session-dir>
   rmSync(vault, { recursive: true, force: true });
 });
 
-// DISC-325: one comma list of helper + reviewer ids; lane-end prints the ordered calls so the parent archives in the same turn.
-import { archiveSequence } from "./lane-end.mjs";
+// DISC-325: one comma list of helper + reviewer ids; thread-end prints the ordered calls so the parent archives in the same turn.
+import { archiveSequence } from "./thread-end.mjs";
 test("DISC-325: archiveSequence orders every get_session, then every archive_session", () => {
   const s = archiveSequence(["session_a", "session_b"], "/plug/hooks/scripts");
   const at = (re) => s.findIndex((l) => re.test(l));

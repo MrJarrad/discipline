@@ -84,7 +84,7 @@ test("(DISC-197) the vault's blob base comes from its origin remote, https or ss
   assert.equal(vaultBlobBase("/x", () => { throw new Error("no remote"); }), null);
 });
 
-test("(DISC-197) the script prints ## Upcoming with one backlog link per session project, above ## Needed from you", () => {
+test("(DISC-197) the script prints ## Upcoming with one backlog link per session project, above ## Open asks", () => {
   const v = vault("https://github.com/MrJarrad/jhd-vault");
   const r = spawnSync(process.execPath, [join(root, "hooks/scripts/needed-from-you.mjs"), "--vault", v, "--projects", "PF,HB,DISC"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
@@ -94,9 +94,9 @@ test("(DISC-197) the script prints ## Upcoming with one backlog link per session
     assert.ok(out.includes(`- [${px} — ${proj} backlog](https://github.com/MrJarrad/jhd-vault/blob/main/projects/${proj}/${proj}-backlog.md)`), proj);
   }
   assert.equal([...out.matchAll(/^- \[/gm)].length, 3, "one link per project");
-  assert.ok(out.indexOf("## Upcoming") < out.indexOf("## Needed from you"));
+  assert.ok(out.indexOf("## Upcoming") < out.indexOf("## Open asks"));
   const heads = [...out.matchAll(/^## .*$/gm)].map((m) => m[0]);
-  assert.deepEqual(heads, ["## Upcoming", "## Needed from you"], "Needed from you stays the last ## heading");
+  assert.deepEqual(heads, ["## Upcoming", "## Open asks"], "Open asks stays the last ## heading");
   const one = spawnSync(process.execPath, [join(root, "hooks/scripts/needed-from-you.mjs"), "--vault", v, "--projects", "HB"], { encoding: "utf8" }).stdout;
   assert.ok(!/portfolio|jhd-discipline/.test(one), "only the session's projects are linked");
 });

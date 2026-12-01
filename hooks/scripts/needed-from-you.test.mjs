@@ -71,7 +71,7 @@ test("CLI prints the block for the named projects and exits 1 on a refusal", () 
   const v = vault();
   const ok = spawnSync("node", [script, "--vault", v, "--projects", "HB"], { encoding: "utf8" });
   assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /^## Upcoming\n[\s\S]*\n## Needed from you/);
+  assert.match(ok.stdout, /^## Upcoming\n[\s\S]*\n## Open asks/);
   assert.doesNotMatch(ok.stdout, /PF-|DS-/);
   const bad = spawnSync("node", [script, "--vault", v], { encoding: "utf8" });
   assert.equal(bad.status, 1);
@@ -126,14 +126,14 @@ test("DISC-273: a row that tracks several items prints one sentence, then one bu
 const LINK = "https://claude.ai/artifact/KjmpGR4zjVKB6WVfy8QsNa";
 test("DISC-288: renderShort prints only the named new rows and the one link line, last", () => {
   const out = renderShort(neededFromYou(vault(), ["PF", "HB"]), ["PF-5"], LINK);
-  assert.match(out, /^## Needed from you/);
+  assert.match(out, /^## Open asks/);
   assert.match(out, /PF-5 \| pf look at the footer/);
   assert.doesNotMatch(out, /HB-5|hb secret row|PF-8/, "old open rows stay on the checklist");
   assert.match(out.trimEnd().split("\n").pop(), new RegExp(`^Full list: \\[Status\\]\\(${LINK}\\)$`));
 });
 test("DISC-288: no new asks prints just the link line; no link prints the full block", () => {
   const r = neededFromYou(vault(), ["PF"]);
-  assert.equal(renderShort(r, [], LINK), `## Needed from you\n\nFull list: [Status](${LINK})`);
+  assert.equal(renderShort(r, [], LINK), `## Open asks\n\nFull list: [Status](${LINK})`);
   assert.equal(renderShort(r, ["PF-5"], null), render(r));
 });
 test("DISC-288: CLI --short reads the link from the vault paragraph and --new from the flag", () => {

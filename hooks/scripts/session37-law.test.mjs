@@ -1,5 +1,5 @@
 // 1.152.0: the gates-and-hooks bundle (DISC-106, 107, 143, 144, 164). Each test drives a public seam: the Bash gate's
-// exported checks, the gate as a hook process, mac-job-check, the lane-sweep CLI.
+// exported checks, the gate as a hook process, mac-job-check, the thread-sweep CLI.
 // Run: node --test hooks/scripts/session37-law.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { macJobProblems } from "./mac-job-check.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
 const gate = join(root, "hooks", "bin", "agent-dispatch-gate.mjs");
-const sweep = join(here, "lane-sweep.mjs");
+const sweep = join(here, "thread-sweep.mjs");
 const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
 
 function runGate(tool_input, cwd) {
@@ -117,7 +117,7 @@ test("DISC-144: the gate process denies a bad job add and allows a good one", ()
   assert.equal(runGate({ command: "git add queue/mac/pending/job.md", description: LABEL }, good).decision, "allow");
 });
 
-// --- DISC-164: lane-sweep pointer, symlinked parent ---------------------------
+// --- DISC-164: thread-sweep pointer, symlinked parent ---------------------------
 
 function lane(rootDir, gitText, { makeTarget = true } = {}) {
   const d = join(rootDir, "lane");

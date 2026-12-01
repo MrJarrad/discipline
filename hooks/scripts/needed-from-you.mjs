@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* needed-from-you — the `## Needed from you` block, built by script so a
-   session can only ever print its own projects' rows (backlog 166, operator
+/* needed-from-you — a project's open asks (queue rows and waiting-on-operator backlog rows), built by script so a
+   thread can only ever read its own projects' rows; the board's cards and the coordinator's decision cards come from it
+   (the `## Needed from you` reply block retired 1 Dec 2026) (backlog 166, operator
    2026-10-12: "other project items appearing in sessions where we aren't working
    on those projects ... things i've answered that come back").
 
@@ -10,7 +11,7 @@
      - every queue row that is not struck, in full, and
      - every backlog row whose status is `waiting on operator` and is not struck, plus any `idea` or `explored`
        row 30+ days past its Raised date (keep-or-drop offer)
-       (Needed from you = queue plus backlog).
+       (open asks = queue plus backlog).
    A struck row, or a backlog row under ## Done, is never printed. A row whose
    prefix is not the file's own is refused, not shown. An unknown prefix, or no
    project at all, is a refusal.
@@ -18,8 +19,7 @@
    It also prints, above the block, an `## Upcoming` section (DISC-197): one
    link per session project to its backlog file on the vault's main branch,
    built from the vault's `origin` remote, so "what is coming" is a click away
-   and never hand-built. `## Needed from you` stays the last section of the
-   output, as the Stop hook requires.
+   and never hand-built. `## Open asks` is the last section of the output.
 
    Usage: node needed-from-you.mjs --vault <root> --projects PF,HB [--short --new PF-9,PF-10]
    Exit 0 printed (even when "none") · 1 refused.                          */
@@ -100,7 +100,7 @@ const rowLines = (head, rows) => {
 };
 
 export function render(result) {
-  const lines = ["## Needed from you", ""];
+  const lines = ["## Open asks", ""];
   for (const p of result.projects) {
     lines.push(`### ${p.prefix} — ${p.project}`, "");
     if (!p.queue.rows.length && !p.backlog.rows.length) lines.push("Nothing needed from you.", "");
@@ -117,7 +117,7 @@ export function render(result) {
 export function renderShort(result, newIds, url) {
   if (!url) return render(result);
   const want = new Set(newIds);
-  const lines = ["## Needed from you", ""];
+  const lines = ["## Open asks", ""];
   for (const p of result.projects) {
     const rows = [...p.queue.rows, ...p.backlog.rows].filter((r) => want.has(r.id));
     if (rows.length) lines.push(...rowLines(p.queue.head, rows));

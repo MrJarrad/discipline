@@ -86,7 +86,7 @@ kinds only, quote plus its source, banned mechanism content, gate-enforced:
 - **Done-when** — the contract's verification; for UI, motion or prototype work **the preview built, published, opening hydrated, no error, link sent** to a page showing the change (`link-first-look-rounds`; `present-for-review` § Link checks); the operator is the cheapest visual gate. **DO:** *"Rebuilt; re-run it."* **DON'T:** screenshot packs. Built-region after-yes proof is **pixel proof at the operator's framing** — computed-style reads are not proof ([ACCURACY.md](references/ACCURACY.md)). **The read-back precedes the build**: above line, the doer's first return is `## Read-back` and it stops for `next: parent (go?)` before any edit — never on `line`, gate-warned; the thread's reply is one line (`doer-rules.md` § You are the doer; `spend-levers` rules 1, 3, 2026-09-22). Evidence is the ledger plus gate tails only, narrative to the progress file (`spend-levers` rule 2). **The read-back states which object a dimension sizes** — a bare number ("48 or 64px wide") is read back against the thing it measures (board, canvas, instance) before dispatch ("48 or 64px" built as a 48px canvas made a 12px stick). **The brief restates the visible behaviour as a pixel check, not just the mechanism**, and states any thread trade against the look in the read-back, before the build (`hoverboard-loader-curve-lessons-2026-09-28` items 3–4). **Verification inside a job is one deterministic repro plus three reps** — a heavier sweep is its own job, after the fix (`doer-rules.md` § Size class). **A UI job's done-when names a driven row per control type** ([ACCURACY.md](references/ACCURACY.md)). **A media-touching job's done-when names the `media-load-probe.mjs` count** (deployed build, phone viewport, CPU+network throttle, Chromium+WebKit) at 0 — `media-loading`.
 - **`## Interrogated`** — result, or "inline, clear".
 - **`## Progress`** — the progress-file path, above line (`doer-rules.md` § You are the
-  doer). Default `<lane evidence dir>/progress.md` in the vault; name it explicitly when the
+  doer). Default `<job evidence dir>/progress.md` in the vault; name it explicitly when the
   job's evidence dir differs. **line** jobs omit this field.
 
 **A thread brief** is the coordinator's note when it starts a thread: neutral (`coordinator/neutral-briefs-never-steer.md`), the operator's words attached by id, the goal and its number, the repos to attach, and the scope fence; the thread replies in its own thread, never by `send_message` to a thread.
@@ -118,7 +118,7 @@ Every continuation or slice brief carries `## State (untrusted draft; verify)`: 
 ```
 [ ] Contract pointed at by its row, not restated
 [ ] Operator rulings verbatim, a lock row each
-[ ] Repo, branch, lane-named worktree
+[ ] Repo, branch, job-named worktree
 [ ] Gates green before review; `doer-rules.md`
 [ ] Model, surface-prefixed description, tier, rung; skills named
 [ ] Invariants stated; measurement ACs framing-checked

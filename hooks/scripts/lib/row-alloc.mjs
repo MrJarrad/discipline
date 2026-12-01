@@ -80,7 +80,7 @@ function breakStale(path) {
   } catch { /* moved file vanished */ } finally { try { unlinkSync(moved); } catch {} }
 }
 
-/* Take the lock; returns release(). Prefer withVaultLock; lane-end holds it
+/* Take the lock; returns release(). Prefer withVaultLock; thread-end holds it
    across the file writes only and releases before git. */
 export function acquireVaultLock(vault) {
   const path = lockPath(vault);
