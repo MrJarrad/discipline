@@ -28,6 +28,8 @@
    its brief's **Goals.** block (`<project>-brief.md` beside the backlog; "None written yet." means none). A goal the doc does not show gets an `insertGoal` op in neutral wording
    (bold name, Target, Now), no chart: the coordinator adds the chart and the line on what moved it and what is next. A doc goal is matched by the brief's goal name or by the first
    four words of its target, so a re-worded heading never gets a second copy. A Goals section that is not first gets a `moveSection`. `goals` lists every goal read, with `onDoc`.
+   DISC-426: a project on a Status Board passes `--board-json <its cards read>` (and `--goals-json` for its goals) instead of the doc; the plan is then
+   lib/status-board.mjs's ArtifactData `writes` (one batch), with the same --set/--line.
    Usage: node status-layout.mjs --vault <root> --projects PF,DISC,HT --doc <file with the xml of the doc's body node, or - for stdin> | --doc-json <the connector's JSON result, file or ->  [--today YYYY-MM-DD]  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, basename, join } from "node:path";
@@ -37,6 +39,7 @@ import { openItems, itemTitle } from "./queue-page-sync.mjs";
 import { parseBacklog } from "./list-drift-check.mjs";
 import { parseStatusDoc, toMarkdown } from "./lib/status-doc.mjs";
 import { rankBacklogs } from "./lib/backlog-rank.mjs";
+import { boardPlan, briefGoals, parseBoardRead } from "./lib/status-board.mjs";
 
 export const displayName = (project) => { const n = String(project).replace(/^jhd-/, "").replace(/-/g, " "); return n.charAt(0).toUpperCase() + n.slice(1); };
 const ID_AT = /\b([A-Z]{2,4}-\d+[a-z]?)\b/;
@@ -408,7 +411,19 @@ export function setFlags(a) {
 }
 function main() {
   const a = process.argv.slice(2), get = (k) => { const i = a.indexOf(k); return i !== -1 ? a[i + 1] : undefined; };
-  if (!get("--vault") || !(get("--doc") || get("--doc-json"))) { console.error("usage: status-layout --vault <root> --projects PF,DISC (--doc <xml file|-> | --doc-json <connector result file|->) [--today YYYY-MM-DD]"); process.exit(1); }
+  /* DISC-426: a project on a Status Board passes a read of the board (ArtifactData list of `cards`, and of `goals` with --goals-json) instead of the doc; the plan is ArtifactData writes */
+  if (get("--vault") && get("--board-json")) {
+    try {
+      const vault = resolveVaultRoot(get("--vault")), prefixes = String(get("--projects") || "").split(",").filter(Boolean);
+      const read = (f) => readFileSync(f === "-" ? 0 : f, "utf8");
+      const { cards } = parseBoardRead(read(get("--board-json"))), goals = get("--goals-json") ? parseBoardRead(read(get("--goals-json"))).cards : null;
+      const out = boardPlan({ vault, prefixes, cards, goals, briefGoalList: goals ? briefGoals(vault, prefixes, parseGoals) : [], set: setFlags(a) });
+      if (out.unknown.length) console.error(`status-layout: ${out.unknown.join(", ")} are on the board but in no queue or backlog file here: the vault checkout is stale (pull it first); they were not called landed`);
+      console.log(JSON.stringify(out, null, 2));
+    } catch (e) { console.error(`status-layout: ${e.message}`); process.exit(1); }
+    return;
+  }
+  if (!get("--vault") || !(get("--doc") || get("--doc-json"))) { console.error("usage: status-layout --vault <root> --projects PF,DISC (--board-json <ArtifactData cards read|-> [--goals-json <goals read>] | --doc <xml file|-> | --doc-json <connector result file|->) [--set ROW=state --line ROW=text] [--today YYYY-MM-DD]"); process.exit(1); }
   try {
     const out = layoutPlan({ vault: resolveVaultRoot(get("--vault")), prefixes: String(get("--projects") || "").split(","), docXml: readDoc(get("--doc"), get("--doc-json")), today: get("--today") || new Date().toISOString().slice(0, 10), set: setFlags(a) });
     if (out.unknown.length) console.error(`status-layout: ${out.unknown.join(", ")} are on the doc but in no queue or backlog file here: the vault checkout is stale (pull it first); they were not called landed`);
