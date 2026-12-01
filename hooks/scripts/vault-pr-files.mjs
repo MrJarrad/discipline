@@ -7,7 +7,8 @@
 
      node vault-pr-files.mjs --vault <vault clone> --pr <n> [--head <40-hex sha>]
 
-   Fetches `refs/pull/<n>/head` and `refs/pull/<n>/merge` from the clone's origin. The
+   Fetches `refs/pull/<n>/head` and `refs/pull/<n>/merge` from the clone's origin (two deep on a shallow
+   clone, whole on a full one, which then stays full). The
    merge ref is GitHub's merge of the head into the PR's own base, so its first parent
    is that base's tip whatever the base is; `files` is the diff from that parent to the
    merge, which is what the merge would change. Prints one JSON line:
@@ -28,7 +29,10 @@ export function prFiles({ vault, pr, head }) {
   const origin = o.ok ? o.out : null;
   const fail = (reason, extra = {}) => ({ pr, head: null, files: [], complete: false, origin, reason, ...extra });
   const ref = (k) => `refs/vault-pr-files/${pr}/${k}`;
-  const f = git("fetch", "-q", "--depth=2", "origin", `+refs/pull/${pr}/head:${ref("head")}`, `+refs/pull/${pr}/merge:${ref("merge")}`);
+  // --depth only on a clone that is already shallow: on a full clone it writes .git/shallow and cuts the history
+  // every later merge-base needs (1.224.0 card gate: "no merge base" on every PR whose fork point was cut off).
+  const shallow = git("rev-parse", "--is-shallow-repository").out === "true";
+  const f = git("fetch", "-q", ...(shallow ? ["--depth=2"] : []), "origin", `+refs/pull/${pr}/head:${ref("head")}`, `+refs/pull/${pr}/merge:${ref("merge")}`);
   if (!f.ok) return fail(`fetch failed (no merge ref means a conflicted or closed PR): ${f.err}`);
   const h = git("rev-parse", ref("head"));
   if (!h.ok) return fail("no head after fetch");
