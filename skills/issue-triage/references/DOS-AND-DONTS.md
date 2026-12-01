@@ -13,7 +13,7 @@
 | Write the **full agent brief** (summary, verification, ACs, constraints, pointers, open questions) for ready-for-agent | That's the contract an assigned specialist agent needs to start without an interview |
 | Record a **wontfix enhancement** in the out-of-scope KB with the load-bearing reason | Durable memory beats a one-line close comment |
 | **Re-check prior triage notes** before asking the reporter anything | Don't waste their time re-asking what's already answered |
-| Pick the **right assignee job** as part of the readiness bar | Wrong-lane assignment stalls work even when everything else is clean |
+| Pick the **right assignee job** as part of the readiness bar | Wrong-job assignment stalls work even when everything else is clean |
 
 ---
 

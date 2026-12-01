@@ -1,6 +1,6 @@
-// lane-sweep — pure-logic tests for the matcher (`matchProcess`,
+// thread-sweep — pure-logic tests for the matcher (`matchProcess`,
 // `isWaitLoopShell`) and the port bound. No real process is ever swept here.
-// Run: node --test hooks/scripts/lane-sweep.test.mjs
+// Run: node --test hooks/scripts/thread-sweep.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -16,11 +16,11 @@ import {
   parseEtimeSeconds,
   staleRegistryEntries,
   REGISTRY_STALE_MS,
-} from "./lane-sweep.mjs";
+} from "./thread-sweep.mjs";
 import { saveRegistry, loadRegistry } from "../bin/progress-registry.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const sweep = join(here, "lane-sweep.mjs");
+const sweep = join(here, "thread-sweep.mjs");
 
 test("isWaitLoopShell matches an until/pgrep/sleep polling loop", () => {
   assert.equal(isWaitLoopShell("bash -c 'until pgrep -f done-marker; do sleep 2; done'"), true);

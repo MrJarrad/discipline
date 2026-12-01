@@ -11,7 +11,7 @@
        produces a false negative.
 
      isStruckRow(line) -> boolean — the row's first cell after its number
-       starts with `~~`; lane-end's replaceRow refuses to overwrite one.
+       starts with `~~`; thread-end's replaceRow refuses to overwrite one.
 
      duplicateRowNumbers(fileText) -> [{section, number}] — row numbers used
        twice inside one `## ` table, minus the named GRANDFATHERED historic

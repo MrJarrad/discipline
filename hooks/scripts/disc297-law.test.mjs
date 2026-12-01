@@ -31,12 +31,4 @@ test("s80 Mac wording: ask 'Is now a good time for me to take over your Mac (abo
   assert.ok(m.includes("Is now a good time for me to take over your Mac (about N minutes)?"));
   assert.ok(m.includes("never ask whether he is at the Mac"));
 });
-// Review notes on #187.
-test("#187 notes: fromDocsRead decodes &amp;#39; and keeps link urls when stripping tags", async () => {
-  const { fromDocsRead } = await import("./queue-page-sync.mjs");
-  const doc = "&lt;listItem id='.1'&gt;&lt;paragraph&gt;&lt;text&gt; **PF-5** you&amp;#39;re &lt;link href='https://a.example/x'&gt;one&lt;/link&gt; and &lt;link href='https://a.example/y'&gt;two&lt;/link&gt;&lt;/text&gt;&lt;/paragraph&gt;&lt;/listItem&gt;";
-  const out = fromDocsRead(doc);
-  assert.ok(out.includes("you're"), out);
-  assert.ok(out.includes("https://a.example/x") && out.includes("https://a.example/y"), out);
-});
 

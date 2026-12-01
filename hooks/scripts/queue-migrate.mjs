@@ -149,7 +149,7 @@ export function migrate(vault) {
   const idxRows = Object.entries(PREFIX).map(([p, px]) => `- ${px} — [[${p}-queue]] (\`projects/${p}/${p}-queue.md\`) · backlog [[${p}-backlog]]`);
   files[qpath] = [
     "# Operator queue — index", "",
-    "**There is no shared queue.** Each project has its own queue file beside its backlog, rows keyed `<PREFIX>-<n>` (backlog 166, operator 2026-10-12: \"completely separate project backlogs/needed from me so that can't happen\"). A session prints only its own projects' rows: `node <plugin>/hooks/scripts/needed-from-you.mjs --vault <vault> --projects PF,HB`. Writes go through `lane-end.mjs --id <PREFIX-n>`; a bare number is refused. `list-drift-check.mjs` fails on a bare, foreign or duplicate ID, and on any row left in this file.", "",
+    "**There is no shared queue.** Each project has its own queue file beside its backlog, rows keyed `<PREFIX>-<n>` (backlog 166, operator 2026-10-12: \"completely separate project backlogs/needed from me so that can't happen\"). A session prints only its own projects' rows: `node <plugin>/hooks/scripts/needed-from-you.mjs --vault <vault> --projects PF,HB`. Writes go through `thread-end.mjs --id <PREFIX-n>`; a bare number is refused. `list-drift-check.mjs` fails on a bare, foreign or duplicate ID, and on any row left in this file.", "",
     ...idxRows, "",
     "Archives (struck rows, old section headings and bare numbers, moved 2026-10-06 and later): [[operator-queue-archive-2026-10|2026-10]] · [[operator-queue-archive-2026-09|2026-09]]. Their numbers are the old bare numbers; the section heading names the project(s).", "",
   ].join("\n");

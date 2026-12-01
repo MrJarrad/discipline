@@ -23,8 +23,8 @@ test("dispatch-brief block job starts from the banked options ruling", () => {
   assert.match(b, /open PRs touching the block/);
 });
 
-test("lane-sweep refuses symlinked and non-worktree .git pointers", () => {
-  const s = flat("hooks/scripts/lane-sweep.mjs");
+test("thread-sweep refuses symlinked and non-worktree .git pointers", () => {
+  const s = flat("hooks/scripts/thread-sweep.mjs");
   assert.match(s, /lstatSync\(path\)\.isSymbolicLink\(\)/);
   assert.match(s, /\.git\[\\\\\/\]worktrees/);
 });

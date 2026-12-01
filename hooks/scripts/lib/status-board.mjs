@@ -2,7 +2,7 @@
    this is the same layout plan for a project's Status Board, whose state is two collections in the board artifact's database:
      cards  one document per row, doc id = row id: { id, title, line, project, status, assignee, order, body, moved?, goal?, look?, lookUrl? }
      goals  one document per goal: { order, title, short, now, target, start, kind, note, result? }
-   A script cannot call ArtifactData, so, like status-layout.mjs for the doc, it reads a board read the session made and prints the WRITES that bring the
+   A script cannot call ArtifactData, so, like the retired doc scripts, it reads a board read the session made and prints the WRITES that bring the
    board to the vault's truth; the session sends each of `batches` (at most 50 writes each) as one ArtifactData `batch`, then lists the cards back (the Stop hook judges that read-back).
    Columns (status): idea, backlog, progress, review, done. The doc's sections map onto them: Ready for you = review (assignee Jarrad), You're on it = progress
    (assignee Jarrad), Claude's on it = progress (assignee Claude), Up next and the rest of the backlog = backlog, Done this session = done.

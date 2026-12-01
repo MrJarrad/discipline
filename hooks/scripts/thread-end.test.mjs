@@ -1,10 +1,10 @@
-// lane-end — the one deterministic parent call per lane-completion
+// thread-end — the one deterministic parent call per lane-completion
 // notification (`spend-levers` rule 5, 2026-09-22; round 2 fix same day:
 // 1.132.0, backlog 166: rows are keyed by a project-prefixed ID (`--id PF-9`),
 // resolved to that project's own queue file — a same-numbered row in another
 // project is in another file and can neither be refused nor overwritten).
 // Tests the pure row-lookup/replace logic only — no disk, git or gh here.
-// Run: node --test hooks/scripts/lane-end.test.mjs
+// Run: node --test hooks/scripts/thread-end.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -12,11 +12,11 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { replaceRowById, parseArgs } from "./lane-end.mjs";
+import { replaceRowById, parseArgs } from "./thread-end.mjs";
 import { discoverFiles } from "./lib/queue-ids.mjs";
 import { lockPath } from "./lib/row-alloc.mjs";
 
-const scriptPath = fileURLToPath(new URL("./lane-end.mjs", import.meta.url));
+const scriptPath = fileURLToPath(new URL("./thread-end.mjs", import.meta.url));
 
 
 test("parseArgs reads flag/value pairs", () => {
@@ -62,7 +62,7 @@ test("replaceRowById refuses a row absent from this project's queue, a duplicate
 });
 
 test("same number in two projects: writing PF-5 leaves HB-5 byte-identical (separate files, separate prefixes)", () => {
-  const vault = mkdtempSync(join(tmpdir(), "lane-end-xproj-"));
+  const vault = mkdtempSync(join(tmpdir(), "thread-end-xproj-"));
   const q = (px, name) => `---\nname: ${name}\nkind: queue\nprefix: ${px}\n---\n| # | Needed |\n| - | - |\n| ${px}-5 | ${name} five |\n`;
   mkdirSync(join(vault, "projects", "portfolio"), { recursive: true });
   mkdirSync(join(vault, "projects", "hoverboard"), { recursive: true });
@@ -80,12 +80,12 @@ test("same number in two projects: writing PF-5 leaves HB-5 byte-identical (sepa
 });
 
 // --- --then-merge / --then-build (scripts-not-agents Boundaries, 2026-09-22:
-// "lane-end.mjs may call 4 then 1 via flags") ---------------------------------
+// "thread-end.mjs may call 4 then 1 via flags") ---------------------------------
 
 function makeVaultWithQueue() {
-  const remoteDir = mkdtempSync(join(tmpdir(), "lane-end-vault-remote-"));
+  const remoteDir = mkdtempSync(join(tmpdir(), "thread-end-vault-remote-"));
   execFileSync("git", ["init", "-q", "--bare", remoteDir]);
-  const vault = mkdtempSync(join(tmpdir(), "lane-end-vault-"));
+  const vault = mkdtempSync(join(tmpdir(), "thread-end-vault-"));
   execFileSync("git", ["clone", "-q", remoteDir, vault]);
   execFileSync("git", ["-C", vault, "config", "user.email", "test@example.com"]);
   execFileSync("git", ["-C", vault, "config", "user.name", "test"]);
@@ -101,9 +101,9 @@ function makeVaultWithQueue() {
 }
 
 function makeTargetRepoWithPr(name) {
-  const remoteDir = mkdtempSync(join(tmpdir(), "lane-end-target-remote-"));
+  const remoteDir = mkdtempSync(join(tmpdir(), "thread-end-target-remote-"));
   execFileSync("git", ["init", "-q", "--bare", remoteDir]);
-  const repo = name ? join(mkdtempSync(join(tmpdir(), "lane-end-target-")), name) : mkdtempSync(join(tmpdir(), "lane-end-target-"));
+  const repo = name ? join(mkdtempSync(join(tmpdir(), "thread-end-target-")), name) : mkdtempSync(join(tmpdir(), "thread-end-target-"));
   execFileSync("git", ["clone", "-q", remoteDir, repo]);
   execFileSync("git", ["-C", repo, "config", "user.email", "test@example.com"]);
   execFileSync("git", ["-C", repo, "config", "user.name", "test"]);
@@ -139,9 +139,9 @@ exit 0
 test("--then-merge calls merge-after-review.mjs against the named PR and repo", () => {
   const vault = makeVaultWithQueue();
   const repo = makeTargetRepoWithPr();
-  const binDir = mkdtempSync(join(tmpdir(), "lane-end-bin-"));
+  const binDir = mkdtempSync(join(tmpdir(), "thread-end-bin-"));
   makeFakeGhBin(binDir);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   try {
     const out = execFileSync(
       "node",
@@ -169,14 +169,14 @@ test("--then-merge calls merge-after-review.mjs against the named PR and repo", 
 });
 
 // --- law: bare + worktrees layout (2026-09-22-scripts-not-agents § Layout) -
-// lane-end.mjs delegates all repo git work to merge-after-review.mjs /
+// thread-end.mjs delegates all repo git work to merge-after-review.mjs /
 // release-build.mjs — this proves the chain composes against a bare-layout
-// target without lane-end.mjs itself needing any layout-aware code.
+// target without thread-end.mjs itself needing any layout-aware code.
 
 function makeBareLayoutTargetRepoWithPr() {
-  const remoteDir = mkdtempSync(join(tmpdir(), "lane-end-bl-remote-"));
+  const remoteDir = mkdtempSync(join(tmpdir(), "thread-end-bl-remote-"));
   execFileSync("git", ["init", "-q", "--bare", remoteDir]);
-  const root = mkdtempSync(join(tmpdir(), "lane-end-bl-root-"));
+  const root = mkdtempSync(join(tmpdir(), "thread-end-bl-root-"));
   execFileSync("git", ["init", "-q", "--bare", join(root, ".bare")]);
   execFileSync("git", ["-C", join(root, ".bare"), "remote", "add", "origin", remoteDir]);
   execFileSync("git", ["--git-dir", join(root, ".bare"), "worktree", "add", "-b", "main", join(root, "main")]);
@@ -193,9 +193,9 @@ function makeBareLayoutTargetRepoWithPr() {
 test("law: --then-merge against a bare-layout repo ff-pulls main, never checking a branch out inside it", () => {
   const vault = makeVaultWithQueue();
   const { root, mainDir } = makeBareLayoutTargetRepoWithPr();
-  const binDir = mkdtempSync(join(tmpdir(), "lane-end-blbin-"));
+  const binDir = mkdtempSync(join(tmpdir(), "thread-end-blbin-"));
   makeFakeGhBin(binDir);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   try {
     const out = execFileSync(
       "node",
@@ -228,9 +228,9 @@ test("law: --then-merge against a bare-layout repo ff-pulls main, never checking
 
 test("--then-merge without --repo fails loud, naming the missing flag", () => {
   const vault = makeVaultWithQueue();
-  const binDir = mkdtempSync(join(tmpdir(), "lane-end-bin-"));
+  const binDir = mkdtempSync(join(tmpdir(), "thread-end-bin-"));
   makeFakeGhBin(binDir);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   try {
     assert.throws(() => {
       execFileSync(
@@ -272,13 +272,13 @@ function laneEndWithBacklog(extra, { bodyCommit = false } = {}) {
   execFileSync("git", ["-C", repo, "commit", "-q", "--allow-empty", "-m", "thing (#7)"]);
   if (bodyCommit) execFileSync("git", ["-C", repo, "commit", "-q", "--allow-empty", "-m", "bigger change (#8)", "-m", "Closes TP-103."]);
   const sha = execFileSync("git", ["-C", repo, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |",
     "--backlog", "projects/p/p-backlog.md", "--backlog-row", "TP-101", "--status", `done (#7 ${sha})`, "--drift-repo", repo, ...extra], { encoding: "utf8" });
   return { vault, r, sha };
 }
 
-test("lane-end flips the backlog row to done in the lane's own commit, then fails on remaining drift", () => {
+test("thread-end flips the backlog row to done in the lane's own commit, then fails on remaining drift", () => {
   const { vault, r, sha } = laneEndWithBacklog([]);
   const text = readFileSync(join(vault, "projects", "p", "p-backlog.md"), "utf8");
   assert.match(text, new RegExp(`\\| TP-101 \\| thing \\| d \\| done \\(#7 ${sha}\\) \\|`));
@@ -290,7 +290,7 @@ test("lane-end flips the backlog row to done in the lane's own commit, then fail
   assert.match(r.stderr + r.stdout, /drift projects\/p\/p-backlog\.md row TP-102/);
 });
 
-test("lane-end refuses a status outside the fixed set before writing anything", () => {
+test("thread-end refuses a status outside the fixed set before writing anything", () => {
   const vault = makeVaultWithQueue();
   mkdirSync(join(vault, "projects", "p"), { recursive: true });
   writeFileSync(join(vault, "projects", "p", "p-backlog.md"), BACKLOG_TEXT);
@@ -317,10 +317,10 @@ test("N3: --backlog alone, or --backlog-row with --backlog-add, is refused befor
 
 function runLaneEndPr(prJson) {
   const vault = makeVaultWithQueue();
-  const binDir = mkdtempSync(join(tmpdir(), "lane-end-prbin-"));
+  const binDir = mkdtempSync(join(tmpdir(), "thread-end-prbin-"));
   writeFileSync(join(binDir, "gh"), `#!/usr/bin/env bash\necho '${prJson}'\n`);
   chmodSync(join(binDir, "gh"), 0o755);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   try {
     return spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | new row |", "--pr", "owner/repo#9"], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
   } finally {
@@ -396,7 +396,7 @@ test("replaceRowById refuses replacement text containing a newline", () => {
   assert.match(r.reason, /newline/);
 });
 
-test("lane-end restores the queue's pre-write bytes when the post-write lint fails", () => {
+test("thread-end restores the queue's pre-write bytes when the post-write lint fails", () => {
   const vault = makeVaultWithQueue();
   const qpath = join(vault, "projects", "p", "p-queue.md");
   const bad = "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-1 | old row |\n| TP-2 | dup |\n| TP-2 | dup again |\n";
@@ -412,7 +412,7 @@ test("DISC-167: --backlog-add numbers above the queue's range too, and a cross-f
   const vault = makeVaultWithQueue();
   writeFileSync(join(vault, "projects", "p", "p-queue.md"), "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-500 | old row |\n");
   writeFileSync(join(vault, "projects", "p", "p-backlog.md"), BACKLOG_TEXT);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-500", "--text", "| TP-500 | landed |",
     "--backlog", "projects/p/p-backlog.md", "--backlog-add", "a new finding", "--offline"], { encoding: "utf8" });
   assert.match(readFileSync(join(vault, "projects", "p", "p-backlog.md"), "utf8"), /\| TP-501 \| a new finding \|/, r.stderr);
@@ -433,13 +433,13 @@ test("DISC-167 A1: --backlog-add re-reads the backlog after taking the lock (a w
   writeFileSync(join(vault, "projects", "p", "p-queue.md"), "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-500 | old row |\n");
   const bpath = join(vault, "projects", "p", "p-backlog.md");
   writeFileSync(bpath, BACKLOG_TEXT);
-  // A holder owns the lock, appends TP-900 to the backlog, then lets go; lane-end is already waiting.
+  // A holder owns the lock, appends TP-900 to the backlog, then lets go; thread-end is already waiting.
   const holder = `import { acquireVaultLock } from ${JSON.stringify(rowAllocUrl)}; import { readFileSync, writeFileSync } from "node:fs";
     const rel = acquireVaultLock(${JSON.stringify(vault)}); console.log("held");
     setTimeout(() => { const t = readFileSync(${JSON.stringify(bpath)}, "utf8"); writeFileSync(${JSON.stringify(bpath)}, t.replace("\\n\\n## Done", "\\n| TP-900 | racer | d | open |\\n\\n## Done")); rel(); }, 600);`;
   const h = spawn("node", ["--input-type=module", "-e", holder]);
   await new Promise((res) => h.stdout.once("data", res));
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const code = await new Promise((res) => {
     const c = spawn("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-500", "--text", "| TP-500 | landed |",
       "--backlog", "projects/p/p-backlog.md", "--backlog-add", "a new finding", "--offline"]);
@@ -451,7 +451,7 @@ test("DISC-167 A1: --backlog-add re-reads the backlog after taking the lock (a w
   assert.match(after, /\| TP-901 \| a new finding/);
 });
 
-test("DISC-167 A2: lane-end drops the lock before it commits and pushes", () => {
+test("DISC-167 A2: thread-end drops the lock before it commits and pushes", () => {
   const vault = makeVaultWithQueue();
   writeFileSync(join(vault, "projects", "p", "p-queue.md"), "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n| # | Needed |\n| - | - |\n| TP-500 | old row |\n");
   writeFileSync(join(vault, "projects", "p", "p-backlog.md"), BACKLOG_TEXT);
@@ -461,14 +461,14 @@ test("DISC-167 A2: lane-end drops the lock before it commits and pushes", () => 
   const hook = join(vault, ".git", "hooks", "pre-commit");
   writeFileSync(hook, `#!/bin/sh\nif [ -e "${lockPath(vault)}" ]; then echo held > "${seen}"; fi\nexit 0\n`);
   chmodSync(hook, 0o755);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-500", "--text", "| TP-500 | landed |",
     "--backlog", "projects/p/p-backlog.md", "--backlog-add", "a new finding", "--offline"], { encoding: "utf8" });
   assert.match(execFileSync("git", ["-C", vault, "log", "-1", "--format=%s"], { encoding: "utf8" }), /queue: row TP-500 landed/, r.stderr);
   assert.equal(existsSync(seen), false, "lock was still held while git ran");
 });
 
-test("DISC-168: an unrowed idea sheet in the vault does not stop lane-end writing the row; the drift report names it", () => {
+test("DISC-168: an unrowed idea sheet in the vault does not stop thread-end writing the row; the drift report names it", () => {
   const vault = makeVaultWithQueue();
   mkdirSync(join(vault, "projects", "p", "evidence", "x"), { recursive: true });
   writeFileSync(join(vault, "projects", "p", "evidence", "x", "ideas.md"), "---\nname: x\ndescription: \"Idea sheet (rung 2)\"\n---\n\n## 1. A\n\ntext\n");
@@ -479,9 +479,9 @@ test("DISC-168: an unrowed idea sheet in the vault does not stop lane-end writin
   rmSync(vault, { recursive: true, force: true });
 });
 
-// DISC-253: after the lane's own row, lane-end lists every other open row a merged PR names, so a row
+// DISC-253: after the lane's own row, thread-end lists every other open row a merged PR names, so a row
 // closed by a PR that never cites it is flipped or explained, not left open for weeks. Report-only.
-test("DISC-253: lane-end prints 'also named by merged PRs' for an open row only a PR body names", () => {
+test("DISC-253: thread-end prints 'also named by merged PRs' for an open row only a PR body names", () => {
   const { r } = laneEndWithBacklog([], { bodyCommit: true });
   const out = r.stdout + r.stderr;
   assert.match(out, /also named by merged PRs.*TP-103/);
@@ -498,7 +498,7 @@ test("DISC-266: --backlog-add raises the queue's and backlog's Next free number 
   const qpath = join(vault, "projects", "p", "p-queue.md"), bpath = join(vault, "projects", "p", "p-backlog.md");
   writeFileSync(qpath, "---\nname: p-queue\nkind: queue\nprefix: TP\n---\n**Next free number: 501** (highest used 500).\n\n| # | Needed |\n| - | - |\n| TP-500 | old row |\n");
   writeFileSync(bpath, BACKLOG_TEXT);
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-500", "--text", "| TP-500 | landed |",
     "--backlog", "projects/p/p-backlog.md", "--backlog-add", "a new finding", "--offline"], { encoding: "utf8" });
   assert.match(readFileSync(bpath, "utf8"), /\| TP-501 \| a new finding \|/, r.stderr);
@@ -508,15 +508,15 @@ test("DISC-266: --backlog-add raises the queue's and backlog's Next free number 
 
 test("DISC-268: --helper <session id> records the landed helper in <session-dir>/landed-helpers for the sweep", () => {
   const vault = makeVaultWithQueue();
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |", "--helper", "session_h9"], { encoding: "utf8" });
   assert.match(readFileSync(join(sessionDir, "landed-helpers"), "utf8"), /^session_h9$/m, r.stderr);
   assert.match(r.stdout, /session_h9/);
   rmSync(vault, { recursive: true, force: true });
 });
 
-// DISC-325: one comma list of helper + reviewer ids; lane-end prints the ordered calls so the parent archives in the same turn.
-import { archiveSequence } from "./lane-end.mjs";
+// DISC-325: one comma list of helper + reviewer ids; thread-end prints the ordered calls so the parent archives in the same turn.
+import { archiveSequence } from "./thread-end.mjs";
 test("DISC-325: archiveSequence orders every get_session, then every archive_session", () => {
   const s = archiveSequence(["session_a", "session_b"], "/plug/hooks/scripts");
   const at = (re) => s.findIndex((l) => re.test(l));
@@ -524,7 +524,7 @@ test("DISC-325: archiveSequence orders every get_session, then every archive_ses
 });
 test("DISC-325: --helper takes a comma list: each id lands in landed-helpers and the sequence prints for each", () => {
   const vault = makeVaultWithQueue();
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |", "--helper", "session_h1,session_r1"], { encoding: "utf8" });
   const landed = readFileSync(join(sessionDir, "landed-helpers"), "utf8").split("\n").filter(Boolean);
   assert.deepEqual(landed, ["session_h1", "session_r1"], r.stderr);
@@ -534,7 +534,7 @@ test("DISC-325: --helper takes a comma list: each id lands in landed-helpers and
 });
 test("DISC-325: no --helper prints no archive sequence", () => {
   const vault = makeVaultWithQueue();
-  const sessionDir = mkdtempSync(join(tmpdir(), "lane-end-session-"));
+  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |"], { encoding: "utf8" });
   assert.doesNotMatch(r.stdout, /archive_session/);
   rmSync(vault, { recursive: true, force: true });

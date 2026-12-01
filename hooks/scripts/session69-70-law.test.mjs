@@ -47,7 +47,7 @@ test("s70 2 (covered 1.188.0): the merge gate trusts the session's own get_me lo
 });
 
 test("s70 4: list rows are flipped by tool, the status grammar is fixed, and the check runs before push", () => {
-  has(WR, "**Flip a list row with `lane-end.mjs --backlog`, and run `list-drift-check.mjs` locally before pushing**");
+  has(WR, "**Flip a list row with `thread-end.mjs --backlog`, and run `list-drift-check.mjs` locally before pushing**");
   assert.equal(parseStatus("done (no change needed)"), null, "a no-change row is moot, never done");
   assert.equal(parseStatus("moot (no change needed)").kind, "moot");
 });

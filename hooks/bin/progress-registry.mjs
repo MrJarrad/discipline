@@ -10,7 +10,7 @@
    requires and validates at dispatch). A lane is added the moment its
    dispatch is allowed (no separate "remember to start a watcher" step) and
    removed the moment its doer session ends (`progress-registry-cleanup.mjs`,
-   wired to `SubagentStop`) or by `lane-sweep.mjs`'s stale-entry backstop.
+   wired to `SubagentStop`) or by `thread-sweep.mjs`'s stale-entry backstop.
 
    Global, not per-repo: the parent dispatches across many repos/worktrees
    from one long-lived session, so the registry lives in the parent's own

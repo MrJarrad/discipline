@@ -50,7 +50,7 @@
 
    Usage: node list-drift-check.mjs --vault <root> [--repo <path>[,<path>]]... [--fix] [--stale [--days N]] [--discipline-empty] [--new-vs <base vault>]
    --new-vs <base>: print and fail (exit 1) only on failing findings this vault adds over <base> (DISC-255), then one JSON stamp line `{"listDriftCheck":{head,base,added,clean,origin}}` that merge-review-gate reads (DISC-395).
-   Also exports the row editors lane-end uses (setRowStatus, addRow).        */
+   Also exports the row editors thread-end uses (setRowStatus, addRow).        */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -371,7 +371,7 @@ export function newFailingFindings(head, base, repos = []) {
 
 export const formatFinding = (f) => `${f.kind} ${f.file || f.project}${f.row ? ` row ${f.row}` : ""}: ${f.msg}`;
 
-/* --- row editors (lane-end flips a row in the same action as its event) --- */
+/* --- row editors (thread-end flips a row in the same action as its event) --- */
 
 /* Last line of the section's last `| # |`-headed table. A `|` block with no header
    (stranded rows) is never the target, or rows would be appended to it and rotated

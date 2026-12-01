@@ -17,7 +17,7 @@ test("keep design handoff: the pair stays the contract, the MCP does not replace
 test("DISC-184: no-export jobs for annotations, interactions and props, losses named", () => {
   const s = flat("skills/capture-figma/SKILL.md");
   assert.match(s, /\*\*No export:\*\* read annotations, prototype interactions and component props live \(MCP \+ REST\) and name what the job cannot return/);
-  const l = flat("skills/capture-figma/references/LANES-AND-TOOLS.md");
+  const l = flat("skills/capture-figma/references/JOBS-AND-TOOLS.md");
   assert.match(l, /## No-export jobs/);
   assert.match(l, /\| Annotations \| REST node `annotations\[\]\.label`.*`category` \(Interaction \/ Development\) and `labelMarkdown`/);
   assert.match(l, /\| Prototype interactions \| REST node `interactions`.*`get_motion_context`/);
@@ -26,12 +26,12 @@ test("DISC-184: no-export jobs for annotations, interactions and props, losses n
 });
 test("DISC-184: an export exists -> live annotations spot-checked against annotations[]", () => {
   assert.match(flat("skills/capture-figma/SKILL.md"), /\*\*Export exists:\*\* spot-check live annotations against its `annotations\[\]`; a mismatch is a finding before the build/);
-  assert.match(flat("skills/capture-figma/references/LANES-AND-TOOLS.md"), /compare each live `annotations\[\]\.label` with the export layer's `annotations\[\]\.label`.*reported before the build as an export-drift finding/);
+  assert.match(flat("skills/capture-figma/references/JOBS-AND-TOOLS.md"), /compare each live `annotations\[\]\.label` with the export layer's `annotations\[\]\.label`.*reported before the build as an export-drift finding/);
   assert.match(flat("skills/handoff-to-code/SKILL.md"), /and the live-annotation spot check/);
 });
 test("cloud subagents: no Figma MCP, REST is the cloud route, thread holds the MCP", () => {
   assert.match(flat("skills/capture-figma/SKILL.md"), /cloud subagents get no Figma MCP, so \*\*REST is the cloud route\*\* \(`curl api\.figma\.com`, proxy-authenticated, no token\)/);
-  assert.match(flat("skills/capture-figma/references/LANES-AND-TOOLS.md"), /Brief a Figma-reading subagent with this route; the thread alone holds the MCP and `use_figma` writes/);
+  assert.match(flat("skills/capture-figma/references/JOBS-AND-TOOLS.md"), /Brief a Figma-reading subagent with this route; the thread alone holds the MCP and `use_figma` writes/);
   assert.match(flat("skills/routing/references/HARD-RULES.md"), /\*\*In a cloud session no subagent gets them\*\*: brief the REST route/);
 });
 test("use_figma annotation writes walk to the outermost instance", () => {

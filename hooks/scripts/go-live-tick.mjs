@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /* go-live-tick — DISC-310 (parent s82: "tick go-live on merge"). When a row that is a line of a project's go-live file (`projects/<p>/<p>-go-live.md`,
-   `- [ ] PF-1445 · title`) merges, this prints the line to tick and the "Launch: N of M done" line the Status doc then shows; --apply writes the tick
-   into the file (a vault branch change, reviewed like any vault note). The doc itself follows by re-running status-layout.mjs, which prints the
-   setLaunchLine / setUpNext ops. Group 5 (after launch) lines tick but never change the count.
+   `- [ ] PF-1445 · title`) merges, this prints the line to tick and the "Launch: N of M done" line the board then shows; --apply writes the tick
+   into the file (a vault branch change, reviewed like any vault note). The board follows by re-running status-layout.mjs --board-json. Group 5 (after launch) lines tick but never change the count.
    Usage: node go-live-tick.mjs --vault <root> --rows PF-1445[,PF-1446] [--apply]  -> JSON { ticked, already, notFound, launch, file, noGoLive } */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";

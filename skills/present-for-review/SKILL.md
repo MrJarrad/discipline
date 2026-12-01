@@ -74,7 +74,7 @@ Example (fix, native): *Problem: the thin line around the pills was using the wr
 Example (fix, web): *Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. Ready to look. [jarrad.design](https://jarrad.design)*
 Example (feature, web): *Ready to look. The pricing table now sorts by plan tier. [jarrad.design](https://jarrad.design)*
 
-The ask itself is a decision card (`skills/routing/references/OPERATOR-REPLIES.md` § Asks, the queue and the Status Board); its card on the Status Board moves to Ready for you the same turn.
+The ask itself is a decision card (`skills/routing/references/OPERATOR-REPLIES.md` § Asks, the queue and the Status Board); its card on the Status Board moves to review the same turn.
 
 ## Deploy commands stand alone
 

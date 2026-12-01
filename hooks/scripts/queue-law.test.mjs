@@ -8,11 +8,11 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { lintLessonLedger, namedRulingsFromChangedEntry, topChangedEntry } from "./lesson-ledger.mjs";
-import { matchProcess, parseEtimeSeconds, parseWorktreePorcelain, shellExecutableBasename, worktreesToRemove } from "./lane-sweep.mjs";
+import { matchProcess, parseEtimeSeconds, parseWorktreePorcelain, shellExecutableBasename, worktreesToRemove } from "./thread-sweep.mjs";
 import { spawnSync } from "node:child_process";
 import { checkAgentDispatch, checkComponentSystemProgress, checkLineNoReadBack, checkSkillsNamed, checkSourceContractLockRows } from "../bin/agent-dispatch-gate.mjs";
 import { GRANDFATHERED, duplicateRowNumbers, rowWritten } from "./queue-write-check.mjs";
-import { replaceRowById } from "./lane-end.mjs";
+import { replaceRowById } from "./thread-end.mjs";
 import { readLoaded } from "./skill-text.mjs"; // a SKILL.md path reads as the loaded skill: body + linked references
 
 // ======== queue-1810-law ========
@@ -94,7 +94,7 @@ test("the worktree-name rule names the lane-kind forms and the own-tree limit", 
   for (const form of ["upload-<sha>", "review-r<n>-<sha>", "fix-<sha>-<topic>"]) {
     assert.ok(doerRules.includes(form), `doer-rules.md is missing the ${form} form`);
   }
-  assert.match(read("skills/merge-review/SKILL.md"), /own\*\* lane-named tree/i);
+  assert.match(read("skills/merge-review/SKILL.md"), /own\*\* job-named tree/i);
 });
 
 // --- borders-paint-at-whole-css-pixels-2026-09-16 ---------------------------
@@ -881,7 +881,7 @@ test("plugin.json and marketplace.json carry one matching semver, at or past 1.8
 //
 // (1) lane-progress-file — "can we update discipline so progress isn't so
 // blind?" -> "Yes". Every lane above trivial keeps a progress file at the
-// path the brief names (default `<lane evidence dir>/progress.md`). The doer
+// path the brief names (default `<job evidence dir>/progress.md`). The doer
 // appends one timestamped line at each fixed milestone: read-back returned ·
 // red test written · cause found · green · gates green · uploaded/pushed. The
 // parent reads the file on any operator status ask. Time cap: no new
@@ -914,7 +914,7 @@ test("doer-rules.md § You are the doer states the progress file, default path, 
   const dr = flat(read("doer-rules.md"));
   // 1.92.0 Change 4: "Progress is a file, not a stop" -> "Progress is a file, with a clock".
   assert.match(dr, /Progress is a file, with a clock/);
-  assert.match(dr, /`<lane evidence dir>\/progress\.md`/);
+  assert.match(dr, /`<job evidence dir>\/progress\.md`/);
   assert.match(dr, /read-back returned.*red test written.*cause found.*green.*gates green.*uploaded\/pushed/);
   assert.match(dr, /never replaces the fixed evidence return/);
 });
@@ -932,7 +932,7 @@ test("doer-rules.md places the progress-file rule after the read-back step", () 
 test("dispatch-brief's four-part brief carries a ## Progress path field", () => {
   const db = flat(read("skills/dispatch-brief/SKILL.md"));
   assert.match(db, /\*\*`## Progress`\*\* — the progress-file path/);
-  assert.match(db, /Default `<lane evidence dir>\/progress\.md`/);
+  assert.match(db, /Default `<job evidence dir>\/progress\.md`/);
 });
 
 test("dispatch-brief's checklist gains the ## Progress row", () => {
@@ -1297,12 +1297,12 @@ test("doer-rules.md states a standalone component job uploads at done, unless th
 
 // ======== queue-1900-law ========
 {
-// The 1.90.0 queue: lane-end sweep is a script; doers never poll (operator
+// The 1.90.0 queue: thread-end sweep is a script; doers never poll (operator
 // ruling 2026-09-21, `lane-end-sweep`) — on orphaned `until … sleep` loops
 // from finished lanes: "can we do something to make sure they just [don't]
 // stick around moving forward". (1) `doer-rules.md` § You are the doer gains
 // a no-polling-loops / no-detached-shells rule, echoed one line in each doer
-// agent file. (2) `hooks/scripts/lane-sweep.mjs`, run by the parent on every
+// agent file. (2) `hooks/scripts/thread-sweep.mjs`, run by the parent on every
 // completion notification, stops next servers on ports >= 3220 (never
 // 3210/3211), Playwright/headless Chromium, and any shell referencing the
 // session's task-output directory. `routing`'s baton row and
@@ -1355,7 +1355,7 @@ test("each doer agent file points at the no-polling-loops rule", () => {
 
 // --- routing baton row + output-styles --------------------------------------
 
-// --- lane-sweep.mjs: the port fence, unit-tested with a fake process table -
+// --- thread-sweep.mjs: the port fence, unit-tested with a fake process table -
 
 test("a next server on port 3220+, old enough, is matched and swept", () => {
   const proc = { pid: 100, ppid: 900, etime: "01:00:00", argv: "node .../next-server" };
@@ -1463,8 +1463,8 @@ test("an unrelated process is never matched", () => {
   assert.equal(matchProcess(proc, new Map(), "/session/dir").match, false);
 });
 
-test("lane-sweep.mjs exits 0 and prints one line per matched process", () => {
-  const script = read("hooks/scripts/lane-sweep.mjs");
+test("thread-sweep.mjs exits 0 and prints one line per matched process", () => {
+  const script = read("hooks/scripts/thread-sweep.mjs");
   assert.match(script, /process\.exit\(0\)/);
   assert.match(script, /Node built-ins only/);
 });
@@ -1475,7 +1475,7 @@ test("lane-sweep.mjs exits 0 and prints one line per matched process", () => {
 // killed on a real run)
 
 test("the sweep's own pid is excluded even though its argv matches the session dir", () => {
-  const proc = { pid: 500, etime: "00:00", argv: "node lane-sweep.mjs --session-dir /session/dir" };
+  const proc = { pid: 500, etime: "00:00", argv: "node thread-sweep.mjs --session-dir /session/dir" };
   const excludePids = new Set([500, 499, 1]);
   const result = matchProcess(proc, new Map(), "/session/dir", excludePids);
   assert.equal(result.match, false);
@@ -1521,7 +1521,7 @@ test("parseEtimeSeconds handles mm:ss, hh:mm:ss, and dd-hh:mm:ss forms", () => {
 });
 
 // --- reviewer round 2, S1: session-dir rule scoped to shells only -----------
-// `lane-sweep.mjs:76` matched any process whose argv contained the session
+// `thread-sweep.mjs:76` matched any process whose argv contained the session
 // dir — an editor or `tail` on a session file would have been killed. Fixed:
 // the rule applies only when the argv's leading executable, path-stripped,
 // is `sh`, `bash`, or `zsh`.
@@ -1638,7 +1638,7 @@ test("doer-rules.md § Repo and safety carries the worktree fence", () => {
   );
 });
 
-// --- lane-sweep.mjs --worktrees: unit-tested against a fake worktree list --
+// --- thread-sweep.mjs --worktrees: unit-tested against a fake worktree list --
 
 test("a worktree under worktrees/ with a merged branch is removed", () => {
   const worktrees = [
@@ -1706,8 +1706,8 @@ test("parseWorktreePorcelain reads path + branch pairs from git worktree list --
   ]);
 });
 
-test("lane-sweep.mjs supports --worktrees on the CLI surface", () => {
-  const script = read("hooks/scripts/lane-sweep.mjs");
+test("thread-sweep.mjs supports --worktrees on the CLI surface", () => {
+  const script = read("hooks/scripts/thread-sweep.mjs");
   assert.match(script, /--worktrees/);
   assert.match(script, /worktreesToRemove/);
 });
@@ -2033,27 +2033,27 @@ test("dispatch-brief: repeats the one-line read-back reply rule", () => {
   assert.match(doc, /the thread's reply is one line/);
 });
 
-// --- Rule 5: lane-end.mjs is one deterministic parent call ------------------
+// --- Rule 5: thread-end.mjs is one deterministic parent call ------------------
 
 
-test("lane-end: replaceRowById refuses a row absent from the project's queue", () => {
+test("thread-end: replaceRowById refuses a row absent from the project's queue", () => {
   assert.equal(replaceRowById("| PF-1 | x |\n", "PF-9", "| PF-9 | y |").ok, false);
 });
 
-test("lane-end: replaceRowById refuses a bare number — no unkeyed fallback", () => {
+test("thread-end: replaceRowById refuses a bare number — no unkeyed fallback", () => {
   assert.equal(replaceRowById("| PF-9 | x |\n", "9", "| 9 | z |").ok, false);
 });
 
-test("lane-end: row 9 in two projects — PF-9's write is neither falsely refused nor cross-written (backlog 166)", () => {
+test("thread-end: row 9 in two projects — PF-9's write is neither falsely refused nor cross-written (backlog 166)", () => {
   const pf = "| PF-9 | portfolio row |\n";
   const result = replaceRowById(pf, "PF-9", "| PF-9 | portfolio row, replaced |");
   assert.equal(result.ok, true, result.reason);
   assert.equal(replaceRowById(pf, "PF-9", "| HB-9 | hoverboard row |").ok, false);
 });
 
-test("routing: the baton table names lane-end.mjs as the lane-landed thread call", () => {
+test("routing: the baton table names thread-end.mjs as the lane-landed thread call", () => {
   const doc = flat(read("skills/routing/SKILL.md"));
-  assert.match(doc, /Thread runs\*\* `node <plugin>\/hooks\/scripts\/lane-end\.mjs`/);
+  assert.match(doc, /Thread runs\*\* `node <plugin>\/hooks\/scripts\/thread-end\.mjs`/);
 });
 
 // --- Ledger: rule 4 withdrawn, rule 5 encoded -------------------------------
@@ -2069,7 +2069,7 @@ test("the 1.92.1 CHANGED entry names rules 1-3 and 5, and rule 4's withdrawal", 
   const entry = entryMatch[0];
   assert.match(entry, /spend-levers/);
   assert.match(entry, /rule 4/);
-  assert.match(entry, /rule 5|lane-end/);
+  assert.match(entry, /rule 5|thread-end/);
 });
 }
 
@@ -2113,16 +2113,16 @@ for (const script of SCRIPTS) {
   });
 }
 
-// --- lane-end.mjs's --then-merge/--then-build chain -------------------------
+// --- thread-end.mjs's --then-merge/--then-build chain -------------------------
 
-test("lane-end.mjs supports --then-merge chaining to merge-after-review.mjs", () => {
-  const src = read("hooks/scripts/lane-end.mjs");
+test("thread-end.mjs supports --then-merge chaining to merge-after-review.mjs", () => {
+  const src = read("hooks/scripts/thread-end.mjs");
   assert.match(src, /then-merge/);
   assert.match(src, /merge-after-review\.mjs/);
 });
 
-test("lane-end.mjs's --then-merge chain also supports --then-build", () => {
-  const src = read("hooks/scripts/lane-end.mjs");
+test("thread-end.mjs's --then-merge chain also supports --then-build", () => {
+  const src = read("hooks/scripts/thread-end.mjs");
   assert.match(src, /then-build/);
 });
 
@@ -2723,8 +2723,8 @@ test("queue-write-check --lint: exit 0 clean, exit 1 naming the duplicate", () =
   assert.match(r.stderr, /duplicate row number 1 in "P"/);
 });
 
-test("lane-end runs the queue lint after the row write; vault-write names it", () => {
-  assert.match(read("hooks/scripts/lane-end.mjs"), /--lint/);
+test("thread-end runs the queue lint after the row write; vault-write names it", () => {
+  assert.match(read("hooks/scripts/thread-end.mjs"), /--lint/);
   assert.match(read("skills/vault-write/SKILL.md"), /queue-write-check\.mjs --lint/);
 });
 

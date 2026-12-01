@@ -16,7 +16,7 @@ subagents get no Figma MCP, so **REST is the cloud route** (`curl api.figma.com`
 | Reference | Holds |
 | --- | --- |
 | [READ-ORDER.md](references/READ-ORDER.md) | the six-step law in full, per-level descent, values arbitration |
-| [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) | job mechanics, `figma-node.mjs`, known limits, Cloud/Mac sync |
+| [JOBS-AND-TOOLS.md](references/JOBS-AND-TOOLS.md) | job mechanics, `figma-node.mjs`, known limits, Cloud/Mac sync |
 | [READ-STEPS.md](references/READ-STEPS.md) | Steps 1-4, the four-layer model, the tool-call order |
 | [DELTAS-AND-ARTIFACTS.md](references/DELTAS-AND-ARTIFACTS.md) | change taxonomy, the two artifacts, recapture |
 | [plugin-constraints.md](references/plugin-constraints.md) | the plugin's build constraints |
@@ -47,7 +47,7 @@ Any PNG the operator hands you as a design contract (not read live through `get_
 
 ## Job choice — three jobs, one hierarchy
 
-Pick by what's available, not by habit. Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md).
+Pick by what's available, not by habit. Mechanics: [JOBS-AND-TOOLS.md](references/JOBS-AND-TOOLS.md).
 
 1. **Portability floor — MCP.** Any file, nothing installed beyond the desktop bridge; also the quick live check against whatever is on screen.
 2. **REST, when `FIGMA_TOKEN` exists or in a cloud session** — no active-tab constraint, no lazy-page gaps, real `?version=` pinning. Prefer it **whenever the node id is already known**.
@@ -69,7 +69,7 @@ Read down; stop at the first rung that answers the question.
 The export pair stays the contract (`handoff-to-code`). **No export:** read annotations,
 prototype interactions and component props live (MCP + REST) and name what the job cannot
 return. **Export exists:** spot-check live annotations against its `annotations[]`; a mismatch
-is a finding before the build. Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) § No-export jobs.
+is a finding before the build. Mechanics: [JOBS-AND-TOOLS.md](references/JOBS-AND-TOOLS.md) § No-export jobs.
 
 ## Export shape — read it in `handoff-to-code`
 
