@@ -29,7 +29,7 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 
 ## Keeping a board current (DISC-426)
 
-After any row change: read the board's `cards` (ArtifactData list, no out_dir; add a `goals` read when goals changed), run `status-layout.mjs --vault <vault> --projects <PFX,...> --board-json <the read>` (`--goals-json`, `--set ROW=state --line ROW=text` as for the doc), send its `writes` as one ArtifactData batch (updates are pinned to the versions read), then list the cards again. The Stop hook judges that last read: a board write with none after it, or one the plan still wants writes for, is refused. `answered` cards are banked like chat answers; `lookPending` closes on his yes; `unknown` means pull the vault.
+After any row change: read the board's `cards` (ArtifactData list, no out_dir; add a `goals` read when goals changed), run `status-layout.mjs --vault <vault> --projects <PFX,...> --board-json <the read>` (`--goals-json`, `--set ROW=state --line ROW=text` as for the doc), send each of its `batches` (at most 50 writes) as one ArtifactData batch (updates are pinned to the versions read), then list the cards again. The Stop hook judges that last whole list: a board write with no read after it, or one the plan still wants writes for, is refused. `answered` cards are banked like chat answers; `lookPending` closes on his yes; `unknown` means pull the vault.
 
 ## Ideas and promotion
 

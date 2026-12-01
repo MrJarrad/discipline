@@ -67,13 +67,12 @@ export function boardWrite(input) {
   if (input?.action === "batch") return Array.isArray(input.writes) && input.writes.some((w) => BOARD_COLLECTIONS.test(w?.collection || ""));
   return BOARD_WRITES.has(input?.action) && BOARD_COLLECTIONS.test(input?.collection || "");
 }
-const boardReadOf = (input) => (["list", "query", "get"].includes(input?.action) && BOARD_COLLECTIONS.test(input?.collection || "") ? input.collection : null);
-/* the documents a board read returned: inline lines, or (out_dir) the JSON files the result lists */
-function boardDocs(text) {
-  const inline = parseBoardRead(text).cards;
-  if (inline.length) return inline;
-  const files = [...String(text).matchAll(/"(\/[^"]+\.json)"/g)].map((m) => m[1]);
-  return files.flatMap((f) => { try { return parseBoardRead([JSON.parse(readFileSync(f, "utf8"))]).cards; } catch { return []; } });
+/* review A1: only a whole-collection read can be judged: a `list` with no cursor and no out_dir. A get, a filtered query, a cursor page or an out_dir read is
+   still a read-back, but a partial one, so the check allows it (fail open) rather than calling the missing cards absent. */
+const boardReadOf = (input) => (["list", "query", "get"].includes(input?.action) && BOARD_COLLECTIONS.test(input?.collection || "") ? { collection: input.collection, whole: input.action === "list" && !input.out_dir && !input.query?.cursor } : null);
+function boardDocs(text, whole) {
+  if (!whole || /next_cursor|more (?:saved )?documents/i.test(String(text))) return null;
+  return parseBoardRead(text).cards;
 }
 export function lastTurn(transcriptText, docIds, boardIdList = []) {
   const ids = (Array.isArray(docIds) ? docIds : []).filter(Boolean);
@@ -95,8 +94,8 @@ export function lastTurn(transcriptText, docIds, boardIdList = []) {
         if (!call) continue;
         if (call.board) {
           if (b.is_error) continue;
-          const docs = boardDocs(textOf(b.content)), prev = readBack.board || { cards: null, goals: null };
-          readBack = { xml: null, board: { ...prev, [call.board]: docs } };
+          const docs = boardDocs(textOf(b.content), call.whole), prev = readBack.board || { cards: null, goals: null };
+          readBack = docs ? { xml: null, board: { ...prev, [call.board]: docs } } : call.board === "cards" ? { xml: null, board: { ...prev, partial: true } } : readBack;
           continue;
         }
         let data; try { data = JSON.parse(textOf(b.content)).data; } catch { continue; }
@@ -116,7 +115,7 @@ export function lastTurn(transcriptText, docIds, boardIdList = []) {
       if (boardIds.length && Array.isArray(c)) for (const b of c) {
         if (b?.type !== "tool_use" || !isArtifactData(b.name) || !onBoard(b.input, boardIds)) continue;
         const read = boardReadOf(b.input);
-        if (read) readCalls.set(b.id, { board: read });
+        if (read) readCalls.set(b.id, { board: read.collection, whole: read.whole });
         else if (boardWrite(b.input)) { docWrites.push(b.input || {}); docWritten = true; readBack = { xml: null, board: null }; }
       }
       if (docId && Array.isArray(c)) for (const b of c) if (b?.type === "tool_use" && /^mcp__.*__(update|batch)$/.test(b.name || "") && ids.some((id) => JSON.stringify(b.input || {}).includes(id)) && !commentOnly(b.input)) { docWrites.push(b.input || {}); readBack = { xml: null }; }
@@ -149,6 +148,7 @@ function checkReply({ text: raw, userTs, vault, sessionId, docWritten, answered 
      turn's last write (docReadBack, from lastTurn). A caller that passes no docReadBack (older callers) is not judged; an unjudgeable read (partial) is allowed. */
   /* DISC-426: a turn that wrote a Status Board leaves it in step with the vault; judged on the cards read back after the last write */
   if (docWritten === true && docReadBack && "board" in docReadBack) {
+    if (docReadBack.board?.partial && !docReadBack.board?.cards) return null;
     if (!docReadBack.board?.cards) return `Stop check (DISC-426): this turn wrote the Status Board but never read its cards back after the last write, so it is unchecked. Read the cards back (ArtifactData list of \`cards\`, no out_dir), run \`status-layout.mjs --board-json -\` on it and send any writes, then end the turn${wake ? " with no chat text" : ""}.`;
     const issue = boardLayoutIssue({ vault, cards: docReadBack.board.cards, goals: docReadBack.board.goals, parseGoals });
     if (issue) return issue;

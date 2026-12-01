@@ -193,7 +193,7 @@ function main() {
     if (get("--board-json")) {
       const b = get("--board-json"), { cards } = parseBoardRead(readFileSync(b === "-" ? 0 : b, "utf8"));
       const p = boardPlan({ vault: resolveVaultRoot(vault), prefixes: String(get("--projects") || "").split(",").filter(Boolean), cards });
-      console.log(JSON.stringify({ writes: p.writes, toAdd: p.added, toTick: p.toDone, toReview: p.toReview, answered: p.answered, lookPending: p.lookPending, unknown: p.unknown, stale: p.stale }, null, 2));
+      console.log(JSON.stringify({ writes: p.writes, batches: p.batches, toAdd: p.added, toTick: p.toDone, toReview: p.toReview, answered: p.answered, lookPending: p.lookPending, unknown: p.unknown, stale: p.stale }, null, 2));
       return;
     }
     const doc = get("--doc");

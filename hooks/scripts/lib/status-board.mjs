@@ -3,7 +3,7 @@
      cards  one document per row, doc id = row id: { id, title, line, project, status, assignee, order, body, moved?, goal?, look?, lookUrl? }
      goals  one document per goal: { order, title, short, now, target, start, kind, note, result? }
    A script cannot call ArtifactData, so, like status-layout.mjs for the doc, it reads a board read the session made and prints the WRITES that bring the
-   board to the vault's truth; the session sends them as one ArtifactData `batch`, then reads the cards back (the Stop hook judges that read-back).
+   board to the vault's truth; the session sends each of `batches` (at most 50 writes each) as one ArtifactData `batch`, then lists the cards back (the Stop hook judges that read-back).
    Columns (status): idea, backlog, progress, review, done. The doc's sections map onto them: Ready for you = review (assignee Jarrad), You're on it = progress
    (assignee Jarrad), Claude's on it = progress (assignee Claude), Up next and the rest of the backlog = backlog, Done this session = done.
    What the plan enforces, from the vault's queue and backlog files (the source of truth):
@@ -118,12 +118,14 @@ const words = (t) => new Set(squash(t).split(" ").map((w) => w.replace(/(?:ed|s)
 const overlap = (a, b) => { const x = words(a), y = words(b), n = Math.min(x.size, y.size); return n ? [...x].filter((w) => y.has(w)).length / n : 0; };
 const goalOnBoard = (g, goals) => goals.some(({ data }) => { const have = [data.title, data.short].map(squash).filter(Boolean), name = squash(g.name); return have.some((h) => h.includes(name) || name.includes(h)) || overlap(g.name, data.title) >= 0.6; });
 
-export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoalList = [], set = {}, now = new Date().toISOString() }) {
+export const BATCH_MAX = 50; /* ArtifactData takes at most 50 writes in one batch */
+export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoalList = [], set = {}, now = new Date().toISOString(), requireVersions = true }) {
   const { rows } = vaultRows(vault, prefixes);
   const mine = new Set(prefixes);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const writes = [], added = [], toDone = [], toReview = [], toProgress = [], lookPending = [], answered = [], unknown = [], stale = [], setRows = [];
-  const pin = (c) => (c.version != null ? { if_version: c.version } : {});
+  /* review A2: an update to an existing card without its version would be refused by the server; a read with no versions (out_dir files, plain objects) cannot plan writes */
+  const pin = (c) => { if (c.version != null) return { if_version: c.version }; if (requireVersions) throw new Error(`${c.id} has no version in the read: list the cards without out_dir so every update can be pinned`); return {}; };
   const update = (c, data) => writes.push({ op: "update", collection: "cards", doc_id: c.id, data, ...pin(c) });
   const maxOrder = Math.max(0, ...cards.map((c) => Number(c.data.order) || 0));
   /* --set first: the session's own call on a row wins over every rule below for that row */
@@ -150,7 +152,8 @@ export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoal
       update(c, { status: "done", moved: now }); toDone.push(c.id); continue;
     }
     if (d.status === "done") { if (r.ask) answered.push(c.id); continue; }
-    if (r.ask && d.status !== "review") { update(c, { status: "review", assignee: OPERATOR, moved: now }); toReview.push(c.id); continue; }
+    /* review R2: an ask sits in review (Ready for you) or in progress with Jarrad (You're on it, `--set yours`); both are his */
+    if (r.ask && d.status !== "review" && !(d.status === "progress" && d.assignee === OPERATOR)) { update(c, { status: "review", assignee: OPERATOR, moved: now }); toReview.push(c.id); continue; }
     if (r.inFlight && (d.status === "backlog" || d.status === "idea")) { update(c, { status: "progress", assignee: "Claude", moved: now }); toProgress.push(c.id); continue; }
     if (d.status === "review" && !r.ask && !d.lookUrl && !d.look && d.assignee === OPERATOR) stale.push(c.id);
   }
@@ -173,7 +176,8 @@ export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoal
       goalsAdded.push(g.name);
     }
   }
-  return { writes, added, toDone, toReview, toProgress, set: setRows, goalsAdded, goalsChecked: Array.isArray(goals), lookPending, answered, unknown, stale };
+  const batches = []; for (let i = 0; i < writes.length; i += BATCH_MAX) batches.push(writes.slice(i, i + BATCH_MAX));
+  return { writes, batches, added, toDone, toReview, toProgress, set: setRows, goalsAdded, goalsChecked: Array.isArray(goals), lookPending, answered, unknown, stale };
 }
 
 /* For the Stop hook: is this read-back of the board in step with the vault? A reason string, or null (in step, or cannot be judged: fail-open, a hook
@@ -182,11 +186,12 @@ export function boardLayoutIssue({ vault, cards, goals = null, prefixes, parseGo
   try {
     if (!vault || !Array.isArray(cards) || !cards.length) return null;
     const reg = discoverFiles(vault);
-    const wanted = prefixes ?? [...new Set(cards.map((c) => /^([A-Z]{2,4})-/.exec(c.id)?.[1]).filter((p) => p && reg.byPrefix.has(p)))];
+    /* review R1: a board judges only the projects it is working on, the prefixes with at least one card not in done; a done card kept from another project (CV-132 on the Portfolio board) never pulls that project's backlog in */
+    const wanted = prefixes ?? [...new Set(cards.filter((c) => c.data?.status !== "done").map((c) => /^([A-Z]{2,4})-/.exec(c.id)?.[1]).filter((p) => p && reg.byPrefix.has(p)))];
     if (!wanted.length) return null;
-    const plan = boardPlan({ vault, prefixes: wanted, cards, goals, briefGoalList: goals && parseGoals ? briefGoals(vault, wanted, parseGoals) : [] });
+    const plan = boardPlan({ vault, prefixes: wanted, cards, goals, briefGoalList: goals && parseGoals ? briefGoals(vault, wanted, parseGoals) : [], requireVersions: false });
     if (!plan.writes.length) return null;
     const named = [...plan.toDone.map((x) => `${x} to done`), ...plan.toReview.map((x) => `${x} to review`), ...plan.toProgress.map((x) => `${x} to progress`), ...plan.added.map((x) => `add ${x}`), ...plan.goalsAdded.map((x) => `goal "${x}"`)];
-    return `Stop check (DISC-426): the Status Board is out of step with the vault: ${plan.writes.length} write(s) still wanted (${named.slice(0, 4).join("; ")}${named.length > 4 ? "; …" : ""}). Run \`status-layout.mjs --vault <vault> --projects ${wanted.join(",")} --board-json -\` on a fresh read of the board's cards (ArtifactData list, no out_dir), send its \`writes\` as one ArtifactData batch, read the cards back, then end the turn.`;
+    return `Stop check (DISC-426): the Status Board is out of step with the vault: ${plan.writes.length} write(s) still wanted (${named.slice(0, 4).join("; ")}${named.length > 4 ? "; …" : ""}). Run \`status-layout.mjs --vault <vault> --projects ${wanted.join(",")} --board-json -\` on a fresh read of the board's cards (ArtifactData list, no out_dir), send each of its \`batches\` as one ArtifactData batch, read the cards back, then end the turn.`;
   } catch { return null; }
 }

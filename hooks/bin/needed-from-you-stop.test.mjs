@@ -525,3 +525,12 @@ test("DISC-426: a state change with no board write is refused naming the board; 
   const reply_ = `Merged.\n\n## Needed from you\n\nFull list: [Status](https://claude.ai/artifact/${BOARD})\n`;
   assert.equal(check({ text: reply_, userTs: T, vault: v, docWritten: true }), null);
 });
+test("DISC-426 review A1: a partial read-back (get, filtered query, cursor page, out_dir, or a result with more pages) is not judged as the whole board", () => {
+  const out = [{ id: "DISC-1", data: { status: "progress" }, version: 2 }];
+  assert.equal(boardCheck(cardWrite, ad("g1", { action: "get", collection: "cards", doc_id: "DISC-1" }), adResult("g1", out)), null);
+  assert.equal(boardCheck(cardWrite, ad("q1", { action: "query", collection: "cards", query: { where: [["status", "eq", "progress"]] } }), adResult("q1", out)), null);
+  assert.equal(boardCheck(cardWrite, ad("l1", { action: "list", collection: "cards", out_dir: "/tmp/x" }), adResult("l1", out)), null);
+  const paged = JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "l2", content: [{ type: "text", text: `${JSON.stringify(out[0])}\nnext_cursor: abc` }] }] } });
+  assert.equal(boardCheck(cardWrite, ad("l2", { action: "list", collection: "cards" }), paged), null);
+  assert.match(boardCheck(cardWrite, ad("l3", { action: "list", collection: "cards" }), adResult("l3", out)), /DISC-1 to done/, "a whole list is judged");
+});

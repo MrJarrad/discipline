@@ -97,3 +97,29 @@ test("boardLayoutIssue names the wanted writes, passes a board in step, and fail
   assert.equal(boardLayoutIssue({ vault: v, cards: "nope" }), null);
   assert.equal(boardLayoutIssue({ vault: v, cards: [card("ZZ-1", { status: "progress" })] }), null, "a card no vault project owns cannot be judged");
 });
+
+// Review round 1 of #303.
+test("R1: the stop check judges only prefixes with a card not in done, so a kept done card from another project pulls nothing in", () => {
+  const v = vault({ backlog: "| DISC-10 | Open thing | d | open |\n" });
+  const put = (p, t) => { mkdirSync(join(v, p, ".."), { recursive: true }); writeFileSync(join(v, p), t); };
+  put("projects/canvas/canvas-backlog.md", `${FM("CV", "backlog")}## Open\n\n${HEAD}| CV-30 | Canvas thing | d | open |\n| CV-132 | Hand-off | d | open |\n`);
+  const cards = [card("DISC-10", { status: "backlog" }), card("CV-132", { status: "done" })];
+  assert.equal(boardLayoutIssue({ vault: v, cards }), null);
+});
+test("R2: an ask in progress with Jarrad (You're on it) is his already; --set yours sticks", () => {
+  const v = vault({ backlog: "| DISC-11 | Waiting one | d | waiting on operator |\n" });
+  assert.deepEqual(boardPlan({ vault: v, prefixes: ["DISC"], cards: [card("DISC-11", { status: "progress", assignee: "Jarrad" })] }).writes, []);
+  assert.deepEqual(boardPlan({ vault: v, prefixes: ["DISC"], cards: [card("DISC-11", { status: "progress", assignee: "Claude" })] }).toReview, ["DISC-11"]);
+});
+test("A2: a read with no versions cannot plan updates (the CLI refuses); the stop check still judges it", () => {
+  const v = vault();
+  const bare = [{ id: "DISC-1", version: null, data: { id: "DISC-1", status: "progress" } }];
+  assert.throws(() => boardPlan({ vault: v, prefixes: ["DISC"], cards: bare }), /no version[^]*without out_dir/);
+  assert.match(boardLayoutIssue({ vault: v, cards: bare }), /DISC-1 to done/);
+});
+test("A3: writes come split into batches of at most 50", () => {
+  const rows = Array.from({ length: 71 }, (_, i) => `| DISC-${100 + i} | Row ${i} | d | open |\n`).join("");
+  const p = boardPlan({ vault: vault({ backlog: rows }), prefixes: ["DISC"], cards: [] });
+  assert.equal(p.writes.length, 71);
+  assert.deepEqual(p.batches.map((b) => b.length), [50, 21]);
+});
