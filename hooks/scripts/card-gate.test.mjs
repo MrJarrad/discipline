@@ -119,7 +119,7 @@ test("CLI: a repo with no docs/site/inventory.md has the gate inactive, passing 
   const r = run(d);
   assert.equal(r.code, 0);
   assert.equal(r.out.cardGate.ok, true);
-  assert.equal(r.out.cardGate.notice, "card gate inactive: no docs/site/inventory.md");
+  assert.equal(r.out.cardGate.notice, "card gate inactive: no docs/features/inventory.md or docs/site/inventory.md");
 });
 
 test("CLI: an unknown head ref still fails closed", () => {
@@ -146,4 +146,51 @@ test("DISC-375 CLI: `Card: no change` on a commit that deletes inventory.md exem
   assert.equal(r.code, 0);
   assert.equal(r.out.cardGate.ok, true);
   assert.match(JSON.stringify(r.out.cardGate.exempt), /inventory moves to the wiki/);
+});
+
+// DISC-431: any product repo — docs/features/, with the scope set in the inventory's front matter.
+const FEATURES_INV = "---\nartifact: documentation\nmodule_root: \"\"\nmodule_dirs: packages, plugins\n---\n\n## Module index\n\n### `export` (1)\n\n| Module | n |\n| - | - |\n| `plugins/export/main.ts` | 1 |\n";
+const featuresRepo = () => {
+  const d = mkdtempSync(join(tmpdir(), "cardgate-f-"));
+  sh(d, "init", "-q", "-b", "main");
+  mkdirSync(join(d, "docs/features/cards"), { recursive: true }); mkdirSync(join(d, "plugins/export"), { recursive: true });
+  writeFileSync(join(d, "docs/features/inventory.md"), FEATURES_INV);
+  writeFileSync(join(d, "docs/features/cards/export.md"), "card\n");
+  writeFileSync(join(d, "plugins/export/main.ts"), "a\n");
+  writeFileSync(join(d, "README.md"), "r\n");
+  sh(d, "add", "-A"); sh(d, "commit", "-qm", "base");
+  sh(d, "checkout", "-qb", "work");
+  return d;
+};
+
+test("DISC-431 CLI: docs/features with a front-matter scope gates that repo's own folders", () => {
+  const d = featuresRepo();
+  writeFileSync(join(d, "plugins/export/main.ts"), "b\n"); sh(d, "commit", "-qam", "change");
+  const r = run(d);
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.out.cardGate.missing, [{ feature: "export", card: "docs/features/cards/export.md", modules: ["plugins/export/main.ts"] }]);
+});
+
+test("DISC-431 CLI: the docs/features card in the same branch passes; files outside the scope are ignored", () => {
+  const d = featuresRepo();
+  writeFileSync(join(d, "plugins/export/main.ts"), "b\n"); writeFileSync(join(d, "docs/features/cards/export.md"), "card2\n");
+  writeFileSync(join(d, "README.md"), "r2\n"); sh(d, "commit", "-qam", "change");
+  assert.equal(run(d).code, 0);
+});
+
+test("DISC-431 CLI: a new module in a watched folder with no inventory row fails as unmapped", () => {
+  const d = featuresRepo();
+  mkdirSync(join(d, "packages/core"), { recursive: true });
+  writeFileSync(join(d, "packages/core/index.ts"), "x\n"); sh(d, "add", "-A"); sh(d, "commit", "-qm", "new");
+  const r = run(d);
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.out.cardGate.unmapped, ["packages/core/index.ts"]);
+});
+
+test("DISC-431 CLI: deleting docs/features/inventory.md fails like the portfolio one", () => {
+  const d = featuresRepo();
+  sh(d, "rm", "-q", "docs/features/inventory.md"); sh(d, "commit", "-qm", "drop");
+  const r = run(d);
+  assert.equal(r.code, 1);
+  assert.match(r.out.cardGate.reason, /deletes docs\/features\/inventory\.md/);
 });

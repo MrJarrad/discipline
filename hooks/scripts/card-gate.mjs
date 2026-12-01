@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /* card-gate — DISC-367 slice 2 (operator 24 Nov: "make it our process iron-clad"). A change to a module that
-   jhd-portfolio's docs/site/inventory.md maps to a feature must carry that feature's card
-   (docs/site/cards/<feature>.md) in the same diff; the cards are how an agent knows how a feature behaves.
+   a product repo's docs inventory maps to a feature must carry that feature's card in the same diff; the cards
+   are how an agent knows how a feature behaves. DISC-431 (operator 1 Dec: every product repo): the docs live in
+   `docs/features/` (doc-formats' FEATURE-DOCS templates) or, for jhd-portfolio, `docs/site/`; cards are
+   `<docs>/cards/<feature>.md`. The inventory's front matter may set `module_root` (default `src/`, the prefix
+   of its module-index paths) and `module_dirs` (default `components, lib`, the folders under that root the gate
+   watches); jhd-portfolio's inventory sets neither and keeps its old scope.
    There are no GitHub Actions on private repos, so the check runs three ways: this CLI (an Engineer before
    handoff, a reviewer), and hooks/bin/card-gate-merge.mjs at the merge call.
 
@@ -12,20 +16,33 @@
    The index is read from the head's own inventory.md, so a PR that adds a module also adds its row.
    A head with no inventory.md passes with a notice (the gate is inactive until the cards land); a head that
    deletes the base's inventory.md fails (restore it).
-   Scope: src/components and src/lib, tests excluded. `shared` modules need no card (no behaviour of their own).
+   Scope: <module_root><each of module_dirs>, tests excluded. `shared` modules need no card (no behaviour of their own).
    A card counts when it is in the diff; whether it says the right thing is the reviewer's read.
    Escape: a commit message in the range carrying `Card: no change — <reason>` (reason required, echoed).   */
 import { spawnSync } from "node:child_process";
 import { prFiles } from "./vault-pr-files.mjs";
 
-const MODULE_DIR = /^src\/(?:components|lib)\//;
+export const DOCS_DIRS = ["docs/features", "docs/site"];
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const CODE = /\.(?:tsx?|jsx?|mjs|css)$/;
 const TEST = /(?:\.(?:test|spec)\.[a-z]+$|(?:^|\/)__tests__\/)/;
 const SHARED = "shared";
 export const EXEMPT = /^Card:\s*no change\s*[—–-]+\s*(\S.*)$/im;
 
-/* `### \`feature\` (n)` headings, each followed by table rows whose first cell is a backticked module under src/. */
+/* The inventory's front-matter scope: module_root (prefix of index paths) and module_dirs (watched folders). */
+export function parseScope(md) {
+  const fm = /^---\n([\s\S]*?)\n---/.exec(String(md).replace(/\r\n/g, "\n"))?.[1] || "";
+  const val = (k) => { const m = new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm); return m ? m[1].trim().replace(/^["']|["']$/g, "") : undefined; };
+  const root = val("module_root") ?? "src/";
+  const dirs = (val("module_dirs") ?? "components, lib").split(",").map((d) => d.trim().replace(/\/$/, "")).filter(Boolean);
+  const prefix = root && !root.endsWith("/") ? `${root}/` : root;
+  return { root: prefix, dir: new RegExp(`^${esc(prefix)}(?:${dirs.map(esc).join("|")})/`) };
+}
+
+/* `### \`feature\` (n)` headings, each followed by table rows whose first cell is a backticked module path
+   relative to the scope's module_root (`src/` unless the front matter says otherwise). */
 export function parseModuleIndex(md) {
+  const { root } = parseScope(md);
   const map = new Map();
   let feature = null;
   for (const line of String(md).split("\n")) {
@@ -33,13 +50,13 @@ export function parseModuleIndex(md) {
     if (h) { feature = h[1]; continue; }
     if (/^##\s/.test(line)) { feature = null; continue; }
     const m = feature && /^\|\s*`([^`]+)`\s*\|/.exec(line);
-    if (m) map.set(`src/${m[1]}`, feature);
+    if (m) map.set(`${root}${m[1]}`, feature);
   }
   return map;
 }
 
-export function cardGate({ files, index, exempt, deleted = [] }) {
-  const changed = files.filter((f) => MODULE_DIR.test(f) && CODE.test(f) && !TEST.test(f));
+export function cardGate({ files, index, exempt, deleted = [], docs = "docs/site", scope = /^src\/(?:components|lib)\// }) {
+  const changed = files.filter((f) => scope.test(f) && CODE.test(f) && !TEST.test(f));
   const byFeature = new Map();
   const unmapped = [];
   for (const f of changed) {
@@ -48,7 +65,7 @@ export function cardGate({ files, index, exempt, deleted = [] }) {
     if (feature === SHARED) continue;
     byFeature.set(feature, [...(byFeature.get(feature) || []), f]);
   }
-  const missing = [...byFeature].map(([feature, modules]) => ({ feature, card: `docs/site/cards/${feature}.md`, modules }))
+  const missing = [...byFeature].map(([feature, modules]) => ({ feature, card: `${docs}/cards/${feature}.md`, modules }))
     .filter((m) => !files.includes(m.card));
   const why = String(exempt ?? "").trim();
   const clean = !missing.length && !unmapped.length;
@@ -66,20 +83,28 @@ export function branchCheck({ repo, base, head }) {
   // The exemption is read first; with no card map yet (before the cards land) the gate is inactive, never a lock-out.
   const log = git(repo, "log", "--format=%B", `${base}..${head}`);
   const exempt = EXEMPT.exec(log.out || "")?.[1];
-  const tree = git(repo, "ls-tree", "--name-only", head, "docs/site/inventory.md");
-  if (!tree.ok) return fail(`cannot read ${head}: ${tree.err}`);
-  if (!tree.out) {
+  const has = (ref) => {
+    for (const dir of DOCS_DIRS) {
+      const t = git(repo, "ls-tree", "--name-only", ref, `${dir}/inventory.md`);
+      if (!t.ok) return { err: t.err };
+      if (t.out) return { dir };
+    }
+    return {};
+  };
+  const now = has(head);
+  if (now.err) return fail(`cannot read ${head}: ${now.err}`);
+  if (!now.dir) {
     // A deletion is not an inactive gate: the base had the map, the head dropped it.
-    const was = git(repo, "ls-tree", "--name-only", base, "docs/site/inventory.md");
-    if (was.ok && was.out && !exempt) return fail("this change deletes docs/site/inventory.md, the card map the gate reads: restore it (or add a commit with `Card: no change — <reason>`)");
+    const was = has(base);
+    if (was.dir && !exempt) return fail(`this change deletes ${was.dir}/inventory.md, the card map the gate reads: restore it (or add a commit with \`Card: no change — <reason>\`)`);
+    return { ok: true, files: [], missing: [], unmapped: [], notice: `card gate inactive: no ${DOCS_DIRS.map((d) => `${d}/inventory.md`).join(" or ")}`, ...(exempt ? { exempt } : {}) };
   }
-  if (!tree.out) return { ok: true, files: [], missing: [], unmapped: [], notice: "card gate inactive: no docs/site/inventory.md", ...(exempt ? { exempt } : {}) };
-  const inv = git(repo, "show", `${head}:docs/site/inventory.md`);
-  if (!inv.ok) return fail(`cannot read docs/site/inventory.md at ${head} (${inv.err})`);
+  const inv = git(repo, "show", `${head}:${now.dir}/inventory.md`);
+  if (!inv.ok) return fail(`cannot read ${now.dir}/inventory.md at ${head} (${inv.err})`);
   const d = git(repo, "diff", "--name-status", "--no-renames", `${base}...${head}`);
   if (!d.ok) return fail(`diff failed: ${d.err}`);
   const rows = d.out ? d.out.split("\n").map((l) => l.split("\t")) : [];
-  return cardGate({ files: rows.map((r) => r[1]), deleted: rows.filter((r) => r[0] === "D").map((r) => r[1]), index: parseModuleIndex(inv.out), exempt });
+  return cardGate({ files: rows.map((r) => r[1]), deleted: rows.filter((r) => r[0] === "D").map((r) => r[1]), index: parseModuleIndex(inv.out), exempt, docs: now.dir, scope: parseScope(inv.out).dir });
 }
 
 /* The same over a PR: GitHub's merge ref (vault-pr-files' fetch), base = its first parent. Incomplete -> fails closed. */

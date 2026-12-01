@@ -14,10 +14,24 @@ and must not be re-templated here.
 **Owning skill (content/process):** `discover-scope`
 **Storage:** `docs/discovery/{slug}/SCOPE.md`
 
+### FEATURE DOCS (every product repo)
+
+**Templates:** `feature-docs/README.template.md`, `INVENTORY.template.md`, `CARD.template.md` (from
+jhd-portfolio's `docs/site/`, DISC-367; every product repo since DISC-431, operator 1 Dec 2026).
+**Purpose:** how the product works, fast for an agent: one start page, an inventory that maps every module
+to exactly one feature, one card per feature (behaviour now, rulings verbatim, code, connections, tests).
+**Storage:** `docs/features/{README,inventory,disagreements}.md` and `docs/features/cards/<feature>.md`
+(jhd-portfolio keeps `docs/site/`).
+**Update when:** in the same PR as any behaviour change; the merge gate (`card-gate`) refuses a mapped
+module's change without its card, and a new module with no inventory row.
+**Created when:** a new product's first code PR (`new-product`). Projects whose cards already live in the vault
+(handoff toolkit, discipline, design system, hoverboard: `projects/<name>/features/`, checked by
+`vault-card-check.mjs`) keep them there; do not start a second set in the repo.
+
 ### DOCUMENTATION
 
 **Template:** `DOCUMENTATION.template.md`
-**Purpose:** Explain how a shipped feature, flow, or subsystem works — for onboarding and AI context.
+**Purpose:** Explain a cross-cutting subsystem or flow no single feature owns. A feature's behaviour goes on its card.
 **Owning skill (content/process):** whichever skill or agent ships the feature; no dedicated
 skill owns this content today — this is the genuine gap `doc-formats` fills.
 **Storage:** `docs/{topic-kebab}.md`
