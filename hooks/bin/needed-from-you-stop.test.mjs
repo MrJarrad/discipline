@@ -489,3 +489,48 @@ test("DISC-346: the same comment turn passes once the item is rewritten (update,
   assert.equal(check({ ...other, vault: v }), null);
   assert.equal(check({ ...lastTurn(turn(call346(D + "create", {}), reply("ok")), [DOC_ID]), vault: v }), null);
 });
+
+// DISC-426: on a Status Board the status write is an ArtifactData write to the board's cards or goals, and the read-back is a list of its cards.
+const BOARD = "BoardDisc1";
+function boardVault() {
+  const v = mkdtempSync(join(tmpdir(), "nfys-board-"));
+  const put = (p, t) => { mkdirSync(join(v, p, ".."), { recursive: true }); writeFileSync(join(v, p), t); };
+  const H = "| # | Item | Raised | Status |\n| - | --- | --- | --- |\n";
+  put("projects/jhd-discipline/jhd-discipline-backlog.md", `${FM("DISC", "backlog")}## Open\n\n${H}| DISC-10 | Open thing | d | open |\n\n## Done\n\n${H}| DISC-1 | Old thing | d | done (#1 abc1234) |\n`);
+  put("fleet/status-board-registry.md", `| Project | Board | Comment task | State |\n|---|---|---|---|\n| Discipline | https://claude.ai/artifact/${BOARD} | t | ok |\n`);
+  return v;
+}
+const ad = (id, input) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id, name: "ArtifactData", input: { url: `https://claude.ai/artifact/${BOARD}`, ...input } }] } });
+const adResult = (id, docs) => JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "text", text: `${docs.length} documents from collection "cards":\n=== BEGIN ARTIFACT DB 1 ===\n${docs.map((d) => JSON.stringify(d)).join("\n")}\n=== END ARTIFACT DB 1 ===` }] }] } });
+const inStep = [{ id: "DISC-10", data: { status: "backlog" }, version: 1 }, { id: "DISC-1", data: { status: "done" }, version: 2 }];
+const boardCheck = (...lines) => { const v = boardVault(); const t = lastTurn(turn(...lines, reply("Merged.")), [], [BOARD]); return check({ text: t.text, userTs: T, vault: v, docWritten: t.docWritten, docReadBack: t.docReadBack, stateChanges: t.stateChanges }); };
+const cardWrite = ad("w1", { action: "update", collection: "cards", doc_id: "DISC-1", data: { status: "done" }, if_version: 1 });
+test("DISC-426: a board write with no cards read back is refused; an out-of-step read-back is refused naming the write; an in-step one passes", () => {
+  assert.match(boardCheck(cardWrite), /DISC-426[^]*never read its cards back/);
+  assert.match(boardCheck(cardWrite, ad("r1", { action: "list", collection: "cards" }), adResult("r1", [{ id: "DISC-1", data: { status: "progress" }, version: 2 }])), /DISC-426[^]*DISC-1 to done/);
+  assert.equal(boardCheck(cardWrite, ad("r1", { action: "list", collection: "cards" }), adResult("r1", inStep)), null);
+});
+test("DISC-426: a read before the write does not count; a comments-only write or another artifact is not a board write", () => {
+  assert.match(boardCheck(ad("r1", { action: "list", collection: "cards" }), adResult("r1", inStep), cardWrite), /never read its cards back/);
+  const comment = lastTurn(turn(ad("c1", { action: "set", collection: "comments", doc_id: "x", data: { text: "done" } }), reply("ok")), [], [BOARD]);
+  assert.equal(comment.docWritten, false);
+  const other = lastTurn(turn(JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: "o", name: "ArtifactData", input: { url: "https://claude.ai/artifact/Other", action: "update", collection: "cards", doc_id: "DISC-1", data: {} } }] } }), reply("ok")), [], [BOARD]);
+  assert.equal(other.docWritten, false);
+  const batch = lastTurn(turn(ad("b1", { action: "batch", writes: [{ op: "update", collection: "cards", doc_id: "DISC-1", data: {}, if_version: 1 }] }), reply("ok")), [], [BOARD]);
+  assert.equal(batch.docWritten, true);
+});
+test("DISC-426: a state change with no board write is refused naming the board; the Full list link may name a registry board", () => {
+  const v = boardVault();
+  assert.match(check({ text: "", userTs: T, vault: v, docWritten: false, stateChanges: ["merge"] }), /Status doc or Board/);
+  const reply_ = `Merged.\n\n## Needed from you\n\nFull list: [Status](https://claude.ai/artifact/${BOARD})\n`;
+  assert.equal(check({ text: reply_, userTs: T, vault: v, docWritten: true }), null);
+});
+test("DISC-426 review A1: a partial read-back (get, filtered query, cursor page, out_dir, or a result with more pages) is not judged as the whole board", () => {
+  const out = [{ id: "DISC-1", data: { status: "progress" }, version: 2 }];
+  assert.equal(boardCheck(cardWrite, ad("g1", { action: "get", collection: "cards", doc_id: "DISC-1" }), adResult("g1", out)), null);
+  assert.equal(boardCheck(cardWrite, ad("q1", { action: "query", collection: "cards", query: { where: [["status", "eq", "progress"]] } }), adResult("q1", out)), null);
+  assert.equal(boardCheck(cardWrite, ad("l1", { action: "list", collection: "cards", out_dir: "/tmp/x" }), adResult("l1", out)), null);
+  const paged = JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "l2", content: [{ type: "text", text: `${JSON.stringify(out[0])}\nnext_cursor: abc` }] }] } });
+  assert.equal(boardCheck(cardWrite, ad("l2", { action: "list", collection: "cards" }), paged), null);
+  assert.match(boardCheck(cardWrite, ad("l3", { action: "list", collection: "cards" }), adResult("l3", out)), /DISC-1 to done/, "a whole list is judged");
+});
