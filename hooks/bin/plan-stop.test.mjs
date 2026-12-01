@@ -59,12 +59,29 @@ test("a running step needs something left running: a background agent, job, help
     assert.equal(run([...base, called(n, i, "a"), result("a"), said("x")]), null, n);
 });
 
-test("a launch from before both the checklist and this turn does not keep a later running step alive", () => {
-  const t = [user(WAKE), called("Agent", {}, "a"), result("a"), user("next"), ...plan("✱ Build"), said("x")];
+test("a wait started before both the checklist and this turn does not keep a later running step alive", () => {
+  const t = [user(WAKE), called("mcp__claude-code-remote__send_later", {}, "a"), result("a"), user("next"), ...plan("✱ Build"), said("x")];
   assert.equal(run(t)?.decision, "block");
   // launched after the checklist was posted in an earlier turn, and the new turn just answers a question: still running
   const t2 = [user(WAKE), ...plan("✱ Build"), called("Agent", {}, "a"), result("a"), user("how's it going?"), said("still building")];
   assert.equal(run(t2), null);
+});
+
+test("review #307 red 1: an agent launched before the checklist still counts as running in a later turn, until its task-notification says it finished", () => {
+  const launched = [user(WAKE), called("Agent", {}, "toolu_A"), result("toolu_A"), ...plan("✱ Review (reviewer running)"), said("x")];
+  const note = (status) => user(`<task-notification>\n<task-id>a1</task-id>\n<tool-use-id>toolu_A</tool-use-id>\n<status>${status}</status>\n</task-notification>`);
+  const later = [...launched, user('<wake reason="external-event">PR subscribed</wake>'), said("nothing new")];
+  assert.equal(run(launched), null);
+  assert.equal(run(later), null);
+  assert.equal(run([...launched, note("running"), said("x")]), null);
+  assert.equal(run([...launched, note("completed"), said("done")])?.decision, "block");
+  const bash = [user(WAKE), called("Bash", { run_in_background: true }, "toolu_B"), result("toolu_B"), user("next"), ...plan("✱ Build"), said("x")];
+  assert.equal(run(bash), null);
+});
+
+test("the hold says what to do when the step is already running, before telling it to start", () => {
+  const out = run([user(WAKE), ...plan("✱ Build"), said("x")]);
+  assert.match(out.reason, /If it is already running, say so on the line/);
 });
 
 test("no checklist, a thread resolved this turn, or a wrapped session is never held", () => {

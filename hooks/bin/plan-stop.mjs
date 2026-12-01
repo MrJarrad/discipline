@@ -4,8 +4,8 @@
    A thread's live plan is its progress checklist (the latest mcp__hearthbot__update_progress_checklist call). A turn may end
    only when every step on it is in a true state:
      ✓ done;
-     ✱ running: something was left running in the background (an Agent not run in the foreground, a background Bash, a
-       Workflow, a helper session, a Remote Control session, a scheduled wake, a PR subscription, a trigger) since the
+     ✱ running: a background Agent, Bash or Workflow is still running (launched in any turn, no final task-notification
+       yet), or a helper session, Remote Control session, scheduled wake, PR subscription or trigger was started since the
        earlier of this turn's start and the checklist's last update, OR the line names what it waits on;
      ○ not started: the line names what it waits on.
    "Names what it waits on" is a parenthesis `(blocked by X)`, `(waiting on X)` or `(waiting for X)` whose X is a real
@@ -21,7 +21,13 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const CHECKLIST = "mcp__hearthbot__update_progress_checklist";
-const LAUNCH = /^(Workflow|mcp__claude-code-remote__(create_session|send_later|subscribe_pr_activity|create_trigger|fire_trigger)|mcp__hearthbot__start_remote_control)$/;
+// Waits that end on their own schedule (a helper, a wake, a PR watch, a trigger, a Remote Control session): counted when
+// launched since the earlier of this turn's start and the checklist's last update.
+const WAIT = /^(mcp__claude-code-remote__(create_session|send_later|subscribe_pr_activity|create_trigger|fire_trigger)|mcp__hearthbot__start_remote_control)$/;
+// Background jobs that report back (a background Agent or Bash, a Workflow): running from launch until a task-notification
+// naming their tool-use id reports a final status, whichever turn they were launched in (review #307 round 1, red 1).
+const FINISHED = /<status>(?:completed|failed|killed|stopped|cancelled|canceled|error)<\/status>/;
+const TOOL_USE_ID = /<tool-use-id>([^<\s]+)<\/tool-use-id>/g;
 const NAMED = /\((?:blocked by|waiting on|waiting for)\s+([^)]+)\)/i;
 const VAGUE = /^(?:(?:to |and )?see\b.*|now|later|soon|tbd|tbc|nothing|n\/?a|it|this|that|something|more|a while|\?+)$/i;
 const blocks = (c) => (Array.isArray(c) ? c : []);
@@ -42,12 +48,13 @@ export function steps(text) {
    a resolve this turn, the final text. */
 export function readTranscript(text) {
   let pos = 0, turnStart = 0, checklist = null, checklistAt = -1, resolved = false, final = null;
-  const launches = [];
+  const launches = [], jobs = new Set();
   for (const raw of text.split("\n")) {
     if (!raw) continue;
     let e; try { e = JSON.parse(raw); } catch { continue; }
     pos++;
     const c = e.message?.content;
+    if (e.type !== "assistant" && raw.includes("<task-notification>") && FINISHED.test(raw)) for (const m of raw.matchAll(TOOL_USE_ID)) jobs.delete(m[1]);
     if (e.type === "user" && !e.isMeta && !blocks(c).some((b) => b?.type === "tool_result")) {
       turnStart = pos; resolved = false; final = null;
     } else if (e.type === "assistant") {
@@ -57,22 +64,23 @@ export function readTranscript(text) {
         const n = b.name || "", inp = b.input || {};
         if (n === CHECKLIST && typeof inp.text === "string") { checklist = inp.text; checklistAt = pos; }
         else if (n === "mcp__hearthbot__set_thread_resolved" && inp.resolved === true) resolved = true;
-        else if (LAUNCH.test(n) || (n === "Agent" && inp.run_in_background !== false) || (n === "Bash" && inp.run_in_background === true)) launches.push(pos);
+        else if (WAIT.test(n)) launches.push(pos);
+        else if (n === "Workflow" || (n === "Agent" && inp.run_in_background !== false) || (n === "Bash" && inp.run_in_background === true)) jobs.add(b.id);
       }
     }
   }
-  return { checklist, checklistAt, turnStart, launches, resolved, final };
+  return { checklist, checklistAt, turnStart, launches, jobs: jobs.size, resolved, final };
 }
 
-export function check({ checklist, checklistAt, turnStart, launches, resolved, final }) {
+export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, final }) {
   if (!checklist || resolved || (final && /^This session is wrapped/.test(final.trim()))) return null;
   const since = Math.min(turnStart, checklistAt);
-  const running = launches.some((p) => p >= since);
+  const running = jobs > 0 || launches.some((p) => p >= since);
   const bad = steps(checklist).filter((s) => s.mark !== "✓" && !named(s.line) && !(s.mark === "✱" && running));
   if (!bad.length) return null;
   return "Stop check (DISC-437, HARD-RULES 26(e)): the thread is going quiet with steps on its checklist that are neither done, " +
     "nor running, nor blocked by a named thing:\n" + bad.map((s) => `  ${s.line}`).join("\n") +
-    "\nStart each one now (or fork around what stops it: a workaround, or a backlog row in the project that owns the problem, " +
+    "\nIf it is already running, say so on the line, e.g. \"(waiting on the reviewer agent)\". Otherwise start each one now (or fork around what stops it: a workaround, or a backlog row in the project that owns the problem, " +
     "then carry on), or rewrite the line to end \"(blocked by X)\" / \"(waiting on X)\" naming the real thing: his answer, a review, " +
     "a merge, a Mac job. \"Waiting to see\" is not a reason. A step that needs him goes on the board and to the coordinator " +
     "with the link he answers from. Then update the checklist. This check holds the turn once.";

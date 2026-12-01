@@ -42,6 +42,6 @@ test("HARD-RULES 26(e): the checklist is the live plan, blockers fork, his asks 
     "the coordinator brings it to him with the link he answers from, so he never digs through threads",
     "Another project's problem is a row in its backlog (a vault-only PR), never relayed through him",
     "A release awaiting his go holds no other work",
-    "The coordinator reads every working thread's checklist on each wake; the hourly check is only the backstop",
+    "The coordinator reads every working thread's checklist on each wake; the hourly check is the backstop for a stall both miss",
   ]) assert.ok(rule.includes(s), s);
 });
