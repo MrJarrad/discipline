@@ -56,7 +56,7 @@ When the page's table changes, change the `TABLE` constant in the page's `index.
 
 ## The weekly review (Mondays)
 
-A scheduled task, "Weekly model routing review" (`trig_01K7AGEuGkArUiH48CfBT4Tt`, Mondays 7:43 London), starts a fresh Discipline thread. It:
+A scheduled task, "Weekly model routing review" (`trig_016ArYjeALeT52CdnyhP9znP`, Mondays 7:43 London), starts a fresh Discipline thread. It:
 
 1. Reads `data/routing/runs` for the last seven days (ArtifactData `query`, `date >=` that Monday minus seven days).
 2. Per job and model: threads, first-time share, redos, moves up. A cell is a candidate when it has at least 5 threads and either lands first time under 70% on a cheaper model (route it up) or lands first time at 95% or more on a model above the table's (route it down).
