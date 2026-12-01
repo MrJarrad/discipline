@@ -66,7 +66,7 @@ doc_id: <YYYY-MM-DD>-coordinator-<its session id>
 data: { date, project, thread: "Project coordinator", job: "coordination", model, outcome: "n/a", movedTo: "", note: "", costUsd, session }
 ```
 
-2. `model` is `external_metadata.last_served_model` (`opus`, `sonnet`, `haiku` or `fable`); `costUsd` is `usage.cost_usd` to two decimals, the cost to that moment. Writing again the same day replaces the cost, so the row ends at the full day's figure.
+2. `model` is the family word of `external_metadata.last_served_model` (`claude-sonnet-5-5` becomes `sonnet`; only `haiku`, `sonnet`, `opus` and `fable` reach the mix). `costUsd` is `usage.cost_usd` to two decimals: the session's running total at that moment, not the day's, so never add one session's rows together; read the latest. For the later write, take `if_version` from the first `set` result (or a `get` of the row).
 3. A new coordinator session after a recycle is a new row. The page counts `coordination` rows in the model mix by week and by project, and leaves them out of the first-time, redo and off-table checks. The weekly review skips them too.
 4. Backfilled 1 Dec from the session records: Discipline's two coordinators on 1 Dec (the ones before 1 Dec have no recorded session id).
 
