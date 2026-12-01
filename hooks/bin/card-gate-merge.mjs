@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* PreToolUse (mcp__github__merge_pull_request, and Bash for a `gh` merge) — DISC-367 slice 2, DISC-430. A product-repo PR
+/* PreToolUse (mcp__github__merge_pull_request, and Bash for a `gh` merge) — DISC-367 slice 2, DISC-431. A product-repo PR
    that changes a module its docs inventory maps to a feature merges only with that feature's card in the same PR (`hooks/scripts/card-gate.mjs`,
    escape `Card: no change — <reason>` in a commit message, reason echoed to the reviewer). The vault: silent. A repo with no
    docs inventory yet passes with a notice; a non-portfolio repo with no local clone passes with a notice.
@@ -7,7 +7,7 @@
    The clone is $JHD_PORTFOLIO_ROOT (portfolio) or $CARD_GATE_ROOT (others), else the hook's cwd when it is that
    repo's checkout, else /home/user/<repo> or the Mac path. For the portfolio, no readable clone denies; for every
    repo, a failed fetch or a crash once a merge is identified denies, naming the CLI to run by hand.
-   DISC-430: cloud threads have no GitHub MCP and merge with `gh api -X PUT repos/<o>/<r>/pulls/<n>/merge` (or the
+   DISC-431: cloud threads have no GitHub MCP and merge with `gh api -X PUT repos/<o>/<r>/pulls/<n>/merge` (or the
    `ccr/auto_merge` PUT); on the Mac it can be `gh pr merge <n>`. Those Bash commands are read as the same merge
    (`mergeTarget`), so the gate no longer misses every cloud merge (38 portfolio merges skipped it, 26 Nov-1 Dec). */
 import { spawnSync } from "node:child_process";
@@ -29,7 +29,7 @@ const isCloneOf = (dir, owner, repo) => {
 };
 /* Mac homes that are not ~/JHD/<repo>/main (vault CLAUDE.md, Mac paths). */
 const MAC = { "jhd-portfolio": "portfolio", "capture-app": "capture", discipline: "ai/discipline" };
-/* DISC-430: every product repo, not the vault (its merges have their own gate). */
+/* DISC-431: every product repo, not the vault (its merges have their own gate). */
 const SKIP = new Set(["jhd-vault"]);
 
 /* The merge a tool call makes, as { owner, repo, pullNumber, expectedHeadSha }, or null when it makes none.

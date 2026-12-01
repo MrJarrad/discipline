@@ -86,7 +86,7 @@ test("a head with no inventory.md passes with a printed notice, never a lock-out
   assert.match(JSON.parse(out).systemMessage, /card gate inactive: no docs\/features\/inventory\.md or docs\/site\/inventory\.md/);
 });
 
-// DISC-430: cloud threads merge with gh, not the GitHub MCP; the same gate reads those Bash commands.
+// DISC-431: cloud threads merge with gh, not the GitHub MCP; the same gate reads those Bash commands.
 const bash = (command, env = {}, cwd = tmpdir()) => {
   const out = execFileSync(process.execPath, [hook], {
     input: JSON.stringify({ tool_name: "Bash", cwd, tool_input: { command } }),
@@ -131,7 +131,7 @@ test("an unnumbered gh pr merge on a portfolio branch is refused, asking for the
   assert.match(r.permissionDecisionReason, /PR number/);
 });
 
-// DISC-430: every product repo. A docs/features repo merged through gh is held to its cards too.
+// DISC-431: every product repo. A docs/features repo merged through gh is held to its cards too.
 const featuresClone = ({ card }) => {
   const o = mkdtempSync(join(tmpdir(), "origin-f-"));
   git(o, "init", "-q", "-b", "main");
@@ -152,19 +152,19 @@ const featuresClone = ({ card }) => {
   return { c, head };
 };
 
-test("DISC-430: a figma-plugins gh merge changing a mapped module without its card is denied", () => {
+test("DISC-431: a figma-plugins gh merge changing a mapped module without its card is denied", () => {
   const { c, head } = featuresClone({ card: false });
   const r = bash(`gh api -X PUT repos/MrJarrad/figma-plugins/pulls/5/merge -f sha=${head}`, { CARD_GATE_ROOT: c });
   assert.equal(r.permissionDecision, "deny");
   assert.match(r.permissionDecisionReason, /docs\/features\/cards\/export\.md/);
 });
 
-test("DISC-430: the same merge with its card passes", () => {
+test("DISC-431: the same merge with its card passes", () => {
   const { c, head } = featuresClone({ card: true });
   assert.equal(bash(`gh api -X PUT repos/MrJarrad/figma-plugins/pulls/5/merge -f sha=${head}`, { CARD_GATE_ROOT: c }).permissionDecision, "allow");
 });
 
-test("DISC-430: a non-portfolio merge with no local clone passes, saying the cards were not checked", () => {
+test("DISC-431: a non-portfolio merge with no local clone passes, saying the cards were not checked", () => {
   const out = execFileSync(process.execPath, [hook], {
     input: JSON.stringify({ tool_name: "Bash", cwd: tmpdir(), tool_input: { command: "gh api -X PUT repos/MrJarrad/handoff-css/pulls/3/merge" } }),
     encoding: "utf8", env: { PATH: process.env.PATH, HOME: tmpdir(), CARD_GATE_ROOT: join(tmpdir(), "nowhere") },
@@ -172,7 +172,7 @@ test("DISC-430: a non-portfolio merge with no local clone passes, saying the car
   assert.match(JSON.parse(out).systemMessage, /no local handoff-css clone, feature cards not checked/);
 });
 
-test("DISC-430: a Bash call with unreadable input never blocks the shell", () => {
+test("DISC-431: a Bash call with unreadable input never blocks the shell", () => {
   const out = execFileSync(process.execPath, [hook], { input: "{not json", encoding: "utf8", env: { PATH: process.env.PATH, HOME: tmpdir() } });
   assert.equal(out.trim(), "");
 });

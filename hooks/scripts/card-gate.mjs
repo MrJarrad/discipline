@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* card-gate — DISC-367 slice 2 (operator 24 Nov: "make it our process iron-clad"). A change to a module that
    a product repo's docs inventory maps to a feature must carry that feature's card in the same diff; the cards
-   are how an agent knows how a feature behaves. DISC-430 (operator 1 Dec: every product repo): the docs live in
+   are how an agent knows how a feature behaves. DISC-431 (operator 1 Dec: every product repo): the docs live in
    `docs/features/` (doc-formats' FEATURE-DOCS templates) or, for jhd-portfolio, `docs/site/`; cards are
    `<docs>/cards/<feature>.md`. The inventory's front matter may set `module_root` (default `src/`, the prefix
    of its module-index paths) and `module_dirs` (default `components, lib`, the folders under that root the gate
