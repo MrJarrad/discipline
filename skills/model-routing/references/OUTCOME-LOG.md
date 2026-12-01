@@ -1,6 +1,6 @@
 # Outcome log and the weekly routing review
 
-Operator, 1 Dec 2026: the view should be "a way for me to understanding if model routing is working and if we're actually using the right models for the right work"; "it would even more helpful if the project coordinator had a view of it and we could use that data to improve model routing"; on cadence, "i'd maybe make this a weekly update, we'd likely have 100s of threads over a week". The native usage screens count tokens only, so the data comes from the threads themselves (backlog DISC-439).
+Operator, 1 Dec 2026: the view should be "a way for me to understanding if model routing is working and if we're actually using the right models for the right work"; "it would even more helpful if the project coordinator had a view of it and we could use that data to improve model routing"; on cadence, "i'd maybe make this a weekly update, we'd likely have 100s of threads over a week or close to". The native usage screens count tokens only, so the data comes from the threads themselves (backlog DISC-439).
 
 ## The page
 
