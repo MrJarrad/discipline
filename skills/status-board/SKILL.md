@@ -27,6 +27,10 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 6. Press Comment on a card once and read the store: the reply and the answered flag must be there before you call it done.
 7. Write the board URL and task id into the registry and the project brief; mark the project's doc retired in `coordinator/status-doc.md` (the operator ruled on 30 Nov that boards replace docs).
 
+## Keeping a board current (DISC-426)
+
+After any row change: read the board's `cards` (ArtifactData list, no out_dir; add a `goals` read when goals changed), run `status-layout.mjs --vault <vault> --projects <PFX,...> --board-json <the read>` (`--goals-json`, `--set ROW=state --line ROW=text` as for the doc), send its `writes` as one ArtifactData batch (updates are pinned to the versions read), then list the cards again. The Stop hook judges that last read: a board write with none after it, or one the plan still wants writes for, is refused. `answered` cards are banked like chat answers; `lookPending` closes on his yes; `unknown` means pull the vault.
+
 ## Ideas and promotion
 
 Every board has an **Ideas** column (status `idea`). A card's stage: **Idea**, then **Explored** (card field `explored` true: research and a rough scope attached), then **Promoted** only on the operator's "go": a written goal is added, the row's status becomes `open` and the card moves to Backlog. A brand-new idea with no project goes on the Ideas board only; on "go" it becomes its own project and board (`new-product`, then "Create a board"). An idea untouched for 30 days shows a keep-or-drop line on its card and is offered to the operator as keep or drop (`needed-from-you.mjs` prints it until he decides; keeping refreshes the Raised date, exploring does too). Seeding: a backlog row with status `idea` or `explored` becomes an `idea` card.

@@ -25,10 +25,12 @@
    DISC-310 / DISC-312: the whole-doc layout (sections, project headings and where an item sits, Up next, Done moves) is status-layout.mjs; this script is the
    row-level step and reads the layout's sections: Ready for you and You're on it mirror the queue, Claude's on it lists the lanes (the old Waiting on you and
    Running now names still read the same way).
-   Usage: node queue-page-sync.mjs --vault <root> --projects PF,HB [--doc <file with the doc text>] */
+   DISC-426: `--board-json <ArtifactData read of the board's cards>` gives the same row-level answer for a Status Board, as ArtifactData writes.
+   Usage: node queue-page-sync.mjs --vault <root> --projects PF,HB [--doc <file with the doc text> | --board-json <file|->] */
 import { readFileSync } from "node:fs";
 import { resolveVaultRoot } from "./lib/vault-root.mjs";
 import { neededFromYou } from "./needed-from-you.mjs";
+import { boardPlan, parseBoardRead } from "./lib/status-board.mjs";
 
 const cells = (line) => line.split("|").slice(1, -1).map((x) => x.trim());
 /* DISC-307 (operator s81: "ideally though we would consistently format things like i've done for pf-15131"; Recommended and Alternative are
@@ -185,8 +187,15 @@ function main() {
   const a = process.argv.slice(2);
   const get = (k) => { const i = a.indexOf(k); return i !== -1 ? a[i + 1] : undefined; };
   const vault = get("--vault");
-  if (!vault) { console.error("usage: queue-page-sync --vault <root> --projects PF,HB [--doc <file>]"); process.exit(1); }
+  if (!vault) { console.error("usage: queue-page-sync --vault <root> --projects PF,HB [--doc <file> | --board-json <file|->]"); process.exit(1); }
   try {
+    /* DISC-426: on a Status Board the row-level step is the board plan (what to add, move to done or review, and the answered cards to bank) */
+    if (get("--board-json")) {
+      const b = get("--board-json"), { cards } = parseBoardRead(readFileSync(b === "-" ? 0 : b, "utf8"));
+      const p = boardPlan({ vault: resolveVaultRoot(vault), prefixes: String(get("--projects") || "").split(",").filter(Boolean), cards });
+      console.log(JSON.stringify({ writes: p.writes, toAdd: p.added, toTick: p.toDone, toReview: p.toReview, answered: p.answered, lookPending: p.lookPending, unknown: p.unknown, stale: p.stale }, null, 2));
+      return;
+    }
     const doc = get("--doc");
     console.log(JSON.stringify(syncPlan({ vault: resolveVaultRoot(vault), prefixes: String(get("--projects") || "").split(","), docText: doc ? readFileSync(doc, "utf8") : undefined }), null, 2));
   } catch (e) { console.error(`queue-page-sync: ${e.message}`); process.exit(1); }

@@ -34,6 +34,8 @@ import { parseStatusDoc } from "../scripts/lib/status-doc.mjs";
 import { docLayoutIssue } from "../scripts/lib/doc-layout-check.mjs";
 import { pinnedChecklistIds, pinnedChecklistUrl } from "../scripts/lib/pinned-checklist.mjs";
 import { resolveVault, stopVerdict } from "../scripts/lib/resolve-vault.mjs";
+import { registryBoards, parseBoardRead, boardLayoutIssue } from "../scripts/lib/status-board.mjs";
+import { parseGoals } from "../scripts/status-layout.mjs";
 
 /* s81: a turn started by the harness, not the operator: a notification wrapper, a GitHub wake, a helper's message. */
 const WRAPPERS = [/<system-reminder>[\s\S]*?<\/system-reminder>/g, /<wake\b[\s\S]*?<\/wake>/g, /<cross-session-message\b[\s\S]*?<\/cross-session-message>/g, /<task-notification>[\s\S]*?<\/task-notification>/g];
@@ -54,9 +56,29 @@ const isToolResult = (c) => Array.isArray(c) && c.some((b) => b?.type === "tool_
    Any other batch member (an update, a `set` that ticks a checklist item) is. */
 export const commentOnly = (input) => Array.isArray(input?.batch) && input.batch.length > 0 && input.batch.every((m) => m?.object === "utterance");
 const COMMENT_WAKE = /\[Artifact comment sent to Claude\]/;
-export function lastTurn(transcriptText, docIds) {
+/* DISC-426: a project on a Status Board writes its cards and goals with ArtifactData (url = the board). A write to `cards` or `goals` of a board the vault's
+   registry lists counts as the status write; one that only touches `comments` is a reply, like commentOnly. A list/query/get of `cards` (or `goals`)
+   after the last write is the read-back the layout check judges. */
+const BOARD_COLLECTIONS = /^(?:cards|goals)$/;
+const BOARD_WRITES = new Set(["set", "update", "delete", "str_replace"]);
+const isArtifactData = (name) => /(?:^|__)ArtifactData$/.test(name || "");
+const onBoard = (input, boardIds) => boardIds.some((id) => String(input?.url || "").includes(id));
+export function boardWrite(input) {
+  if (input?.action === "batch") return Array.isArray(input.writes) && input.writes.some((w) => BOARD_COLLECTIONS.test(w?.collection || ""));
+  return BOARD_WRITES.has(input?.action) && BOARD_COLLECTIONS.test(input?.collection || "");
+}
+const boardReadOf = (input) => (["list", "query", "get"].includes(input?.action) && BOARD_COLLECTIONS.test(input?.collection || "") ? input.collection : null);
+/* the documents a board read returned: inline lines, or (out_dir) the JSON files the result lists */
+function boardDocs(text) {
+  const inline = parseBoardRead(text).cards;
+  if (inline.length) return inline;
+  const files = [...String(text).matchAll(/"(\/[^"]+\.json)"/g)].map((m) => m[1]);
+  return files.flatMap((f) => { try { return parseBoardRead([JSON.parse(readFileSync(f, "utf8"))]).cards; } catch { return []; } });
+}
+export function lastTurn(transcriptText, docIds, boardIdList = []) {
   const ids = (Array.isArray(docIds) ? docIds : []).filter(Boolean);
-  const docId = ids.length ? ids : null;
+  const boardIds = (Array.isArray(boardIdList) ? boardIdList : []).filter(Boolean);
+  const docId = ids.length || boardIds.length ? [...ids, ...boardIds] : null;
   let userTs = "", text = null, docWritten = false, answered = [], docWrites = [], wake = false, stateChanges = [], commentWake = false;
   /* DISC-328: the last doc read after this turn's last doc write. A full read is { xml }; a sinceRev read holding only gaps means "unchanged since the last
      full read" (any earlier turn); a sinceRev read with content is { partial: true } and cannot be judged; no read after the write is { xml: null }. */
@@ -71,6 +93,12 @@ export function lastTurn(transcriptText, docIds) {
       for (const b of c) {
         const call = b?.type === "tool_result" ? readCalls.get(b.tool_use_id) : null;
         if (!call) continue;
+        if (call.board) {
+          if (b.is_error) continue;
+          const docs = boardDocs(textOf(b.content)), prev = readBack.board || { cards: null, goals: null };
+          readBack = { xml: null, board: { ...prev, [call.board]: docs } };
+          continue;
+        }
         let data; try { data = JSON.parse(textOf(b.content)).data; } catch { continue; }
         const xml = data?.xml;
         if (typeof xml !== "string") continue;
@@ -85,6 +113,12 @@ export function lastTurn(transcriptText, docIds) {
       if (Array.isArray(c)) for (const b of c) if (b?.type === "tool_use" && b.name === "Bash") for (const m of String(b.input?.command || "").matchAll(/lane-end\.mjs[^\n]*?--id\s+([A-Z]{2,4}-\d+[a-z]?)/g)) if (!answered.includes(m[1])) answered.push(m[1]);
       if (Array.isArray(c)) for (const b of c) if (b?.type === "tool_use") { const k = stateChangeOf(b.name, b.input); if (k && !stateChanges.includes(k)) stateChanges.push(k); }
       if (docId && Array.isArray(c)) for (const b of c) if (b?.type === "tool_use" && /^mcp__.*__read$/.test(b.name || "")) readCalls.set(b.id, { named: ids.some((id) => JSON.stringify(b.input || {}).includes(id)) });
+      if (boardIds.length && Array.isArray(c)) for (const b of c) {
+        if (b?.type !== "tool_use" || !isArtifactData(b.name) || !onBoard(b.input, boardIds)) continue;
+        const read = boardReadOf(b.input);
+        if (read) readCalls.set(b.id, { board: read });
+        else if (boardWrite(b.input)) { docWrites.push(b.input || {}); docWritten = true; readBack = { xml: null, board: null }; }
+      }
       if (docId && Array.isArray(c)) for (const b of c) if (b?.type === "tool_use" && /^mcp__.*__(update|batch)$/.test(b.name || "") && ids.some((id) => JSON.stringify(b.input || {}).includes(id)) && !commentOnly(b.input)) { docWrites.push(b.input || {}); readBack = { xml: null }; }
       if (docId && Array.isArray(c) && c.some((b) => b?.type === "tool_use" && /^mcp__.*__(update|batch)$/.test(b.name || "") && ids.some((id) => JSON.stringify(b.input || {}).includes(id)) && !commentOnly(b.input))) docWritten = true;
     }
@@ -110,10 +144,15 @@ function checkReply({ text: raw, userTs, vault, sessionId, docWritten, answered 
      never for a reply: a wake with no new ask still ends with no chat text (lesson 2026-11-14-s87-parent-lessons item 1). */
   /* DISC-346 (operator 16 Nov: "make sure this just keeps happening with every update or change"): an operator's doc comment is an answer; the turn it starts rewrites the item. A reply in the thread alone is not that. */
   if (commentWake && docWritten === false) return "Stop check (DISC-346): the operator answered on the Status doc, and this turn never rewrote the item. A comment-thread reply does not replace it. Run `status-layout.mjs --set <ROW>=done --line \"<what is true now>\"` (answered: moved out of Ready for you; still open: text says only what is left), apply its ops, then end the turn.";
-  if (stateChanges.length && docWritten === false) return `Stop check (DISC-324): this turn changed state (${stateChanges.join(", ")}) but never wrote to the Status doc. Run \`status-layout.mjs\` and apply its ops to the doc now (queue-page-sync.mjs for row-level lines), then end the turn${wake ? " with no chat text" : "; add chat text only if this turn raised a new ask"}.`;
+  if (stateChanges.length && docWritten === false) return `Stop check (DISC-324): this turn changed state (${stateChanges.join(", ")}) but never wrote to the Status doc or Board. Run \`status-layout.mjs\` (\`--board-json\` with a read of the board's cards on a board project) and apply its ops or writes now, then end the turn${wake ? " with no chat text" : "; add chat text only if this turn raised a new ask"}.`;
   /* DISC-328: a turn that wrote the Status doc leaves it in the agreed layout. The hook cannot call the connector, so it judges the last doc read after the
      turn's last write (docReadBack, from lastTurn). A caller that passes no docReadBack (older callers) is not judged; an unjudgeable read (partial) is allowed. */
-  if (docWritten === true && docReadBack && !docReadBack.partial) {
+  /* DISC-426: a turn that wrote a Status Board leaves it in step with the vault; judged on the cards read back after the last write */
+  if (docWritten === true && docReadBack && "board" in docReadBack) {
+    if (!docReadBack.board?.cards) return `Stop check (DISC-426): this turn wrote the Status Board but never read its cards back after the last write, so it is unchecked. Read the cards back (ArtifactData list of \`cards\`, no out_dir), run \`status-layout.mjs --board-json -\` on it and send any writes, then end the turn${wake ? " with no chat text" : ""}.`;
+    const issue = boardLayoutIssue({ vault, cards: docReadBack.board.cards, goals: docReadBack.board.goals, parseGoals });
+    if (issue) return issue;
+  } else if (docWritten === true && docReadBack && !docReadBack.partial) {
     if (!docReadBack.xml) return `Stop check (DISC-328): this turn wrote the Status doc but never read it back after the last write, so its layout is unchecked. Read the doc back (view), run \`status-layout.mjs\` on it and apply any ops, then end the turn${wake ? " with no chat text" : ""}.`;
     const issue = docLayoutIssue({ vault, docXml: docReadBack.xml });
     if (issue) return issue;
@@ -133,8 +172,9 @@ function checkReply({ text: raw, userTs, vault, sessionId, docWritten, answered 
   if (/^## (?!Needed from you)/m.test(block.slice(block.indexOf("\n") + 1))) return `Stop check (DISC-179): \`## Needed from you\` must be the last section of the reply. ${how}`;
   /* DISC-288: the short form — only this turn's new asks plus one line linking the pinned
      checklist (its URL read from the vault), matched as that exact line. Anything else is the full-block check below. */
-  const url = pinnedChecklistUrl(vault);
-  if (url && block.split("\n").some((l) => [`Full list: [Status](${url})`, `Full list: [Needed from you](${url})`].includes(l.trim()))) {
+  /* DISC-426: the Full list link may name the vault's Status doc or any Status Board in the registry */
+  const urls = [pinnedChecklistUrl(vault), ...registryBoards(vault).map((b) => b.url)].filter(Boolean), url = urls[0] ?? null;
+  if (url && block.split("\n").some((l) => urls.some((u) => [`Full list: [Status](${u})`, `Full list: [Needed from you](${u})`].includes(l.trim())))) {
     const unlisted = [...new Set(markers.map((m) => m.id).filter(Boolean))].filter((id) => !new RegExp(`(?<![A-Za-z0-9-])${id}(?![A-Za-z0-9-])`).test(block));
     if (unlisted.length) return `Stop check (DISC-288): the short Needed-from-you block omits row(s) added this turn: ${unlisted.join(", ")}. List each new ask, then the one link line to the Status doc.`;
     const old = reprintedIds(block, markers.map((m) => m.id).filter(Boolean));
@@ -145,7 +185,7 @@ function checkReply({ text: raw, userTs, vault, sessionId, docWritten, answered 
     if (unmoved.length) return `Stop check (DISC-302): ${unmoved.join(", ")} answered this turn, but no update call to the Status doc this turn names that row. Run \`status-layout.mjs --set ${unmoved[0]}=done --line ${unmoved[0]}="<one plain line>"\` (an item is moved, never relabelled: the section is its status), apply its ops, then reply.`;
     return null;
   }
-  if (url) return `Stop check (DISC-288): the vault names a Status doc, so a status reply carries only this turn's new asks plus the exact line \`Full list: [Status](${url})\`, not the queue reprinted inline. Update the doc first (Running now, Done this session, Waiting on you), then reply.`;
+  if (url) return `Stop check (DISC-288): the vault names a Status doc or Board, so a status reply carries only this turn's new asks plus the exact line \`Full list: [Status](<this project's board, or ${url}>)\`, not the queue reprinted inline. Update the board first, then reply.`;
   const prefixes = [...new Set([...block.matchAll(/^### ([A-Z]{2,4}) — /gm)].map((m) => m[1]).concat(mPrefixes))];
   if (!prefixes.length) return `Stop check (DISC-179): the Needed-from-you block has no \`### <PFX> — <project>\` heading, so it was not built by the script. ${how}`;
   const missingHeads = mPrefixes.filter((p) => !new RegExp(`^### ${p} — `, "m").test(block));
@@ -178,7 +218,7 @@ function main() {
   if (input.stop_hook_active || !input.transcript_path) return;
   let t; try { t = readFileSync(input.transcript_path, "utf8"); } catch { return; }
   const vault = resolve(found.root);
-  const { userTs, text, docWritten, answered, docWrites, wake, stateChanges, commentWake, docReadBack } = lastTurn(t, pinnedChecklistIds(vault));
+  const { userTs, text, docWritten, answered, docWrites, wake, stateChanges, commentWake, docReadBack } = lastTurn(t, pinnedChecklistIds(vault), registryBoards(vault).map((b) => b.id));
   let reason; try { reason = check({ text, userTs, vault, sessionId: input.session_id, docWritten, answered, docWrites, wake, stateChanges, commentWake, docReadBack }); } catch { return; }
   if (reason) process.stdout.write(JSON.stringify(stopVerdict(reason, found.via)));
 }
