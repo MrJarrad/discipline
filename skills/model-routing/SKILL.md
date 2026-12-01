@@ -56,8 +56,8 @@ job-shape call, not a two-case allowlist.
 | Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy lane" (DISC-235) |
 | First slice of a new product or tool | `opus`, `## Interrogated`: "novel architecture, no contract to point at"; later slices return to `sonnet` (`2026-10-09-first-slice-of-a-new-product-is-opus`) |
 | Architecture / coordination | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
-| Independent merge review / refute | hard-work tier; never below the builder's tier |
-| `fable` | only when the hard-work tier is `opus` and it got stuck on that step |
+| Independent merge review / refute | hard-work tier; `## Interrogated`: "merge review"; never below the builder's tier |
+| `fable` | outside published copy, only when the hard-work tier is `opus` and it got stuck |
 | Coordination / parent synthesis | stays on the operator-chosen parent session |
 
 There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). Announce `"job (model): …"`
@@ -66,9 +66,9 @@ with the **actual** chosen model.
 ## Thread models and the outcome log
 
 Routing binds threads, not only subagents. A coordinator starts each thread on the model this
-table gives its job (Jarrad's standing instruction, a line in every project's instructions).
-**Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used;
-this line is the switch. Every thread logs its own model, job and outcome to the Model Routing
+table gives its job (Jarrad's standing instruction in every project's instructions).
+**Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used
+(the switch). Every thread logs its own model, job and outcome to the Model Routing
 page when it resolves; a Monday review turns that log into table changes:
 [references/OUTCOME-LOG.md](references/OUTCOME-LOG.md).
 

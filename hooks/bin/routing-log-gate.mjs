@@ -25,16 +25,17 @@ const text = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((x) =>
 
 /** { logged, heldBefore } from the thread's transcript lines. */
 export function scan(lines) {
-  const writes = new Set();
+  const writes = new Set(), resolves = new Set();
   let logged = false, heldBefore = false;
   for (const line of lines) {
     let e;
     try { e = JSON.parse(line); } catch { continue; }
     for (const p of parts(e)) {
       if (p?.type === "tool_use" && isLogWrite(p.name, p.input)) writes.add(p.id);
+      if (p?.type === "tool_use" && /set_thread_resolved$/.test(p.name || "")) resolves.add(p.id);
       if (p?.type === "tool_result") {
         if (writes.has(p.tool_use_id) && !p.is_error) logged = true;
-        if (text(p.content).includes(TAG)) heldBefore = true;
+        if (resolves.has(p.tool_use_id) && text(p.content).includes(TAG)) heldBefore = true;
       }
     }
   }

@@ -45,6 +45,9 @@ test("a second resolve after a hold goes through", () => {
   const held = run([]).permissionDecisionReason;
   assert.equal(run([use("mcp__hearthbot__set_thread_resolved", "r", { resolved: true }), res("r", held, true)]).permissionDecision, "allow");
 });
+test("the gate's tag in another tool's result (a Read of this file) is not a hold", () => {
+  assert.equal(run([use("Read", "x", { file_path: "routing-log-gate.mjs" }), res("x", "routing-log-gate: log this thread")]).permissionDecision, "deny");
+});
 test("unresolving and unreadable input pass", () => {
   assert.equal(run([], false).permissionDecision, "allow");
   const out = execFileSync(process.execPath, [gate], { input: "not json", encoding: "utf8" });

@@ -10,7 +10,7 @@ Operator, 1 Dec 2026: the view should be "a way for me to understanding if model
 
 Portfolio, 1 Dec 2026: every thread ran on the project default (Sonnet), so the hard work never ran on a bigger model. Routing had only picked models for subagents. Now the coordinator picks the thread's own model from the job table below when it starts the thread, and names it in the thread's first message. A coordinator sets a thread's model only on Jarrad's word, so the standing instruction is this line in every project's instructions (added by Jarrad in each project's settings):
 
-> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; the table's hard-work tier (Fable while Jarrad's Fable resets last, then Opus) for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable on a step Opus got stuck on.
+> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; the table's hard-work tier (Fable while Jarrad's Fable resets last, then Opus) for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable on a step Opus got stuck on, and for published copy.
 
 ## Log a row when the thread resolves
 
@@ -64,4 +64,4 @@ A scheduled task, "Weekly model routing review" (`trig_012PGqa8aUHvFD63miR4dMT9`
 4. For each candidate: a pull request on `MrJarrad/discipline` that edits the cell in `skills/model-routing/SKILL.md` and this table, with the numbers in its body, reviewed by an independent reviewer. It stops at the reviewed PR: a plugin release needs Jarrad's typed go. The review asks him once, on a card, through the coordinator.
 5. Files a snapshot to the vault: `projects/jhd-discipline/routing-reviews/<YYYY-MM-DD>.md` with the week's table, through `vault-write`.
 6. Rows older than eight weeks: copies them into that week's snapshot as a table, then deletes them from the page, so the page stays under its 1,000-row read.
-7. Resolves its thread.
+7. Logs its own row with job `research` (reading the week is analysis, not mechanical work), then resolves its thread.
