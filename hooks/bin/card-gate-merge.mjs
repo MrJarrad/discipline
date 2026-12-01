@@ -32,26 +32,86 @@ const MAC = { "jhd-portfolio": "portfolio", "capture-app": "capture", discipline
 /* DISC-431: every product repo, not the vault (its merges have their own gate). */
 const SKIP = new Set(["jhd-vault"]);
 
+/* Shell words of a command line, split into simple commands. Quoted text stays one word and never starts a command;
+   heredoc bodies are dropped; `\`-newline joins lines; `;`, `&&`, `||`, `|`, `&` and newlines end a command.
+   Good enough to tell `gh pr merge 5` (a merge) from `grep "gh pr merge"` or a note that mentions one (round 1 red). */
+export function simpleCommands(cmd) {
+  const src = String(cmd).replace(/\\\r?\n/g, " ");
+  const out = [];
+  let words = [], w = null, i = 0, heredocs = [];
+  const endWord = () => { if (w !== null) words.push(w); w = null; };
+  const endCmd = () => { endWord(); if (words.length) out.push(words); words = []; };
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "'" ) { const j = src.indexOf("'", i + 1); w = (w ?? "") + src.slice(i + 1, j < 0 ? src.length : j); i = j < 0 ? src.length : j + 1; continue; }
+    if (c === '"') { let j = i + 1, t = ""; while (j < src.length && src[j] !== '"') { if (src[j] === "\\" && j + 1 < src.length) j++; t += src[j++]; } w = (w ?? "") + t; i = j + 1; continue; }
+    if (c === "\\" && i + 1 < src.length) { w = (w ?? "") + src[i + 1]; i += 2; continue; }
+    if (c === "<" && src[i + 1] === "<" && src[i + 2] !== "<") {
+      const m = /^<<-?\s*(['"]?)([\w.-]+)\1/.exec(src.slice(i));
+      if (m) { endWord(); heredocs.push(m[2]); i += m[0].length; continue; }
+    }
+    if (c === "\n") {
+      endCmd();
+      i++;
+      for (const tag of heredocs) { const re = new RegExp(`^[\\t ]*${tag}[\\t ]*$`, "m"); const rest = src.slice(i); const m = re.exec(rest); i = m ? i + m.index + m[0].length : src.length; }
+      heredocs = [];
+      continue;
+    }
+    if (c === ";" || c === "|" || c === "&" || c === "(" || c === ")") { endCmd(); i++; continue; }
+    if (/\s/.test(c)) { endWord(); i++; continue; }
+    if (c === "#" && w === null) { while (i < src.length && src[i] !== "\n") i++; continue; }
+    w = (w ?? "") + c; i++;
+  }
+  endCmd();
+  return out;
+}
+
+const originOf = (dir) => {
+  const url = spawnSync("git", ["-C", dir || ".", "remote", "get-url", "origin"], { encoding: "utf8" }).stdout || "";
+  return (/github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?\s*$/.exec(url.trim()) || []).slice(1);
+};
+const slugOf = (v) => (/^(?:https:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(v || "") || []).slice(1);
+
 /* The merge a tool call makes, as { owner, repo, pullNumber, expectedHeadSha }, or null when it makes none.
-   A Bash command counts only as a gh write that merges: `gh api` with PUT to pulls/<n>/merge or
-   pulls/<n>/ccr/auto_merge, or `gh pr merge <n>` (repo from -R/--repo, else the cwd's origin). A GET is not a merge. */
+   A Bash command counts when one of its simple commands runs gh (after env assignments) as: `gh api` with PUT to
+   repos/<o>/<r>/pulls/<n>/merge or …/ccr/auto_merge (`{owner}/{repo}` read from the repo gh would use), or
+   `gh pr merge <n|URL>`. The repo is -R/--repo, else the URL, else the origin of the directory the command runs in
+   (the hook's cwd, moved by any `cd <dir>` earlier in the same line). A GET is not a merge. */
 export function mergeTarget(input) {
   if (input.tool_name !== "Bash") return input.tool_input || null;
-  const cmd = String(input.tool_input?.command || "");
-  const api = /\bgh\s+api\b[^\n;&|]*?\brepos\/([\w.-]+)\/([\w.-]+)\/pulls\/(\d+)\/(?:merge|ccr\/auto_merge)\b[^\n;&|]*/.exec(cmd);
-  if (api) {
-    if (!/(?:-X|--method)[\s=]*['"]?PUT\b/i.test(api[0])) return null;
-    const sha = /\bsha=([0-9a-f]{40})\b/.exec(api[0]);
-    return { owner: api[1], repo: api[2], pullNumber: Number(api[3]), ...(sha ? { expectedHeadSha: sha[1] } : {}) };
+  let dir = input.cwd || ".";
+  for (const raw of simpleCommands(input.tool_input?.command || "")) {
+    let words = raw;
+    while (words.length && /^[A-Za-z_]\w*=/.test(words[0])) words = words.slice(1);
+    if (words[0] === "cd") { if (words[1]) dir = resolve(dir, words[1].replace(/^~(?=\/|$)/, process.env.HOME || "~")); continue; }
+    if (words[0] !== "gh") continue;
+    let rest = words.slice(1), slug = [];
+    const take = (k) => { const at = rest.findIndex((x) => x === k || x.startsWith(`${k}=`)); if (at < 0) return; const v = rest[at].includes("=") ? rest[at].split("=").slice(1).join("=") : rest[at + 1]; rest.splice(at, rest[at].includes("=") ? 1 : 2); return v; };
+    const repoFlag = take("-R") ?? take("--repo");
+    if (repoFlag) slug = slugOf(repoFlag);
+    const here = () => (slug.length ? slug : originOf(dir));
+    if (rest[0] === "api") {
+      const method = (take("-X") ?? take("--method") ?? "").toUpperCase();
+      const path = rest.slice(1).find((x) => /pulls\/\d+\/(?:merge|ccr\/auto_merge)\b/.test(x));
+      if (!path || method !== "PUT") continue;
+      const m = /(?:^|\/)repos\/([^/\s]+)\/([^/\s]+)\/pulls\/(\d+)\//.exec(path);
+      if (!m) continue;
+      const [o, r] = here();
+      const owner = m[1] === "{owner}" ? o : m[1], repo = m[2] === "{repo}" ? r : m[2];
+      const sha = rest.map((x) => /^sha=([0-9a-f]{40})$/.exec(x)?.[1]).find(Boolean);
+      return { owner, repo, pullNumber: Number(m[3]), ...(sha ? { expectedHeadSha: sha } : {}) };
+    }
+    if (rest[0] === "pr" && rest[1] === "merge") {
+      const args = rest.slice(2).filter((x) => !x.startsWith("-"));
+      const url = args.map((x) => /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/.exec(x)).find(Boolean);
+      if (url) return { owner: url[1], repo: url[2], pullNumber: Number(url[3]) };
+      const n = args.map((x) => /^#?(\d+)$/.exec(x)?.[1]).find(Boolean);
+      const [o, r] = here();
+      /* An unnumbered `gh pr merge` merges the branch's PR: the number is unknown, so a portfolio one is refused below. */
+      if (o) return { owner: o, repo: r, pullNumber: n ? Number(n) : undefined };
+    }
   }
-  const pr = /\bgh\s+pr\s+merge\b([^\n;&|]*)/.exec(cmd);
-  if (!pr) return null;
-  const n = /(?:^|\s)#?(\d+)\b/.exec(pr[1].replace(/(?:-R|--repo)[\s=]+\S+/g, " "));
-  const slug = /(?:-R|--repo)[\s=]+['"]?(?:https:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?['"]?(?:\s|$)/.exec(pr[1]);
-  const origin = slug ? null : spawnSync("git", ["-C", input.cwd || ".", "remote", "get-url", "origin"], { encoding: "utf8" }).stdout || "";
-  const o = slug ? [slug[1], slug[2]] : (/github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?\s*$/.exec(origin) || []).slice(1);
-  /* An unnumbered `gh pr merge` merges the branch's PR: the number is unknown, so a portfolio one is refused below. */
-  return o.length ? { owner: o[0], repo: o[1], pullNumber: n ? Number(n[1]) : undefined } : null;
+  return null;
 }
 
 const main = () => {
@@ -82,6 +142,13 @@ const main = () => {
     deny(`card-gate-merge: ${owner}/${t.repo}#${t.pullNumber} — no jhd-portfolio clone found to read the PR from (set JHD_PORTFOLIO_ROOT); ${byHand}`);
   }
   byHand = how(clone);
+  // Round 1 amber 2: a repo whose main carries no docs inventory (its cards live in the vault, DISC-399) is skipped
+  // before any fetch, so a stale or failed fetch never refuses it. The portfolio always runs.
+  if (!portfolio) {
+    const known = ["origin/HEAD", "origin/main", "HEAD"].some((ref) => ["docs/features", "docs/site"].some((d) =>
+      (spawnSync("git", ["-C", clone, "ls-tree", "--name-only", ref, `${d}/inventory.md`], { encoding: "utf8" }).stdout || "").trim()));
+    if (!known) process.exit(0);
+  }
   const args = [CLI, "--repo", clone, "--pr", String(t.pullNumber)];
   if (/^[0-9a-f]{40}$/.test(String(t.expectedHeadSha || ""))) args.push("--head", t.expectedHeadSha);
   const r = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 150000 });

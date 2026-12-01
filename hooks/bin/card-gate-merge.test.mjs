@@ -176,3 +176,36 @@ test("DISC-431: a Bash call with unreadable input never blocks the shell", () =>
   const out = execFileSync(process.execPath, [hook], { input: "{not json", encoding: "utf8", env: { PATH: process.env.PATH, HOME: tmpdir() } });
   assert.equal(out.trim(), "");
 });
+
+// Round 1 red and amber 1: a merge is a gh command actually run, not text that mentions one.
+test("round 1: text that only mentions a merge is not a merge", async () => {
+  const { mergeTarget } = await import(hook);
+  const b = (command) => mergeTarget({ tool_name: "Bash", cwd: tmpdir(), tool_input: { command } });
+  assert.equal(b('grep -rn "gh pr merge" docs/'), null);
+  assert.equal(b("grep -rn 'gh api -X PUT repos/MrJarrad/jhd-portfolio/pulls/5/merge' ."), null);
+  assert.equal(b("cat > note.md <<'EOF2'\nrun gh pr merge 12 -R MrJarrad/jhd-portfolio\nEOF2\necho done"), null);
+  assert.equal(b('echo "gh api -X PUT repos/MrJarrad/jhd-portfolio/pulls/5/merge"'), null);
+  assert.equal(b("git commit -m 'gh pr merge 5 later'"), null);
+});
+
+test("round 1: the ways around the first parser are all read as merges", async () => {
+  const { mergeTarget } = await import(hook);
+  const portfolio = mkdtempSync(join(tmpdir(), "pf-"));
+  execFileSync("git", ["init", "-q", portfolio]); execFileSync("git", ["-C", portfolio, "remote", "add", "origin", "https://github.com/MrJarrad/jhd-portfolio.git"]);
+  const b = (command, cwd = tmpdir()) => mergeTarget({ tool_name: "Bash", cwd, tool_input: { command } });
+  assert.equal(b("gh api repos/MrJarrad/jhd-portfolio/pulls/7/merge \\\n  -X PUT -f merge_method=squash").pullNumber, 7);
+  assert.equal(b("gh api -X PUT \\\n repos/MrJarrad/jhd-portfolio/pulls/7/merge").repo, "jhd-portfolio");
+  assert.deepEqual(b("gh api -X PUT repos/{owner}/{repo}/pulls/8/merge", portfolio), { owner: "MrJarrad", repo: "jhd-portfolio", pullNumber: 8 });
+  assert.equal(b("gh -R MrJarrad/jhd-portfolio api -X PUT repos/{owner}/{repo}/pulls/9/merge").repo, "jhd-portfolio");
+  assert.equal(b("gh api repos/MrJarrad/jhd-portfolio/pulls/10/merge; gh api -X PUT repos/MrJarrad/jhd-portfolio/pulls/10/merge").pullNumber, 10);
+  assert.deepEqual(b("gh pr merge https://github.com/MrJarrad/jhd-portfolio/pull/11 --squash"), { owner: "MrJarrad", repo: "jhd-portfolio", pullNumber: 11 });
+  assert.deepEqual(b(`cd ${portfolio} && gh pr merge 12 --squash`), { owner: "MrJarrad", repo: "jhd-portfolio", pullNumber: 12 });
+  assert.equal(b("GH_TOKEN=x gh pr merge 13 -R MrJarrad/jhd-portfolio").pullNumber, 13);
+});
+
+test("round 1 amber 2: a repo whose main has no docs inventory is skipped before any fetch", () => {
+  const c = mkdtempSync(join(tmpdir(), "nodocs-"));
+  git(c, "init", "-q", "-b", "main"); writeFileSync(join(c, "a.ts"), "a\n"); git(c, "add", "-A"); git(c, "commit", "-qm", "a");
+  git(c, "remote", "add", "origin", "https://github.com/MrJarrad/discipline.git");
+  assert.equal(bash("gh api -X PUT repos/MrJarrad/discipline/pulls/404/merge", { CARD_GATE_ROOT: c }).permissionDecision, "allow");
+});

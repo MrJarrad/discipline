@@ -31,7 +31,7 @@ export const EXEMPT = /^Card:\s*no change\s*[—–-]+\s*(\S.*)$/im;
 
 /* The inventory's front-matter scope: module_root (prefix of index paths) and module_dirs (watched folders). */
 export function parseScope(md) {
-  const fm = /^---\n([\s\S]*?)\n---/.exec(String(md))?.[1] || "";
+  const fm = /^---\n([\s\S]*?)\n---/.exec(String(md).replace(/\r\n/g, "\n"))?.[1] || "";
   const val = (k) => { const m = new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm); return m ? m[1].trim().replace(/^["']|["']$/g, "") : undefined; };
   const root = val("module_root") ?? "src/";
   const dirs = (val("module_dirs") ?? "components, lib").split(",").map((d) => d.trim().replace(/\/$/, "")).filter(Boolean);
