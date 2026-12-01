@@ -114,6 +114,14 @@ export function prCheck({ repo, pr, head }) {
   const ref = `refs/vault-pr-files/${pr}/merge`;
   const base = git(repo, "rev-parse", `${ref}^1`);
   if (!base.ok) return { ok: false, files: [], missing: [], unmapped: [], reason: `no merge base: ${base.err}` };
+  // The range needs the history back to where the PR branched (its commit messages, its three-dot diff). A shallow
+  // clone stops two commits deep, so a PR of more commits, or a base that moved on, had none (1.224.0 regression).
+  // Deepen until base and head meet; the last step fetches the rest of the history. Still none: fails closed.
+  for (const step of ["--deepen=50", "--deepen=500", "--unshallow"]) {
+    if (git(repo, "merge-base", base.out, f.head).ok || git(repo, "rev-parse", "--is-shallow-repository").out !== "true") break;
+    git(repo, "fetch", "-q", step, "origin", `+refs/pull/${pr}/head:refs/vault-pr-files/${pr}/head`, `+refs/pull/${pr}/merge:${ref}`);
+  }
+  if (!git(repo, "merge-base", base.out, f.head).ok) return { ok: false, files: [], missing: [], unmapped: [], reason: `no merge base between the PR's base ${base.out} and head ${f.head}, even with the clone's history deepened`, head: f.head, origin: f.origin };
   return { ...branchCheck({ repo, base: base.out, head: f.head }), head: f.head, origin: f.origin };
 }
 
