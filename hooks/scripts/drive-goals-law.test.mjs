@@ -30,3 +30,18 @@ test("routing names rule 26 beside rule 25", () => {
   assert.ok(s.includes("(HARD-RULES 25)"));
   assert.ok(s.includes("(HARD-RULES 26)"));
 });
+
+test("HARD-RULES 26(e): the checklist is the live plan, blockers fork, his asks come with the link, cross-project asks are rows", () => {
+  const r = flat("skills/routing/references/HARD-RULES.md");
+  const rule = r.slice(r.indexOf("(e) **Keep moving past blockers**"));
+  for (const s of [
+    "a thread's checklist is its live plan, each step done, running, or ending \"(blocked by X)\" naming the real thing",
+    "\"waiting to see\" is no reason",
+    "`plan-stop.mjs` holds a turn that ends otherwise",
+    "A blocker forks, never stops",
+    "the coordinator brings it to him with the link he answers from, so he never digs through threads",
+    "Another project's problem is a row in its backlog (a vault-only PR), never relayed through him",
+    "A release awaiting his go holds no other work",
+    "The coordinator reads every working thread's checklist on each wake; the hourly check is only the backstop",
+  ]) assert.ok(rule.includes(s), s);
+});

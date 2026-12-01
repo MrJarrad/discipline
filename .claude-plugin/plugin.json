@@ -1,6 +1,6 @@
 {
   "name": "discipline",
-  "version": "1.224.0",
+  "version": "1.226.0",
   "description": "A portable quality-discipline bundle \u2014 an always-on coordinator over best-in-class craft skills, model routing and goals. No agent roles: jobs load the skills they need, with independent review and a single release gate run in separate context. Runs on Claude models.",
   "author": {
     "name": "Jarrad Harvey",
