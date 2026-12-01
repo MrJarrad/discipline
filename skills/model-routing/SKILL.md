@@ -49,15 +49,15 @@ job-shape call, not a two-case allowlist.
 | Trivial / mechanical (vault mirror refreshes, routine checks, sweeps) | `haiku` |
 | Standard implement / fix / tests / most PR work | `sonnet` — **one contract unit per lane, always** (one export `COMPONENT_SET`, one captured page, one component): a brief covering more than one is **malformed at any model**, never a reason to pick a bigger one (`dispatch-brief`) |
 | Design/UX **implementation** against a locked Figma/spec | `sonnet` |
-| Design call **judged by eye** (Figma match, motion feel; no locked answer) | `opus`, after grilling for the lock; `## Interrogated`: "design call" |
-| **Hard debugging or perf** (cause unknown, reasoning over profiles or traces) | `opus`; `## Interrogated`: "hard debug". A fix with a named cause stays `sonnet` |
+| Design call **judged by eye** (Figma match, motion feel; no locked answer) | hard-work tier, after grilling for the lock; `## Interrogated`: "design call" |
+| **Hard debugging or perf** (cause unknown, reasoning over profiles or traces) | hard-work tier; `## Interrogated`: "hard debug". A fix with a named cause stays `sonnet` |
 | Research / competitive / cited facts | `sonnet` with tool access and a cited-retrieval evidence contract — never a "cheaper because cheaper" downgrade to haiku |
 | Surface (before the model) | cloud; local only with a `Local because: (a\|b\|c)` line (`routing` HARD-RULES 9, gate-enforced) |
 | Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy lane" (DISC-235) |
 | First slice of a new product or tool | `opus`, `## Interrogated`: "novel architecture, no contract to point at"; later slices return to `sonnet` (`2026-10-09-first-slice-of-a-new-product-is-opus`) |
 | Architecture / coordination | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
-| Independent merge review / refute | `opus`; never below the builder's tier |
-| `fable` | only when `opus` got stuck on that step (operator 1 Dec: the cheapest model that is truly enough) |
+| Independent merge review / refute | hard-work tier; never below the builder's tier |
+| `fable` | only when the hard-work tier is `opus` and it got stuck on that step |
 | Coordination / parent synthesis | stays on the operator-chosen parent session |
 
 There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). Announce `"job (model): …"`
@@ -66,9 +66,10 @@ with the **actual** chosen model.
 ## Thread models and the outcome log
 
 Routing binds threads, not only subagents. A coordinator starts each thread on the model this
-table gives its job (Jarrad's standing instruction, a line in every project's instructions):
-`haiku`, `sonnet` default, `opus`, then `fable` only on escalation. Every thread logs its own model, job and outcome to the Model
-Routing page when it resolves, and a Monday review turns that log into table changes:
+table gives its job (Jarrad's standing instruction, a line in every project's instructions).
+**Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used;
+this line is the switch. Every thread logs its own model, job and outcome to the Model Routing
+page when it resolves; a Monday review turns that log into table changes:
 [references/OUTCOME-LOG.md](references/OUTCOME-LOG.md).
 
 ## Escalation rule

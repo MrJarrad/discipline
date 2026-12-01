@@ -10,7 +10,7 @@ Operator, 1 Dec 2026: the view should be "a way for me to understanding if model
 
 Portfolio, 1 Dec 2026: every thread ran on the project default (Sonnet), so the hard work never ran on a bigger model. Routing had only picked models for subagents. Now the coordinator picks the thread's own model from the job table below when it starts the thread, and names it in the thread's first message. A coordinator sets a thread's model only on Jarrad's word, so the standing instruction is this line in every project's instructions (added by Jarrad in each project's settings):
 
-> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; Opus for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable only when Opus gets stuck on a step.
+> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; the table's hard-work tier (Fable while Jarrad's Fable resets last, then Opus) for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable on a step Opus got stuck on.
 
 ## Log a row when the thread resolves
 
@@ -35,15 +35,15 @@ ArtifactData set
 | `movedTo` | when `escalated`, the model the work moved to; else `""` |
 | `note` | one plain sentence: what made it a redo or a move up, else `""` |
 
-**Job words** and the model the routing table gives each (the page flags any other). The ladder (operator 1 Dec: the cheapest model that is truly enough): `haiku`, `sonnet` default, `opus` for hard work, `fable` only when `opus` got stuck, which is an `escalated` row on the `opus` thread and a new row on the `fable` one:
+**Job words** and the model the routing table gives each (the page flags any other). The ladder (operator 1 Dec: the cheapest model that is truly enough): `haiku`, `sonnet` default, the hard-work tier for hard work, `fable` only when `opus` got stuck (an `escalated` row on the `opus` thread and a new row on the `fable` one). The **hard-work tier** is the switch in SKILL.md § Thread models: `fable` while Jarrad's Fable resets last (operator 1 Dec: "I guess i will just let you know when i've used the fable resets"), then `opus`. Flipping it changes the `HARD` constant in the page's `files/index.html` in the same change:
 
 | Job | Table says |
 |---|---|
 | `build` (implement against a contract) | `sonnet` |
 | `fix` (a bug with a named cause) | `sonnet` |
-| `debug` (hard debugging or perf, cause unknown) | `opus` |
-| `review` (independent merge review) | `opus` |
-| `design-call` (judged by eye: Figma match, motion feel) | `opus` |
+| `debug` (hard debugging or perf, cause unknown) | hard-work tier |
+| `review` (independent merge review) | hard-work tier |
+| `design-call` (judged by eye: Figma match, motion feel) | hard-work tier |
 | `copy` (published words a user reads) | `opus` or `fable` (the DISC-235 copy cell) |
 | `research` | `sonnet` |
 | `docs` (vault and doc updates) | `sonnet` |
