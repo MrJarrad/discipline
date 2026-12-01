@@ -9,9 +9,9 @@ description: >-
 # Model Routing
 
 **Goal:** best model for the job — quality ceiling first, then efficiency/token cost.
-Not "always sonnet," not "always the thread chat," not habit.
+Not "always sonnet," not "always the coordinator's model," not habit.
 
-An unset `model` on an Agent dispatch silently inherits the thread session's own
+An unset `model` on an Agent dispatch silently inherits the thread's own
 (top-tier) model — a burn vector. **Always set `model` explicitly** from this tree.
 
 ## Decision tree (three axes, in order)
@@ -38,9 +38,7 @@ flowchart TD
 ceiling.** `haiku` covers mechanical work. Any tier, including the top tier (fable/mythos),
 may be dispatched as a child when the job shape calls for it — always justified in the
 brief's `## Interrogated` block naming why this shape needs it. Operator ruling 2026-09-21
-(`sonnet-default-ceiling`): *"if there are types of work generally that models perform best
-at and whether the right brief would mean sonnet should be absolutely fine for most of the
-type of work we are currently doing across all sessions and projects. should sonnet be the
+(`sonnet-default-ceiling`): *"should sonnet be the
 highest default?"* → *"Yes."* Operator ruling 2026-09-24 (row 130 item 9): *"there shouldn't
 be a ceiling as such, it's more about having a default and using the right model for the
 job"* — sonnet stays the starting point every cell reaches for first; picking above it is a
@@ -48,24 +46,31 @@ job-shape call, not a two-case allowlist.
 
 | Cell | Default pick |
 |---|---|
-| Trivial / mechanical | `haiku` |
+| Trivial / mechanical (vault mirror refreshes, routine checks, sweeps) | `haiku` |
 | Standard implement / fix / tests / most PR work | `sonnet` — **one contract unit per job, always** (one export `COMPONENT_SET`, one captured page, one component): a brief covering more than one is **malformed at any model**, never a reason to pick a bigger one (`dispatch-brief`) |
 | Design/UX **implementation** against a locked Figma/spec | `sonnet` |
-| Design/UX **taste / visual judgment** (no locked answer) | `sonnet` — grill for the lock instead of buying judgment with a bigger model; a job shape genuinely needing more judgment than grilling can supply justifies a higher tier in `## Interrogated` |
+| Design call **judged by eye** (Figma match, motion feel; no locked answer) | hard-work tier, after grilling for the lock; `## Interrogated`: "design call" |
+| **Hard debugging or perf** (cause unknown, reasoning over profiles or traces) | hard-work tier; `## Interrogated`: "hard debug". A fix with a named cause stays `sonnet` |
 | Research / competitive / cited facts | `sonnet` with tool access and a cited-retrieval evidence contract — never a "cheaper because cheaper" downgrade to haiku |
 | Surface (before the model) | cloud; local only with a `Local because: (a\|b\|c)` line (`routing` HARD-RULES 9, gate-enforced) |
 | Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy job" (DISC-235) |
 | First slice of a new product or tool | `opus`, `## Interrogated`: "novel architecture, no contract to point at"; later slices return to `sonnet` (`2026-10-09-first-slice-of-a-new-product-is-opus`) |
 | Architecture / coordination | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
-| Adversarial review / refute | `sonnet`, at or above the implementer's tier; a higher tier for **adversarial review of a change with fleet-wide blast radius**, justified in `## Interrogated`; a sonnet build of trivial scope still takes a sonnet reviewer, never weaker |
-| Coordination / thread synthesis | stays on the operator-chosen thread session |
+| Independent merge review / refute | hard-work tier; `## Interrogated`: "merge review"; never below the builder's tier |
+| `fable` | outside published copy, only when the hard-work tier is `opus` and it got stuck |
+| Coordination / synthesis | stays on the coordinator's operator-chosen model |
 
 There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). Announce `"job (model): …"`
 with the **actual** chosen model.
 
-**Adversarial review:** **DO** put the reviewer at or above the implementer's tier, which
-is `sonnet` by default; **DON'T** spend a higher tier on a routine review — reserve it for
-the fleet-blast-radius case above, justified in the brief.
+## Thread models and the outcome log
+
+Routing binds threads, not only subagents. A coordinator starts each thread on the model this
+table gives its job (Jarrad's standing instruction in every project's instructions).
+**Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used
+(the switch). Every thread logs its own model, job and outcome to the Model Routing
+page when it resolves; a Monday review turns that log into table changes:
+[references/OUTCOME-LOG.md](references/OUTCOME-LOG.md).
 
 ## Escalation rule
 
@@ -145,4 +150,4 @@ Before resuming a long-running agent rather than starting a fresh one, read [ref
 One day burned heavily with **no turn/scope caps**, serial near-duplicate jobs, and
 session collisions — not because the “wrong tier name” was chosen. Lesson: explicit
 model + scoped briefs + parallel independent dispatches + turn caps + incremental
-commits. `workflow.mjs` remains this plugin's runner — cap every agent in the spec.
+commits.

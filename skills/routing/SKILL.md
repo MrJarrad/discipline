@@ -62,9 +62,8 @@ the follow-ups a review named (amber and note on discipline always, elsewhere `l
 else a backlog row); file results, decisions and lessons with `vault-write` (lessons:
 `release-deploy` RELEASE-PATH); flip its rows (`lane-end.mjs --id`, then
 `list-drift-check.mjs`); move its board card; archive round evidence to the vault captures
-(`scripts/evidence-archive.mjs`); remove its worktree; resolve. A handover note only when work
-continues with no owner. A full context is not an ending: the platform summarises and the
-thread carries on.
+(`scripts/evidence-archive.mjs`); remove its worktree; log its outcome row (`model-routing` OUTCOME-LOG); resolve. A handover note only when work
+continues with no owner. A full context is not an ending; the thread carries on.
 
 ## Resume vs fresh
 
