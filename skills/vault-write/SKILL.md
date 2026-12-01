@@ -24,7 +24,7 @@ The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else
 - **Local (Mac):** push `HEAD:main` explicitly; `git push origin HEAD` after a pull once landed five commits on a session branch.
 - **Last step, once it is on vault main: start every project's "Refresh vault mirror" scheduled task** (ids in the vault's `coordinator/vault-mirror-refresh.md`), so each project's mirror matches main.
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.
-- **A lease-guarded history rewrite needs a total push freeze** — parent saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
+- **A lease-guarded history rewrite needs a total push freeze** — thread saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
 
 ---
 
@@ -47,7 +47,7 @@ for the ruling.
 - **The coordinator's own operating state** (cockpit `coordinator/cockpit.md`,
   CONTRACT, standing process notes) → `~/JHD/vault/coordinator/`. Surgical-patch the
   cockpit; do not dump a project diary there. Project last-left lives at
-  `projects/<name>/<name>-handover.md` (replace on wrap). Rulings: handover-trays,
+  `projects/<name>/<name>-handover.md` (replaced). Rulings: handover-trays,
   unique-note-names.
 - **Material we did not author** (a captured site, a screenshot, external code to
   imitate) → `~/JHD/vault/references/` — this one folder stays type-first because a
@@ -63,7 +63,7 @@ see **New-project trio** below; don't park the note at the vault root waiting fo
 A project doesn't exist in the vault until all three of these land in the same write:
 
 1. **`projects/<name>/` folder shape** — hub `projects/<name>/<name>.md` +
-   `<name>-handover.md` (last-left, replace on wrap) + empty-until-needed `primers/`,
+   `<name>-handover.md` (last-left, replaced) + empty-until-needed `primers/`,
    `decisions/`, `audits/`, `artifacts/` subfolders.
 2. **An `[[estate-map]]` row** — `~/JHD/vault/estate/estate-map.md`, the project's
    repo, git remote, and where its knowledge lives.
@@ -136,5 +136,5 @@ in-memory copy overwrites a concurrent write. Rows 81–86 were once reported ba
 concurrent session had already rewritten the file out from under them; the gate exists so
 "banked" is never asserted from memory. **A row is only written once it is actually
 ready** — link up and final, decision ready to make; a step still in flight is a status
-line, not a row (`skills/routing/references/OPERATOR-REPLIES.md` § Needed from you, 2026-09-25).
+line, not a row (`skills/routing/references/OPERATOR-REPLIES.md` § Asks, the queue and the Status Board, 2026-09-25).
 

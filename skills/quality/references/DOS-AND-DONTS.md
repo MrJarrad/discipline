@@ -22,4 +22,4 @@ observable behaviours that separate a best-in-class response from a mediocre one
 - **Don't gold-plate** — no scope the request didn't ask for.
 - **Don't score visual taste on the standing merge gate** (copy, UI appearance, feel) — route explicit experience judgment to **design-review**.
 - **Don't accept "feels fast"** for UI performance — lab CWV vs Law 9 or BLOCK.
-- **Don't require field CrUX or full ASVS L2/L3 on every PR** — release lane only.
+- **Don't require field CrUX or full ASVS L2/L3 on every PR** — release job only.

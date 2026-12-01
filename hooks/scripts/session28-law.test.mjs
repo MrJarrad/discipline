@@ -8,16 +8,16 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 
-test("agent-automation: doer-rules and HOUSE-RULES scope automation to what the lane launched", () => {
-  assert.match(flat("doer-rules.md"), /Automation touches only what the lane launched.*never an unscoped `tell application.*never a prefix; a quit step names one app/);
+test("agent-automation: doer-rules and HOUSE-RULES scope automation to what the job launched", () => {
+  assert.match(flat("doer-rules.md"), /Automation touches only what the job launched.*never an unscoped `tell application.*never a prefix; a quit step names one app/);
   assert.match(flat("skills/dispatch-brief/references/HOUSE-RULES.md"), /Desktop automation.*bundle id.*never a prefix pattern/);
 });
 test("red build / unexplained failure / comment cites node", () => {
-  assert.match(flat("doer-rules.md"), /red build or an unexplained failure.*goes back to the parent.*never re-pushed to retrigger.*cites the node, else the operator row/);
+  assert.match(flat("doer-rules.md"), /red build or an unexplained failure.*goes back to the thread.*never re-pushed to retrigger.*cites the node, else the operator row/);
 });
 test("redirect on one channel: HARD-RULES 20 and the routing pointer", () => {
-  assert.match(flat("skills/routing/references/HARD-RULES.md"), /Redirect a running lane on one channel.*resumes that agent.*never dispatch a second lane.*`TaskStop` the old one first/);
-  assert.match(flat("skills/routing/SKILL.md"), /`SendMessage` redirect resumes that agent: no second lane/);
+  assert.match(flat("skills/routing/references/HARD-RULES.md"), /Redirect a running subagent on one channel.*resumes that agent.*never start a second subagent.*`TaskStop` the old one first/);
+  assert.match(flat("skills/routing/references/BATON.md"), /`SendMessage` redirect resumes that subagent: no second one/);
 });
 test("first slice of a new product is opus", () => {
   assert.match(flat("skills/model-routing/SKILL.md"), /First slice of a new product or tool.*`opus`.*novel architecture, no contract to point at.*later slices return to `sonnet`/);
@@ -43,10 +43,6 @@ test("undraft ruling names what it supersedes", () => {
 test("application UI uses the panel kit", () => {
   assert.match(flat("skills/design-system/SKILL.md"), /Application UI uses the panel kit.*panel-kit\.css.*Action\/Badge/);
   assert.match(flat("skills/design-system/references/components.md"), /CV prefix.*row-add\.mjs/);
-});
-test("session titles", () => {
-  assert.match(flat("skills/routing/references/OPERATOR-REPLIES.md"), /← talk here.*Helper · <task in plain words> — no action needed.*\(wrapped\)/);
-  assert.match(flat("skills/wrap/references/CLOSING-CHECKS.md"), /drop "← talk here"/);
 });
 test("overlay glow: five rules in TECHNICAL-DESIGN, strength rule in motion", () => {
   const t = flat("skills/design-craft/references/TECHNICAL-DESIGN.md");

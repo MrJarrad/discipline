@@ -1098,11 +1098,11 @@ export function activeWorkWarning(prompt, sessionId) {
 }
 
 /* Pure: the load warning for a dispatch — null at or below one runnable task per core, else the
-   figure plus the rule (`skills/routing/SKILL.md` rule 15, heavy lanes capped per container). */
+   figure plus the rule (`skills/routing/SKILL.md` rule 15, heavy steps capped per container). */
 export function loadWarning(load1, cores) {
   if (!(load1 > cores) || !(cores > 0)) return null;
   return `Load warning — 1-minute load average ${load1.toFixed(1)} on ${cores} cores: the container is already over capacity. ` +
-    "Routing rule 15 caps heavy lanes (suite, build, browser) at nproc/2: send a heavy lane to a child cloud session (create_session) with its brief, after the sweep in cloud-dispatch § Capacity before dispatch; do not start it here. " +
+    "Routing rule 15 caps heavy steps (suite, build, browser) at nproc/2 per container: wait for the running heavy step to finish before starting this one; read `df -h`, `uptime` and `nproc` first. " +
     "This is a warning, not a block.";
 }
 

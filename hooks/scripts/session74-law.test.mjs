@@ -1,6 +1,6 @@
 // Parent lessons s74 (vault fleet/lessons/2026-11-10-s74-parent-lessons.md) and the #168 ambers, one assertion per encoded rule.
 // Run: node --test hooks/scripts/session74-law.test.mjs
-// NOTE for the next CHANGED.txt entry (DISC-282): this file holds 6 tests; the 1.193.0 line says "(4)".
+// NOTE for the next CHANGED.txt entry (DISC-282): this file holds 4 tests (two retired with helper sessions, 1 Dec 2026).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,13 +12,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readLoaded(root, p).replace(/\s+/g, " ");
 const has = (p, s) => assert.ok(flat(p).includes(s), `${p} lacks: ${s}`);
 
-test("s74 1: parent session id is read from get_session, never retyped", () => {
-  has("skills/routing/references/HARD-RULES.md", "read from `get_session` (no id) and pasted, never retyped from the Claude-Session footer");
-});
-test("s74 2: in-session reviewer briefs carry no reviewer line", () => {
-  has("skills/dispatch-brief/SKILL.md", "in-session (Agent) briefs say \"no `reviewer:` line; `merge:` last\"");
-  has("skills/dispatch-brief/SKILL.md", "`reviewer: session_<id>` verbatim. Helper sessions only");
-});
 test("#168 amber 1: the blend/filter/clip pixel rule lives in ACCURACY.md and qa-acceptance points at its references", () => {
   has("skills/dispatch-brief/references/ACCURACY.md", "Inside a blend, filter or clip group, sample painted pixels at the operator's crop");
   has("skills/qa-acceptance/SKILL.md", "Read `references/DOS-AND-DONTS.md`.");

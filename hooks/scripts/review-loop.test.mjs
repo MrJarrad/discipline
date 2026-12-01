@@ -36,7 +36,6 @@ const dispatchBrief = read("skills/dispatch-brief/SKILL.md");
 const doerRules = read("doer-rules.md");
 const modelRouting = read("skills/model-routing/SKILL.md");
 const presentForReview = read("skills/present-for-review/SKILL.md");
-const wrap = read("skills/wrap/SKILL.md");
 const disciplineStyle = read("skills/routing/references/OPERATOR-REPLIES.md");
 
 // --- Locked row 1: one review round, capped at two -------------------------
@@ -58,22 +57,16 @@ test("amber and note never buy a round; follow-ups ship per the 1.116.0 ruling",
   assert.match(reviewer, /never buys a round/i);
 });
 
-test("follow-ups-before-wrap is encoded in the routing baton row and the wrap skill", () => {
+test("follow-ups-before-close-out is encoded in the routing baton row and the thread close-out", () => {
   const row = routing.split("\n").find((l) => /Review returns \*\*amber/.test(l));
   assert.ok(row, "amber baton row exists");
-  assert.match(row, /in-session/i);
-  assert.match(row, /before wrap/i);
-  assert.match(row, /§ Follow-ups/);
+  assert.match(row, /in the same thread/i);
+  assert.match(row, /before it resolves/i);
+  assert.match(row, /§ Thread close-out/);
   assert.match(row, /discipline always; elsewhere `line` size, else banked/, "review-r1 A1: the scope rides the row");
   assert.match(reviewer, /discipline always; elsewhere `line` size, else banked/, "review-r1 A1: and the reviewer table");
   assert.doesNotMatch(row, /ride the next change/i);
-  assert.match(wrap, /Follow-ups ship before wrap/i);
-  const ref = read("skills/wrap/references/REPORT-AND-LEARN.md");
-  assert.match(ref, /Follow-ups ship before wrap/i);
-  assert.match(ref, /discipline plugin/i);
-  assert.match(ref, /backlog row/i);
-  assert.match(ref, /never "ride the next change"/i);
-  assert.match(ref, /`line`/);
+  assert.match(routing.replace(/\s+/g, " "), /ship the follow-ups a review named \(amber and note on discipline always, elsewhere `line` size, else a backlog row\)/);
 });
 
 test("routing's baton table halts the loop at the cap and presents to the operator", () => {
@@ -82,7 +75,7 @@ test("routing's baton table halts the loop at the cap and presents to the operat
   assert.match(baton, /operator/i, "cap handoff goes to the operator, not another round");
 });
 
-test("a prototype lane batons to the operator, never to a reviewer", () => {
+test("a prototype job batons to the operator, never to a reviewer", () => {
   const baton = read("skills/routing/references/BATON.md"); // the baton table's home since DISC-351 s8
   assert.match(baton, /prototype/i);
   assert.match(baton, /no reviewer, no suite/i);
@@ -94,9 +87,6 @@ test("a merge dispatch states the review record", () => {
   assert.match(read("skills/release-deploy/SKILL.md"), /The merge brief states the review record/);
 });
 
-test("wrap records review rounds per change", () => {
-  assert.match(wrap, /review rounds/i);
-});
 
 // --- Locked row 2: reviewer informs; CI + parent decide -------------------
 

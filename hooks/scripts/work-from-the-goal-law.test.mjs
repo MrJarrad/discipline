@@ -61,8 +61,3 @@ test("HARD-RULES 26(d): every coordinator sweep lists every thread state in ever
   ]) assert.ok(rule.includes(x), x);
   assert.ok(!rule.includes("JHD"), "26 is not JHD-only");
 });
-
-test("cloud-dispatch names the two footnotes' content and where they live", () => {
-  const c = flat("skills/cloud-dispatch/SKILL.md");
-  assert.ok(c.includes("don't break other work; don't leave an experience broken) live in `doer-rules.md` § Work from the goal"));
-});

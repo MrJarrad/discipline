@@ -97,7 +97,7 @@ test("(a) outcome first", () => {
 test("(b) the operator's own vocabulary, with a gloss on first use", () => {
   const rule = block(styleRaw, "**Use the vocabulary the work already has**");
   assert.match(rule, /his words/i, "the vocabulary is the operator's own");
-  assert.match(rule, /this session and the vault/i, "plus what the session and vault already carry");
+  assert.match(rule, /this thread and the\s+vault/i, "plus what the session and vault already carry");
   assert.match(rule, /gloss/i, "a system term is glossed");
   assert.match(rule, /same sentence/i, "the gloss rides in the same sentence");
   assert.match(rule, /first use/i);
@@ -122,16 +122,6 @@ test("(d) a second confusion signal earns different framing, never the same sent
 
 test("(e) walk-backs lead with 'Correction:'", () => {
   assert.match(style, /lead(?:s|ing)? with \*\*?"?Correction:/i);
-});
-
-// 1.81.0 (`operator-queue-visible-2026-09-16`): the bare "one next-action
-// sentence" was superseded — a status ends with the Needed-from-you asks (DISC-288: new
-// asks plus the Status-doc link), because a back-reference is what got lost in the thread.
-test("(f) every status ends with the Needed-from-you asks, never a back-reference", () => {
-  assert.match(style, /Needed from you/i);
-  assert.match(coordinator, /operator-queue\.md/, "queue mechanics moved to routing (DISC-351)");
-  assert.match(style, /never a back-reference/i);
-  assert.match(style, /Nothing needed from you/i);
 });
 
 test("(g) waiting messages state what is observably happening", () => {
@@ -276,15 +266,7 @@ test("the style body carries no wide tables", () => {
 test("discipline.md: automated wakes get no chat text; rows are never back-references", () => {
   const style = read("skills/routing/references/OPERATOR-REPLIES.md");
   assert.match(style, /automated wake[^.]*no chat text at all/i);
-  assert.match(style, /never a back-reference[^)]*earlier\/previous\/above message/i);
-});
-
-// 2026-10-02-plan-panel-task-list: the live task list is a standing rule.
-test("discipline.md: the live task list is standing, one task per deliverable", () => {
-  const style = read("skills/routing/references/OPERATOR-REPLIES.md");
-  assert.match(style, /TaskCreate\/TaskUpdate[^.]*Plan panel/i);
-  assert.doesNotMatch(style, /more than one deliverable/i);
-  assert.match(style, /one task per operator-level deliverable, not per lane/i);
+  assert.match(style, /never a back-reference/i);
 });
 
 // --- DISC-351 step 4: role-neutral style ------------------------------------

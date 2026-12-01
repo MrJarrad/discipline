@@ -14,14 +14,14 @@ const flat = (p) => readLoaded(root, p).replace(/\s+/g, " ");
 const has = (p, s) => assert.ok(flat(p).includes(s), `${p} lacks: ${s}`);
 
 test("s76 1: a Mac job names how the Mac reaches the host and which sign-in it relies on", () => {
-  has("skills/cloud-dispatch/references/MAC-JOBS.md", "grep `queue/mac/done` and the project queue for the host, and write into the job which sign-in it relies on");
-  has("skills/cloud-dispatch/references/MAC-JOBS.md", "DON'T: describe a host as public and queue the job unchecked");
+  has("skills/routing/references/MAC-JOBS.md", "grep `queue/mac/done` and the project queue for the host, and write into the job which sign-in it relies on");
+  has("skills/routing/references/MAC-JOBS.md", "DON'T: describe a host as public and queue the job unchecked");
   has("skills/dispatch-brief/SKILL.md", "a Mac-job review also names the access question: which sign-in reaches each host");
 });
-test("s76 2: a merged lane's worktree is removed in the same step; df is read before every heavy dispatch", () => {
-  has("skills/routing/references/HARD-RULES.md", "When a lane's PR merges the parent removes its worktree in the same step (`git worktree remove <path>`");
-  has("skills/routing/references/HARD-RULES.md", "Before every heavy dispatch the parent reads `df` as well as load");
-  has("skills/routing/references/HARD-RULES.md", "DON'T: leave finished worktrees for the wrap");
+test("s76 2: a merged job's worktree is removed in the same step; df is read before every heavy dispatch", () => {
+  has("skills/routing/references/HARD-RULES.md", "When a thread's PR merges it removes its worktree in the same step (`git worktree remove <path>`");
+  has("skills/routing/references/HARD-RULES.md", "before a heavy step it reads `df -h` as well as load");
+  has("skills/routing/references/HARD-RULES.md", "DON'T: leave finished worktrees behind");
 });
 test("s76 3: row-add names both list files to stage", () => {
   has("skills/routing/references/MECHANICAL-SCRIPTS.md", "`row-add: stage <both list files>`");
@@ -32,10 +32,4 @@ test("s76 4: the brief length target excludes the House rules block; the gate ha
 });
 test("s76 7: the reviewer brief carries the invoke-for-real wording", () => {
   has("skills/dispatch-brief/SKILL.md", "invoke each skill with the Skill tool, for real");
-});
-test("DISC-284: wrap names the auto-mode allow rule with its location", () => {
-  const w = "skills/wrap/references/CLOSING-CHECKS.md";
-  has(w, '`{"permissions": {"allow": ["mcp__claude-code-remote__archive_session"]}}`');
-  has(w, "the vault's `.claude/settings.json`");
-  has(w, "DON'T: leave landed helpers in the sidebar for the operator to clear");
 });

@@ -100,7 +100,7 @@ operator speaks in those names; an entry may add a code identifier and a one-lin
 but the key stays the source name verbatim — never a synonym, in either direction. A term
 the operator uses that matches no named thing gets a one-line "which one?" question — never
 a guess from a screenshot or resolution to the nearest-sounding existing term. Ring, rim,
-lip, and edge can each be distinct named things; picking the wrong one wastes a lane and a
+lip, and edge can each be distinct named things; picking the wrong one wastes a job and a
 review (hoverboard 2026-09-08).
 
 ### New-word flag, sourced from the vocabulary index

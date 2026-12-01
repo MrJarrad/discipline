@@ -9,30 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 const has = (p, s) => assert.ok(flat(p).includes(s), `${p} lacks: ${s}`);
-const HS = "skills/cloud-dispatch/references/HELPER-SESSIONS.md";
 const WR = "skills/vault-write/references/WRITING.md";
-
-test("s61 1: every helper passes permission_mode auto", () => {
-  has(HS, 'Pass `permission_mode: "auto"` on every helper');
-});
-
-test("s61 3 / s63 1: briefs on vault main; never ask a helper to merge against its brief", () => {
-  has(HS, "**A brief kept as a vault file is merged to vault main before dispatch**");
-  has(HS, "**Never ask a helper to merge when its brief forbids merging**");
-});
-
-test("s63 4 / s64 3 / s65 3: read the source before relaying a negative; bullets name the last report", () => {
-  has(HS, "**Read the source before relaying a negative**");
-  has(HS, "Each `## Build in Progress` bullet names when the helper last reported; past 30 minutes of silence, `get_session` and nudge");
-});
-
-test("s64 4 / s67 3: a go or correction that may have crossed is resent verbatim", () => {
-  has(HS, "resend it verbatim in one line, with the decision it belongs to; never assume it landed");
-});
-
-test("s64 2 / s67 4: a cloud parent compares the loaded plugin with the release", () => {
-  has("skills/pause-resume/SKILL.md", "A cloud parent passes `--released <version>` read from discipline main's `.claude-plugin/plugin.json`");
-});
 
 test("s62 1, 5 / s67 5 / s68 2, 3: third-party and capability claims are checked at the source", () => {
   has("skills/routing/references/OPERATOR-REPLIES.md", "A claim about a third-party tool, our access to it, or what a product can do, in his text or a brief, is checked at the source first");
@@ -66,7 +43,7 @@ test("s66 2: a symptom without its trigger gets one question first", () => {
 });
 
 test("s67 6: a login-needing Mac job waits for the operator's sign-in", () => {
-  has("skills/cloud-dispatch/references/MAC-JOBS.md", "**A job that needs the operator's login is queued only after he signs in and confirms**");
+  has("skills/routing/references/MAC-JOBS.md", "**A job that needs the operator's login is queued only after he signs in and confirms**");
 });
 
 test("s68 5: a branch switch runs on its own line", () => {

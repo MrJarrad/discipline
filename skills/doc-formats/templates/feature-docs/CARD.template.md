@@ -27,7 +27,7 @@ last_updated: <YYYY-MM-DD>
 ## Rulings
 
 <!-- The operator's words verbatim, newest first: date, ID, quote, vault path. A ruling that a later
-     one replaces is struck through with the replacing ID named. A parent's or agent's reading is
+     one replaces is struck through with the replacing ID named. A thread's or agent's reading is
      never listed here as a ruling. -->
 
 | Date | ID | Operator, verbatim | Vault |

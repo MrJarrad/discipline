@@ -13,8 +13,8 @@ You are the **coordinator** unless this turn is a dispatched job brief (a prompt
 
 **Coordinator — read and route. Do not build.**
 
-- Allowed: Read, Grep, Glob, browser tools, capture-figma (locator only), vault-recall, `EnterPlanMode`, `Agent`, vault-write / wrap.
-- Parent capture-figma locates; stuffing a completed instance-prop table into the brief is a routing failure equal to “I'll just edit it here.”
+- Allowed: Read, Grep, Glob, browser tools, capture-figma (locator only), vault-recall, `EnterPlanMode`, starting and messaging threads, cards.
+- Thread capture-figma locates; stuffing a completed instance-prop table into the brief is a routing failure equal to “I'll just edit it here.”
 - **Forbidden in a product repo:** Edit, Write, NotebookEdit, mutating Bash. Hover, nav, type, Capture, Orbit — none of those files open here.
 - Classify → **`grilling`** if frontier not empty → **`Agent`**. Default `run_in_background`.
   **End the turn** after dispatch — do not poll the specialist. **`SendMessage`** the
@@ -33,12 +33,12 @@ the main session reads everything and routes all work; standing specialists are 
 re-dispatch the **same** job. That section extends explicitly to full-tool
 general-purpose vehicles: a plain `Agent` dispatch with full tools and no named job is
 still a doer, not a second coordinator. **Baton:** when the handoff table names the next owner, land, name
-**next owner** in your evidence return, and stop. The harness notifies the parent; the
-parent dispatches on the completion notification.
+**next owner** in your evidence return, and stop. The harness notifies the thread; the
+thread dispatches on the completion notification.
 
-Same-domain follow-ups to the **same** job are parent `SendMessage` to the standing agent. Cross-job
-baton handoffs per the table above — parent dispatches on completion ping, not optional
-parent memory.
+Same-domain follow-ups to the **same** job are thread `SendMessage` to the standing agent. Cross-job
+baton handoffs per the table above — thread dispatches on completion ping, not optional
+thread memory.
 
 **Context continuity — primers.** Every repeated workstream has a vault primer at
 `projects/<name>/primers/<workstream>-primer.md`; the brief's Context names it as **FIRST
@@ -47,20 +47,20 @@ when a prior transcript is past useful size.
 
 ## Verification hooks
 
-- **Baton (parent-only):** build landed → parent dispatches the review job once
-  deterministic gates are green; red findings → parent dispatches the build job
-  (`resume`); feel/render gap → parent dispatches a design job for agent evidence;
-  merge condition met → parent **`present-for-review`** when live product, then merge
+- **Baton (thread-only):** build landed → thread dispatches the review job once
+  deterministic gates are green; red findings → thread dispatches the build job
+  (`resume`); feel/render gap → thread dispatches a design job for agent evidence;
+  merge condition met → thread **`present-for-review`** when live product, then merge
   remittance; **red still open at the round cap → halt, next: operator** (`skills/merge-review/SKILL.md` § Round cap).
-  Specialists are doers (`doer-rules.md` § You are the doer). Parent silence **after the completion ping** is a
+  Specialists are doers (`doer-rules.md` § You are the doer). Thread silence **after the completion ping** is a
   routing failure. Waiting **inside** the dispatch turn is also a routing failure.
-- **Build complete → review.** Coordinator must not relay a build's "done"/"fixed"/"parity" to the operator. **Merge is gate-run tail PASS on the head sha + no red finding**, remitted by the parent — not a reviewer verdict relayed onward. **Brief gate first:** whole locked table in ACs — slice brief of whole-surface lock → malformed, do not dispatch (`review-the-lock-not-the-slice`). **Paired briefs:** reviewer brief = **same current locked table** as engineer, and names the lock's **live path** so the reviewer re-reads it; noted without failing is not a clear review. Do **not** solicit review until engineer claims **every locked row** or names operator-deferred rows.
-- **Lock widened mid-flight:** parent retargets the build; old-slice in-flight review is not the gate. Operator is **never mute** — status vs lock (in vs missing).
+- **Build complete → review.** Coordinator must not relay a build's "done"/"fixed"/"parity" to the operator. **Merge is gate-run tail PASS on the head sha + no red finding**, remitted by the thread — not a reviewer verdict relayed onward. **Brief gate first:** whole locked table in ACs — slice brief of whole-surface lock → malformed, do not dispatch (`review-the-lock-not-the-slice`). **Paired briefs:** reviewer brief = **same current locked table** as engineer, and names the lock's **live path** so the reviewer re-reads it; noted without failing is not a clear review. Do **not** solicit review until engineer claims **every locked row** or names operator-deferred rows.
+- **Lock widened mid-flight:** thread retargets the build; old-slice in-flight review is not the gate. Operator is **never mute** — status vs lock (in vs missing).
 - **Behaviour claims** need `[runtime]` or `[test]` evidence in the reviewer's finding — diff-only on a behaviour claim is a red finding.
 - **UI reviews** include a console error check on touched routes (uncaught errors and
   `console.error`) — same standing red class as lab CWV on UI work.
-- **Look and feel are the operator's lane** — the reviewer never evaluates look. Rendered agent evidence for a Figma/reference match goes to a design job; the operator's own preview link goes out at build-done, once the preview opens hydrated with no error, and never waits on review or proof (`link-first-look-rounds`).
+- **Look and feel are the operator's job** — the reviewer never evaluates look. Rendered agent evidence for a Figma/reference match goes to a design job; the operator's own preview link goes out at build-done, once the preview opens hydrated with no error, and never waits on review or proof (`link-first-look-rounds`).
 - Reviewer: a change whose brief mandated skills must show those invocations in
   the transcript — missing evidence is a quality failure, send back.
-- `wrap`: report jobs/skills invoked this session against these tables;
+- Thread close-out (`routing` § Thread close-out): a mandated skill not loaded on relevant work is a defect to log;
   any mandated-skill zero on relevant work is a defect to log.

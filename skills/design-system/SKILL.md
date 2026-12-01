@@ -51,7 +51,7 @@ way — `round(down, <token>, 1px)`, never a device-pixel step, which is wrong o
 file exporting it; routes, blocks and animation wrappers compose that instance and never
 re-render its markup or restate its text styles. Variation goes through the component's own
 props/variants, matching the export's variant axes. A second rendering is a defect whatever
-its motive — and a conform lane names the **design**, not a file: enumerate every rendering
+its motive — and a conform job names the **design**, not a file: enumerate every rendering
 of it in the repo (grep the style classes, the slot names, any file duplicating the markup)
 and conform all of them (operator ruling 2026-09-14).
 
@@ -120,7 +120,7 @@ Follow [references/setup.md](references/setup.md): add `@jhd/design-system` as a
 Run the [conformance checklist](references/conformance.md). For sign-off, attach a [conformance report](references/conformance-report.md) — per-dimension on-system/flag, a11y read, verdict.
 
 **Diff-scoped literal gate.** Any new literal in the diff equal to a value the consumed
-design system's `tokens.generated.css` already generates a token for fails the lane's
+design system's `tokens.generated.css` already generates a token for fails the job's
 touched-file gates and the reviewer's — `hooks/scripts/token-literal-diff.mjs --tokens
 <tokens.generated.css> [--repo <path>]`, exit 1 names `file:line` and the matching token(s).
 Scope is the diff only; pre-existing literal findings elsewhere in the file stay parked,

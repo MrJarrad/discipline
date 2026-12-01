@@ -1,6 +1,6 @@
 # Cloud-first projects, Drop intake, the Mac bridge
 
-Moved verbatim from `skills/cloud-dispatch/SKILL.md` (DISC-351 step 8); the skill points here.
+Moved from the retired `cloud-dispatch` skill (DISC-351 step 8; retired 1 Dec 2026); `routing` § Dispatch vehicle points here.
 
 Operator, 2026-09-30 (`2026-09-30-cloud-first-intake-and-mac-queue`): *"ideally we solve cloud
 agents"* · *"i would expect local agents to be dispatched from the coordinator … so automatic i

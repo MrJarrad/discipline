@@ -1,5 +1,5 @@
 // 1.152.0: the gates-and-hooks bundle (DISC-106, 107, 143, 144, 164). Each test drives a public seam: the Bash gate's
-// exported checks, the gate as a hook process, mac-job-check, the lane-sweep CLI, context-fill's handle().
+// exported checks, the gate as a hook process, mac-job-check, the lane-sweep CLI.
 // Run: node --test hooks/scripts/session37-law.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,6 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkBashKillByName, checkBashForcePush, checkBashMacJob } from "../bin/agent-dispatch-gate.mjs";
 import { macJobProblems } from "./mac-job-check.mjs";
-import { handle, markWrapped } from "../bin/context-fill.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -118,7 +117,7 @@ test("DISC-144: the gate process denies a bad job add and allows a good one", ()
   assert.equal(runGate({ command: "git add queue/mac/pending/job.md", description: LABEL }, good).decision, "allow");
 });
 
-// --- DISC-164: lane-sweep pointer, symlinked parent; context-fill reopen -----
+// --- DISC-164: lane-sweep pointer, symlinked parent ---------------------------
 
 function lane(rootDir, gitText, { makeTarget = true } = {}) {
   const d = join(rootDir, "lane");
@@ -157,18 +156,6 @@ test("DISC-164: a path reached through a symlinked parent folder is refused", ()
   const r = clean(join(d, "alias", "lane"));
   assert.match(r.stdout, /action=refused.*symlink/);
   assert.equal(existsSync(join(wt, "node_modules")), true);
-});
-
-test("DISC-164: 'reopen the PR' in a wrapped session is not the reopen word; 'reopen' and 'reopen please' still are", () => {
-  const d = mkdtempSync(join(tmpdir(), "cf-"));
-  const tp = join(d, "t.jsonl");
-  writeFileSync(tp, JSON.stringify({ type: "assistant", message: { usage: { input_tokens: 100000 } } }) + "\n");
-  const ev = (prompt) => ({ hook_event_name: "UserPromptSubmit", session_id: "w", transcript_path: tp, prompt });
-  const opts = { window: 200_000, dir: d };
-  markWrapped("w", { dir: d });
-  assert.match(handle(ev("reopen the PR and fix the title"), opts), /^This session is wrapped/);
-  assert.match(handle(ev("reopen the PR #12 please"), opts), /^This session is wrapped/);
-  assert.match(handle(ev("reopen"), opts), /reopened this wrapped session/);
 });
 
 // --- DISC-144 (follow-up): tree-wide adds stage pending jobs without naming them ----
@@ -220,20 +207,3 @@ test("DISC-144: the gate process denies git add -A over a bad pending job", () =
 });
 
 // --- DISC-164 (follow-up): an unwritable marker dir must not repeat the 70% nudge ----
-
-test("DISC-164: with the marker dir unwritable the 70% nudge falls back to a second dir and fires once per percent", () => {
-  const d = mkdtempSync(join(tmpdir(), "cf-"));
-  const tp = join(d, "t.jsonl");
-  writeFileSync(tp, JSON.stringify({ type: "assistant", message: { usage: { input_tokens: 150000 } } }) + "\n");
-  const blocked = join(d, "not-a-dir");
-  writeFileSync(blocked, "file, so every marker write fails");
-  const fallbackDir = mkdtempSync(join(tmpdir(), "cf-fallback-"));
-  const ev = { hook_event_name: "PostToolUse", session_id: "u", transcript_path: tp };
-  const opts = { window: 200_000, dir: blocked, fallbackDir };
-  assert.match(handle(ev, opts), /past the 70% wrap line/);
-  assert.equal(handle(ev, opts), null);
-  // both unwritable: a repeat beats silence
-  const both = { window: 200_000, dir: blocked, fallbackDir: blocked };
-  assert.match(handle(ev, both), /past the 70% wrap line/);
-  assert.match(handle(ev, both), /past the 70% wrap line/);
-});

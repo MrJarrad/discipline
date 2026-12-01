@@ -280,7 +280,7 @@ timelines. For a layer that has keyframes, read them from Figma's motion reader:
 
 **Done when** every node in scope is built and each standard applied or deviation-noted.
 
-### 5. Copy is a lane, not a detail
+### 5. Copy is a job, not a detail
 
 The **Content Outline** is the copy inventory; node lines carry each string verbatim.
 

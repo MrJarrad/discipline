@@ -37,10 +37,10 @@ const carries = (file, sentence) =>
 
 // --- lean-lane-cadence-2026-09-16 (fleet law, not a prototype note) ---------
 
-test("the lane gate cadence is stated in doer-rules, prototypes exempted", () => {
-  carries("doer-rules.md", "**Touched gates per row; one full suite per lane.**");
+test("the job gate cadence is stated in doer-rules, prototypes exempted", () => {
+  carries("doer-rules.md", "**Touched gates per row; one full suite per job.**");
   carries("doer-rules.md", "**Never two full suites at once on one machine**");
-  carries("doer-rules.md", "A **prototype lane runs no suite at all**");
+  carries("doer-rules.md", "A **prototype job runs no suite at all**");
 });
 
 test("prototype carries the no-suite-until-the-pick clause and the operator baton", () => {
@@ -59,7 +59,7 @@ test("dispatch-brief demands invariants and a framing-checked measurement", () =
   assert.match(brief, /^\[ \] Invariants stated; measurement ACs framing-checked$/m);
 });
 
-test("the parent looks at a disclosed visual gap before the operator hears it", () => {
+test("the thread looks at a disclosed visual gap before the operator hears it", () => {
   carries(
     "skills/present-for-review/SKILL.md",
     "**Look at every disclosed gap before the operator hears it.**",
@@ -78,7 +78,7 @@ test("the cheapest-visual-gate sentence is in doer-rules and dispatch-brief", ()
   assert.match(read("skills/prototype/SKILL.md"), /cheapest visual gate/i);
 });
 
-test("visual lanes return the link, not renders", () => {
+test("visual jobs return the link, not renders", () => {
   const doerRules = read("doer-rules.md");
   assert.match(doerRules, /the link to the\s+running build/i);
   assert.match(doerRules, /no screenshot\s+harness, row scan, or pixel diff/i);
@@ -86,34 +86,10 @@ test("visual lanes return the link, not renders", () => {
 
 // --- operator-queue-visible-2026-09-16 --------------------------------------
 
-test("the output style names the queue file and the Needed from you heading", () => {
-  const style = read("skills/routing/references/OPERATOR-REPLIES.md");
-  assert.match(style, /coordinator\/operator-queue\.md/);
-  assert.match(style, /`## Needed from you`/);
-  assert.match(style, /Nothing needed from you/);
-  assert.match(style, /struck, never deleted/i);
-  assert.doesNotMatch(
-    style,
-    /End every status with one next-action sentence/i,
-    "the bare next-action rule is superseded by the queue rule",
-  );
-});
-
-test("wrap, pause-resume and present-for-review all print the queue block by the script (DISC-288: the short form)", () => {
-  for (const file of [
-    "skills/wrap/SKILL.md",
-    "skills/pause-resume/SKILL.md",
-    "skills/present-for-review/SKILL.md",
-  ]) {
-    assert.match(read(file), /needed-from-you\.mjs --projects/, `${file} does not name the queue script`);
-    assert.match(read(file), /--short --new/, `${file} does not name the short form`);
-  }
-});
-
 // --- one-worktree-name-per-lane-2026-09-16 ----------------------------------
 
 test("the worktree-name rule names the lane-kind forms and the own-tree limit", () => {
-  carries("doer-rules.md", "**One worktree name per lane, and you remove only your own.**");
+  carries("doer-rules.md", "**One worktree name per job, and you remove only your own.**");
   const doerRules = read("doer-rules.md");
   for (const form of ["upload-<sha>", "review-r<n>-<sha>", "fix-<sha>-<topic>"]) {
     assert.ok(doerRules.includes(form), `doer-rules.md is missing the ${form} form`);
@@ -222,8 +198,8 @@ test("routing states resume-only-for-red before the baton table", () => {
 
 test("routing's identity gate no longer calls same-domain follow-ups SendMessage", () => {
   const routing = read("skills/routing/SKILL.md");
-  assert.match(routing, /same-sha red findings only are parent `SendMessage`/);
-  assert.doesNotMatch(routing, /same-domain follow-ups are parent `SendMessage`/);
+  assert.match(routing, /same-sha red findings go back to that\s+reviewer by `SendMessage`/);
+  assert.doesNotMatch(routing, /same-domain follow-ups are thread `SendMessage`/);
 });
 
 test("dispatch-brief treats a continuation slice as a fresh agent with artefacts by path", () => {
@@ -236,13 +212,6 @@ test("reviewer round cap makes round two a fresh reviewer reading findings by pa
   const reviewer = flat(read("skills/merge-review/SKILL.md"));
   assert.match(reviewer, /A round-two reviewer is a fresh agent/i);
   assert.match(reviewer, /by path.{0,20}never carried from memory of writing them/i);
-});
-
-test("pause-resume cross-references fresh-context for its resume step", () => {
-  carries(
-    "skills/pause-resume/SKILL.md",
-    "the same rule as `fresh-context-per-task`",
-  );
 });
 
 test("model-routing budgets per fresh dispatch, naming resumed context as a token multiplier", () => {
@@ -430,11 +399,11 @@ test("present-for-review states review runs after the yes, never concurrent, and
   );
 });
 
-test("the reviewer's preconditions gate a look-lane review on the operator's yes being recorded", () => {
+test("the reviewer's preconditions gate a look thread review on the operator's yes being recorded", () => {
   const reviewer = flat(read("skills/merge-review/SKILL.md"));
   assert.match(
     reviewer,
-    /A look-lane review is solicited only with the operator's yes recorded/i,
+    /A look thread review is solicited only with the operator's yes recorded/i,
   );
   assert.match(reviewer, /mechanism-only changes are exempt and review immediately/i);
   const floor = flat(read("skills/merge-review/references/reviewer-preconditions-and-tier.md"));
@@ -444,10 +413,10 @@ test("the reviewer's preconditions gate a look-lane review on the operator's yes
   );
 });
 
-test("skills/routing/references/OPERATOR-REPLIES.md's bar states operator yes precedes the review on a look-lane", () => {
+test("skills/routing/references/OPERATOR-REPLIES.md's bar states operator yes precedes the review on a look thread", () => {
   carries(
     "skills/routing/references/OPERATOR-REPLIES.md",
-    "on a look-lane, the operator's yes precedes the review",
+    "on a look thread, the operator's yes precedes the review",
   );
 });
 
@@ -466,11 +435,11 @@ test("dispatch-brief's one rule carries verbatim words, no invented numbers, out
   assert.match(brief, /no invented\s*numbers/i);
   assert.match(brief, /never\s*mechanisms/i);
   assert.match(brief, /confirmed read-back.*is quoted in the brief/i);
-  assert.match(brief, /parent's own additions are prefixed "parent:"/i);
+  assert.match(brief, /thread's own additions are prefixed "thread:"/i);
   const raw = read("skills/dispatch-brief/SKILL.md");
   assert.match(raw, /\[ \] Every number sourced or knobbed/);
   assert.match(raw, /\[ \] No mechanism prescribed/);
-  assert.match(raw, /\[ \] Parent additions marked "parent:"/);
+  assert.match(raw, /\[ \] Thread additions marked "thread:"/);
 });
 
 test("prompt-craft states outcome altitude for look work, mechanism offered only as an option", () => {
@@ -569,7 +538,7 @@ test("the mirrored handoff-to-code SKILL.md is not the place the house law was w
 test("doer-rules and the engineer charter return the ledger, deviation as a status value", () => {
   carries(
     "doer-rules.md",
-    "Every lane also returns a **coverage ledger** — one row per item in its contract",
+    "Every job also returns a **coverage ledger** — one row per item in its contract",
   );
   carries("doer-rules.md", "a contract item with no row is red");
   carries("skills/quality/references/BUILD-JOB.md", "a contract item with no row is a red finding");
@@ -583,21 +552,21 @@ test("doer-rules and the engineer charter return the ledger, deviation as a stat
 
 test("dispatch-brief makes a multi-unit brief malformed at any model", () => {
   const brief = flat(read("skills/dispatch-brief/SKILL.md"));
-  assert.match(brief, /\*\*One contract unit per lane, always\*\*/);
+  assert.match(brief, /\*\*One contract unit per job, always\*\*/);
   assert.match(brief, /malformed at any model/);
   const raw = read("skills/dispatch-brief/SKILL.md");
-  assert.match(raw, /\[ \] One contract unit per lane/);
+  assert.match(raw, /\[ \] One contract unit per job/);
   const accuracy = flat(read("skills/dispatch-brief/references/ACCURACY.md"));
   assert.match(accuracy, /malformed at any model, at any effort tier/);
   assert.match(
     accuracy,
-    /\*\*The layout-example pair travels with the lane as context, not as a second unit\.\*\*/,
+    /\*\*The layout-example pair travels with the job as context, not as a second unit\.\*\*/,
   );
 });
 
 test("model-routing sends a wide brief to a slice, never to a bigger model", () => {
   const routing = flat(read("skills/model-routing/SKILL.md"));
-  assert.match(routing, /\*\*one contract unit per lane, always\*\*/i);
+  assert.match(routing, /\*\*one contract unit per job, always\*\*/i);
   assert.match(routing, /\*\*malformed at any model\*\*, never a reason to pick a bigger one/);
   assert.match(routing, /\*\*A wide brief is never an escalation\.\*\*/);
   assert.doesNotMatch(routing, /a whole-surface brief goes to `opus`/);
@@ -696,7 +665,7 @@ test("INTERROGATE.md exists and carries the fixed seven-question set and the tem
     assert.match(doc, question);
   }
   assert.match(doc, /a read-only `haiku` agent, findings only/i);
-  assert.match(doc, /the parent, inline/i);
+  assert.match(doc, /the thread, inline/i);
   assert.match(doc, /## Interrogated/);
 });
 
@@ -726,7 +695,7 @@ test("model-routing's escalation rule gains the brief-interrogated precondition"
     mr,
     /Otherwise escalate only after a cheaper model \*\*demonstrably failed\*\* on this task \*\*and the brief passed the dispatch-brief interrogation\*\*/,
   );
-  assert.match(mr, /A failed lane on an un-interrogated brief is a brief defect, not a model defect/);
+  assert.match(mr, /A failed job on an un-interrogated brief is a brief defect, not a model defect/);
   assert.doesNotMatch(
     mr,
     /Otherwise escalate only after a cheaper model \*\*demonstrably failed\*\* on this task\. Record it in the brief/,
@@ -738,8 +707,7 @@ test("model-routing's escalation rule gains the brief-interrogated precondition"
 test("routing's load order names the interrogation step between the brief and Agent", () => {
   const routing = flat(read("skills/routing/SKILL.md"));
   assert.match(routing, /5\. \*\*Interrogate the brief\*\*/);
-  assert.match(routing, /A dispatch made without all five loaded is malformed/);
-  assert.doesNotMatch(routing, /A dispatch made without all four loaded is malformed/);
+  assert.match(routing, /A brief written without all five loaded is malformed/);
 });
 
 // --- skills/routing/references/OPERATOR-REPLIES.md: Announce by doing -------------------------
@@ -747,7 +715,7 @@ test("routing's load order names the interrogation step between the brief and Ag
 test("discipline.md's dispatch chain names the interrogation step", () => {
   carries(
     "skills/routing/references/OPERATOR-REPLIES.md",
-    "Before any dispatch load `routing` → `model-routing` → `dispatch-brief` → **interrogate the brief**",
+    "Before a thread brief or a subagent load `routing` → `model-routing` → `dispatch-brief` → **interrogate the brief**",
   );
 });
 
@@ -845,7 +813,7 @@ test("skills/merge-review/SKILL.md leaves the model to model-routing and keeps t
 test("skills/routing/references/OPERATOR-REPLIES.md still routes through model-routing before dispatch", () => {
   carries(
     "skills/routing/references/OPERATOR-REPLIES.md",
-    "Before any dispatch load `routing` → `model-routing` → `dispatch-brief` → **interrogate the",
+    "Before a thread brief or a subagent load `routing` → `model-routing` → `dispatch-brief` → **interrogate the",
   );
 });
 
@@ -890,7 +858,7 @@ test("routing names the read-back as the one non-fresh continuation besides a re
     routing,
     /Resume only to fix a red on the same sha, or to continue after a doer read-back/,
   );
-  assert.match(routing, /\*\*Doer read-back returned\*\* \| \*\*Parent\*\* answers or says go/);
+  assert.match(routing, /\*\*Doer read-back returned\*\* \| \*\*Thread\*\* answers or says go/);
 });
 
 // --- version bump ------------------------------------------------------------
@@ -976,19 +944,11 @@ test("dispatch-brief's checklist gains the ## Progress row", () => {
 test("routing's baton table carries the progress-file-silent stop + fresh re-brief row", () => {
   const routing = flat(read("skills/routing/SKILL.md"));
   assert.match(routing, /Progress file silent 30 minutes/);
-  assert.match(routing, /Parent stops the lane/);
+  assert.match(routing, /Thread stops the job/);
   assert.match(routing, /re-briefed from the last recorded milestone/);
 });
 
 // --- skills/routing/references/OPERATOR-REPLIES.md: "How are we looking?" reads the file -----
-
-test("discipline.md's How are we looking answer reads the progress file", () => {
-  carries(
-    "skills/routing/references/OPERATOR-REPLIES.md",
-    "reading the running lane's progress file",
-  );
-  carries("skills/routing/references/OPERATOR-REPLIES.md", "for its last milestone rather than guessing or");
-});
 
 // --- agent first-step lines carry the progress-file instruction ------------
 
@@ -1129,20 +1089,20 @@ test("doer-rules.md's component row names the Figma sample widths, one per width
     "doer-rules.md",
     "one screenshot per Figma sample width (375 / 768 / 1280 / 1920), one per width, checked at a glance",
   );
-  carries("doer-rules.md", "one upload per batch of lanes, not per lane");
+  carries("doer-rules.md", "one upload per batch of jobs, not per job");
 });
 
 test("doer-rules.md states the CI-once, lane-verification, no-background, and own-pids rules", () => {
   carries(
     "doer-rules.md",
-    "Full test suite, production build and deploy checks run once per PR in a cloud gate-run lane**",
+    "Full test suite, production build and deploy checks run once per PR in a cloud gate-run job**",
   );
   carries(
     "doer-rules.md",
-    "Verification inside a lane is one deterministic repro plus three reps",
+    "Verification inside a job is one deterministic repro plus three reps",
   );
-  carries("doer-rules.md", "**No background runs inside a lane.**");
-  carries("doer-rules.md", "**Lanes stop only their own pids**");
+  carries("doer-rules.md", "**No background runs inside a job.**");
+  carries("doer-rules.md", "**Jobs stop only their own pids**");
 });
 
 test("doer-rules.md's Size class section follows § You are the doer and precedes § Repo and safety", () => {
@@ -1158,9 +1118,9 @@ test("doer-rules.md's Size class section follows § You are the doer and precede
 
 test("the read-back and progress-file exemptions both read line, not trivial/small-fix", () => {
   carries("doer-rules.md", "First step, above line: read back before building.");
-  carries("doer-rules.md", "line lanes fold the read-back into the evidence return without stopping");
+  carries("doer-rules.md", "line jobs fold the read-back into the evidence return without stopping");
   carries("doer-rules.md", "Progress is a file, with a clock.** Above line, keep a progress file");
-  carries("doer-rules.md", "line lanes keep no progress file");
+  carries("doer-rules.md", "line jobs keep no progress file");
 });
 
 test("doer-rules.md's read-back and progress-file bullets no longer say trivial/small-fix", () => {
@@ -1168,7 +1128,7 @@ test("doer-rules.md's read-back and progress-file bullets no longer say trivial/
     "doer-rules.md",
     /First step, above trivial\/small-fix: read back before building/,
   );
-  missing("doer-rules.md", /Trivial\/small-fix lanes fold the read-back/);
+  missing("doer-rules.md", /Trivial\/small-fix jobs fold the read-back/);
 });
 
 // --- riding amber 2: reviewer's progress-file line moved to first step -----
@@ -1194,16 +1154,16 @@ test("skills/merge-review/SKILL.md's Preconditions block no longer opens with th
 test("dispatch-brief's Constraints part names a Size field fixing gates/skills/evidence/screenshots/upload", () => {
   carries(
     "skills/dispatch-brief/SKILL.md",
-    "**`Size:`** (`line | component | system`, `doer-rules.md` § Size class) fixing the gate set, skill count, evidence, screenshots and upload policy for the lane.",
+    "**`Size:`** (`line | component | system`, `doer-rules.md` § Size class) fixing the gate set, skill count, evidence, screenshots and upload policy for the job.",
   );
 });
 
 test("dispatch-brief's done-when states the one-repro-plus-three-reps verification rule", () => {
   carries(
     "skills/dispatch-brief/SKILL.md",
-    "Verification inside a lane is one deterministic repro plus three reps",
+    "Verification inside a job is one deterministic repro plus three reps",
   );
-  carries("skills/dispatch-brief/SKILL.md", "a heavier sweep is its own lane, after the fix");
+  carries("skills/dispatch-brief/SKILL.md", "a heavier sweep is its own job, after the fix");
 });
 
 test("dispatch-brief's checklist gates the Size field", () => {
@@ -1245,16 +1205,10 @@ test("INTERROGATE.md carries a ninth question naming the size class check", () =
 
 // --- routing: CI-once, parent sweeps servers --------------------------------
 
-test("routing states the full suite runs once per PR in a gate-run lane and the parent sweeps servers at lane end", () => {
+test("routing states the full suite runs once per PR in a gate-run job and the thread sweeps servers at job end", () => {
   carries(
     "skills/routing/SKILL.md",
-    "runs once per PR in a cloud gate-run lane, tail on the PR",
-  );
-  carries(
-    "skills/routing/SKILL.md",
-    // Superseded at 1.90.0 (`lane-end-sweep`): the by-hand sweep is now
-    // `lane-sweep.mjs`, run by the parent on every completion notification.
-    "The parent runs `lane-sweep.mjs` on every completion notification",
+    "the full suite/build runs once per PR, tail on the PR",
   );
 });
 
@@ -1333,10 +1287,10 @@ test("doer-rules.md states component and system both keep the read-back stop and
 
 // --- R2 fix round: standalone component lane upload timing -----------------
 
-test("doer-rules.md states a standalone component lane uploads at done, unless the brief names a batch", () => {
+test("doer-rules.md states a standalone component job uploads at done, unless the brief names a batch", () => {
   carries(
     "doer-rules.md",
-    "A standalone component lane uploads at done, unless the brief names a batch",
+    "A standalone component job uploads at done, unless the brief names a batch",
   );
 });
 }
@@ -1371,7 +1325,7 @@ test("doer-rules.md § You are the doer bans polling loops and detached shells",
   const dr = flat(read("doer-rules.md"));
   assert.match(
     dr,
-    /No `until`\/`while … sleep` polling loops and no detached shells inside a lane/,
+    /No `until`\/`while … sleep` polling loops and no detached shells inside a job/,
   );
   assert.match(dr, /wait with a foreground command and a timeout/);
   const doerIdx = dr.indexOf("## You are the doer");
@@ -1400,19 +1354,6 @@ test("each doer agent file points at the no-polling-loops rule", () => {
 });
 
 // --- routing baton row + output-styles --------------------------------------
-
-test("routing's baton table names lane-sweep.mjs, replacing the by-hand sweep sentence", () => {
-  const routing = flat(read("skills/routing/SKILL.md"));
-  assert.match(routing, /lane-sweep\.mjs/);
-  assert.doesNotMatch(
-    routing,
-    /Parent sweeps verification servers\*\* \(`:3220` and up\); the lane stopped only its own pids \(`doer-rules\.md` § Size class\)/,
-  );
-});
-
-test("skills/routing/references/OPERATOR-REPLIES.md names the sweep on the completion notification", () => {
-  carries("skills/routing/references/OPERATOR-REPLIES.md", "run `lane-sweep.mjs`");
-});
 
 // --- lane-sweep.mjs: the port fence, unit-tested with a fake process table -
 
@@ -1450,7 +1391,7 @@ test("a next process listening on both 3210 and 3220+, orphaned, is swept for th
   assert.equal(result.port, 3221);
 });
 
-test("a next server under 30 min old with a live parent is skipped — another lane's server", () => {
+test("a next server under 30 min old with a live thread is skipped — another job's server", () => {
   const proc = { pid: 105, ppid: 900, etime: "00:05:00", argv: "node .../next-server" };
   const ports = new Map([[105, [3220]]]);
   const result = matchProcess(proc, ports, "/session/dir");
@@ -1464,7 +1405,7 @@ test("a next server orphaned (ppid 1) is matched even though it's young", () => 
   assert.equal(matchProcess(proc, ports, "/session/dir").match, true);
 });
 
-test("a next server with a live parent but 31 min old is matched", () => {
+test("a next server with a live thread but 31 min old is matched", () => {
   const proc = { pid: 107, ppid: 900, etime: "00:31:00", argv: "node .../next-server" };
   const ports = new Map([[107, [3220]]]);
   assert.equal(matchProcess(proc, ports, "/session/dir").match, true);
@@ -1480,7 +1421,7 @@ test("headless chromium / playwright processes, old enough, are matched regardle
   assert.equal(matchProcess(proc, new Map(), "/session/dir").match, true);
 });
 
-test("a headless chromium under 30 min old with a live parent is skipped — another lane's browser", () => {
+test("a headless chromium under 30 min old with a live thread is skipped — another job's browser", () => {
   const proc = {
     pid: 201,
     ppid: 900,
@@ -1502,7 +1443,7 @@ test("a headless chromium orphaned (ppid 1) is matched even though it's young", 
   assert.equal(matchProcess(proc, new Map(), "/session/dir").match, true);
 });
 
-test("a headless chromium with a live parent but 31 min old is matched", () => {
+test("a headless chromium with a live thread but 31 min old is matched", () => {
   const proc = {
     pid: 203,
     ppid: 900,
@@ -1694,20 +1635,6 @@ test("doer-rules.md § Repo and safety carries the worktree fence", () => {
   assert.ok(
     fenceIdx > repoIdx && fenceIdx < evidenceIdx,
     "the worktree fence must sit inside § Repo and safety",
-  );
-});
-
-test("wrap's CLOSING-CHECKS.md § Repo topology names the worktree fence", () => {
-  const doc = flat(read("skills/wrap/references/CLOSING-CHECKS.md"));
-  assert.match(doc, /The worktree fence/);
-  assert.match(doc, /lane-sweep\.mjs --worktrees <repo>/);
-  assert.match(doc, /`main` is never a removal target/);
-  const topoIdx = doc.indexOf("## Repo topology at wrap");
-  const versionIdx = doc.indexOf("## Version sync");
-  const fenceIdx = doc.indexOf("**The worktree fence.**");
-  assert.ok(
-    fenceIdx > topoIdx && fenceIdx < versionIdx,
-    "the worktree fence must sit inside § Repo topology",
   );
 });
 
@@ -1930,7 +1857,7 @@ test("vault-write names the queue-write-check helper and the greps-the-row-back 
 
 test("release-deploy bans deploy verbs from briefs and names the standalone promote", () => {
   const doc = flat(read("skills/release-deploy/SKILL.md"));
-  assert.match(doc, /runs as its own standalone Bash call from the parent/);
+  assert.match(doc, /runs as its own standalone Bash call from the thread/);
   assert.match(doc, /never named as a verb inside a dispatch brief/);
 });
 
@@ -1968,14 +1895,14 @@ test("item 1: doer-rules.md's evidence section requires the deployed link + oper
   assert.match(doc, /unproven until the operator's own device readout says/);
 });
 
-test("item 3: doer-rules.md and routing require a gate-run lane for a full suite, never the parent shell", () => {
+test("item 3: doer-rules.md and routing require a gate-run job for a full suite, never the thread shell", () => {
   const dr = flat(read("doer-rules.md"));
-  assert.match(dr, /runs in a gate-run lane, never the parent\s*shell/);
+  assert.match(dr, /runs in a gate-run job, never the thread\s*shell/);
   assert.match(dr, /run_in_background.*and.*nohup … & disown.*both die with the tool shell/);
 
   const routing = flat(read("skills/routing/SKILL.md"));
   // The sentence lives once, in doer-rules; routing points at it (one owner, 2026-11-28).
-  assert.match(routing, /full suite\/build runs once per PR in a cloud gate-run lane[^.]*`doer-rules\.md` § Size class, § Repo and safety/);
+  assert.match(routing, /full suite\/build runs once per PR, tail on the PR[^.]*`doer-rules\.md` § Size class, § Repo and safety/);
 });
 
 test("item 5: dispatch-brief's read-back line states which object a dimension sizes", () => {
@@ -2047,7 +1974,7 @@ test("gate: checkLineNoReadBack refuses a line brief instructing a ## Read-back 
   assert.equal(verdict.item, "line-readback");
 });
 
-test("gate: checkLineNoReadBack refuses a line brief instructing a next: parent (go?) stop", () => {
+test("gate: checkLineNoReadBack refuses a line brief instructing a next: thread (go?) stop", () => {
   const verdict = checkLineNoReadBack("Size: line\nStop with next: parent (go?) before editing.");
   assert.equal(verdict.item, "line-readback");
 });
@@ -2096,14 +2023,14 @@ test("doer-rules: the 250-word evidence budget still stands (rule 2 does not loo
 
 // --- Rule 3: parent replies to a read-back are one line ---------------------
 
-test("doer-rules: the parent's read-back reply is one line, never a restatement", () => {
+test("doer-rules: the thread's read-back reply is one line, never a restatement", () => {
   const doc = flat(read("doer-rules.md"));
-  assert.match(doc, /The parent's reply is one line — `go`, or one\s*correction — never a\s*restatement/);
+  assert.match(doc, /The thread's reply is one line — `go`, or one\s*correction — never a\s*restatement/);
 });
 
 test("dispatch-brief: repeats the one-line read-back reply rule", () => {
   const doc = flat(read("skills/dispatch-brief/SKILL.md"));
-  assert.match(doc, /the parent's reply is one line/);
+  assert.match(doc, /the thread's reply is one line/);
 });
 
 // --- Rule 5: lane-end.mjs is one deterministic parent call ------------------
@@ -2124,9 +2051,9 @@ test("lane-end: row 9 in two projects — PF-9's write is neither falsely refuse
   assert.equal(replaceRowById(pf, "PF-9", "| HB-9 | hoverboard row |").ok, false);
 });
 
-test("routing: the baton table names lane-end.mjs as the lane-landed parent call", () => {
+test("routing: the baton table names lane-end.mjs as the lane-landed thread call", () => {
   const doc = flat(read("skills/routing/SKILL.md"));
-  assert.match(doc, /Parent runs\*\* `node <plugin>\/hooks\/scripts\/lane-end\.mjs`/);
+  assert.match(doc, /Thread runs\*\* `node <plugin>\/hooks\/scripts\/lane-end\.mjs`/);
 });
 
 // --- Ledger: rule 4 withdrawn, rule 5 encoded -------------------------------
@@ -2364,12 +2291,12 @@ test("doer-rules: git stash is forbidden for WIP, not just discouraged", () => {
 
 test("routing: Resume vs fresh names the stopped/interrupted case as always-fresh", () => {
   const doc = flat(read("skills/routing/SKILL.md"));
-  assert.match(doc, /A lane found stopped or interrupted[\s\S]*?is never resumed/);
+  assert.match(doc, /A subagent or thread found stopped or interrupted[\s\S]*?is never resumed/);
 });
 
 test("routing: the baton table carries a stopped/interrupted row pointing at a fresh Agent", () => {
   const doc = flat(read("skills/routing/SKILL.md"));
-  assert.match(doc, /\*\*Lane stopped\/interrupted\*\*/);
+  assert.match(doc, /\*\*Job stopped\/interrupted\*\*/);
 });
 
 // --- (4) media-loading skill + probe ----------------------------------------
@@ -2415,7 +2342,7 @@ test("skills/merge-review/SKILL.md: re-runs the media probe rather than reading 
   assert.match(doc, /A media-touching diff's done-when is re-run, not read/);
 });
 
-test("dispatch-brief: done-when names the media-load-probe count for media-touching lanes", () => {
+test("dispatch-brief: done-when names the media-load-probe count for media-touching jobs", () => {
   const doc = flat(read("skills/dispatch-brief/SKILL.md"));
   assert.match(doc, /media-load-probe\.mjs.*count.*at 0/);
 });
@@ -2431,8 +2358,8 @@ test("routing: work-type and domain-library tables both require media-loading wh
 
 test("skills/routing/references/OPERATOR-REPLIES.md: a Needed-from-you row is only what's ready right now", () => {
   const doc = flat(read("skills/routing/references/OPERATOR-REPLIES.md"));
-  assert.match(doc, /A `## Needed from you` row is only what he can act on right now\./);
-  assert.match(doc, /never a queue row/);
+  assert.match(doc, /\*\*An ask is only what he can act on now\*\*/);
+  assert.match(doc, /Anything still building is status, not an ask/);
 });
 
 test("vault-write: a queue row is written only once it is actually ready", () => {

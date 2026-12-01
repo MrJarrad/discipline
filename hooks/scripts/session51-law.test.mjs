@@ -23,7 +23,7 @@ test("DISC-223.1: equal items go in one list — HOUSE-VOICE rule 8, with its DO
 
 test("DISC-223.2: feel questions use the operator's own references — grilling § Feel questions", () => {
   const s = flat("skills/grilling/SKILL.md");
-  assert.ok(s.includes("**The references are the operator's own**: a capture, site, Figma frame or recording he gave or named, never an analogy the parent invents"));
+  assert.ok(s.includes("**The references are the operator's own**: a capture, site, Figma frame or recording he gave or named, never an analogy the thread invents"));
   assert.ok(s.includes("(*\"like the paper curve on Gil's profile page, or the React Bits Flying Posters?\"*)"));
   assert.ok(!s.includes("stone dropped in a pond"), "the invented-analogy example is gone");
   assert.ok(s.includes("HB-287 r1, 2026-10-31: \"a trampoline isn't the right reference for this\""));
@@ -32,52 +32,12 @@ test("DISC-223.2: feel questions use the operator's own references — grilling 
 test("DISC-223.3: Figma spec text goes through figma.spec only — one home in LANES-AND-TOOLS", () => {
   const l = flat("skills/capture-figma/references/LANES-AND-TOOLS.md");
   assert.ok(l.includes("| Spec text | `use_figma` with `figma.spec.getContent` to read, `figma.spec.editContent` to write (each call all-or-none; re-read after a write) | everything: REST and the other MCP reads do not return spec text |"));
-  assert.ok(flat("skills/capture-figma/SKILL.md").includes("Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) § No-export lanes."), "SKILL points at the one home");
+  assert.ok(flat("skills/capture-figma/SKILL.md").includes("Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) § No-export jobs."), "SKILL points at the one home");
 });
 
 test("DISC-224 A: records-only vault PRs are proven by vault-pr-files, names only — HARD-RULES 6", () => {
   const s = flat("skills/routing/references/HARD-RULES.md");
   assert.ok(s.includes("a MrJarrad/jhd-vault PR passes only when it is shown records-only: by `node <plugin>/hooks/scripts/vault-pr-files.mjs --vault <vault> --pr <n>` (names only, bound to the head; use this; `<plugin>` as an absolute path, the one the gate's refusal prints) or by `get_files` reads"));
-});
-
-test("DISC-224 B: the start sweep reads only the helpers wrap named — HARD-RULES 19, wrap, vault-recall", () => {
-  const s = flat("skills/routing/references/HARD-RULES.md");
-  assert.ok(s.includes("**At wrap** save `list_sessions` (every page) to files and run"));
-  assert.ok(s.includes("wrap writes the Keep and Surface ids, and its own id, on the cockpit wrap block's `Helpers:` line."));
-  assert.ok(s.includes("**At session start** call `get_session` only on the ids in that `Helpers:` line, save each result, and run the same sweep with one `--sessions` per file; the start sweep never pages `list_sessions`"));
-  assert.ok(flat("skills/wrap/references/SECTIONS.md").includes("`Helpers: <id>, …` — the wrap sweep's Keep and Surface ids plus this session's own id"));
-  assert.ok(flat("skills/wrap/references/CLOSING-CHECKS.md").includes("at wrap it reads every `list_sessions` page."));
-  const v = flat("skills/vault-recall/SKILL.md");
-  assert.ok(v.includes("**Before resuming a project**, run the helper sweep (`routing` HARD-RULES 19) on the cockpit's `Helpers:` line"));
-  assert.ok(v.includes("check for a parallel parent with one `list_sessions` page (`limit: 10`)"));
-});
-
-test("DISC-224 C: the cockpit keeps one wrap block and carries queue paths and counts, never rows", () => {
-  assert.ok(flat("skills/wrap/SKILL.md").includes("**The open queue is written once, in the queue files:** the wrap reply carries new asks and the checklist link (`needed-from-you.mjs --projects <prefixes> --short --new <ids>`); the cockpit wrap block and a handover carry a link and count, never rows (`cockpit-check.mjs` passes)"));
-  const s = flat("skills/wrap/references/SECTIONS.md");
-  assert.ok(s.includes("the cockpit keeps the newest wrap block only (older ones move to the cockpit archive) and carries each project's queue path and open-row count, never rows (DISC-224); `node <plugin>/hooks/scripts/cockpit-check.mjs --vault <vault>` exits 0 before the wrap commit;"));
-  assert.ok(!s.includes("the cockpit wrap block carries every open row verbatim"));
-  assert.ok(flat("skills/pause-resume/SKILL.md").includes("The open queue is not copied: the cockpit carries each project's queue path and open-row count"));
-});
-
-test("DISC-224 D: a helper's state is read from its progress file first, list_events narrow — HELPER-SESSIONS § 3", () => {
-  const h = flat("skills/cloud-dispatch/references/HELPER-SESSIONS.md");
-  assert.ok(h.includes("To see what a helper is doing, read its progress file (the brief names it) first; otherwise `list_events` with `kinds: [\"result\"]` and `limit: 5`, widening to `\"assistant\"` only when that does not answer (DISC-224, s44: 12.7k chars for one read)."));
-  assert.ok(!h.includes("`limit: 100`"));
-});
-
-test("DISC-224 E: the first status reply comes before housekeeping — HARD-RULES 24, pointed at from routing and pause-resume", () => {
-  const s = flat("skills/routing/references/HARD-RULES.md");
-  assert.ok(s.includes("24. **The first status reply comes before housekeeping**"));
-  assert.ok(s.includes("A starting or resuming parent sends its first status reply from three reads only: `session-resume.mjs`, `needed-from-you.mjs` and the cockpit."));
-  assert.ok(s.includes("Merges, the helper sweep, re-point messages and PR or session reads come after it, in a turn the parent starts itself with one `send_later` (`delay_minutes: 1`) armed before the reply."));
-  assert.ok(flat("skills/routing/SKILL.md").includes("The first status reply comes before any merge or sweep (HARD-RULES 24)."));
-  assert.ok(flat("skills/pause-resume/SKILL.md").includes("the first status reply comes before any merge or sweep (`routing` HARD-RULES 24)"));
-});
-
-test("DISC-224 F: the start is measured by start-cost.mjs against a budget — HARD-RULES 24", () => {
-  const s = flat("skills/routing/references/HARD-RULES.md");
-  assert.ok(s.includes("Measured by `node <plugin>/hooks/scripts/start-cost.mjs <transcript.jsonl> --max 40000`."));
 });
 
 test("DISC-226: a paragraph follows the pattern first, the ruled-out openers after — HOUSE-VOICE, prompt-craft pointer", () => {

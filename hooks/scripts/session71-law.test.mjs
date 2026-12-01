@@ -22,5 +22,5 @@ test("s71 4: the house-rules block is pasted, never a token for it", () => {
 });
 
 test("s71 2: MAC-JOBS.md names the read-only version reads and the xcode exception", () => {
-  has("skills/cloud-dispatch/references/MAC-JOBS.md", "**A job reads versions without side effects**");
+  has("skills/routing/references/MAC-JOBS.md", "**A job reads versions without side effects**");
 });

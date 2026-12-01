@@ -23,4 +23,4 @@ better.
 - **Don't keep an unused skill/charter/tool** "just in case" — no live consumer means delete.
 - **Don't treat a tool description as documentation** — it's the only thing steering the model's tool choice.
 - **Don't assume merge = live** — the company store is synced separately from the repo.
-- **Don't tighten a gate round by round without pricing a use** — each added requirement multiplies the calls a lane pays; the guard that cannot be passed in a session has failed its job.
+- **Don't tighten a gate round by round without pricing a use** — each added requirement multiplies the calls a job pays; the guard that cannot be passed in a session has failed its job.

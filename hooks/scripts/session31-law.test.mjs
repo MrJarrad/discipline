@@ -155,12 +155,3 @@ test("(3) rows untouched 30 days are flagged stale for keep-or-park; fresh rows 
   assert.ok(!stale.some((f) => f.row === "ZZ-3"), "raised 2026-10-17, inside the window: not stale");
   assert.ok(!stale.some((f) => f.row === "ZZ-2"), "done rows are never stale");
 });
-
-test("skill text: the wrap and session-start runs are named where they are owned", () => {
-  assert.match(flat("skills/wrap/references/REPORT-AND-LEARN.md"), /list-drift-check\.mjs --vault <vault> --repo <each product repo touched> --fix --stale/);
-  assert.match(flat("skills/wrap/references/REPORT-AND-LEARN.md"), /`stale` row.*keep or park/);
-  assert.match(flat("skills/vault-write/references/WRITING.md"), /refuses a row that resembles an open one.*`--merge-into <ID>`.*`--distinct`/);
-  assert.match(flat("hooks/scripts/session-resume.mjs"), /fixVault/);
-  assert.match(flat("hooks/scripts/session-resume.mjs"), /no product clone found, so merged-PR checks were skipped/);
-  assert.match(flat("skills/wrap/references/REPORT-AND-LEARN.md"), /`named-by` line, never struck/);
-});

@@ -29,7 +29,7 @@ not ad-hoc prose:
   different chain (component internals) from top-level variable/style aliasing, never
   merged into `repointed`.
 - **`copy_*`** (`copy_changed` / `copy_added` / `copy_removed`) — the same id-first,
-  path-fallback correlation applied to the top-level `copy` array (Copy lane, above):
+  path-fallback correlation applied to the top-level `copy` array (Copy job, above):
   `copy_changed` is a matched entry whose `text` differs old→new, `copy_added`/
   `copy_removed` are path-only-on-one-side. Kept in its own `changed.copy` array and its
   own `summary.copy` count — text is diffed the same structural way as every other
@@ -164,7 +164,7 @@ turns a snapshot into a changelog — using only the MCP tools, on any Figma fil
   comparison window there can silently expire; the vault's git history does not.
 
 **Supplementary mechanics:** when the discipline plugin's `scripts/figma-capture.mjs`
-and a `FIGMA_TOKEN` are available — the REST lane per "Lane choice" above — use it for
+and a `FIGMA_TOKEN` are available — the REST job per "Job choice" above — use it for
 true REST version pinning: `versions` to list real version ids, `snapshot --version <id>`
 to pin a capture to one, `delta` to structurally diff two normalized snapshots. When the
 active exporter's live sync is running instead, `scripts/capture-poll.mjs` and the
@@ -172,7 +172,7 @@ capture listener's `GET /changes?n=` serve the equivalent recapture-delta role �
 `/changes` rather than re-running a full snapshot. The MCP-only recapture discipline
 above is the portability floor: it never depends on either script, so the steps are
 complete and self-sufficient on any file with no token and no listener running — but when
-a faster lane is available, prefer it here too.
+a faster job is available, prefer it here too.
 ## The four recapture rules, in full
 
 - **Pin every capture** — the datetime, plus the operator-named version label when there is one. Untimestamped cannot be compared later.

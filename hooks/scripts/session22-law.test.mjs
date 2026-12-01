@@ -29,13 +29,6 @@ test("motion: frames cover the full transition duration, not a sample", () => {
   assert.match(flat("skills/webapp-testing/SKILL.md"), /full transition duration, never a sample/);
 });
 
-test("cloud-dispatch: Cloudflare auth comes from the egress proxy", () => {
-  const c = flat("skills/cloud-dispatch/SKILL.md");
-  assert.match(c, /CLOUDFLARE_API_TOKEN.*placeholder.*no `Authorization` header.*NODE_USE_ENV_PROXY=1/);
-  assert.match(c, /env -u CLOUDFLARE_API_TOKEN NODE_USE_ENV_PROXY=1/);
-  assert.match(c, /header-stripping fetch wrapper is refused/);
-});
-
 test("house rules: a malformed-response Workers Build is read from the log first", () => {
   assert.match(flat("skills/dispatch-brief/references/HOUSE-RULES.md"), /Received a malformed response from the API.*transient.*build log.*before bisecting code/);
 });

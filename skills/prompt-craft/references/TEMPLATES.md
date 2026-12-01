@@ -13,7 +13,7 @@ Repo/stack facts: {languages, frameworks, versions, paths, the conventions to ma
 </context>
 
 <locked_decisions>
-<!-- From grilling — operator verbatim, not paraphrase. Parent translates experience → technical once. -->
+<!-- From grilling — operator verbatim, not paraphrase. Thread translates experience → technical once. -->
 | # | Operator said (verbatim) | Means technically (one line) |
 | - | --- | --- |
 | 1 | "…" | … |

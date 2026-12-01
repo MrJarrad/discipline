@@ -14,7 +14,6 @@ const read = (p) => readLoaded(repo, p);
 
 const routing = read("skills/routing/SKILL.md");
 const dispatchBrief = read("skills/dispatch-brief/SKILL.md");
-const cloudDispatch = read("skills/cloud-dispatch/SKILL.md");
 const reviewer = read("skills/merge-review/SKILL.md");
 
 // Operator, 2026-08-29 (fleet ruling 2026-08-29-verification-lanes-are-doer-lanes).
@@ -59,10 +58,5 @@ test("review tiers are named FULL and LIGHT in both the brief skill and the revi
 test("reviewer samples the engineer's evidence rather than re-deriving all of it", () => {
   assert.match(reviewer, /sample/i);
   assert.match(reviewer, /re-derive/i);
-});
-
-test("cloud-dispatch keeps fix rounds warm in the same session", () => {
-  assert.match(cloudDispatch, /warm/i);
-  assert.match(cloudDispatch, /same session/i);
 });
 

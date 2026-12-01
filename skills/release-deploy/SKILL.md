@@ -112,7 +112,7 @@ release's work product. An unticked checklist is not a release — it's a plan.
 
 **Gate shape, every private repo** (ruling `no-paid-github`, `doer-rules.md` § CI): no
 GitHub Actions run — workflows are manual-only. The release gate is the full suite passing
-in a cloud gate-run lane, install→typecheck→test→lint→build once, with its tail posted on
+in a cloud gate-run job, install→typecheck→test→lint→build once, with its tail posted on
 the PR (`doer-rules.md` § Gate-run tail) for the exact commit released. Previews build on Cloudflare Workers Builds.
 
 ## Release path
@@ -122,7 +122,7 @@ Only `main` releases, via `pnpm release:promote`; helper PRs open as drafts. Det
 ## Deploy commands stand alone (Change 6, 2026-09-22)
 
 **A promote/deploy verb (`wrangler versions deploy`, `wrangler rollback`, `npm publish`, and
-their siblings) runs as its own standalone Bash call from the parent, under the global hard
+their siblings) runs as its own standalone Bash call from the thread, under the global hard
 allow — never chained after a merge, and never named as a verb inside a dispatch brief.** A
 brief that needs a preview built says "run the repo's preview upload script," never "then
 deploy it." Two denials on record: a classifier refused the promote twice when it was chained
@@ -137,7 +137,7 @@ DO: "`gh pr merge` denied → return 'merge blocked by permission rule X; next: 
 DON'T: "add `Bash(gh *)` to settings.json and retry."
 
 **Auto-mode blocking the release gate on a production deploy is not solved by an in-chat approval —
-it needs a user-level `autoMode.allow` rule naming the repo and the commands.** The parent
+it needs a user-level `autoMode.allow` rule naming the repo and the commands.** The thread
 cannot read or edit its own settings; the fix is to hand the operator one runnable command
 (with a backup) rather than retry, escalate a permission prompt, or work around it another way
 (hoverboard, 2026-09-28 — `hoverboard-loader-curve-lessons-2026-09-28` item 5).

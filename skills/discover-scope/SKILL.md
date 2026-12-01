@@ -72,7 +72,7 @@ feasibility — go research it instead of guessing or asking the user something
 you can look up yourself. Keep it readonly: this step explores and reports, it
 never writes code or scope decisions on its own.
 
-Fan out across independent lanes (codebase, docs, market, feasibility) rather
+Fan out across independent jobs (codebase, docs, market, feasibility) rather
 than one serial lookup — parallel research subagents work well here. Follow
 `quality`'s never-fabricate bar: **source every finding, or flag it as
 still open** — never invent a fact, a file path, or a number to fill a gap. For
@@ -119,7 +119,7 @@ it is not written once and filed away. Keep these sections:
 | **Open questions** | Table: question / owner / blocking? |
 | **Ideas backlog** | Table: idea / source (user, research, agent) / notes — not committed |
 | **Contradictions** | Table: was / now / status — unresolved only |
-| **Research log** | Brief bullets: cycle date, lane, one-line finding + source |
+| **Research log** | Brief bullets: cycle date, job, one-line finding + source |
 | **Shaping readiness** | The checklist below, checked off as it clears |
 
 Keep it tight — under ~200 lines; link out to deep research rather than pasting

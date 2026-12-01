@@ -8,23 +8,26 @@ description: >-
 
 # Routing — who does the work
 
-The coordinator's job is dispatch. Doing work inline that a skill owns is a
-routing failure **even if the output is correct**.
+The **coordinator** talks to the operator in the project chat, keeps goals and the Status
+Board, and starts threads; it has no repo and never builds. A **thread** does one piece of
+work end to end in its own worktree, then resolves. A **subagent** is an `Agent` run inside
+a thread (the independent review, research, a parallel slice). Work a skill owns, done
+without loading it, is a routing failure **even if the output is correct**.
 
-## Load order (mandatory, before ANY dispatch)
+## Load order (mandatory, before a thread brief or a subagent)
 
 1. This skill — the job and its mandatory skills from the tables below.
 2. `model-routing` — the job-shape × complexity tree; set `Agent` model explicitly.
 3. `dispatch-brief` — structure the brief.  4. `prompt-craft` — write its words.
-5. **Interrogate the brief** (`dispatch-brief` § Interrogate the brief), then `Agent`.
+5. **Interrogate the brief** (`dispatch-brief` § Interrogate the brief), then start the thread or `Agent`.
 
-In a cloud session a heavy-step dispatch also loads `cloud-dispatch` (rule 15). A dispatch made without all five loaded is malformed. Loaded via real Skill invocations
-**every time**, never replayed from session memory.
+A brief written without all five loaded is malformed. Load by real Skill invocations
+**every time**; a thread loads its own job's skills (§ Job table) before the first tool.
 
 ## Operator replies (the coordinator's duties)
 
-The always-on style carries only the shared voice. `## Needed from you` by script, the
-queue, Status doc, wakes, session titles, task list, route by reflex, parent does not
+The always-on style carries only the shared voice. Asks on cards, the queue, the Status
+Board, wakes, thread titles, the checklist, route by reflex, the coordinator does not
 build, merge: [OPERATOR-REPLIES.md](references/OPERATOR-REPLIES.md). Read it at thread
 start (vault `CLAUDE.md`) and before every status reply.
 
@@ -33,46 +36,43 @@ start (vault `CLAUDE.md`) and before every status reply.
 Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](references/HARD-RULES.md).
 
 1. **Research never stays home** → a research job (`research-synthesis`); never from memory or Explore.
-2. **Figma reads go through `capture-figma` in the dispatched job** — brief names file+node, **doer** reads live, parent **locates** only.
+2. **Figma reads go through `capture-figma` in the job** — the brief names file+node, the thread or subagent doing the job reads live, the coordinator **locates** only.
 3. **Built-vs-design checks go through `audit-build`**, as design. 4. **Live-site references go through `capture-website`.**
 5. **Explore/Plan are reconnaissance only** — never a substitute for work a skill owns.
-6. **The fleet merges and ships; the coordinator only its own records-only vault PRs.** The review informs. **Merge condition: gates green + no red finding open**. One review per change, LIGHT default. Merge asks: `present-for-review` § 6.
+6. **Threads merge and ship: vault-only PRs on a reviewer's `merge: yes`, plugin releases and product code on his typed go.** **Merge condition: gates green + no red finding open**; one review per change, LIGHT default. Merge asks: `present-for-review` § 6.
 7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build, even a concrete ask: `grilling` § Feel questions.
-8. **Baton — parent-only `Agent`.** Only the coordinator dispatches on the **completion notification**; `run_in_background`, then **end the turn**. Waiting **inside** the turn is a routing failure.
-9. **Dispatch surface — "if a task can be done in cloud, it is."** **Local needs one of three clauses:** verifying the deployed surface or presenting it (egress 403s `*.workers.dev`); a machine-bound stack; this machine's state. **Egress-gap scope:** only the deployed check — a doer verifying its own build on its own port (`doer-rules.md` § Ports) is **not** machine-bound. Surface picked **at lane open**; `description` leads `cloud — ` / `local — `.
+8. **A thread does its job end to end; the review is independent** — a subagent reviews (builder and reviewer never one context); `run_in_background`, act on the completion notification, never poll.
+9. **Surface — "if a task can be done in cloud, it is."** Threads run in cloud. **Mac work** (a Remote Control session) needs one of three clauses: verifying the deployed surface (egress 403s `*.workers.dev`); a machine-bound stack; this machine's state. A thread checking its own build on its own port (`doer-rules.md` § Ports) is **not** machine-bound.
 10. **`review-the-lock-not-the-slice`** — the brief copies the locked table whole; a slice AC against a whole-surface lock is **malformed**. The build and the review carry the same current locked table and live path.
-12. **"pause"/"resume" load `pause-resume`, not `wrap`.**
-13. **No GitHub Actions on private repos: the full suite/build runs once per PR in a cloud gate-run lane, tail on the PR, never inside each lane** (`doer-rules.md` § Size class, § Repo and safety). **The parent runs `lane-sweep.mjs` on every completion notification**.
+12. **"pause" and "resume" are the coordinator's call**: no new threads and reminders set; resume reads the board and thread list (HARD-RULES 12).
+13. **No GitHub Actions on private repos: the full suite/build runs once per PR, tail on the PR, never inside each step** (`doer-rules.md` § Size class, § Repo and safety). A merged thread removes its worktree.
 14. **Never relay a backlog or queue status unchecked** — run `list-drift-check.mjs` or check merged PRs and lock rows first (`lists-never-stale`). **An idea given in chat is an `idea` backlog row that turn** (DISC-168).
-15. **Heavy lanes (suite, build, browser) are capped at `nproc / 2` per container**; run `cloud-dispatch` § Capacity before dispatch first — over it, `create_session`.
-16. **Lanes sharing a repo:** every go states the live head; the parent serialises `preview/*` pushes per repo: the brief says when a lane may push, a ready lane asks (PREVIEW-PROBE item 6).
-17. **Finish before opening:** max 3 look-lanes open per session (overflow: backlog row unless he says "now"); a try-out finishes before its slot takes a new look topic; asks on a building lane queue for its next round unless tiny.
+15. **Heavy steps (suite, build, browser) are capped at `nproc / 2` per container**; read `df -h`, `uptime` and `nproc` first — over it, the step waits.
+16. **Threads sharing a repo:** state the live head before a push; `preview/*` pushes go one at a time per repo (PREVIEW-PROBE item 6).
+17. **Finish before opening:** max 3 look threads open per project (overflow: backlog row unless he says "now"); a try-out finishes before its slot takes a new look topic; asks on a building thread go to its next round unless tiny.
 18. **Fix rounds change only what the operator named** (HARD-RULES 18).
-19. **Archive helper sessions** (HARD-RULES 19).
 20. **Never author the operator's words** (`doer-rules.md` § Repo and safety).
 21. **Where a rule must live.** The project-chat coordinator has no repo, so only this skill and `HARD-RULES.md` reach it; a rule it needs lands here, named as the ruling's `target:` (`vault-write`).
 22. **Coordinate toward goals, not threads** (HARD-RULES 25); **drive them in parallel, never wait for a prompt** (HARD-RULES 26): [GOALS.md](references/GOALS.md).
 
-## Resume vs fresh (read before any baton row)
+## Thread close-out
 
-**A `SendMessage` redirect resumes that agent: no second lane for it until it hands back** (HARD-RULES 20). **Resume only to fix a red on the same sha, or to continue after a doer read-back** — those
-are the only two non-fresh continuations (`doer-rules.md` § You are the doer). **Everything else is a
-fresh `Agent`**, artefacts named by path. **A lane found stopped or interrupted (session
-end, crash, a completion notification carrying a stopped status) is never resumed** — the
-parent reads the worktree diff and the progress file directly, then dispatches a fresh
-`Agent` whose first instructed step commits any leftover WIP (explicit paths, never a
-stash) and re-verifies it as an untrusted claim before building on it
-(`lanes-survive-interruption`, 2026-09-25).
+A thread resolves once nothing it owns is working or waiting (HARD-RULES 26(d)). In order: ship
+the follow-ups a review named (amber and note on discipline always, elsewhere `line` size,
+else a backlog row); file results, decisions and lessons with `vault-write` (lessons:
+`release-deploy` RELEASE-PATH); flip its rows (`lane-end.mjs --id`, then
+`list-drift-check.mjs`); move its board card; archive round evidence to the vault captures
+(`scripts/evidence-archive.mjs`); remove its worktree; resolve. A handover note only when work
+continues with no owner. A full context is not an ending: the platform summarises and the
+thread carries on.
 
-**A resuming session pulls main before any dispatch:** `git fetch origin main`, read the
-cockpit and handover from `origin/main`, and re-check every "running" lane against live PR and
-branch state (merged, moved on, operator-held) before restarting it
-(`resume-reads-vault-main-first-2026-10-10`; `pause-resume` step 0). One command does the
-re-check: `node <plugin>/hooks/scripts/session-resume.mjs <vault-root>`. The first status reply comes before any merge or sweep (HARD-RULES 24).
+## Resume vs fresh
+
+A redirect, a red on the same sha or a read-back continues the same subagent; everything else, and anything found stopped or interrupted, is fresh: [BATON.md](references/BATON.md) § Resume vs fresh.
 
 ## Baton handoff table
 
-On every lane landing, run `lane-sweep.mjs`, then dispatch the owner [references/BATON.md](references/BATON.md) names; its scripts: [references/MECHANICAL-SCRIPTS.md](references/MECHANICAL-SCRIPTS.md).
+When a step lands, the owner [BATON.md](references/BATON.md) names takes it: a review subagent in the thread, or a new thread; scripts: [MECHANICAL-SCRIPTS.md](references/MECHANICAL-SCRIPTS.md).
 
 ## Rung ladder (name the rung before dispatch)
 
@@ -100,14 +100,15 @@ ruling from the rung below is in hand.
 | "quick concept", "explore the X approach" | build or design | prototype |
 | "still broken", second failed fix | build | diagnosing-bugs |
 | "should we adopt this skill/plugin" | research | skill-review, research-synthesis |
-| "pause", "resume" | Coordinator (no dispatch) | pause-resume |
+| "pause", "resume" | Coordinator (no job) | HARD-RULES 12 |
 
 ## Dispatch vehicle
 
-- Single doer: `Agent`, background, per rule 9's surface; the brief names job and skills.
-- Multi-phase / parallel / adversarial verify: `node <plugin>/hooks/scripts/workflow.mjs <spec.json>`.
-- Cloud doer (rule 9 default): load `cloud-dispatch` — RemoteTrigger routines, one per dispatch.
-- Vehicle chosen **when the lane opens**, not per task.
+- A piece of work the operator will follow: a **thread**, started by the coordinator with a neutral brief (`dispatch-brief`).
+- Inside a thread: a **subagent** (`Agent`, background) for the review, research or a parallel slice; the brief names job and skills.
+- Multi-phase / parallel / adversarial verify inside a thread: `node <plugin>/hooks/scripts/workflow.mjs <spec.json>`.
+- Mac-bound work: a Remote Control session ([MAC-JOBS.md](references/MAC-JOBS.md); cloud-first projects and Drop intake: [CLOUD-FIRST.md](references/CLOUD-FIRST.md)).
+- Recurring work: a scheduled task.
 
 ## Work-type skills (the brief names these)
 
@@ -126,22 +127,16 @@ ruling from the rung below is in hand.
 
 ## Domain-library table (which skills the brief must name)
 
-Once a domain is in play the brief names its skills — SEO, web UI, Next.js, Workers, Apple,
-image/video, vault memory, discovery, vocabulary, copy, skill-library work
-([LIBRARIES.md](references/LIBRARIES.md)); a brief naming none is malformed.
+A domain in play (SEO, web UI, Next.js, Workers, copy and the rest) puts its skills in the brief
+([LIBRARIES.md](references/LIBRARIES.md)); naming none is malformed.
 
 ## Identity gate (before any tool)
 
-You are the **coordinator** unless this turn is a dispatched job brief (a prompt headed with a
-`Job:` line: build, design, research, review, release or plan).
-
-**Coordinator — read and route. Do not build.** Allowed: Read, Grep, Glob, browser tools,
-capture-figma (locator only), vault-recall, `EnterPlanMode`, `Agent`, vault-write / wrap.
-Forbidden in a product repo: Edit, Write, NotebookEdit, mutating Bash.
-
-**Dispatched job — you are the doer.** See `doer-rules.md` § You are the doer. Never re-dispatch the
-**same** job; same-sha red findings only are parent `SendMessage`, every other
-follow-up a fresh `Agent` (§ Resume vs fresh).
+In the project chat you are the **coordinator**: read, decide, start threads, never build;
+every write goes through a thread. In a thread you are that **thread**; a prompt headed
+`Job:` (build, design, research, review, release or plan) makes you a **subagent**. Either
+way you do the job (`doer-rules.md` § You are the doer); same-sha red findings go back to that
+reviewer by `SendMessage`, every other follow-up is a fresh `Agent`.
 
 Full tool lists, the 2026-08-16 ruling, primers, and every verification hook:
 [GATE-AND-HOOKS.md](references/GATE-AND-HOOKS.md).

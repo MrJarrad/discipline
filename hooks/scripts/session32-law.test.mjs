@@ -167,18 +167,11 @@ test("(B2) the hook is registered, the verdict shape is defined once in the revi
   assert.match(flat("hooks/scripts/merge-after-review.mjs"), /reviewVerdict\(\[\.\.\.\(status\.comments \|\| \[\]\)\.map\(at\("createdAt"\)\), \.\.\.\(status\.reviews \|\| \[\]\)\.map\(at\("submittedAt"\)\)\]/);
 });
 
-test("(B1) every create_session brief opens with the parent's id and start-now; the parent checks within 5 minutes and on every wake", () => {
-  const r = flat("skills/routing/references/HARD-RULES.md");
-  // 1.155.0 (DISC-216): the opener now leads with "This message is your task — run it now."; id and start-now follow it.
-  assert.match(r, /Every `create_session` prompt opens with "This message is your task — run it now\."[^.]*\.?[^"]*then the parent's session id and "start now, no go needed"/);
-  assert.match(r, /checks each new helper with `get_session` within 5 minutes of dispatch and on every wake, and answers a blocked helper the same turn/);
-});
-
 test("(A) interactive or motion look links wait on a live walk with real gestures; recordings get one too", () => {
   const p = flat("skills/present-for-review/SKILL.md");
   assert.match(p, /Interactive or motion work: a live walk is part of link-ready/);
   assert.match(p, /whenever the operator sends a recording/);
-  assert.match(p, /Static look lanes are unchanged/);
+  assert.match(p, /Static look threads are unchanged/);
   const m = flat("skills/present-for-review/references/PREVIEW-PROBE.md");
   assert.match(m, /## Live walk/);
   assert.match(m, /trackpad stream with momentum.*reading pace.*mouse notches.*pointer over each region.*start → end → back.*close and reopen/);

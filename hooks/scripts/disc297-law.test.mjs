@@ -11,23 +11,6 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 
-test("DISC-297: the pinned-doc rule lives once in HARD-RULES and names all four parts", () => {
-  const h = flat("skills/routing/references/HARD-RULES.md");
-  for (const s of [
-    "**One look row per lane, and every item sits in its Status section** (",
-    "a new round of the same lane REPLACES that row's text and link, never appends",
-    "related asks on one lane or screen are presented together for one review",
-    "an answered item leaves \"Waiting on you\" in the same turn",
-    "no top-level item carries a Status chip — an item's section is its status", "only the per-project checklist nested under a You're on it item keeps a chip per project",
-    "`queue-page-sync.mjs` flags `appended`, `sameLane` and `leaveWaiting` against the live doc (`noStatus` and `chipChanges` are retired and always empty)",
-  ]) assert.ok(h.includes(s), s);
-});
-
-test("DISC-297: the always-on style and wrap point at the rule, they do not restate it", () => {
-  assert.ok(flat("skills/routing/references/OPERATOR-REPLIES.md").includes("(DISC-297, DISC-334, `routing` HARD-RULES)"));
-  assert.ok(flat("skills/wrap/references/SECTIONS.md").includes("`leaveWaiting`"));
-});
-
 // DISC-299 / DISC-303 (s81, operator 2026-11-12 14:52 "yes to both"): personal plans have no server-managed settings, so after each discipline release
 // the parent proposes the Default setup-script refresh-line bump (one approval card), and releases are batched to at most one a day.
 test("DISC-299/303: RELEASE-PATH has the per-release refresh-line step, says it costs one approval, and marks the docs-unstated facts unconfirmed", () => {
@@ -44,7 +27,7 @@ test("DISC-299/303: RELEASE-PATH has the per-release refresh-line step, says it 
   assert.ok(!r.includes("server-managed settings are the route"), "managed settings are unavailable on this plan");
 });
 test("s80 Mac wording: ask 'Is now a good time for me to take over your Mac (about N minutes)?' before a job that uses the screen", () => {
-  const m = flat("skills/cloud-dispatch/references/MAC-JOBS.md");
+  const m = flat("skills/routing/references/MAC-JOBS.md");
   assert.ok(m.includes("Is now a good time for me to take over your Mac (about N minutes)?"));
   assert.ok(m.includes("never ask whether he is at the Mac"));
 });

@@ -14,7 +14,7 @@
             [--distinct]     add the row even though it resembles an open one
             [--offline]      skip the origin/main check (tests, no network)
    An open backlog row names its owner (DISC-336): the text ends `Agent.`, `Mac.` or `Operator.`, or --owner adds it, so
-   next-row.mjs can rank it; an unlabelled one is refused. A `waiting on operator` row or an `idea` needs none (its status says who).
+   the coordinator can rank it; an unlabelled one is refused. A `waiting on operator` row or an `idea` needs none (its status says who).
    A new row that resembles an open backlog row or unstruck queue row (shared
    content words) is refused, naming the rows, unless --merge-into or --distinct
    says which (DISC-189, decision 2026-10-18-orderly-backlogs).
@@ -135,7 +135,7 @@ export function rowAdd({ vault, prefix, to, text, raised, where, why, recommende
   if (owner !== undefined && !OWNERS.includes(owner)) return fail(`--owner is Agent, Mac or Operator, not "${owner}"`);
   if (to === "backlog" && !mergeInto && (status || "open") === "open") {
     if (owner && !OWNER_END.test(clean(text))) text = `${clean(text).replace(/[\s.]+$/, "")}. ${owner}.`;
-    else if (!OWNER_END.test(clean(text))) return fail("unlabelled backlog row refused — end the text with `Agent.`, `Mac.` or `Operator.`, or pass --owner Agent|Mac|Operator, so next-row.mjs can rank it (an `idea` or a `waiting on operator` row needs none)");
+    else if (!OWNER_END.test(clean(text))) return fail("unlabelled backlog row refused — end the text with `Agent.`, `Mac.` or `Operator.`, or pass --owner Agent|Mac|Operator, so the coordinator can rank it (an `idea` or a `waiting on operator` row needs none)");
   }
   return withVaultLock(vault, () => {
     // Resolved inside the lock: a concurrent writer's file is never read half-written.

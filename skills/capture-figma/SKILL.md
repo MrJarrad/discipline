@@ -8,15 +8,15 @@ description: >-
 
 # Figma Extraction
 
-**Who runs this:** the dispatched build or design job, never the parent reading instance
-props on their behalf. Parent names file key + node id; the doer reads via REST
-(`scripts/figma-node.mjs`) — desktop Figma MCP binds to the parent session only; cloud
+**Who runs this:** the dispatched build or design job, never the thread reading instance
+props on their behalf. Thread names file key + node id; the doer reads via REST
+(`scripts/figma-node.mjs`) — desktop Figma MCP binds to the thread session only; cloud
 subagents get no Figma MCP, so **REST is the cloud route** (`curl api.figma.com`, proxy-authenticated, no token).
 
 | Reference | Holds |
 | --- | --- |
 | [READ-ORDER.md](references/READ-ORDER.md) | the six-step law in full, per-level descent, values arbitration |
-| [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) | lane mechanics, `figma-node.mjs`, known limits, Cloud/Mac sync |
+| [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) | job mechanics, `figma-node.mjs`, known limits, Cloud/Mac sync |
 | [READ-STEPS.md](references/READ-STEPS.md) | Steps 1-4, the four-layer model, the tool-call order |
 | [DELTAS-AND-ARTIFACTS.md](references/DELTAS-AND-ARTIFACTS.md) | change taxonomy, the two artifacts, recapture |
 | [plugin-constraints.md](references/plugin-constraints.md) | the plugin's build constraints |
@@ -24,7 +24,7 @@ subagents get no Figma MCP, so **REST is the cloud route** (`curl api.figma.com`
 ## Read order — the law, before any other step
 
 Operator-ratified 2026-08-26 (vault: [[figma-read-sequence]]). **Every** read — component,
-template, block, whole file — runs these six steps in order, whichever lane supplies the
+template, block, whole file — runs these six steps in order, whichever job supplies the
 mechanics ([READ-ORDER.md](references/READ-ORDER.md)).
 
 1. **Name & context first** — what the node name alone encodes, before any other call.
@@ -45,7 +45,7 @@ Two rules decide whether a values read is honest:
 
 Any PNG the operator hands you as a design contract (not read live through `get_screenshot`/`get_metadata`) is a **retina 2x render by default**. **Divide every measurement taken off such a render by 2 before it becomes a px value.** Confirm the multiplier once against the target's known native width, then run the ÷2 as a checklist over **every sized element** — font sizes, paddings, gaps, radii, icon/control dimensions, the container itself. Eyeballing proportions cannot catch a numeric 2x residual.
 
-## Lane choice — three lanes, one hierarchy
+## Job choice — three jobs, one hierarchy
 
 Pick by what's available, not by habit. Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md).
 
@@ -58,7 +58,7 @@ Pick by what's available, not by habit. Mechanics: [LANES-AND-TOOLS.md](referenc
 Read down; stop at the first rung that answers the question.
 
 0. **A Design Handoff export (Layer Brief), when one exists for the target — primary anatomy source, and the contract itself.** Steps 2 and 4 become *interpretation of the brief*, not a tool-walk rebuilding the same tree. It does not cover screenshots, interaction data, copy classification or binding proofs.
-1. **Figma MCP** — design context, text, variables; the only lane reaching live text and variables without Enterprise.
+1. **Figma MCP** — design context, text, variables; the only job reaching live text and variables without Enterprise.
 2. **REST scripts** — exhaustive tree walks and every PNG export (`get_screenshot` on Claude Code returns text descriptions, not pixels).
 3. **The sync bank JSON** — offline, every mode at once, diffing via `changes.jsonl`.
 
@@ -67,19 +67,19 @@ Read down; stop at the first rung that answers the question.
 ## No export — read annotations, interactions and props live
 
 The export pair stays the contract (`handoff-to-code`). **No export:** read annotations,
-prototype interactions and component props live (MCP + REST) and name what the lane cannot
+prototype interactions and component props live (MCP + REST) and name what the job cannot
 return. **Export exists:** spot-check live annotations against its `annotations[]`; a mismatch
-is a finding before the build. Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) § No-export lanes.
+is a finding before the build. Mechanics: [LANES-AND-TOOLS.md](references/LANES-AND-TOOLS.md) § No-export jobs.
 
 ## Export shape — read it in `handoff-to-code`
 
 What an export carries beyond a flat token list — stable `id`s, typed prop schemas, per-variant layer `bindings`, per-variable `responsiveBehavior` — and how it becomes code lives in **`handoff-to-code`**; load it whenever an export pair exists for the target.
 
-## Copy lane — mandatory, equal to variables and geometry
+## Copy job — mandatory, equal to variables and geometry
 
 Text is a fifth layer, not a footnote. Copy is never waved through as "just a content difference" — **that exemption is never available.** Read the top-level `copy` array as a full inventory, and a copy delta from `changes.jsonl` as you would a `layer_binding_*` delta. A copy section with zero findings still exists and says so.
 
-## Template-layout lane — read layouts, not just component inventories
+## Template-layout job — read layouts, not just component inventories
 
 A template read applies the four-pass page-layout contract to **the whole template frame**, never the region that prompted it; sibling-frame states are first-class.
 

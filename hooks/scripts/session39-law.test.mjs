@@ -84,7 +84,7 @@ test("AM3: the comment and CHANGED say expansions are unreadable for push and ki
 
 test("AM5: vault-recall carries all three checks and the wrap-merges rule; research-synthesis carries the brief rule", () => {
   has("skills/vault-recall/SKILL.md", "product-repo branches newer than the handover");
-  has("skills/vault-recall/SKILL.md", "wrap merges its vault branch");
+  has("skills/vault-recall/SKILL.md", "a thread merges its vault branch before it resolves");
   has("skills/research-synthesis/SKILL.md", "does not frame the answer around our current parts");
   has("skills/research-synthesis/SKILL.md", "neutral-briefs-never-steer");
 });

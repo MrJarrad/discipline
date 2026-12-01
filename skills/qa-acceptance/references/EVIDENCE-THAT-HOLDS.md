@@ -17,7 +17,7 @@ Moved verbatim from `skills/qa-acceptance/SKILL.md` (DISC-351 step 8); the skill
   cloud is slow". A board change's look ask waits for the Mac run when the cloud run has any missing
   cell (a reload cell timed out; the Mac then showed a 9.5 s freeze that identical pixels could not).
 - **"Values from code inspection" is not a measurement**, and a handover's counts are
-  claims — re-count or re-measure on the running build before a lane plans around them.
+  claims — re-count or re-measure on the running build before a job plans around them.
 - **A load fix is proven only by a matched A/B**: base and fix on the same Worker and
   environment, interleaved, n ≥ 8. Before-on-CDN vs after-on-preview is confounded.
 - **Eye and number disagree → compare framings**, not the number: a side-by-side of what is on

@@ -35,7 +35,7 @@ Don't wire visual changes directly to a continuously-changing input (e.g., mouse
 
 ## Following and settling
 
-Motion that follows an input (cursor, drag, wheel, a held toggle) or settles after one. Enter/exit/stagger stays with the t90 rules above. Numbers are measured from 14 React Bits components, not from this house's own prototype; feel is a `prototype` lane before any row locks. Lineage: `fleet/rulings/config-panel-standard-and-nice-motion-2026-10-05.md`, draft `2026-10-05-nice-motion-law-draft.md`.
+Motion that follows an input (cursor, drag, wheel, a held toggle) or settles after one. Enter/exit/stagger stays with the t90 rules above. Numbers are measured from 14 React Bits components, not from this house's own prototype; feel is a `prototype` job before any row locks. Lineage: `fleet/rulings/config-panel-standard-and-nice-motion-2026-10-05.md`, draft `2026-10-05-nice-motion-law-draft.md`.
 
 - **N1 Input is a target.** A continuous input never writes straight to the output; each channel goes through one low-pass (lerp or spring). Defect: output equals the raw pointer/scroll value.
 - **N2 One feel per component.** 1-4 moving channels, all on one spring config or ω within 7-11 /s. Defect: a channel with its own unrelated stiffness.
@@ -95,7 +95,7 @@ How movers relate in time is **defined by the loaded motion law** when one exist
 
 **Only animate `transform` and `opacity`.** These skip layout and paint and run on the GPU. Animating `padding`, `margin`, `width`, or `height` triggers layout, paint, and composite — all three expensive rendering steps.
 
-**CSS variables are inheritable — updating one on a parent recalculates styles for every child.** In a list or drawer with many items, prefer setting `transform` directly on the specific element over updating a shared `--variable` on the container.
+**CSS variables are inheritable — updating one on a thread recalculates styles for every child.** In a list or drawer with many items, prefer setting `transform` directly on the specific element over updating a shared `--variable` on the container.
 
 **Framer Motion (Motion) caveat: its shorthand props (`x`, `y`, `scale`) are NOT hardware-accelerated** — they run via `requestAnimationFrame` on the main thread and drop frames when the browser is busy (e.g., during page load). For guaranteed hardware acceleration, animate the full `transform` string instead: `animate={{ transform: "translateX(100px)" }}`. CSS animations run off the main thread and stay smooth under the same load — prefer CSS for predetermined animations, JS (with this caveat in mind) for dynamic/interruptible ones.
 
@@ -157,7 +157,7 @@ Operator lessons 2026-10-02/03 (`flash-fix-broke-fade`, stagger 51dab4b). The do
 
 Operator lesson 2026-10-05 (hoverboard cursor companion: ~5 feel rounds tuned a riderless pendulum-and-tow model; asking "have we modelled a rider" fixed it in one round).
 
-- **Name the real-world thing the motion imitates** and research how it actually moves (Researcher lane) before tuning; state that model to the operator in plain words.
+- **Name the real-world thing the motion imitates** and research how it actually moves (Researcher job) before tuning; state that model to the operator in plain words.
 - **Two "not right" rounds on one model: question the model, not the knobs.**
 - **Directions and signs (lean, turn, swing) are verified on the rendered output** at the operator's framing, or flagged unverified; never asserted from the internal variable (the bank shipped reversed because the sign was checked in code).
 - **Reference before physics.** Ask for, or measure, a reference the operator likes before modelling (source or recording; one React Bits study plus a 3-channel position-driven board fixed what seven physics-tuning rounds left "wobbly/confused/fighting", `session10-codify-candidates-2026-10-05` 6).
@@ -167,7 +167,7 @@ Operator lesson 2026-10-05 (hoverboard cursor companion: ~5 feel rounds tuned a 
 ## Feel rows (input/scroll/hover speed)
 
 A row about how fast something should feel — scroll speed, hover-dwell, drag response —
-starts as a `prototype` lane (`skills/prototype/SKILL.md` rule 9), not a guessed number
+starts as a `prototype` job (`skills/prototype/SKILL.md` rule 9), not a guessed number
 tuned in place. Render the current value live on screen and expose it as a URL query-param
 knob so the operator turns their own dial against their own real gesture (wheel, trackpad,
 touch) — never a scripted/synthetic input. The shipped duration/easing/speed is read off

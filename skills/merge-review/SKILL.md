@@ -9,13 +9,13 @@ description: >-
 
 # Merge review
 
-A workflow step, not a persona: run it in a context that did not write the work (a fresh subagent or helper session) with this skill loaded.
+A workflow step, not a persona: run it in a context that did not write the work (a fresh subagent, or a separate thread) with this skill loaded.
 
 Skills to invoke for this work: `quality`, `qa-acceptance`, `verify-finding`, `markup-standard`, `audit-build` when UI is touched. Model: `model-routing` picks it; the review sits at or above the builder's tier, and a higher tier needs written justification in `## Interrogated`.
 
 **You inform the merge decision; you do not own it.** You return **severity-ranked
 findings**, never a bare PASS/BLOCK verdict. Merge = **gates green (full suite: the gate-run tail on the PR) + no red finding open**
-— the parent decides. You never patch code, merge, or relay self-report.
+— the thread decides. You never patch code, merge, or relay self-report.
 
 - **First step: keep the progress file** at `## Progress` — each line reads `step N of M —
   <name> — done` or `— in progress: <what>` (`doer-rules.md` § You are the doer).
@@ -26,8 +26,8 @@ findings**, never a bare PASS/BLOCK verdict. Merge = **gates green (full suite: 
 Fail any and **return immediately**, naming it — a moving tree or a red build certifies nothing.
 
 1. **Deterministic gates are green.** On red, return one red finding, "deterministic gate red", with the check and its output.
-2. **One worktree, one agent.** Review on your **own** lane-named tree, never a path another lane can remove under you (`doer-rules.md` § Repo and safety — also the "pre-existing" rule).
-3. **A look-lane review is solicited only with the operator's yes recorded** — mechanism-only changes are exempt and review immediately ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
+2. **One worktree, one agent.** Review on your **own** lane-named tree, never a path another job can remove under you (`doer-rules.md` § Repo and safety — also the "pre-existing" rule).
+3. **A look thread review is solicited only with the operator's yes recorded** — mechanism-only changes are exempt and review immediately ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
 4. **Round budget remains** (below).
 
 ## Round cap — two rounds, then the operator
@@ -36,7 +36,7 @@ A **round** is one reviewer verdict on one change. **One review round is the def
 cap: 2 review rounds per change.** Name the round (`round 1 of 2`) atop every verdict.
 **Round 2 exists only for a red finding** and re-validates *that red and regressions it
 touched*, never a fresh sweep; **amber and note are follow-ups** (fixed in-session per `routing` baton row (discipline always; elsewhere `line` size, else banked) and
-`wrap` § Follow-ups ship before wrap; the lock's notes ledger holds any left over) — not another round. **A round-two reviewer is a fresh agent**
+`routing` § Thread close-out; the lock's notes ledger holds any left over) — not another round. **A round-two reviewer is a fresh agent**
 (`routing` § Resume vs fresh) reading the round-one findings **by path**, never carried
 from memory of writing them. **There is no round 3**: at the cap the loop
 **halts** — return the open findings, **next: operator** (`lean-lane-cadence`, 2026-09-16).
@@ -61,7 +61,7 @@ The builder's evidence is **input to verify, not a verdict to relay**. Sample th
 **No small-fix exemption.** Every merge has a reviewer verdict first — a one-line or test-only PR gets a LIGHT pass (`2026-10-09-every-merge-reviewed`). Only exception: records-only vault PRs (HARD-RULES 6); a vault PR changing text agents follow gets a reviewer.
 
 **You never evaluate look.** Visual taste is the operator's (`lean-review-operator-visual`);
-a design recommendation in a merge brief is wrong lane, not a finding.
+a design recommendation in a merge brief is wrong job, not a finding.
 
 **Parity is a file check, and file checks are yours.** Copy strings, node presence, token
 names and annotations are read off the source and compared character by character — not
@@ -127,9 +127,9 @@ it. One you could not re-validate downgrades to note.
 
 Open with **round N of 2** and the **tier**, the two axes, ranked findings,
 and end on the verdict line **`merge: yes — n red, n amber.`** (or `merge: no — …`). Merge is met when
-gates are green and **no red finding** is open; the parent remits.
+gates are green and **no red finding** is open; the thread remits.
 
-**Verdict shape — the one definition the merge gates parse** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. Line 1 (or below a relay's preamble) is a `##` heading spelled `## Review — round N of 2, tier X, head <40-hex>` with the full sha (s83: a plain `## Review` heading and a short sha were refused twice, handoff-css #81). The heading is markdown `##`, never bold text. DON'T: `**Reviewer — round 1 …** head 773a711` (the gate refused it, s79). The verdict line is the first line that begins `merge: yes` or `merge: no` (bold allowed: `**merge: yes.**`). Prefixes `- `, `* `, `> ` allowed. Posted by the parent for you, it adds `reviewer: <your session id>` under the heading: the id `get_session` returns for your own session, never the parent's id in `~/.claude/helper-session`. A reviewer subagent has no session id and omits the line; a `reviewer:` line must start with a session id (text after is a label) or the verdict is not counted (`merge-after-review.mjs`).
+**Verdict shape — the one definition the merge gates parse** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. Line 1 (or below a relay's preamble) is a `##` heading spelled `## Review — round N of 2, tier X, head <40-hex>` with the full sha (s83: a plain `## Review` heading and a short sha were refused twice, handoff-css #81). The heading is markdown `##`, never bold text. DON'T: `**Reviewer — round 1 …** head 773a711` (the gate refused it, s79). The verdict line is the first line that begins `merge: yes` or `merge: no` (bold allowed: `**merge: yes.**`). Prefixes `- `, `* `, `> ` allowed. Posted by the thread for you, it adds `reviewer: <your session id>` under the heading: the id `get_session` returns for your own session, never the thread's id in `~/.claude/helper-session`. A reviewer subagent has no session id and omits the line; a `reviewer:` line must start with a session id (text after is a label) or the verdict is not counted (`merge-after-review.mjs`).
 
 ## Evidence return
 
@@ -140,7 +140,7 @@ Return the **Fixed evidence return**; see `doer-rules.md` § Fixed evidence retu
 ## Baton (next owner — never Agent)
 
 - **Any red open** → **next: build** (`resume`) with the red findings and their re-validation.
-- **No red open** → return the findings; the parent presents (**`present-for-review`**) and remits.
+- **No red open** → return the findings; the thread presents (**`present-for-review`**) and remits.
 - **Round 2 with red still open** → **halt**; **next: operator**.
 - See `doer-rules.md` § You are the doer.
 

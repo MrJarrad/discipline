@@ -17,22 +17,10 @@ test("present-for-review probes the served preview for a new-code marker", () =>
   assert.match(r, /Never push an empty commit/);
 });
 
-test("dispatch-brief block lane starts from the banked options ruling", () => {
+test("dispatch-brief block job starts from the banked options ruling", () => {
   const b = flat("skills/dispatch-brief/references/BRIEF-CRAFT.md");
-  assert.match(b, /block lane starts from the banked per-block options ruling/);
+  assert.match(b, /block job starts from the banked per-block options ruling/);
   assert.match(b, /open PRs touching the block/);
-});
-
-test("output style: closing other-projects line and the wrapped-session rule", () => {
-  const s = flat("skills/routing/references/OPERATOR-REPLIES.md");
-  assert.match(s, /Other projects have N open items — say if you want them/);
-  assert.match(s, /A wrapped session prints no queue and no status.*This session is wrapped — continue in a fresh session.*"reopen"/);
-  assert.match(flat("skills/wrap/references/CLOSING-CHECKS.md"), /message beginning "reopen" reopens it/);
-});
-
-test("vault-write and wrap carry the ID-keyed queue edit rule", () => {
-  assert.match(flat("skills/vault-write/SKILL.md"), /finds the file from the prefix.*never `\| N \|` alone/);
-  assert.match(flat("skills/wrap/references/SECTIONS.md"), /git diff <session's first commit> -- projects\/\*\/\*-queue\.md/);
 });
 
 test("lane-sweep refuses symlinked and non-worktree .git pointers", () => {

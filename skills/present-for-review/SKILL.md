@@ -11,19 +11,19 @@ description: >-
 Operator visual sign-off is the **running product** with the new build loaded —
 not a screenshot, not a diff, not "it's in Applications."
 
-The parent loads this; jobs never skip present by telling the operator to find the build.
+The thread loads this; jobs never skip present by telling the operator to find the build.
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it. A slug in brackets names the vault ruling or lesson that holds the rule's history.
 
 ## When the link goes out
 
 - **UI work: the operator is first eyes.** The preview link goes out the moment the build is up at build-done, before any reviewer is dispatched; review runs after the yes and **never gates the link**: he judges feel and direction on an uncertified preview (`2026-10-09-link-first-look-rounds`, `review-trails-the-operator-2026-09-20`). A "not right" restarts the build, not a review round.
 - **Mechanism-only changes (generator, plugin, probes, gates, refactors with nothing to look at) are reviewed immediately at build-done, as before.** The reviewer never evaluates look. **Everything else** presents when the merge condition is met.
-- **The operator's port serves the lane worktree**; the suite and the trailing review run at merge, after his yes (`doer-rules.md` § Repo and safety, `skills/merge-review/SKILL.md` § Round cap). For UI work the operator is the cheapest visual gate (`doer-rules.md`): agent visual evidence is never a prerequisite for the link, nor a substitute for it.
+- **The operator's port serves the job worktree**; the suite and the trailing review run at merge, after his yes (`doer-rules.md` § Repo and safety, `skills/merge-review/SKILL.md` § Round cap). For UI work the operator is the cheapest visual gate (`doer-rules.md`): agent visual evidence is never a prerequisite for the link, nor a substitute for it.
 
 ## Before the link goes out
 
 - **The preview is built, published and opening — hydrated, no error.** That is the whole look-round gate (`link-first-look-rounds`). Pixel proof, build-vs-export audits, the ledger's measured rows and scenario sweeps run **after the operator's yes**, sized to what merge needs.
-- **Interactive or motion work: a live walk is part of link-ready** — real gestures on the deployed preview, and whenever the operator sends a recording ([PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Live walk). Static look lanes are unchanged.
+- **Interactive or motion work: a live walk is part of link-ready** — real gestures on the deployed preview, and whenever the operator sends a recording ([PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Live walk). Static look threads are unchanged.
 - **The driven-row check follows the yes**: one driven row per control type, because a screenshot proves look, not function; the link never waits on it, merge does (`ui-controls-never-clicked-2026-10-05`, `qa-acceptance` § The eight row classes).
 - **After the yes, none of that is a review round**, and none is shown to the operator. Pixel proof is a **headed screenshot at the operator's viewport and each breakpoint family, with a pixel assertion on the region built** (a `getComputedStyle` read is not proof that anything painted), scoped by size class (`doer-rules.md` § Size class): **component** work's pixel proof is **one screenshot per Figma sample width (375 / 768 / 1280 / 1920), checked at a glance**; **line** carries no screenshot; **system** keeps the breakpoint-family proof.
 - **A motion claim is proven from a real recording read frame by frame**, never from computed-style polls; a 3D page's recording needs the real GPU, so log the WebGL renderer and treat a software renderer as voiding any 3D timing claim (`hoverboard-viewer-loader-lessons-2026-09-27`, `hoverboard-loader-curve-lessons-2026-09-28`).
@@ -54,13 +54,13 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product, which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
-- **The parent confirms the link opens hydrated with no error before sending it**, loading it itself; evidence is read after the yes (`link-first-look-rounds`; checks in `doer-rules.md` § Repo and safety), and an "unverified" the doer could have checked is sent back, not relayed.
+- **The thread confirms the link opens hydrated with no error before sending it**, loading it itself; evidence is read after the yes (`link-first-look-rounds`; checks in `doer-rules.md` § Repo and safety), and an "unverified" the doer could have checked is sent back, not relayed.
 - **Cloud portfolio previews:** a `preview/*` push publishes `https://preview-<branch>-jhd-preview-staging.jh-229.workers.dev`.
 - **Before any look link, run the five link checks**: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Link checks.
 
-### 5. Cloud / no Mac parent
+### 5. Cloud / no Mac thread
 
-**Completion criterion:** Evidence says the Mac parent presents native; web uses hyperlink-in-chat from any parent. Never substitute "open Applications" or a screenshot.
+**Completion criterion:** Evidence says the Mac thread presents native; web uses hyperlink-in-chat from any thread. Never substitute "open Applications" or a screenshot.
 
 ### 6. Operator message
 
@@ -74,7 +74,7 @@ Example (fix, native): *Problem: the thin line around the pills was using the wr
 Example (fix, web): *Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. Ready to look. [jarrad.design](https://jarrad.design)*
 Example (feature, web): *Ready to look. The pricing table now sorts by plan tier. [jarrad.design](https://jarrad.design)*
 
-The message **ends with the `## Needed from you` block**: new asks plus checklist link (the session's projects' open rows live there), from `node <plugin>/hooks/scripts/needed-from-you.mjs --projects <prefixes> --short --new <ids>` (`skills/routing/references/OPERATOR-REPLIES.md`).
+The ask itself is a decision card (`skills/routing/references/OPERATOR-REPLIES.md` § Asks, the queue and the Status Board); its card on the Status Board moves to Ready for you the same turn.
 
 ## Deploy commands stand alone
 

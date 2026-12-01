@@ -53,29 +53,17 @@ test("s14 item 5: a Mac job cannot open an Access-gated preview", () => {
   assert.match(h, /ask the operator for the one-line device check/);
 });
 
-test("s14 item 6: wrap at 70% context (1.123.0; was 90%), unprompted, on the context-fill signal", () => {
-  const w = read("skills/wrap/SKILL.md");
-  assert.match(w, /## When to wrap/);
-  assert.match(w, /bring it\s+down from 90% to 70%/);
-  assert.match(w, /`hooks\/bin\/context-fill\.mjs`/);
-  assert.match(style, /unprompted at the 70% context line \(`wrap` § When to wrap\)/);
-  const hooks = JSON.parse(read("hooks/hooks.json")).hooks;
-  for (const event of ["UserPromptSubmit", "PostToolUse", "SessionStart"]) {
-    assert.ok(JSON.stringify(hooks[event]).includes("context-fill.mjs"), `${event} runs context-fill`);
-  }
-});
-
 test("s13b item 2: every wake checks a pending Mac job's done/ first", () => {
   assert.match(style, /\*\*While any Mac job is pending or running, every wake/);
 });
 
-test("s13 item 1: vault doers get their own worktree; the parent stages named paths only", () => {
-  assert.match(style, /\*\*A doer whose target is the vault gets its own worktree/);
-  assert.match(style, /stage named paths only, never `git add -A`/);
+test("s13 item 1: vault doers get their own worktree; the thread stages named paths only", () => {
+  assert.match(style, /A thread writes the vault only via `vault-write`, in its own worktree/);
+  assert.match(style, /stages? named paths only, never `git add -A`/);
 });
 
 test("s13 item 4: a doer's safety-check refusal is never laundered", () => {
-  assert.match(style, /\*\*A doer's safety-check refusal is never laundered/);
+  assert.match(style, /\*\*A safety-check refusal is never laundered/);
 });
 
 test("s13 item 3 + s13b item 3: falsifiers pin the variable at load; one-host defects get a cross-host comparison", () => {

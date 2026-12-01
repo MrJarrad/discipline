@@ -89,7 +89,7 @@ hand-rolled reinvention of it.
 ## Gate tiering — this file owns "gates"
 
 **Per commit, run typecheck plus the tests the change touches** — not the full suite.
-**Gates are sized to the diff**: a docs, workflow or config-only change skips the suite. **Run the full suite once** before `next: reviewer`, and once in the cloud gate-run lane (tail on the PR); one heavy job at a time per cloud container (`link-first-look-rounds`). **Never re-run an
+**Gates are sized to the diff**: a docs, workflow or config-only change skips the suite. **Run the full suite once** before `next: reviewer`, and once in the cloud gate-run job (tail on the PR); one heavy job at a time per cloud container (`link-first-look-rounds`). **Never re-run an
 identical gate while diagnosing** — cite `lean-verification-loops`'s 3-pass cap by name
 and change the input on the next pass, not the rerun count.
 
@@ -102,7 +102,7 @@ Apply on the path touched when the diff class matches:
 Any shipped UI change requires **lab** CWV evidence against **Law 9** in
 `design-craft/references/TECHNICAL-DESIGN.md`: LCP ≤2.5s, INP ≤200ms, CLS ≤0.1 at
 p75. "Feels fast" fails — attach numbers or name the gap. Field CrUX and full ASVS
-L2/L3 stay out of every PR (release lane only).
+L2/L3 stay out of every PR (release job only).
 
 ### UI diffs — clean console
 

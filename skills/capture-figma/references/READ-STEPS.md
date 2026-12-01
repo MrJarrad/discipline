@@ -167,7 +167,7 @@ panel). These fix how a frame's node type and a component's props get read.
 2. **The props API is the component's public interface** — read it like coded prop types.
    Variant props (`device=desktop`, `height=medium`), boolean props wired to structure
    (`has-spacer-top` toggles whether the SpacerTop layer exists at all), text props, and
-   **nested exposed props** (a child's `TextTitle size=200` surfaced through the parent)
+   **nested exposed props** (a child's `TextTitle size=200` surfaced through the thread)
    all belong to this surface. Instances distinguish overrides from inherited defaults —
    capture records both, not just the resolved value.
 3. **Universal property-reading rule — applies to every layer, component or not.** A
@@ -298,7 +298,7 @@ screenshots (after variables/styles/metadata, once real dimensions are in hand).
   2. **Figma REST images endpoint** when `FIGMA_TOKEN` is available (Cloud Environment
      secret) and the MCP tool isn't: `GET https://api.figma.com/v1/images/:file_key?ids=<node-id>&format=png&scale=2` —
      equivalent to `scripts/figma-node.mjs image <fileKey> <nodeId>` (see the REST node
-     lane above).
+     job above).
 - **Naming — same stem as the JSON, `.png` suffix.** `<frame-slug>.json` →
   `<frame-slug>.png`. A brief-named component's render appends the component slug:
   `<frame-slug>--<component-slug>.png`.

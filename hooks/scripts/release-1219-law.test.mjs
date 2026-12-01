@@ -32,19 +32,18 @@ test("Status Boards replace Status docs; goals are board rows seeded from the br
 });
 
 test("Capture Figma belongs to the Discipline project; Capture is Capture.app only", () => {
-  has("skills/wrap/references/SECTIONS.md", "Capture Figma belongs to the Discipline project and Capture is Capture.app only");
   has("skills/vault-recall/SKILL.md", "capture-figma is the Discipline project's since 30 Nov 2026");
 });
 
 test("the numbered rule count does not rise (Discipline goal 1)", () => {
   const n = readFileSync(join(root, HARD), "utf8").split("\n").filter((l) => /^[0-9]+\. /.test(l)).length;
-  assert.equal(n, 26);
+  assert.equal(n, 23);
 });
 
 test("1.220.0: automation threads resolve themselves on a clean finish (HARD-RULES 26(d))", () => {
   has(HARD, "**Automation threads** (a scheduled task's run: mirror refresh, board comments, Mac jobs) resolve themselves on a clean finish, silently; only a failure or an ask for him keeps one open");
   has("skills/status-board/references/comment-task-prompt.md", "Finished cleanly (including step 2's nothing to answer): resolve this thread.");
-  has("skills/cloud-dispatch/references/MAC-JOBS.md", "**A Mac job's thread resolves itself on a clean finish**");
+  has("skills/routing/references/MAC-JOBS.md", "**A Mac job's thread resolves itself on a clean finish**");
 });
 
 test("1.223.0: a thread stays open only while working or waiting; the coordinator resolves the rest without asking (HARD-RULES 26(d))", () => {

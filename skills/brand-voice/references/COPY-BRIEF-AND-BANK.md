@@ -1,6 +1,6 @@
 # Copy brief and exemplar bank — the two per-project vault files
 
-Both live in the vault beside the project, one of each per project, and every copy lane reads both before drafting
+Both live in the vault beside the project, one of each per project, and every copy job reads both before drafting
 (`brand-voice` § Drafting method, steps 0 and 3). They are the project's memory for copy: research done once,
 and lines the operator approved, reused on every later job.
 

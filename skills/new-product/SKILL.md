@@ -126,7 +126,6 @@ PR on the fleet config repo — do not mix vault files into this commit:
 | `rules/routing.mdc` | Continuity infer + disk path |
 | `templates/product-cloud/.cursor/rules/` | Mirror invariants/routing infer |
 | Other template routing copies | the per-product rules templates, if they carry infer lines |
-| `skills/wrap/SKILL.md` | Handover infer row |
 | `skills/vault-recall/SKILL.md` | Product infer |
 | `commands/handover.md` | Product infer |
 

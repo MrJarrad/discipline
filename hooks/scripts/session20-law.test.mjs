@@ -9,23 +9,6 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 
-test("output style scopes Needed from you to the session's projects, with a fallback that never prints all", () => {
-  const s = flat("skills/routing/references/OPERATOR-REPLIES.md");
-  assert.match(s, /the open rows of the projects this session is working on/);
-  assert.match(s, /rows of other projects are not printed and stay in the queue untouched/);
-  assert.match(s, /lanes in flight or handovers being worked/);
-  assert.match(s, /ask once/);
-  assert.match(s, /never print every project's rows/);
-  assert.ok(!/reprints \*\*every open row's complete text\*\*/.test(s), "old print-every-row wording must be gone");
-});
-
-test("present-for-review and wrap SECTIONS agree with the output style", () => {
-  assert.match(flat("skills/present-for-review/SKILL.md"), /session's projects' open rows/);
-  assert.ok(!/every open `coordinator\/operator-queue\.md` row/.test(flat("skills/present-for-review/SKILL.md")));
-  assert.match(flat("skills/wrap/references/SECTIONS.md"), /Chat reprints the session's projects' rows only/);
-  assert.ok(!/Chat still reprints every row/.test(flat("skills/wrap/references/SECTIONS.md")));
-});
-
 test("1.130.0 CHANGED entry", () => {
   assert.match(flat("CHANGED.txt"), /1\.130\.0 — `2026-10-11-1130-queue-scope`: backlog 154.*encoded:/);
 });

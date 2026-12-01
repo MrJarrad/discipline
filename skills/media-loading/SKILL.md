@@ -1,7 +1,7 @@
 ---
 name: media-loading
 description: >-
-  Use on any lane that puts images or video on screen (a first hover, a grid
+  Use on any job that puts images or video on screen (a first hover, a grid
   entrance, a tile's first load, dragging on phones, a route change) so media is
   never blank or half-painted. Easing feel is motion.
 ---
@@ -17,7 +17,7 @@ where a tile should be. Video takes over once it's ready; the poster is the
 fast-loading fallback, never an afterthought (operator: *"posters are there
 as fallbacks if videos really take too long to load — they should load first
 for a fast page load speed"*; *"the first visit needs to be perfect"*). This
-is a build standard, not a taste call — apply it on every lane in scope, no
+is a build standard, not a taste call — apply it on every job in scope, no
 exceptions argued per surface.
 
 ## Method — the pattern, not one stack's code
@@ -126,7 +126,7 @@ reference and worked examples: `references/PROBE.md`.
   every rep's numbers to the evidence return.
 - **DO:** treat a headless/default-launch result as a **floor, not proof** —
   confirm with `--headed --channel chrome` (a real installed Chrome) or a
-  real device before closing a lane; Playwright's bundled WebKit has no real
+  real device before closing a job; Playwright's bundled WebKit has no real
   iOS decoder cap (round 14), so a WebKit pass never substitutes for a real
   iPhone check on video.
 - **DON'T:** "it looked fine when I dragged it" — the exact unfalsifiable
@@ -134,7 +134,7 @@ reference and worked examples: `references/PROBE.md`.
 - **DON'T:** run the probe once on `load` and call a scrolling/draggable
   surface covered — an interaction the probe didn't drive is an interaction
   the bar doesn't know about yet.
-- **DON'T:** close a lane on a `--paced` run alone — it's an opt-in smoke
+- **DON'T:** close a job on a `--paced` run alone — it's an opt-in smoke
   check, never proof of fast-motion behaviour (a paced run read 0 misses where the same session at real fling speed read 16-36).
 
 ## Where this is enforced (pointer, not restated)
@@ -142,5 +142,5 @@ reference and worked examples: `references/PROBE.md`.
 `design-craft` Law 11 names the acceptance criterion; `quality` § Standing
 tech checks and its done-checklist gate on it; `skills/merge-review/SKILL.md` re-runs
 the probe as its evidence check; `dispatch-brief`'s done-when names it for
-any media-touching lane; `routing`'s work-type and domain-library tables
+any media-touching job; `routing`'s work-type and domain-library tables
 require the brief to name this skill whenever images/video are on screen.

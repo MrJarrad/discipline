@@ -190,14 +190,14 @@ every file in the same action; an attachment nothing points at is a straggler sa
 unlinked note.
 
 **A new evidence-folder README is born with `kind: evidence` and `up: "[[<owner>]]"`** (the
-note that lists the folder, e.g. its manifest or lane note) in the same action; the vault's
+note that lists the folder, e.g. its manifest or job note) in the same action; the vault's
 `coordinator/intake-discipline.md` rule 1 carries the full text.
 
 ---
 ## Create properly — graph wiring is the write (ruling 2026-08-03)
 
 Nothing may land as an orphan, WEAK note, or hub-gap straggler. **Wrap is a check, not a
-cleanup pass** — if a note needs hub-linking at wrap time, the write already failed.
+cleanup pass** — if a note needs hub-linking at close-out, the write already failed.
 
 A pre-commit hook (`vault/scripts/githooks/pre-commit`) blocks bad graphs. That is a
 backstop. Your job is to wire the note in the same action that creates it:
@@ -263,7 +263,7 @@ Regenerate `references/reference-database.md` after any reference write.
 
 **An idea is a backlog row in the same action** (DISC-168): the operator's idea (his words verbatim) or one on an evidence idea sheet gets its own row, `row-add.mjs --to backlog --status idea --text "…"`; it stays an idea until his go, and prints under Needed from you only after 30 days untouched (keep or drop). The sheet cites each ID under `## Idea rows`; `list-drift-check.mjs` fails `idea-unrowed` otherwise.
 
-**On a row-number collision, the branch that merges second renumbers**, after pulling the other branch's merge from main; the parent never renumbers to dodge one (s67: parent and helper renumbered the same rows at once, vault #888 and #890).
+**On a row-number collision, the branch that merges second renumbers**, after pulling the other branch's merge from main; the thread never renumbers to dodge one (s67: thread and helper renumbered the same rows at once, vault #888 and #890).
 
 **A numbered ruling in a decisions log (`G18`) is grepped for its number in that file before banking; a used number takes the next free one** (`2026-10-17-cloud-subagents-figma-and-link-first` item 5: G18 was reused once in one session).
 

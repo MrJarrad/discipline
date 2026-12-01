@@ -41,7 +41,7 @@ targeting one of these properties is not exempt from the gate.
 
 **A likely typo, or a word with two physical readings** ("swivel or cure" — curve? bend? swing?), gets one confirming question with the recommended reading before dispatch, rung 1. Writing the reading down is not confirming it (hoverboard, 2026-10-02: a guessed "curve" became a built board flex; the operator meant swing).
 
-**Never coin a term for a feature or concept.** If the parent needs a word the
+**Never coin a term for a feature or concept.** If the thread needs a word the
 operator hasn't used and no source names, that's an assumption to ask about, not a
 label to invent — cross-reference the vocabulary rule in `define-terms`.
 
@@ -53,7 +53,7 @@ velcro example.
 Before dispatching any look- or motion-related build or round, ask the operator **two or
 three feel questions, each anchored to a reference to react to** (*"like the paper curve on Gil's
 profile page, or the React Bits Flying Posters?"*), and nothing more. **The references are the operator's
-own**: a capture, site, Figma frame or recording he gave or named, never an analogy the parent invents
+own**: a capture, site, Figma frame or recording he gave or named, never an analogy the thread invents
 (HB-287 r1, 2026-10-31: "a trampoline isn't the right reference for this"). With none on file, the first
 question asks him for one. Scope questions (which text, mid-wipe
 behaviour) do not substitute. Feel that words cannot answer ("how dramatic", "too uniform")

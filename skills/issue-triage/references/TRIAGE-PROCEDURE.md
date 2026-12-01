@@ -1,6 +1,6 @@
 # issue-triage — the ready-for-agent bar, the brief template and the redirect rules in full
 
-SKILL.md keeps the two rules that stop a bad lane opening; this file is the full bar, the categorization and verification steps, the agent-brief template, the out-of-scope knowledge base, redirect rules and the five intake buckets. Nothing here was rewritten — it is the 1.78.0 body, moved.
+SKILL.md keeps the two rules that stop a bad job opening; this file is the full bar, the categorization and verification steps, the agent-brief template, the out-of-scope knowledge base, redirect rules and the five intake buckets. Nothing here was rewritten — it is the 1.78.0 body, moved.
 
 ## The ready-for-agent bar
 
@@ -96,7 +96,7 @@ Link the entry from the closing comment so the decision and its reasoning travel
 
 Not every request that lands in your lap is a task to triage:
 
-- **If someone is asking you to actually do the work** ("implement this," "fix the bug now"), that's execution, not triage — stay in your lane and hand off to the appropriate doer skill instead of triaging first.
+- **If someone is asking you to actually do the work** ("implement this," "fix the bug now"), that's execution, not triage — stay in your job and hand off to the appropriate doer skill instead of triaging first.
 - **If the task is already well-formed** — clear goal, ACs, right job, scoped, dependencies noted — don't manufacture objections or extra process. Confirm it clears the bar and pass it through.
 - **If the request needs fleshing out** before it can be verified at all (vague goal, no reproduction steps, unclear scope), that's a `needs-info` state with specific questions for the reporter — not a guess at what they meant.
 ## Resuming a triage in progress

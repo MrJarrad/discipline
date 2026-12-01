@@ -29,14 +29,3 @@ test("verdict: env-named vaults block as before; the cloud clone warns until the
   assert.deepEqual(Object.keys(stopVerdict("r", "cloud", {})), ["systemMessage"]);
   assert.equal(stopVerdict("r", "cloud", { DISCIPLINE_OUTCOME_CHECKS: "block" }).decision, "block");
 });
-test("the real cloud clone is found by a hook with no env var set", { skip: !existsSync(join(CLOUD_VAULT, "projects")) }, () => {
-  const hook = fileURLToPath(new URL("../bin/needed-from-you-stop.mjs", import.meta.url));
-  const home = mkdtempSync(join(tmpdir(), "rv-home-"));
-  const env = { PATH: process.env.PATH, HOME: home };
-  const t = join(home, "t.jsonl");
-  const L = (o) => JSON.stringify(o);
-  spawnSync("sh", ["-c", `printf '%s\\n%s\\n' '${L({ type: "user", timestamp: "2026-10-16T10:00:00.000Z", message: { content: "s" } })}' '${L({ type: "assistant", message: { content: [{ type: "text", text: "Status.\n\n## Needed from you\n\nNothing." }] } })}' > ${t}`]);
-  const r = spawnSync("node", [hook], { input: JSON.stringify({ transcript_path: t }), encoding: "utf8", env });
-  assert.equal(r.status, 0);
-  if (r.stdout) assert.equal(JSON.parse(r.stdout).decision, undefined, "warn-only in this slice");
-});

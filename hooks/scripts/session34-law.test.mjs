@@ -98,16 +98,3 @@ test("(lesson 5) test-first: a gate's threshold comes from the specified mechani
   has("skills/test-first/SKILL.md", "get it agreed before building to it");
   has("skills/test-first/SKILL.md", LESSON);
 });
-
-test("(DISC-195) one helper recipe: cloud-dispatch holds it, the pointers lead to it, and it covers every step", () => {
-  const ref = "skills/cloud-dispatch/references/HELPER-SESSIONS.md";
-  for (const s of [
-    "`source_url`", "`add_repo`", "`register_repo_root`", "`model-routing`",
-    "session-titles-2026-10-15",
-    "`send_message`", "Reports the plugin version it loaded", "Posts its return on the PR",
-    "`get_session`", "`list_events`", "`archive_session`",
-  ]) has(ref, s);
-  has("skills/cloud-dispatch/SKILL.md", "references/HELPER-SESSIONS.md");
-  has("skills/routing/references/HARD-RULES.md", "`cloud-dispatch/references/HELPER-SESSIONS.md`");
-  assert.ok(!flat("skills/routing/references/HARD-RULES.md").includes("blob_limit_kb"), "the recipe is stated once, in the reference");
-});

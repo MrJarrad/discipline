@@ -14,11 +14,11 @@ test("keep design handoff: the pair stays the contract, the MCP does not replace
   assert.match(flat("skills/handoff-to-code/SKILL.md"), /The Figma MCP does not replace the pair: it cannot return per-mode code-named tokens, generated CSS, the changelog or the pair hashes \(`2026-10-17-keep-design-handoff`\)/);
   assert.match(flat("skills/capture-figma/SKILL.md"), /The export pair stays the contract \(`handoff-to-code`\)/);
 });
-test("DISC-184: no-export lanes for annotations, interactions and props, losses named", () => {
+test("DISC-184: no-export jobs for annotations, interactions and props, losses named", () => {
   const s = flat("skills/capture-figma/SKILL.md");
-  assert.match(s, /\*\*No export:\*\* read annotations, prototype interactions and component props live \(MCP \+ REST\) and name what the lane cannot return/);
+  assert.match(s, /\*\*No export:\*\* read annotations, prototype interactions and component props live \(MCP \+ REST\) and name what the job cannot return/);
   const l = flat("skills/capture-figma/references/LANES-AND-TOOLS.md");
-  assert.match(l, /## No-export lanes/);
+  assert.match(l, /## No-export jobs/);
   assert.match(l, /\| Annotations \| REST node `annotations\[\]\.label`.*`category` \(Interaction \/ Development\) and `labelMarkdown`/);
   assert.match(l, /\| Prototype interactions \| REST node `interactions`.*`get_motion_context`/);
   assert.match(l, /\| Component props \| REST `componentPropertyDefinitions`.*`componentProperties`.*never `get_context_for_code_connect`/);
@@ -29,9 +29,9 @@ test("DISC-184: an export exists -> live annotations spot-checked against annota
   assert.match(flat("skills/capture-figma/references/LANES-AND-TOOLS.md"), /compare each live `annotations\[\]\.label` with the export layer's `annotations\[\]\.label`.*reported before the build as an export-drift finding/);
   assert.match(flat("skills/handoff-to-code/SKILL.md"), /and the live-annotation spot check/);
 });
-test("cloud subagents: no Figma MCP, REST is the cloud route, parent holds the MCP", () => {
+test("cloud subagents: no Figma MCP, REST is the cloud route, thread holds the MCP", () => {
   assert.match(flat("skills/capture-figma/SKILL.md"), /cloud subagents get no Figma MCP, so \*\*REST is the cloud route\*\* \(`curl api\.figma\.com`, proxy-authenticated, no token\)/);
-  assert.match(flat("skills/capture-figma/references/LANES-AND-TOOLS.md"), /Brief a Figma-reading subagent with this route; the parent alone holds the MCP and `use_figma` writes/);
+  assert.match(flat("skills/capture-figma/references/LANES-AND-TOOLS.md"), /Brief a Figma-reading subagent with this route; the thread alone holds the MCP and `use_figma` writes/);
   assert.match(flat("skills/routing/references/HARD-RULES.md"), /\*\*In a cloud session no subagent gets them\*\*: brief the REST route/);
 });
 test("use_figma annotation writes walk to the outermost instance", () => {

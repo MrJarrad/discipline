@@ -1,5 +1,5 @@
 /* row-marker — DISC-179(1). row-add appends one line per new ask here; the Stop
-   hook (hooks/bin/needed-from-you-stop.mjs) reads it to know a new ask was
+   hook (hooks/bin/needed-from-you-stop.mjs, retired 1 Dec 2026) read it to know a new ask was
    raised this turn, and for which project prefix. Lives in os.tmpdir() keyed by
    the vault path (never in the vault, never committed). */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";

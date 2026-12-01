@@ -430,7 +430,7 @@ const scoped = (over) => ({ "fleet/rulings/2026-11-28-x.md": { encoded: "1.211.0
 
 test("a behaviour-all-projects ruling encoded in a release with an existing plugin target passes", () => {
   withVault(scoped({}), (root) => assert.equal(lintLessonLedger(root).ok, true));
-  withVault(scoped({ encoded: "pre-1.73.0", target: "doer-rules.md:88; skills/wrap/SKILL.md" }), (root) => assert.equal(lintLessonLedger(root).ok, true));
+  withVault(scoped({ encoded: "pre-1.73.0", target: "doer-rules.md:88; skills/routing/SKILL.md" }), (root) => assert.equal(lintLessonLedger(root).ok, true));
 });
 
 test("a behaviour-all-projects ruling that is queued or skipped fails without --release", () => {
