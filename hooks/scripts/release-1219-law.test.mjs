@@ -1,4 +1,4 @@
-// 1.219.0, 1.220.0 and 1.222.0: the 30 Nov rulings (vault-only merge, Status Boards, Capture Figma, automation threads resolve themselves) and 1 Dec (every thread resolves unless working or waiting).
+// 1.219.0, 1.220.0 and 1.223.0: the 30 Nov rulings (vault-only merge, Status Boards, Capture Figma, automation threads resolve themselves) and 1 Dec (every thread resolves unless working or waiting).
 // One assertion per encoded rule. Run: node --test hooks/scripts/release-1219-law.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +23,9 @@ test("vault-only PRs merge on an independent reviewer's yes; releases and produc
 test("Status Boards replace Status docs; goals are board rows seeded from the brief, never invented", () => {
   has(HARD, "**Status Boards replace Status docs** (ruling `2026-11-30-status-boards-replace-status-docs`)");
   has(HARD, "Goals are rows in its `goals` collection, seeded from the brief; none written shows \"needs a goal\"");
-  has(HARD, "bind only while the vault still names a project's doc");
+  /* 1.222.0 (DISC-426) replaced "the doc scripts bind only while the vault still names a project's doc": they bind on boards too */
+  has(HARD, "The scripts bind on boards too: `status-layout.mjs --board-json` prints the writes (`status-board`).");
+  has("skills/status-board/SKILL.md", "## Keeping a board current (DISC-426)");
   has("skills/status-board/SKILL.md", "Seed `goals` from the brief's Goals");
   has("skills/status-board/SKILL.md", "never an invented goal");
   has("output-styles/discipline.md", "the result goes to the Status Board.");
@@ -45,7 +47,7 @@ test("1.220.0: automation threads resolve themselves on a clean finish (HARD-RUL
   has("skills/cloud-dispatch/references/MAC-JOBS.md", "**A Mac job's thread resolves itself on a clean finish**");
 });
 
-test("1.222.0: a thread stays open only while working or waiting; the coordinator resolves the rest without asking (HARD-RULES 26(d))", () => {
+test("1.223.0: a thread stays open only while working or waiting; the coordinator resolves the rest without asking (HARD-RULES 26(d))", () => {
   has(HARD, "**A thread stays open only while working or waiting on something** (his answer or look, a review, a merge, a scheduled wake); the coordinator resolves every other one that turn, never asking");
   has(HARD, "a leftover draft PR nobody drives holds nothing open");
 });

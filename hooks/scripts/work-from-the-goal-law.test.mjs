@@ -53,7 +53,7 @@ test("HARD-RULES 26(d): every coordinator sweep lists every thread state in ever
   const rule = h.slice(h.indexOf("26. **Drive the goal"));
   for (const x of [
     "Every coordinator sweep or wake, in every project with threads, lists every thread's state (working, blocked, review_ready, done but unresolved, failed) as it reads comments and asks",
-    // 1.222.0 (ruling 2026-12-01-threads-resolve-unless-working-or-waiting): "a finished thread with nothing owed is resolved; the rest go to the operator as one card" became the stricter open-only-while-working-or-waiting rule.
+    // 1.223.0 (ruling 2026-12-01-threads-resolve-unless-working-or-waiting): "a finished thread with nothing owed is resolved; the rest go to the operator as one card" became the stricter open-only-while-working-or-waiting rule.
     "the coordinator resolves every other one that turn, never asking",
     "A stalled thread is acted on",
     "one waiting on him goes to him as one card (`OPERATOR-REPLIES.md` § Communication forms)",
