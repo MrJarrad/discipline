@@ -49,17 +49,33 @@ ArtifactData set
 | `docs` (vault and doc updates) | `sonnet` |
 | `architecture` | `sonnet` |
 | `ops` (sweeps, mirror refreshes, card checks, board updates) | `haiku` |
+| `coordination` (a project's coordinator, logged per day; counts in the mix, never in checks) | not in the table |
 
 **Outcome.** `first-time`: it landed with no second round. `redo`: the same model needed another round (a reviewer's `merge: no`, or Jarrad asking again for the same thing). `escalated`: the work moved to a bigger model, in this thread or a new one. A subagent's own model is not a row; the thread's job and its end state are.
 
 When the page's table changes, change the `TABLE` constant in the page's `index.html` (the page's own store, `files/index.html`) in the same change, so the flags match.
+
+## Coordinators log a daily row
+
+Jarrad, 1 Dec: "I guess the point is to also just understand model usage generally, so i feel like it should be included in model mix by and by project". A coordinator never resolves and is recycled, so the resolve-time row cannot catch it. Instead:
+
+1. On the first turn of each UTC day, and again before it hands over or is recycled, the coordinator calls `get_session` with no id (claude-code-remote) and writes one row with `ArtifactData set` (on a later write, `update` with `if_version`):
+
+```
+doc_id: <YYYY-MM-DD>-coordinator-<its session id>
+data: { date, project, thread: "Project coordinator", job: "coordination", model, outcome: "n/a", movedTo: "", note: "", costUsd, session }
+```
+
+2. `model` is `external_metadata.last_served_model` (`opus`, `sonnet`, `haiku` or `fable`); `costUsd` is `usage.cost_usd` to two decimals, the cost to that moment. Writing again the same day replaces the cost, so the row ends at the full day's figure.
+3. A new coordinator session after a recycle is a new row. The page counts `coordination` rows in the model mix by week and by project, and leaves them out of the first-time, redo and off-table checks. The weekly review skips them too.
+4. Backfilled 1 Dec from the session records: Discipline's two coordinators on 1 Dec (the ones before 1 Dec have no recorded session id).
 
 ## The weekly review (Mondays)
 
 A scheduled task, "Weekly model routing review" (`trig_012PGqa8aUHvFD63miR4dMT9`, Mondays 7:43 London), starts a fresh Discipline thread. It:
 
 1. Reads `data/routing/runs` for the last seven days (ArtifactData `query`, `date >=` that Monday minus seven days).
-2. Per job and model: threads, first-time share, redos, moves up. A cell is a candidate when it has at least 5 threads and either lands first time under 70% on a cheaper model (route it up) or lands first time at 95% or more on a model above the table's (route it down).
+2. Per job and model (never `coordination`): threads, first-time share, redos, moves up. A cell is a candidate when it has at least 5 threads and either lands first time under 70% on a cheaper model (route it up) or lands first time at 95% or more on a model above the table's (route it down).
 3. Writes one row to `data/routing/reviews` (doc id the Monday's date): `{week, threads, proposal, status, pr}`. No candidate: proposal "No change", status "no change".
 4. For each candidate: a pull request on `MrJarrad/discipline` that edits the cell in `skills/model-routing/SKILL.md` and this table, with the numbers in its body, reviewed by an independent reviewer. It stops at the reviewed PR: a plugin release needs Jarrad's typed go. The review asks him once, on a card, through the coordinator.
 5. Files a snapshot to the vault: `projects/jhd-discipline/routing-reviews/<YYYY-MM-DD>.md` with the week's table, through `vault-write`.
