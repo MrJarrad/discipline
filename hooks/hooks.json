@@ -56,6 +56,10 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/preview-link-gate.mjs\"",
             "timeout": 90
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/unready-ask-gate.mjs\""
           }
         ]
       }

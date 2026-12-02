@@ -8,7 +8,7 @@
 |----|-----|
 | Quit Capture fully, relaunch `/Applications/Capture.app`, then: *Ready to look. Hairline is off the pills; same fill. Check the bar edges.* | The running signed app is the review surface |
 | Wait until the process is gone before relaunch | A stale process is a lying review |
-| Web: *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)* — one markdown hyperlink in the same chat message | Operator opens the link themselves — no extra windows |
+| Web: *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)* — one preview hyperlink in the same chat message (plus the thread link in the project chat) | Operator opens the link themselves — no extra windows |
 | Block present when Capture is mid-recording | Do not destroy an in-flight recording |
 | Say Mac thread must present native when this session is Cloud / no Mac | Cloud cannot quit the operator's app |
 | Keep the ready note to what changed + what to check | Operator is a designer — outcomes, not machinery |
@@ -29,7 +29,7 @@
 | Hold a UI preview link back until review finishes | The operator is first eyes on UI — review runs concurrently and never gates the link |
 | Present a partial when the locked table was wider | Partial ≠ the agreed update — spec incomplete |
 | Substitute a PR link or diff for the live product | Operator visual sign-off is the running product |
-| *Nothing else until you look* or hard-refresh homework | Web present is one markdown hyperlink — operator is never mute |
+| *Nothing else until you look* or hard-refresh homework | Web present is one preview hyperlink — operator is never mute |
 
 ---
 

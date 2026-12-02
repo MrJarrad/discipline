@@ -67,8 +67,7 @@ If any AC is unmet, or you haven't actually verified it this session, **stop
 the specific gap: which AC, what's missing, what would prove it. Two honest
 outcomes when a gap exists:
 
-- **Defer** — the user/reviewer explicitly accepts shipping with a named gap
-  (out of scope this increment, tracked separately).
+- **Defer** — the operator's recorded scope deferral, tracked separately; never a reviewer's call or a stopgap build.
 - **Block** — go back and do the work needed to close the gap, then re-run
   the gate.
 
@@ -78,7 +77,7 @@ to a full pass.
 ### 4. Report against every AC, not just the ones that passed
 
 When you do close the gate, the report lists **all** ACs — met with evidence,
-deferred with explicit sign-off, or (if the gate failed) blocked with the gap
+deferred (operator's recorded deferral), or (if the gate failed) blocked with the gap
 named. A report that only mentions the ACs that went well is not a gate, it's
 a highlight reel.
 
@@ -162,5 +161,5 @@ When a UI AC is contracted against a Figma design, its evidence is a matched sid
   were verification
 - Skipping an AC because it's inconvenient to test, without naming the gap
 - Inventing ACs after the fact to match whatever got built
-- Closing with a partial pass and no explicit defer/block decision
+- Closing with a partial pass and no defer or block decision
 - A shipped summary that lists only the passing ACs and omits the rest

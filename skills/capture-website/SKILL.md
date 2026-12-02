@@ -42,9 +42,11 @@ motion law can be marked complete. CSS-only sampling misreads canvas/GSAP sites 
 wrong overlap); Stage 2 must not finish motion law from clocks alone when
 `tapeRequired: true`. Skip capture-motion only for zero observed motion (rare — record
 that absence explicitly).
-What Stage 1 banks (screenshots per viewport and theme, computed tokens, geometry, motion samples and tape, code, interaction states) and each artifact's rules: [references/STAGE1-ARTIFACTS.md](references/STAGE1-ARTIFACTS.md).
+What Stage 1 banks and each artifact's rules: [references/STAGE1-ARTIFACTS.md](references/STAGE1-ARTIFACTS.md).
 
 **Stage 2 — interpretation (you, with the evidence open):**
+
+**A claim about a reference names the pages read**: one page is not "never".
 
 **Classify the reference before writing `<slug>-analysis.md`**: MARKETING (hero-led, heavy art
 direction/copy-voice, sparse interaction states) vs APP/PRODUCT (dense components,

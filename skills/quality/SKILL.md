@@ -24,8 +24,8 @@ appearance, feel) — explicit **design-review** owns experience judgment. Named
 ## Three non-negotiables
 
 1. **Best-in-class is the bar.** Measure every output against the best current
-   example in its category. Ship at that level, or flag the gap with a one-line
-   statement when routing to review. Never silently ship "good enough."
+   example in its category. Ship at that level; a gap you cannot close is
+   returned as not-done with what closing it takes, never shipped labelled (`doer-rules.md` § Work from the goal).
    Judge it against the goal behind the ask, not only the ask (`doer-rules.md` § Work from the goal).
 2. **Verify before claiming.** Run the build, read the output, open the URL. No
    "should work." Attach the evidence to the work product — the claim and
@@ -130,7 +130,7 @@ fine when I looked" fails — attach the counts or name the gap.
 ## Checklist before claiming done
 
 ```
-[ ] Best-in-class or a named gap — measured against the category's best example
+[ ] Best-in-class, or returned not-done with what closing the gap takes — measured against the category's best example
 [ ] Verified with evidence attached (build/run output, URL, cited file:line) — not "should work"
 [ ] Nothing fabricated — every fact traces to a real file, API, or datum
 [ ] Reuses the shared foundation — no duplicated primitive
@@ -138,10 +138,10 @@ fine when I looked" fails — attach the counts or name the gap.
     applied (semantics/landmarks/outline/alt/class discipline/head hygiene) — both, not
     either; standing engineer/reviewer score composition/tokens, not visual taste — visual
     bar belongs to explicit design-review or look-right briefs
-[ ] UI diff: lab CWV numbers vs Law 9, or named gap — not "feels fast"
-[ ] UI diff: console clean on touched route(s), or named gap with operator deferral
+[ ] UI diff: lab CWV numbers vs Law 9, or the operator's recorded deferral — not "feels fast"
+[ ] UI diff: console clean on touched route(s), or the operator's recorded deferral
 [ ] Trust-boundary diff: code-minimalism security floor pass/fail on path touched
-[ ] Media diff: media-load-probe.mjs count = 0 on the deployed build, or named gap
+[ ] Media diff: media-load-probe.mjs count = 0 on the deployed build, or the operator's recorded deferral
 [ ] Self-review answered: is this best-in-class, and what did friction reveal?
 ```
 

@@ -97,7 +97,7 @@ Draw on (as inspiration, not the answer): {Anthropic, named competitors, prior a
 - Options (3–5), each summarized
 - Tradeoffs vs the criteria
 - Risks + mitigations
-- Recommendation + a fallback
+- Recommendation + a named alternative
 - Next-step experiments to validate the key unknowns
 </output_format>
 ```
