@@ -37,12 +37,9 @@ flowchart TD
 **`sonnet` is the default for every dispatched doer, of every job shape — a default, not a
 ceiling.** `haiku` covers mechanical work. Any tier, including the top tier (fable/mythos),
 may be dispatched as a child when the job shape calls for it — always justified in the
-brief's `## Interrogated` block naming why this shape needs it. Operator ruling 2026-09-21
-(`sonnet-default-ceiling`): *"should sonnet be the
-highest default?"* → *"Yes."* Operator ruling 2026-09-24 (row 130 item 9): *"there shouldn't
+brief's `## Interrogated` block naming why this shape needs it. Operator ruling 2026-09-24 (row 130 item 9): *"there shouldn't
 be a ceiling as such, it's more about having a default and using the right model for the
-job"* — sonnet stays the starting point every cell reaches for first; picking above it is a
-job-shape call, not a two-case allowlist.
+job"* — picking above sonnet is a job-shape call, not a two-case allowlist.
 
 | Cell | Default pick |
 |---|---|
@@ -69,7 +66,8 @@ Routing binds threads, not only subagents. A coordinator starts each thread on t
 table gives its job (Jarrad's standing instruction in every project's instructions).
 **Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used
 (the switch). Every thread logs its own model, job and outcome to the Model Routing
-page when it resolves; a Monday review turns that log into table changes:
+page when it resolves; a Monday review turns that log into table changes. A coordinator
+never resolves, so it logs a `coordination` row per day and when recycled:
 [references/OUTCOME-LOG.md](references/OUTCOME-LOG.md).
 
 ## Escalation rule
