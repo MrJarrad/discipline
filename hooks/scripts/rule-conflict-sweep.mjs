@@ -16,7 +16,7 @@ export const TERMS = {
   "temporary version": /\btemporary (?:patch|fix|version|build|solution)\b|\blabell?ed (?:as )?temporary\b|\bpatch now\b/i,
   "quick fix": /\bquick[- ]?fix(?:es)?\b|\bband-?aid\b|\bhotfix\b/i,
   "for now": /\bfor now\b|\bin the meantime\b|\buntil (?:then|the real)\b/i,
-  "name the gap": /\bname[ds]? (?:the |a )?(?:measurement )?gap\b/i,
+  "name the gap": /\b(?:name[ds]?|naming|flag(?:ged)?|surface[ds]?) (?:the |a )?(?:measurement )?gaps?\b|\bthe gaps? (?:named|flagged)\b|\bgap named\b/i,
 };
 /** Loose terms read as a permission only in some sentences; listed with --loose, never fail the run. */
 export const LOOSE = {
@@ -56,7 +56,7 @@ export function sweep(roots, terms = TERMS) {
   return hits;
 }
 
-/** An allowlist entry excuses one line: its file (path prefix), its term ("*" for any) and `match`, text the line must contain. */
+/** An allowlist entry excuses one line: exactly its file, its term ("*" for any) and `match`, the whole trimmed line. */
 const excuses = (a, h) => h.file === a.path && (a.term === "*" || a.term === h.term) && h.text === a.match;
 
 /** Splits hits into allowed (a recorded state description) and open (to settle now). */

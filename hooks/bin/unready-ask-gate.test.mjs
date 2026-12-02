@@ -42,6 +42,8 @@ test("legitimate uses pass: negation, quotes, strike-through, drafts, cards' opt
 test("a link in a card block clears the ask; a digest slot with nothing in it passes", () => {
   assert.equal(verdict({ text: "Hero spacing look is waiting on you.", blocks: [{ url: "https://preview.jarrad.design/x" }] }), null);
   assert.equal(send("Needs you: nothing today."), null);
+  assert.equal(send("Waiting on you: nothing."), null);
+  assert.equal(send("Blocked on you - none."), null);
 });
 
 test("every match counts, not the first; more legitimate forms pass", () => {

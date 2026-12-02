@@ -74,3 +74,9 @@ test("a phrase wrapped across two lines is one hit, at its first line; 'named ga
   writeFileSync(join(d, "a.md"), "attach numbers or name the\ngap; field budgets stay\nthe named gap is shipped\n");
   assert.deepEqual(sweep([{ dir: d, label: "plugin:" }]).map((h) => [h.line, h.term]), [[1, "name the gap"], [3, "name the gap"]]);
 });
+
+test("the gap family is caught in any word order: the gap named, name the gaps, flag the gap, naming the gap", () => {
+  for (const t of ["or the gap named.", "name the gaps and carry on", "flag the gap and ship", "naming the gap is enough", "surfaced with the gap flagged"])
+    assert.ok(TERMS["name the gap"].test(t), t);
+  for (const t of ["a gap in the wall", "the namespace gap analysis table"]) assert.ok(!TERMS["name the gap"].test(t), t);
+});

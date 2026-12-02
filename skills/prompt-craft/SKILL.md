@@ -73,7 +73,7 @@ is a steer to arithmetic (portfolio nav, 2026-09-10).
 ## Relationship to sibling skills
 
 - **Dispatch-brief authoring** — task *structure*: which fields, vertical slicing, routing. This skill writes the *description* those fields carry. Use both: structure decides the task exists and how it's wired; prompt-craft makes its words land.
-- **`quality`** — the bar every prompt (and its output) is held to: best-in-class, with evidence, or the gap named.
+- **`quality`** — the bar every prompt (and its output) is held to: best-in-class, with evidence, or returned not-done.
 - **`discover-scope` / `research-synthesis`** — when the strategy brief's answer needs real discovery, those carry the method.
 
 Full do/don't table and the research sourcing: [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md), [references/RESEARCH.md](references/RESEARCH.md).
