@@ -10,19 +10,22 @@ import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const I_WILL = String.raw`\b(?:I(?:'|’)?ll|I will|we(?:'|’)ll|we will)`;
-const SENDS_LATER = new RegExp(`${I_WILL} (?:send|post|bring|share|drop|paste|get)(?: over)? (?:you |him )?(?:the |a )?(?:preview |thread )?(?:links?|preview)\\b|${I_WILL} send it (?:as soon as|once|when)\\b|\\b(?:preview )?link (?:to follow|to come|coming)\\b|\\b(?:link|preview) will follow\\b|\\bonce (?:the )?(?:link|preview) is ready\\b`, "i");
-const NO_LINK = /\b(?:can(?:'|’)?t|cannot|can not|unable to|not able to|don(?:'|’)?t have a way to) (?:post|share|paste|send) (?:the |a )?(?:preview )?links?\b|\b(?:open|find)\b[^.\n]{0,40}\bthread\b[^.\n]{0,30}\b(?:link|preview)\b|\b(?:link|preview) is in the [\w\s-]{0,30}thread\b|\b(?:find|get) the (?:preview|link)\b[^.\n]{0,40}\bthread\b/i;
+const SENDS_LATER = new RegExp(`${I_WILL} (?:send|post|bring|share|drop|paste|get)(?: over)? (?:you |him )?(?:the |a )?(?:\\w+ ){0,2}?(?:links?|preview)\\b|${I_WILL} send it (?:as soon as|once|when)\\b|\\b(?:preview )?link (?:to follow|to come|coming)\\b|\\b(?:link|preview) will follow\\b|\\bonce (?:the )?(?:link|preview) is ready\\b`, "i");
+const NO_LINK_ALWAYS = /\b(?:can(?:'|’)?t|cannot|can not|unable to|not able to|don(?:'|’)?t have a way to) (?:post|share|paste|send) (?:the |a )?(?:preview )?links?\b/i;
+const NO_LINK_THREAD = /\b(?:open|find)\b[^.\n]{0,40}\bthread\b[^.\n]{0,30}\b(?:link|preview)\b|\b(?:link|preview) is in the [\w\s-]{0,30}thread\b|\b(?:find|get) the (?:preview|link)\b[^.\n]{0,40}\bthread\b/i;
 const WAITING = /\b(?:waiting on|waiting for|blocked on|awaiting) (?:you|your (?:answer|look|go|reply))\b|\bneeds (?:you:|your (?:look|call|go|answer))|\bpending your\b/i;
-const NEGATED = /\b(?:nothing|no one|nobody|none|not|isn(?:'|’)t|aren(?:'|’)t)\s+(?:\w+\s+){0,2}$/i;
+const NEGATED = /\b(?:nothing|no|no one|nobody|none|not|isn(?:'|’)t|aren(?:'|’)t)\s+(?:\w+\s+){0,2}$/i;
 const NOTHING_AFTER = /^\s*(?:nothing|none|no one)\b/i;
 const URL = /https?:\/\/\S+/;
 
 /** The message text without quoted or struck-through spans. */
-const plain = (t) => t.replace(/~~[\s\S]*?~~/g, " ").replace(/`[^`]*`|"[^"]*"|“[^”]*”/g, " ");
+const plain = (t) => t.replace(/~~[\s\S]*?~~/g, " ").replace(/^>.*$/gm, " ").replace(/`[^`]*`|"[^"]*"|“[^”]*”|(?<![\w])'(?:[^'\n]|(?<=\w)'(?=\w)){3,}'(?![\w])/g, " ");
 
 const hit = (re, text) => {
-  const m = re.exec(text);
-  return m && !NEGATED.test(text.slice(Math.max(0, m.index - 40), m.index)) && !NOTHING_AFTER.test(text.slice(m.index + m[0].length));
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+  for (const m of text.matchAll(g))
+    if (!NEGATED.test(text.slice(Math.max(0, m.index - 40), m.index)) && !NOTHING_AFTER.test(text.slice(m.index + m[0].length))) return true;
+  return false;
 };
 
 /** The reason a message is held, or null. `input` is the tool input. */
@@ -31,9 +34,9 @@ export function verdict(input) {
   if (/message_compose/i.test(String(input.widget ?? input.name ?? input.type ?? ""))) return null;
   const raw = [input.text, input.question].filter((s) => typeof s === "string").join("\n");
   const text = plain(raw);
-  if (hit(NO_LINK, text))
-    return "the coordinator reads the thread and puts the link on the card; it never says it can't post a link or sends him into a thread for it";
   const link = URL.test(JSON.stringify(input));
+  if (hit(NO_LINK_ALWAYS, text) || (!link && hit(NO_LINK_THREAD, text)))
+    return "the coordinator reads the thread and puts the link on the card; it never says it can't post a link or sends him into a thread for it";
   if (hit(SENDS_LATER, text) && !link)
     return "a link still to come is status, not an ask: say what is building and what ends the wait, and send the card when the link is up";
   if (hit(WAITING, text) && !link)

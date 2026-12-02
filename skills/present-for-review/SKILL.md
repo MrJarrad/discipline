@@ -3,7 +3,7 @@ name: present-for-review
 description: >-
   Use when a build is ready for the operator: the preview link is up, send him the
   link, show him the build, present it, or UI work is build-done. One ready
-  message with the preview link and its thread link, or relaunch the native app.
+  message with the preview link (and its thread link in the project chat), or relaunch the native app.
 ---
 
 # Present for review
@@ -46,9 +46,9 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Completion criterion:** Process gone; the **signed** bundle open with the new build (Capture: `/Applications/Capture.app` only, never `mac/.build/.../Capture`; others: the path in cockpit or handover). Capture mid-recording → do not quit; present waits until recording ends.
 
-### 4. Web — ready message + one markdown hyperlink
+### 4. Web — ready message + the preview hyperlink
 
-**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink (§ Communication forms); no Browser tab or window spawned as the present step.
+**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink (§ Communication forms) to the preview, plus the thread link `[title](#cmsg_…)` when posted in the project chat; no Browser tab or window spawned as the present step.
 
 - **DO:** *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
@@ -66,7 +66,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Offer "reply 'merge when green' once" at most once per session. Scope and Destructive changes stay operator rows (`skills/merge-review/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
 
-**Completion criterion:** Short *Ready for review*: what changed, what to check, the preview link, plus its thread link (OPERATOR-REPLIES § Asks). No file paths, diffs, PR links, or "go look."
+**Completion criterion:** Short *Ready for review*: what changed, what to check, the preview link, plus its thread link when posted in the project chat (OPERATOR-REPLIES § Asks). No file paths, diffs, PR links, or "go look."
 
 **A fix carries Problem/Solution; a feature doesn't.** A fix message leads with one-line **Problem:** (cause, plain words) and **Solution:** (what fixed it), before the link, so he isn't re-deriving cause (`2026-09-25-fix-asks-problem-solution`).
 

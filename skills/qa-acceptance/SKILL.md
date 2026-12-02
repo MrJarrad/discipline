@@ -77,7 +77,7 @@ to a full pass.
 ### 4. Report against every AC, not just the ones that passed
 
 When you do close the gate, the report lists **all** ACs — met with evidence,
-deferred with explicit sign-off, or (if the gate failed) blocked with the gap
+deferred (operator's recorded deferral), or (if the gate failed) blocked with the gap
 named. A report that only mentions the ACs that went well is not a gate, it's
 a highlight reel.
 
@@ -161,5 +161,5 @@ When a UI AC is contracted against a Figma design, its evidence is a matched sid
   were verification
 - Skipping an AC because it's inconvenient to test, without naming the gap
 - Inventing ACs after the fact to match whatever got built
-- Closing with a partial pass and no explicit defer/block decision
+- Closing with a partial pass and no defer or block decision
 - A shipped summary that lists only the passing ACs and omits the rest

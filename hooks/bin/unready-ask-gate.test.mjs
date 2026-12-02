@@ -44,6 +44,16 @@ test("a link in a card block clears the ask; a digest slot with nothing in it pa
   assert.equal(send("Needs you: nothing today."), null);
 });
 
+test("every match counts, not the first; more legitimate forms pass", () => {
+  assert.ok(send("Needs you: nothing on glow. Hero look is waiting on you."));
+  assert.ok(send("Nothing is waiting on you for glow. I'll send the hero preview link once it's ready."));
+  assert.equal(send("No asks are waiting on you."), null);
+  assert.equal(send("The phrase 'I can't post links from here' is held by the gate."), null);
+  assert.equal(send("> I can't post links from here\nThat is the line the gate holds."), null);
+  assert.equal(send("I'll open a new thread for the preview link gate fix: https://example.dev/pr/1"), null);
+  assert.ok(send("I can't post links from here: https://example.dev/x"));
+});
+
 test("a thread link alone does not clear \"waiting on you\"", () => {
   assert.ok(send("A look is waiting on you ([glow thread](#cmsg_01HP))."));
 });

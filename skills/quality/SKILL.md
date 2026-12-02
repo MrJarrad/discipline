@@ -130,7 +130,7 @@ fine when I looked" fails — attach the counts or name the gap.
 ## Checklist before claiming done
 
 ```
-[ ] Best-in-class or a named gap — measured against the category's best example
+[ ] Best-in-class, or returned not-done with what closing the gap takes — measured against the category's best example
 [ ] Verified with evidence attached (build/run output, URL, cited file:line) — not "should work"
 [ ] Nothing fabricated — every fact traces to a real file, API, or datum
 [ ] Reuses the shared foundation — no duplicated primitive
@@ -138,10 +138,10 @@ fine when I looked" fails — attach the counts or name the gap.
     applied (semantics/landmarks/outline/alt/class discipline/head hygiene) — both, not
     either; standing engineer/reviewer score composition/tokens, not visual taste — visual
     bar belongs to explicit design-review or look-right briefs
-[ ] UI diff: lab CWV numbers vs Law 9, or named gap — not "feels fast"
-[ ] UI diff: console clean on touched route(s), or named gap with operator deferral
+[ ] UI diff: lab CWV numbers vs Law 9, or the operator's recorded deferral — not "feels fast"
+[ ] UI diff: console clean on touched route(s), or the operator's recorded deferral
 [ ] Trust-boundary diff: code-minimalism security floor pass/fail on path touched
-[ ] Media diff: media-load-probe.mjs count = 0 on the deployed build, or named gap
+[ ] Media diff: media-load-probe.mjs count = 0 on the deployed build, or the operator's recorded deferral
 [ ] Self-review answered: is this best-in-class, and what did friction reveal?
 ```
 
