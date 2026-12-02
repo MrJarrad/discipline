@@ -48,6 +48,13 @@ test("a link in a card block clears the ask; a digest slot with nothing in it pa
     assert.ok(send(t), `a mid-sentence "nothing" must not clear the ask: ${t}`);
 });
 
+test("a slot clears only at the start of its line: label forms pass, mid-sentence and wrapped forms are held", () => {
+  for (const t of ["**Waiting on you:** nothing.", "**Needs you:** nothing today.", "1. Waiting on you: nothing", "- Waiting on you \u2013 nothing", "| Waiting on you | nothing |", "Building: glow check\nWaiting on you: nothing."])
+    assert.equal(send(t), null, t);
+  for (const t of ["Hero look needs you: nothing else is open.", "Waiting on you: nothing but the hero look.", "The hero look is\nwaiting on you - nothing else is open.", "Building: nothing\nWaiting on you: the hero look", "Hero look needs you: nothing else.", "Needs you: the hero look"])
+    assert.ok(send(t), t);
+});
+
 test("every match counts, not the first; more legitimate forms pass", () => {
   assert.ok(send("Needs you: nothing on glow. Hero look is waiting on you."));
   assert.ok(send("Nothing is waiting on you for glow. I'll send the hero preview link once it's ready."));
