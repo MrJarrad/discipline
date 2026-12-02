@@ -20,7 +20,8 @@ test("the Portfolio phrases are held", () => {
 test("close variants of the same phrases are held", () => {
   for (const t of ["I will send the link", "Ill send the link", "I'll send it as soon as it's ready", "Preview link to follow", "I'll drop the preview link", "I'll send over the link",
     "I can't post the link from here", "I can't share links", "Open the glow thread for the preview link", "You'll find the preview in the glow thread",
-    "Needs you: a look check", "blocked on you", "awaiting your answer"]) assert.ok(send(t), t);
+    "Needs you: a look check", "blocked on you", "awaiting your answer", "I'm not able to post links here, so open the thread and you'll see the preview",
+    "Link coming once the deploy finishes", "I'll get you the link in a minute", "link to come", "Preview will follow", "Pending your review:", "Needs your call", "The build is not ready; a look is waiting on you"]) assert.ok(send(t), t);
 });
 
 test("a message carrying the link passes, and so does ordinary status", () => {
@@ -36,6 +37,11 @@ test("legitimate uses pass: negation, quotes, strike-through, drafts, cards' opt
   assert.equal(send("~~A look is waiting on you~~ [Edit: the link is up: https://x.dev]"), null);
   assert.equal(verdict({ widget: "message_compose_v1", text: "Hi Sam, I'll send the link on Friday." }), null);
   assert.equal(verdict({ question: "Scope?", options: [{ label: "A", consequence: "waiting on you for the next step" }] }), null);
+});
+
+test("a link in a card block clears the ask; a digest slot with nothing in it passes", () => {
+  assert.equal(verdict({ text: "Hero spacing look is waiting on you.", blocks: [{ url: "https://preview.jarrad.design/x" }] }), null);
+  assert.equal(send("Needs you: nothing today."), null);
 });
 
 test("a thread link alone does not clear \"waiting on you\"", () => {

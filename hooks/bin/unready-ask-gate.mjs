@@ -4,16 +4,17 @@
    here" and sent him into a thread for it. An ask is only what he can act on now (OPERATOR-REPLIES § Asks).
    Held, with the fix: (1) a link promised for later, (2) "can't post links" or a send to the thread for a link, (3)
    "waiting on you" / "needs you:" with no https link in the message. It catches these phrase families only; the rest of
-   the rule is judgement. Read: `text` and `question` only. Skipped: draft widgets (message_compose*), quoted or
+   the rule is judgement. Phrases are read in `text` and `question` only; a link anywhere in the input clears the ask. Skipped: draft widgets (message_compose*), quoted or
    struck-through text, and a negation ("nothing is waiting on you"). Fail open: a wording gate never blocks on a crash. */
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const I_WILL = String.raw`\b(?:I(?:'|’)?ll|I will|we(?:'|’)ll|we will)`;
-const SENDS_LATER = new RegExp(`${I_WILL} (?:send|post|bring|share|drop|paste)(?: over)? (?:you |him )?(?:the |a )?(?:preview |thread )?(?:links?|preview)\\b|${I_WILL} send it (?:as soon as|once|when)\\b|\\b(?:preview )?link to follow\\b|\\bonce (?:the )?(?:link|preview) is ready\\b`, "i");
-const NO_LINK = /\b(?:can(?:'|’)?t|cannot|can not|unable to) (?:post|share|paste|send) (?:the |a )?(?:preview )?links?\b|\b(?:open|find)\b[^.\n]{0,40}\bthread\b[^.\n]{0,30}\b(?:link|preview)\b|\b(?:link|preview) is in the [\w\s-]{0,30}thread\b|\b(?:find|get) the (?:preview|link)\b[^.\n]{0,40}\bthread\b/i;
-const WAITING = /\b(?:waiting on|waiting for|blocked on|awaiting) (?:you|your (?:answer|look|go|reply))\b|\bneeds you:/i;
-const NEGATED = /\b(?:nothing|no one|nobody|none|not)\b[^.\n]{0,30}$/i;
+const SENDS_LATER = new RegExp(`${I_WILL} (?:send|post|bring|share|drop|paste|get)(?: over)? (?:you |him )?(?:the |a )?(?:preview |thread )?(?:links?|preview)\\b|${I_WILL} send it (?:as soon as|once|when)\\b|\\b(?:preview )?link (?:to follow|to come|coming)\\b|\\b(?:link|preview) will follow\\b|\\bonce (?:the )?(?:link|preview) is ready\\b`, "i");
+const NO_LINK = /\b(?:can(?:'|’)?t|cannot|can not|unable to|not able to|don(?:'|’)?t have a way to) (?:post|share|paste|send) (?:the |a )?(?:preview )?links?\b|\b(?:open|find)\b[^.\n]{0,40}\bthread\b[^.\n]{0,30}\b(?:link|preview)\b|\b(?:link|preview) is in the [\w\s-]{0,30}thread\b|\b(?:find|get) the (?:preview|link)\b[^.\n]{0,40}\bthread\b/i;
+const WAITING = /\b(?:waiting on|waiting for|blocked on|awaiting) (?:you|your (?:answer|look|go|reply))\b|\bneeds (?:you:|your (?:look|call|go|answer))|\bpending your\b/i;
+const NEGATED = /\b(?:nothing|no one|nobody|none|not|isn(?:'|’)t|aren(?:'|’)t)\s+(?:\w+\s+){0,2}$/i;
+const NOTHING_AFTER = /^\s*(?:nothing|none|no one)\b/i;
 const URL = /https?:\/\/\S+/;
 
 /** The message text without quoted or struck-through spans. */
@@ -21,7 +22,7 @@ const plain = (t) => t.replace(/~~[\s\S]*?~~/g, " ").replace(/`[^`]*`|"[^"]*"|�
 
 const hit = (re, text) => {
   const m = re.exec(text);
-  return m && !NEGATED.test(text.slice(Math.max(0, m.index - 40), m.index));
+  return m && !NEGATED.test(text.slice(Math.max(0, m.index - 40), m.index)) && !NOTHING_AFTER.test(text.slice(m.index + m[0].length));
 };
 
 /** The reason a message is held, or null. `input` is the tool input. */
@@ -32,9 +33,10 @@ export function verdict(input) {
   const text = plain(raw);
   if (hit(NO_LINK, text))
     return "the coordinator reads the thread and puts the link on the card; it never says it can't post a link or sends him into a thread for it";
-  if (hit(SENDS_LATER, text) && !URL.test(raw))
+  const link = URL.test(JSON.stringify(input));
+  if (hit(SENDS_LATER, text) && !link)
     return "a link still to come is status, not an ask: say what is building and what ends the wait, and send the card when the link is up";
-  if (hit(WAITING, text) && !URL.test(raw))
+  if (hit(WAITING, text) && !link)
     return "an ask goes on a decision card with its link once the link is up; until then it is status";
   return null;
 }

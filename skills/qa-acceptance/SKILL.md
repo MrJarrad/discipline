@@ -67,8 +67,7 @@ If any AC is unmet, or you haven't actually verified it this session, **stop
 the specific gap: which AC, what's missing, what would prove it. Two honest
 outcomes when a gap exists:
 
-- **Defer** — the user/reviewer explicitly accepts shipping with a named gap
-  (out of scope this increment, tracked separately).
+- **Defer** — the operator's recorded scope deferral, tracked separately; never a reviewer's call or a stopgap build.
 - **Block** — go back and do the work needed to close the gap, then re-run
   the gate.
 

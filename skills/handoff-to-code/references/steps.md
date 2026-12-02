@@ -339,7 +339,7 @@ One row per node whose value did not come straight from the pair, plus one per l
   missing signal filed against the design file.
 - **hand-authored-override** — the stylesheet declares the property, the generator reported
   rather than overwrote it.
-- **assumed-ask** — built from an ask's suggestion, or from an answer still waiting on the source;
+- **assumed-ask** — built from an ask's suggestion, or from an answer still waiting on the source; an open question on the ledger at the exported value, never a stopgap or a lesser version;
   `ruling ref` is the ask's key (a need still open in 3b: its need id). An open ask is the same row with nothing built.
 - **not-built** — the pair names the item and the build could not make it (an asset the export
   does not carry, geometry it does not state); nothing built, the cause in `value`.

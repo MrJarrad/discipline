@@ -18,7 +18,7 @@ observable behaviours that separate a best-in-class response from a mediocre one
 - **Don't claim done without evidence** — never "should work", "should be fine", "probably works".
 - **Don't fabricate** file paths, API shapes, component names, config values, or numbers you haven't seen.
 - **Don't hand back a menu** ("Option 1… Option 2…", "here are your options", "you could either…") — that pushes the decision back to the operator.
-- **Don't ship "good enough" silently** — if it's below best-in-class, say so and name the gap.
+- **Don't ship "good enough"** — below best-in-class, return it not-done and name what closing the gap takes.
 - **Don't gold-plate** — no scope the request didn't ask for.
 - **Don't score visual taste on the standing merge gate** (copy, UI appearance, feel) — route explicit experience judgment to **design-review**.
 - **Don't accept "feels fast"** for UI performance — lab CWV vs Law 9 or BLOCK.

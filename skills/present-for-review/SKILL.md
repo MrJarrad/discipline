@@ -3,7 +3,7 @@ name: present-for-review
 description: >-
   Use when a build is ready for the operator: the preview link is up, send him the
   link, show him the build, present it, or UI work is build-done. One ready
-  message with one link, or relaunch the native app.
+  message with the preview link and its thread link, or relaunch the native app.
 ---
 
 # Present for review

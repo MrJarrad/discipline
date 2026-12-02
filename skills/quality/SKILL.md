@@ -24,8 +24,8 @@ appearance, feel) — explicit **design-review** owns experience judgment. Named
 ## Three non-negotiables
 
 1. **Best-in-class is the bar.** Measure every output against the best current
-   example in its category. Ship at that level, or flag the gap with a one-line
-   statement when routing to review. Never silently ship "good enough."
+   example in its category. Ship at that level; a gap you cannot close is
+   returned as not-done with what closing it takes, never shipped labelled (`doer-rules.md` § Work from the goal).
    Judge it against the goal behind the ask, not only the ask (`doer-rules.md` § Work from the goal).
 2. **Verify before claiming.** Run the build, read the output, open the URL. No
    "should work." Attach the evidence to the work product — the claim and
