@@ -95,7 +95,7 @@ by the wrong mechanism is a red finding — **"mechanism mismatch"**. Under a So
 the export node by node against the built page; the engineer's coverage ledger is input, never
 the walk.
 
-A change that hides the symptom is red unless labelled temporary with its replacing row (`doer-rules.md` § Work from the goal).
+A change that hides the symptom, or is a stopgap or interim version, is red; labelling it temporary does not clear it (`doer-rules.md` § Work from the goal).
 
 **One implementation per component — a second is red.** Grep for a second rendering of the
 component's markup or style classes (animated branch, block-local render, re-authoring wrapper): a conformed design conforms in every rendering; one left behind is red.

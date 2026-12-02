@@ -128,11 +128,11 @@ User-invoked coordinators call model-invoked primitives via explicit load instru
 
 ## Lesson intake
 
-One commit per lesson, room first:
+One commit per lesson, source first:
 
-1. **Make room** — retire or shorten the rule it replaces, or fit under its file's budget (`skill-ceilings.test.mjs`); raising a budget is a scope call. A file with no budget row earns one at its measured size in the same commit. A covered case sharpens its rule.
-2. **Place** it at the acting moment, ≤ 80 words, for behaviour seen in a real run, with a reason, not an incident ID.
-3. **Test behaviour** — a rule a hook or script enforces gets a test that runs it; a judgement rule gets no sentence pin.
+1. **Find the source** — the rule or ruling that allows the behaviour; edit it there, never add beside it. Grep the plugin and `fleet/rulings/` for its terms and synonyms; settle every conflict or ambiguity in that commit (`2026-12-02-best-from-the-outset`). Make room by retiring or shortening it, or fit the file's budget (`skill-ceilings.test.mjs`); raising a budget is a scope call.
+2. **Place** it at the acting moment, ≤ 80 words, for behaviour seen in a real run, with its reason.
+3. **Test behaviour** — a rule a hook or script enforces gets a test that runs it; a judgement rule, no sentence pin.
 4. **Record** — `CHANGED.txt` names what was added and retired; the vault lesson gets `encoded: <ver>` and `budget: retires(<rule>)` or `none(<reason>)` (agent-ops RULE-BUDGET).
 
 ## Checklist before shipping a skill
@@ -144,7 +144,6 @@ One commit per lesson, room first:
 [ ] Leading words used where a triad repeats
 [ ] Positive framing; negation only with paired positive target
 [ ] Invocation choice explicit: model vs operator-only
-[ ] Environment not restated when lookup is cheap
 [ ] Lesson intake: room made, behaviour tested, CHANGED + `encoded:`
 ```
 

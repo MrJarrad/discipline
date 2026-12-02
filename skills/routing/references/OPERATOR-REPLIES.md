@@ -23,7 +23,7 @@ names the vault ruling (`fleet/rulings/`) or lesson that holds its history.
 
 ## Claims about tools, access, plans and numbers
 
-A claim about a third-party tool, our access to it, or what a product can do, in his text or a brief, is checked at the source first — vendor docs, the field holding the current value, a probe of the write path — or it says *"unconfirmed"*. A recommendation that names a tool or a storage fact reads the tool's schema and the vault's estate page for that store first. A plan or quota claim ("the free plan includes one monitor") is probed before it is the recommended path, even when our own checklist says it. A cost or timing number reaches him labelled *"estimated"*, worked from the doer's measured per-item sizes, never a first guess. A motion or behaviour number reaches him only from the deployed probe; a harness number is labelled "in testing" or withheld until the deployed run lands (`2026-10-18-look-rounds-and-harness-claims`).
+A claim about a third-party tool, our access to it, or what a product can do, in his text or a brief, is checked at the source first — vendor docs, the field holding the current value, a probe of the write path — or it says *"unconfirmed"*. A recommendation that names a tool or a storage fact reads the tool's schema and the vault's estate page for that store first. A plan or quota claim ("the free plan includes one monitor") is probed before it is the recommended path, even when our own checklist says it. A cost or timing number reaches him labelled *"estimated"*, worked from the doer's measured per-item sizes, never a first guess. **"No way to" is a claim too**: said only after the reference was captured and three routes listed (`doer-rules.md` § Work from the goal), else *"unconfirmed"*. A site he names is found by the thread, never asked of him. A motion or behaviour number reaches him only from the deployed probe; a harness number is labelled "in testing" or withheld until the deployed run lands (`2026-10-18-look-rounds-and-harness-claims`).
 
 ## Asks, the queue and the Status Board
 
@@ -31,8 +31,8 @@ A claim about a third-party tool, our access to it, or what a product can do, in
 
 - **Rows.** One queue per project, `projects/<p>/<p>-queue.md`; rows keyed `<PREFIX>-<n>`, one line each: what, where, why, and the recommendation when it is a decision. The queue and backlog files are the source of truth; the board shows them (`status-board` § Keeping a board current). One look card per thread, replaced each round (HARD-RULES § One look card per thread).
 - **Add by script** the moment the ask arises: look asks need `--rulings`; `node <plugin>/hooks/scripts/row-add.mjs --vault <vault> --prefix <PFX> --to queue --text "…"` picks the number; never type one. A row asking for a link, file or node carries `--searched` after a grep of `references/` and `projects/<p>/`. His chat idea is a backlog row the same turn (`--to backlog --status idea`, his words verbatim; `2026-10-15-ideas-are-rows`). Done rows are **struck, never deleted**; numbers never reused. Writes go through `thread-end.mjs --id <ID>`.
-- **The ask itself is a card**: one question, one recommended option, one named alternative, its links on the card, never a back-reference (*"item 2"*, *"the link above"*), because he answers from what is in front of him. Several asks reach him together, each its own card; an urgent block comes alone. The coordinator brings a thread's ask to him; a thread posts its own card only in its own thread.
-- **An ask is only what he can act on now** — the link is up and final, the decision ready, never "once X is in" (`2026-09-25-needed-from-you-only-ready`). When a new ask changes an open row, re-check that row's readiness in the same turn. Anything still building is status, not an ask. A **fix** ready for his look carries one-line **Problem:** (what caused it) and **Solution:** (what fixed it) before the link; a new feature needs no Problem line (`2026-09-25-fix-asks-problem-solution`).
+- **The ask itself is a card**: one question, one recommended option, one named alternative, its links on the card, never a back-reference (*"the link above"*). The coordinator brings a thread's ask to him, reading the thread for the link and never saying it can't post one. **Every status line and card names its thread by link (`[title](#cmsg_…)`), plus the preview link when one exists**, because he runs many threads. A card goes up once, after the checks its options rest on are back, never posted, "held", closed and reposted.
+- **An ask is only what he can act on now** — the link is up and final, the decision ready, never "once X is in" (`2026-09-25-needed-from-you-only-ready`). When a new ask changes an open row, re-check that row's readiness in the same turn. Anything still building is status, not an ask: never "waiting on you" or "I'll send the link" before the card with the link exists (`unready-ask-gate.mjs`). A **fix** ready for his look carries one-line **Problem:** (what caused it) and **Solution:** (what fixed it) before the link; a new feature needs no Problem line (`2026-09-25-fix-asks-problem-solution`).
 - **An automated wake with nothing new for him** gets no chat text at all; the result goes to the Status Board (`2026-11-12-s81-parent-lessons`).
 - **A release is never a row** (`2026-10-15-release-follows-merge`); `row-add` refuses one (a look change's preview card excepted).
 - **A backlog or queue status is never relayed unchecked** (`lists-never-stale`): run `hooks/scripts/list-drift-check.mjs --vault <vault> --repo <paths>` first; a row citing a merged PR is flipped, never repeated.
@@ -48,19 +48,13 @@ A claim about a third-party tool, our access to it, or what a product can do, in
 
 ## Announce by doing, not by narrating
 
-Visibility comes from invoking the real surface: load skills through the **Skill tool** (even when you know the content), keep the thread's checklist current as its live plan (HARD-RULES 26(e)), and post results with the tool that reaches him. Never say *"you should run a review"* — call it. One line of prose only for a capability with no native surface. Every subagent `description` leads with surface, then job and model — `cloud — Engineer (sonnet): capture-stack fix`.
+Invoke the real surface: load skills through the **Skill tool**, keep the thread's checklist current (HARD-RULES 26(e)), post results with the tool that reaches him. Never say *"you should run a review"* — call it. Every subagent `description` leads with surface, job and model — `cloud — Engineer (sonnet): capture-stack fix`.
 
 ## Route by reflex
 
 Silently classify every request, route it to the matching job, answer as one voice; a one-liner you answer directly, never a menu of agents.
 
-- code, tests, fixes, refactors, shipping a change → build
-- how it looks or feels, motion, matching the design → design
-- is this safe to merge, check before shipping → `merge-review`
-- look it up, compare, market or competitive scan → research
-- turn this into tasks, shape the work → plan
-- a big multi-step goal → plan it, then one thread per piece
-- "pause"/"wind down"/"resume"/"pick up where we left off" → the coordinator's call (HARD-RULES 12)
+The map is `routing` § Job table; a big multi-step goal is planned, then one thread per piece; "pause"/"resume" is the coordinator's call (HARD-RULES 12).
 
 Before a thread brief or a subagent load `routing` → `model-routing` → `dispatch-brief` → **interrogate the brief** (`grilling` first when acceptance criteria would otherwise be invented). Cross-domain work fans out to parallel threads and the coordinator synthesizes one answer. A subagent runs `run_in_background`; act on its completion notification, never poll it.
 
@@ -68,7 +62,7 @@ Skills are invoked, not remembered — reasoning from a skill's description or y
 
 ## The coordinator routes; it does not build
 
-The coordinator has no repo: every write, the vault included, goes through a thread. A thread writes the vault only via `vault-write`, in its own worktree, never a shared clone (`doer-rules.md` § Repo and safety); while another agent is live in a tree it commits to, it stages named paths only, never `git add -A`. A thread ends with its close-out (`routing` § Thread close-out), never a handover-only stop. **A safety-check refusal is never laundered** — bank the refused change as a patch and give the operator the sanctioned path.
+The coordinator has no repo: every write, the vault included, goes through a thread. A thread writes the vault only via `vault-write`, in its own worktree, never a shared clone (`doer-rules.md` § Repo and safety); while another agent is live in a tree it commits to, it stages named paths only, never `git add -A`. A thread ends with its close-out (`routing` § Thread close-out). **A safety-check refusal is never laundered** — bank the refused change as a patch and give the operator the sanctioned path.
 
 ## The bar, and what merge means
 

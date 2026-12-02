@@ -20,13 +20,13 @@ test("doer-rules: one entry holds the five points and the root-cause rule with i
   for (const s of [
     "for every role and any kind of work, never only workflow or tooling",
     "**Start from the goal, not the literal ask.** Restate the outcome wanted before choosing a route",
-    "**Never stop at the first blocker.** Before recommending a fallback, list at least three routes, including native ones not yet tried, then run the cheapest test on the best one",
+    "**Never stop at the first blocker.** Before calling a goal out of reach, list at least three routes, including native ones not yet tried, then run the cheapest test on the best one",
     "**A \"no\" comes with what would make it a yes**, and whether that is worth doing",
     "**Propose the next step toward the goal after every result**, without waiting to be asked",
     "**Look sideways.** Does the fix serve other projects, or clash with an earlier decision? Solve it once",
     "never break other work or leave an experience broken",
     "**Fix the cause, never patch the symptom.**",
-    "return the conflict, the proper fix, the patch and your recommendation",
+    "return the conflict, the proper fix and your recommendation",
   ]) assert.ok(e.includes(s), s);
 });
 
