@@ -66,6 +66,7 @@ test("a decision card's question is its own ask; the same words in a message bod
   assert.ok(verdict({ question: "I'll send the link once it's ready", options: [] }));
   assert.ok(verdict({ question: "Hero look is waiting on you", options: [{ label: "Approve", consequence: "ship" }] }), "a look card with no preview link is held");
   assert.ok(verdict({ question: "The new preview needs your call", options: [] }));
+  assert.equal(verdict({ question: "The Capture build needs your laptop for 20 minutes", options: [] }), null, "a build or page is not a look");
   assert.equal(verdict({ question: "Hero look is waiting on you", options: [], text: "[Open preview](https://preview.jarrad.design/x)" }), null);
 });
 
