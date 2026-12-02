@@ -1,24 +1,185 @@
 {
-  "note": "Hits of hooks/scripts/rule-conflict-sweep.mjs that are not a permission to ship a lesser or interim version. Each entry names a file prefix, a term (or \"*\") and why. A new hit is settled in the same commit as the edit that caused it, or recorded here with its reason.",
-  "allow": [
-    { "path": "plugin:doer-rules.md", "term": "*", "reason": "line 18 forbids stopgaps and interim versions (work from the goal); line 84 is a helper never sending an interim 'still waiting' message" },
-    { "path": "plugin:skills/merge-review/SKILL.md", "term": "*", "reason": "line 98 makes a stopgap or interim version a red finding" },
-    { "path": "plugin:skills/qa-acceptance/SKILL.md", "term": "stopgap", "reason": "Defer is never a stopgap build" },
-    { "path": "plugin:skills/handoff-to-code/references/steps.md", "term": "stopgap", "reason": "assumed-ask is defined as never a stopgap" },
-    { "path": "plugin:skills/routing/references/HARD-RULES.md", "term": "*", "reason": "26(e) forbids a stopgap as a blocker route; rule 12's 'stop for now' is the operator's pause phrase" },
-    { "path": "plugin:skills/vault-write/SKILL.md", "term": "for now", "reason": "'until then it is local' describes an unmerged write" },
-    { "path": "plugin:skills/design-system/", "term": "*", "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)" },
-    { "path": "plugin:skills/handoff-to-code/references/export-set.md", "term": "for now", "reason": "a table row describing what the export carries today, not an instruction to build a lesser version" },
-    { "path": "vault:fleet/rulings/2026-11-28-root-cause-not-patch.md", "term": "*", "reason": "the ruling that forbids stopgaps and temporary patches" },
-    { "path": "vault:fleet/rulings/2026-12-01-keep-work-moving-past-blockers.md", "term": "*", "reason": "says a route never ships a stopgap" },
-    { "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md", "term": "*", "reason": "the ruling that retires stopgaps; quotes the old wording to retire it" },
-    { "path": "vault:fleet/rulings/fleet-rulings.md", "term": "stopgap", "reason": "index row for 2026-12-02-best-from-the-outset" },
-    { "path": "vault:fleet/rulings/2026-11-23-disc351-s6-doer-rules-unslugged-histories.md", "term": "*", "reason": "history of doer-rules wording, kept verbatim" },
-    { "path": "vault:fleet/rulings/2026-10-01-annotations-never-restate-properties.md", "term": "for now", "reason": "an operator quote in a ruling's evidence table" },
-    { "path": "vault:fleet/rulings/2026-11-27-layout-aspect-heights-are-figma-only.md", "term": "interim", "reason": "the variables are excluded from the export until Figma can hide them: a stated tool limit, not a shortcut for him" },
-    { "path": "vault:fleet/rulings/standing-backlog-not-handover-lists-2026-10-02.md", "term": "interim", "reason": "'interim-awaiting-handoff' names a kind of backlog row" },
-    { "path": "vault:coordinator/dispatch-ecosystem.md", "term": "for now", "reason": "'until then they cost only skill-list noise' describes a cost" },
-    { "path": "vault:coordinator/trial-notes-2026-07-22.md", "term": "for now", "reason": "dated trial notes (July), history" },
-    { "path": "vault:coordinator/vault-mirror-refresh.md", "term": "for now", "reason": "'until then this note is the rule' names where a rule lives" }
-  ]
+ "note": "Hits of hooks/scripts/rule-conflict-sweep.mjs that are not a permission to ship a lesser or interim version. Each entry pins ONE line: its file, `match` (text that line contains) and why. A new hit is settled in the same commit as the edit that caused it, or recorded here with its reason; an entry whose line is gone fails the sweep.",
+ "allow": [
+  {
+   "path": "plugin:doer-rules.md",
+   "term": "*",
+   "match": "- **Work from the goal** (`2026-11-29-work-from-the-goal`, `2026-11-28",
+   "reason": "line 18 forbids stopgaps and interim versions (work from the goal); line 84 is a helper never sending an interim 'still waiting' message"
+  },
+  {
+   "path": "plugin:doer-rules.md",
+   "term": "*",
+   "match": "**The `Open gaps` field is \"none\" or a list — never \"nothing blocking.",
+   "reason": "line 18 forbids stopgaps and interim versions (work from the goal); line 84 is a helper never sending an interim 'still waiting' message"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "| **Interim contract (until package ships CSS)** | `~/JHD/portfolio/ma",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "House primitives: **Action**, **Badge**, **`cn()`** — owned in the pac",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "Before hand-rolling a primitive, check the package (or portfolio inter",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "`~/JHD/portfolio/main` is the living **composition** example: how toke",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/portfolio.md",
+   "term": "*",
+   "match": "ships CSS; until then, its stylesheet is the interim contract.",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/portfolio.md",
+   "term": "*",
+   "match": "app/globals.css              ← interim token contract (sections 1–11 +",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/portfolio.md",
+   "term": "*",
+   "match": "## Interim contract (until package CSS lands)",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/setup.md",
+   "term": "*",
+   "match": "Until the package ships CSS, **do not vendor** — read the interim cont",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/handoff-to-code/references/export-set.md",
+   "term": "*",
+   "match": "| `LIVE_READ_STALE` (or, on a brief made before the live read, `ANNOTA",
+   "reason": "a table row describing what the export carries today, not an instruction to build a lesser version"
+  },
+  {
+   "path": "plugin:skills/handoff-to-code/references/steps.md",
+   "term": "*",
+   "match": "- **assumed-ask** — built at the exported value while its ask is open,",
+   "reason": "assumed-ask is defined as never a stopgap"
+  },
+  {
+   "path": "plugin:skills/merge-review/SKILL.md",
+   "term": "*",
+   "match": "A change that hides the symptom, or is a stopgap or interim version, i",
+   "reason": "line 98 makes a stopgap or interim version a red finding"
+  },
+  {
+   "path": "plugin:skills/qa-acceptance/SKILL.md",
+   "term": "*",
+   "match": "- **Defer** — the operator's recorded scope deferral, tracked separate",
+   "reason": "Defer is never a stopgap build"
+  },
+  {
+   "path": "plugin:skills/routing/references/HARD-RULES.md",
+   "term": "*",
+   "match": "12. **\"pause\" and \"resume\" are a coordinator call, not a snapshot.** \"",
+   "reason": "26(e) forbids a stopgap as a blocker route; rule 12's 'stop for now' is the operator's pause phrase"
+  },
+  {
+   "path": "plugin:skills/routing/references/HARD-RULES.md",
+   "term": "*",
+   "match": "26. **Drive the goal; nothing waits for a prompt** (`2026-11-29-drive-",
+   "reason": "26(e) forbids a stopgap as a blocker route; rule 12's 'stop for now' is the operator's pause phrase"
+  },
+  {
+   "path": "plugin:skills/vault-write/SKILL.md",
+   "term": "*",
+   "match": "**A vault write is banked only when `origin/main` contains it** — `git",
+   "reason": "'until then it is local' describes an unmerged write"
+  },
+  {
+   "path": "vault:coordinator/dispatch-ecosystem.md",
+   "term": "*",
+   "match": "not guesswork. Until then they cost only skill-list routing noise.",
+   "reason": "'until then they cost only skill-list noise' describes a cost"
+  },
+  {
+   "path": "vault:coordinator/trial-notes-2026-07-22.md",
+   "term": "*",
+   "match": "## Known friction (accepted for now)",
+   "reason": "dated trial notes (July), history"
+  },
+  {
+   "path": "vault:coordinator/vault-mirror-refresh.md",
+   "term": "*",
+   "match": "**Open:** the discipline plugin's `vault-write` skill should end with ",
+   "reason": "'until then this note is the rule' names where a rule lives"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-10-01-annotations-never-restate-properties.md",
+   "term": "*",
+   "match": "| 3 | \"i would park these 2 for now. and probably add headermedia?\" (o",
+   "reason": "an operator quote in a ruling's evidence table"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-23-disc351-s6-doer-rules-unslugged-histories.md",
+   "term": "*",
+   "match": "**The `Open gaps` field is \"none\" or a list — never \"nothing blocking.",
+   "reason": "history of doer-rules wording, kept verbatim"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-27-layout-aspect-heights-are-figma-only.md",
+   "term": "*",
+   "match": "- When Figma can mark these variables hidden from publishing, the inte",
+   "reason": "the variables are excluded from the export until Figma can hide them: a stated tool limit, not a shortcut for him"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-28-root-cause-not-patch.md",
+   "term": "*",
+   "match": "Means: when something is wrong, find the cause and rethink or rebuild ",
+   "reason": "the ruling that forbids stopgaps and temporary patches"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-01-keep-work-moving-past-blockers.md",
+   "term": "*",
+   "match": "2. **Blockers fork, not stop.** Take another route to the same outcome",
+   "reason": "says a route never ships a stopgap"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md",
+   "term": "*",
+   "match": "Operator, 2 Dec 2026, Discipline project chat, after four screenshots ",
+   "reason": "the ruling that retires stopgaps; quotes the old wording to retire it"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md",
+   "term": "*",
+   "match": "**What the chat showed.** (1) The coordinator said it could not post l",
+   "reason": "the ruling that retires stopgaps; quotes the old wording to retire it"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md",
+   "term": "*",
+   "match": "1. **A stopgap or interim version is a patch.** It is never built or o",
+   "reason": "the ruling that retires stopgaps; quotes the old wording to retire it"
+  },
+  {
+   "path": "vault:fleet/rulings/fleet-rulings.md",
+   "term": "*",
+   "match": "| [[2026-12-02-best-from-the-outset]] | A stopgap is a patch and is ne",
+   "reason": "index row for 2026-12-02-best-from-the-outset"
+  },
+  {
+   "path": "vault:fleet/rulings/standing-backlog-not-handover-lists-2026-10-02.md",
+   "term": "*",
+   "match": "Cause (parent): `operator-queue.md` holds only operator actions. Work ",
+   "reason": "'interim-awaiting-handoff' names a kind of backlog row"
+  }
+ ]
 }

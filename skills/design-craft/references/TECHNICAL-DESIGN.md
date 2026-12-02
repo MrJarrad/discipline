@@ -139,7 +139,7 @@ wrapping change; user zoom still works.
 
 **Acceptance criterion:** lab measurement on UI work — LCP ≤2.5s, CLS ≤0.10, INP ≤200ms at
 p75 — with numbers attached to the change. Field CrUX and release-gate budgets stay
-release-only; **engineer and reviewer** must cite lab CWV on UI diffs or name the gap.
+release-only; **engineer and reviewer** must cite lab CWV on UI diffs; unmeasured is not-done.
 
 - **DO:** on UI changes, run lab CWV (Lighthouse, WebPageTest, or equivalent) and attach
   p75 numbers vs the thresholds above; wire `web-vitals` field reporting at release.

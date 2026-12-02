@@ -167,6 +167,7 @@ function isRulingFile(file) {
  *   queuedWarning: {file: string}[], release: string|null, ok: boolean }}
  */
 export function lintLessonLedger(vaultRoot, opts = {}) {
+  vaultRoot = resolve(vaultRoot); // a relative root made isRulingFile() miss every path and skipped the whole scope gate
   const release = opts.release ?? null;
   const namedRulings = opts.namedRulings ? new Set(opts.namedRulings) : null;
   const files = LEDGER_DIRS.flatMap((dir) => ledgerFiles(vaultRoot, dir));

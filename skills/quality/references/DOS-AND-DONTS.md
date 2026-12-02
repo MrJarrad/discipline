@@ -11,7 +11,7 @@ observable behaviours that separate a best-in-class response from a mediocre one
 - **Lead with the goal in plain English**, give one concrete example, name one next step.
 - **Make the smallest sufficient change**; name what must never be cut.
 - **Score can-use-it as implementation** — keyboard, semantics, contrast on the path touched.
-- **Attach lab CWV numbers** on UI diffs (Law 9 thresholds) or name the measurement gap.
+- **Attach lab CWV numbers** on UI diffs (Law 9 thresholds); unmeasured is not-done.
 - **Pass/fail trust-boundary paths** against the code-minimalism security floor.
 
 ## Don't
