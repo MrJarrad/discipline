@@ -55,6 +55,17 @@ test("every match counts, and a link elsewhere in the input clears the ask", () 
   assert.equal(verdict({ text: "Hero spacing look is waiting on you.", blocks: [{ url: "https://preview.jarrad.design/x" }] }), null);
 });
 
+test("line breaks, double and non-breaking spaces do not hide an ask; the reason names the words held", () => {
+  for (const t of ["Hero look is waiting\non you.", "Hero look is waiting  on you.", "Hero look is waiting\u00a0on you.", "Hero look needs you - nothing else is open."]) assert.ok(send(t), t);
+  assert.match(send("The hero look is waiting on you."), /"waiting on you"/);
+});
+
+test("a decision card's question is its own ask; the same words in a message body are held", () => {
+  assert.equal(verdict({ question: "Hero scope needs your call", options: [{ label: "A", consequence: "go" }] }), null);
+  assert.ok(verdict({ text: "Hero scope needs your call" }));
+  assert.ok(verdict({ question: "I'll send the link once it's ready", options: [] }));
+});
+
 test("a thread link alone does not clear \"waiting on you\"", () => {
   assert.ok(send("A look is waiting on you ([glow thread](#cmsg_01HP))."));
 });
