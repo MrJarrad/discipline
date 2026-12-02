@@ -159,7 +159,7 @@ When a UI AC is contracted against a Figma design, its evidence is a matched sid
 - Marking an issue done because the branch exists or the diff looks plausible
 - Reporting "should work" / "looks right" / "the code handles this" as if it
   were verification
-- Skipping an AC because it's inconvenient to test, without naming the gap
+- Skipping an AC because it's inconvenient to test
 - Inventing ACs after the fact to match whatever got built
 - Closing with a partial pass and no defer or block decision
 - A shipped summary that lists only the passing ACs and omits the rest

@@ -54,6 +54,10 @@ test("every match counts, not the first; more legitimate forms pass", () => {
   assert.ok(send("I can't post links from here: https://example.dev/x"));
 });
 
+test("a line starting with Nothing after a blank line does not clear an unpunctuated ask", () => {
+  assert.ok(send("The hero look is waiting on you\n\nNothing else is open."));
+});
+
 test("a thread link alone does not clear \"waiting on you\"", () => {
   assert.ok(send("A look is waiting on you ([glow thread](#cmsg_01HP))."));
 });
