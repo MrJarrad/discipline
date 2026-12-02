@@ -33,13 +33,13 @@ Invite high-quality exploration without pre-deciding the answer. The shape the o
 3. **Explicitly invite the unknown** — "tell us what we're missing." Give the doer room to surface what you didn't think to ask.
 4. **Name exemplars to draw on, without pre-deciding** — point at strong references (Anthropic, competitors, prior art) as inspiration, not as the answer.
 5. **Define success at the *outcome* level** — "minimize operational complexity", "time-to-MVP < 2 weeks" — so the agent doesn't invent its own priorities, but don't hand it the implementation.
-6. **Require a structured return** — 3–5 options, tradeoffs against the criteria, key unknowns + how to validate them, a recommendation *and* a fallback.
+6. **Require a structured return** — 3–5 options, tradeoffs against the criteria, key unknowns + how to validate them, a recommendation *and* a named alternative.
 
 Do **not** paste execution-style acceptance tests into a strategy brief — they force shallow compliance instead of exploration.
 
 Altitude 2 is `dispatch-brief` scenario 8 (research / blue-sky): the question whole, the
 givens fixed, the unknown invited, and a sourced return with options, a recommendation and
-a fallback.
+a named alternative.
 ## Brief to skills, not around them
 
 **Three-layer briefs:** always-on holds the floor; skills hold method (load **whole**, no

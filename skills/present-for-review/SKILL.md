@@ -66,7 +66,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Offer "reply 'merge when green' once" at most once per session. Scope and Destructive changes stay operator rows (`skills/merge-review/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
 
-**Completion criterion:** Short *Ready for review*: what changed, what to check, one link for web. No file paths, diffs, PR links, or "go look."
+**Completion criterion:** Short *Ready for review*: what changed, what to check, the preview link, plus its thread link (OPERATOR-REPLIES § Asks). No file paths, diffs, PR links, or "go look."
 
 **A fix carries Problem/Solution; a feature doesn't.** A fix message leads with one-line **Problem:** (cause, plain words) and **Solution:** (what fixed it), before the link, so he isn't re-deriving cause (`2026-09-25-fix-asks-problem-solution`).
 

@@ -105,7 +105,7 @@ export function render(result) {
     lines.push(`### ${p.prefix} — ${p.project}`, "");
     if (!p.queue.rows.length && !p.backlog.rows.length) lines.push("Nothing needed from you.", "");
     if (p.queue.rows.length) lines.push(...rowLines(p.queue.head, p.queue.rows));
-    if (p.backlog.rows.length) lines.push("Waiting on you (backlog):", "", ...rowLines(p.backlog.head, p.backlog.rows));
+    if (p.backlog.rows.length) lines.push("Open backlog asks:", "", ...rowLines(p.backlog.head, p.backlog.rows));
   }
   return lines.join("\n");
 }

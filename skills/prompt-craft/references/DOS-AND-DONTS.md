@@ -39,7 +39,7 @@
 **Don't:** leave "done" implicit, or prescribe implementation detail the doer should own.
 
 ### Framing a strategy / design brief (the *what* is the question)
-**Do:** state givens as fixed context → pose the whole open question (both halves) → invite the unknown → name exemplars without pre-deciding → outcome-level criteria → require options/tradeoffs/recommendation/fallback.
+**Do:** state givens as fixed context → pose the whole open question (both halves) → invite the unknown → name exemplars without pre-deciding → outcome-level criteria → require options/tradeoffs/recommendation/named alternative.
 **Don't:** pre-decide the answer, or narrow to a sub-query.
 
 ### Ambiguous ask ("write a prompt to make the app better")

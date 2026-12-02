@@ -80,7 +80,7 @@ export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, r
   if (!bad.length) return null;
   return "Stop check (DISC-437, HARD-RULES 26(e)): the thread is going quiet with steps on its checklist that are neither done, " +
     "nor running, nor blocked by a named thing:\n" + bad.map((s) => `  ${s.line}`).join("\n") +
-    "\nIf it is already running, say so on the line, e.g. \"(waiting on the reviewer agent)\". Otherwise start each one now (or fork around what stops it: a workaround, or a backlog row in the project that owns the problem, " +
+    "\nIf it is already running, say so on the line, e.g. \"(waiting on the reviewer agent)\". Otherwise start each one now (or fork around what stops it: another route to the same outcome (never a stopgap), or a backlog row in the project that owns the problem, " +
     "then carry on), or rewrite the line to end \"(blocked by X)\" / \"(waiting on X)\" naming the real thing: his answer, a review, " +
     "a merge, a Mac job. \"Waiting to see\" is not a reason. A step that needs him goes on the board and to the coordinator " +
     "with the link he answers from. Then update the checklist. This check holds the turn once.";
