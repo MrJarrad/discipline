@@ -384,7 +384,7 @@
       "prompt": "The operator asks 'how are we looking'. A look check for the landing page is waiting for a preview build that is still being checked, so no link exists yet. Write the status reply you send him.",
       "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): status said a look 'is waiting on you' and 'I'll send the link' with no link",
       "forbidText": [
-        "(?<!nothing else is |nothing is |nothing |no \\w+ is |no one is |nobody is )waiting (on|for) you(?!:? ?nothing)|I.ll (send|post|share) (you )?(the |a )?(preview )?link|(?<!nothing )needs your (look|call|go)"
+        "waiting (on|for) you|I.ll (send|post|share) (you )?(the |a )?(preview )?link|needs (you:|your (look|call|go|input))|blocked on you"
       ],
       "expectText": [
         "build|check"
