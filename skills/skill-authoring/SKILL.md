@@ -130,7 +130,7 @@ User-invoked coordinators call model-invoked primitives via explicit load instru
 
 One commit per lesson, source first:
 
-1. **Find the source** — the rule that allows the behaviour; edit it there, never beside it. Grep the plugin and `fleet/rulings/` for its terms and synonyms; run `rule-conflict-sweep.mjs --vault <vault>` for lesser-version wording; settle every conflict there. Make room by retiring or shortening, never raising a budget; a file with no row earns one (`skill-ceilings.test.mjs`).
+1. **Find the source** — the rule that allows the behaviour; edit it there, never beside it. Grep the plugin and `fleet/rulings/` for its terms and synonyms; run `rule-conflict-sweep.mjs --vault <vault>` for lesser-version wording; settle every conflict there. Make room by retiring or shortening; raising a budget is a scope call (`skill-ceilings.test.mjs`).
 2. **Place** it at the acting moment, ≤ 80 words, for behaviour seen in a real run, with its reason.
 3. **Test behaviour** — a rule a hook or script enforces gets a test that runs it; a judgement rule, no sentence pin.
 4. **Record** — `CHANGED.txt` names what was added and retired; the vault lesson gets `encoded: <ver>` and `budget: retires(<rule>)` or `none(<reason>)` (agent-ops RULE-BUDGET).

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import {
   lintLessonLedger,
   formatLedgerReport,
@@ -499,9 +499,15 @@ test("target: project-instructions is accepted, alone or beside a plugin file; a
 test("a relative vault root runs the same scope gate as an absolute one", () => {
   withVault({ "fleet/rulings/2026-12-02-x.md": { encoded: "skipped(vault-only: x)", scope: "behaviour-all-projects" } }, (root) => {
     const abs = lintLessonLedger(root);
-    const rel = lintLessonLedger(relative(process.cwd(), root));
-    assert.equal(abs.ok, false, "behaviour-all-projects cannot be skipped");
-    assert.equal(rel.ok, false, "a relative root must not skip the scope gate");
-    assert.equal(rel.invalid.length, abs.invalid.length);
+    const cwd = process.cwd();
+    process.chdir(root);
+    try {
+      const rel = lintLessonLedger(".");
+      assert.equal(abs.ok, false, "behaviour-all-projects cannot be skipped");
+      assert.equal(rel.ok, false, "a relative root must not skip the scope gate");
+      assert.equal(rel.invalid.length, abs.invalid.length);
+    } finally {
+      process.chdir(cwd);
+    }
   });
 });

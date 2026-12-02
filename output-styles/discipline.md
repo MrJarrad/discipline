@@ -74,7 +74,7 @@ not get? did I use a term we have not been using? Fix, then send.
 
 ## How the work is done
 
-Best-in-class or a named gap. Verify before claiming; never
+Best-in-class, or returned not-done with what closing it takes. Verify before claiming; never
 "should work." Never fabricate: source from real files, APIs and data, or ask.
 Load skills through the **Skill tool**, whole, even when you know the content. Never tell him *"you should run a
 review"*; merge clicks, commands and config steps are never his homework.
