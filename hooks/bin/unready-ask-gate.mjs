@@ -15,7 +15,10 @@ const NO_LINK_ALWAYS = /\b(?:can(?:'|’)?t|cannot|can not|unable to|not able to
 const NO_LINK_THREAD = /\b(?:open|find)\b[^.\n]{0,40}\bthread\b[^.\n]{0,30}\b(?:link|preview)\b|\b(?:link|preview) is in the [\w\s-]{0,30}thread\b|\b(?:find|get) the (?:preview|link)\b[^.\n]{0,40}\bthread\b/i;
 const WAITING = /\b(?:waiting on|waiting for|blocked on|awaiting) (?:you|your (?:answer|look|go|reply))\b|\bneeds (?:you:|your (?:look|call|go|answer))|\bpending your\b/i;
 const NEGATED = /\b(?:nothing|no|no one|nobody|none|not|isn(?:'|’)t|aren(?:'|’)t)\s+(?:\w+\s+){0,2}$/i;
-const NOTHING_AFTER = /^[ \t]*[:,;\u2014-]?[ \t]*(?:nothing|none|no one)\b/i;
+const NOTHING_AFTER = /^[ \t]*(?:nothing|none|no one)\b/i;
+/** A status slot: the phrase opens its line and a colon or dash answers it with nothing ("Waiting on you: nothing."). Mid-sentence punctuation never clears it. */
+const SLOT_NOTHING = /^[ \t]*[:\u2014-][ \t]*(?:nothing|none|no one)\b/i;
+const OPENS_LINE = /(?:^|\n)[ \t*_>•-]*$/;
 const URL = /https?:\/\/\S+/;
 
 /** The message text without quoted or struck-through spans. */
@@ -24,7 +27,10 @@ const plain = (t) => t.replace(/~~[\s\S]*?~~/g, " ").replace(/^>.*$/gm, " ").rep
 const hit = (re, text) => {
   const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
   for (const m of text.matchAll(g))
-    if (!NEGATED.test(text.slice(Math.max(0, m.index - 40), m.index)) && !NOTHING_AFTER.test(text.slice(m.index + m[0].length))) return true;
+    {
+      const before = text.slice(0, m.index), after = text.slice(m.index + m[0].length);
+      if (!NEGATED.test(before.slice(-40)) && !NOTHING_AFTER.test(after) && !(OPENS_LINE.test(before) && SLOT_NOTHING.test(after))) return true;
+    }
   return false;
 };
 

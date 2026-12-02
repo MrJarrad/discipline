@@ -16,7 +16,7 @@ export const TERMS = {
   "temporary version": /\btemporary (?:patch|fix|version|build|solution)\b|\blabell?ed (?:as )?temporary\b|\bpatch now\b/i,
   "quick fix": /\bquick[- ]?fix(?:es)?\b|\bband-?aid\b|\bhotfix\b/i,
   "for now": /\bfor now\b|\bin the meantime\b|\buntil (?:then|the real)\b/i,
-  "name the gap": /\b(?:name[ds]?|naming|flag(?:ged)?|surface[ds]?) (?:the |a )?(?:measurement )?gaps?\b|\bthe gaps? (?:named|flagged)\b|\bgap named\b/i,
+  "name the gap": /\b(?:name[ds]?|naming|state[ds]?|list(?:ed|ing)?|disclos(?:e|es|ed|ing)|flag(?:s|ged|ging)?|surfac(?:e|es|ed|ing)) (?:the |a |each |every )?(?:measurement )?gaps?\b|\b(?:the )?gaps? (?:is |are )?(?:named|flagged|surfaced|stated|listed|disclosed)\b/i,
 };
 /** Loose terms read as a permission only in some sentences; listed with --loose, never fail the run. */
 export const LOOSE = {

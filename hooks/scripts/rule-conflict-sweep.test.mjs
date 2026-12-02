@@ -76,7 +76,7 @@ test("a phrase wrapped across two lines is one hit, at its first line; 'named ga
 });
 
 test("the gap family is caught in any word order: the gap named, name the gaps, flag the gap, naming the gap", () => {
-  for (const t of ["or the gap named.", "name the gaps and carry on", "flag the gap and ship", "naming the gap is enough", "surfaced with the gap flagged"])
+  for (const t of ["or the gap named.", "name the gaps and carry on", "flag the gap and ship", "naming the gap is enough", "surfaced with the gap flagged", "the gap is named", "flagging the gap", "list each gap", "state the gap"])
     assert.ok(TERMS["name the gap"].test(t), t);
   for (const t of ["a gap in the wall", "the namespace gap analysis table"]) assert.ok(!TERMS["name the gap"].test(t), t);
 });

@@ -110,6 +110,24 @@
    "reason": "a gap is reported as a block or a red finding; it is never closed over or shipped"
   },
   {
+   "path": "plugin:skills/motion/references/BUILD.md",
+   "term": "*",
+   "match": "- **The deployed preview is the proof surface.** A local-build pass is not device proof (stagger 51dab4b passed locally and failed on the operator's phone). When the preview cannot be driven (an Access block), the gap is stated in the operator's queue row, never left implicit.",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "plugin:skills/motion/references/REVIEW.md",
+   "term": "*",
+   "match": "15. **Computed-not-painted.** A motion claim proven by computed style, or by a local build when the brief names a deployed preview, is unreached, not met. Proof is painted frames across the whole transition, on the named preview or with the gap stated in the queue row; a stagger claim also asserts on-screen order, not just step gaps ([BUILD.md](BUILD.md) § Motion proof). A fix that changes which element animates re-checks the animation itself — **Block** when absent.",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "plugin:skills/present-for-review/SKILL.md",
+   "term": "*",
+   "match": "**Look at every disclosed gap before the operator hears it.** View a gap the doer names at zoom on the running build, then present it in his terms, so a round is not spent on a description (`lean-lane-cadence-2026-09-16`).",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
    "path": "plugin:skills/qa-acceptance/SKILL.md",
    "term": "*",
    "match": "- **Defer** — the operator's recorded scope deferral, tracked separately; never a reviewer's call or a stopgap build.",
@@ -152,10 +170,22 @@
    "reason": "'until then it is local' describes an unmerged write"
   },
   {
+   "path": "plugin:skills/verify-finding/SKILL.md",
+   "term": "*",
+   "match": "| **Partial** | 40–69 | State the gaps explicitly. Loop before irreversible work, or get the user to acknowledge and proceed. |",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
    "path": "vault:coordinator/dispatch-ecosystem.md",
    "term": "*",
    "match": "not guesswork. Until then they cost only skill-list routing noise.",
    "reason": "'until then they cost only skill-list noise' describes a cost"
+  },
+  {
+   "path": "vault:coordinator/improvement-tasks-stay-open.md",
+   "term": "*",
+   "match": "**Second half of the rule (same conversation): don't over-specify task descriptions.** Operator: \"we had a similar conversation recently in another session about being too specific and detailed.\" A task states the gap/goal and points at context — it does NOT enumerate deliverables, name the artifacts, or prescribe the how; that's the assignee's shaping work, and pre-writing it both bloats the brief and pre-empts the fleet's thinking. Altitude: goal + context pointers, nothing else. (Distillation applied to task-writing.)",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
   },
   {
    "path": "vault:coordinator/trial-notes-2026-07-22.md",
@@ -180,6 +210,18 @@
    "term": "*",
    "match": "**The `Open gaps` field is \"none\" or a list — never \"nothing blocking.\"** **A helper waiting on an event sends one message, when the event lands** (a build, a review, a merge), never an interim \"still waiting\" message (s47).",
    "reason": "history of doer-rules wording, kept verbatim"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-23-disc351-s6-rule-ledger.md",
+   "term": "*",
+   "match": "| Look at every disclosed gap at zoom before he hears it | [[lean-lane-cadence-2026-09-16]] (`fleet/rulings/lean-lane-cadence-2026-09-16.md`) | appended |",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-26-tools-lead-with-the-result.md",
+   "term": "*",
+   "match": "5. **Say what you did and did not check.** A claim is only what was read or run; a gap is named, not smoothed over.",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
   },
   {
    "path": "vault:fleet/rulings/2026-11-27-layout-aspect-heights-are-figma-only.md",
