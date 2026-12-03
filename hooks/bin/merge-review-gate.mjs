@@ -158,7 +158,7 @@ function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAP
       const items = [...pages(`${base}/issues/${t.pullNumber}/comments`).map(post("created_at")), ...pages(`${base}/pulls/${t.pullNumber}/reviews`).map(post("submitted_at"))];
       const review = reviewVerdict(items, head, [t.owner, ...me]);
       if (review?.verdict !== "yes") {
-        const who = me.length ? `Verdicts count from ${[t.owner, ...me].join(" or ")}.` : `\`gh api user\` named no authenticated user, so only a verdict posted by ${t.owner} counts.`;
+        const who = me.length ? `Verdicts count from ${[...new Set([t.owner, ...me].map((x) => x.toLowerCase()))].join(" or ")}.` : `\`gh api user\` named no authenticated user, so only a verdict posted by ${t.owner} counts.`;
         return `${pr} — no reviewer verdict with merge: yes on head ${head.slice(0, 7)}${verdictSays(review)}. Every merge needs one first (HARD-RULES 6)${isVault ? "; this vault PR changes text agents follow, so it is not records-only" : ""}. Dispatch the independent review (merge-review), post its verdict on the PR as a comment or review (${VERDICT_SHAPE}), then merge. ${who}`;
       }
     }

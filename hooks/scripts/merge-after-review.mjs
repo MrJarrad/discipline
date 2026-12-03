@@ -160,7 +160,7 @@ function run(cmd, args, opts = {}) {
   return execFileSync(cmd, args, { encoding: "utf8", ...opts });
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.pr || !args.repo) {
     console.error("Usage: node merge-after-review.mjs --pr <owner/repo#n> --repo <path> [--dry-run] [--then-build]");
@@ -226,7 +226,7 @@ function main() {
   console.log(`merged ${args.pr}, main fast-forwarded, worktrees pruned`);
   // The merged work's other branches (its preview rounds) retire with it; a failure here never unmerges anything.
   try {
-    const gone = retire({ repo: ownerRepo, pr: Number(prNumber), apply: true, gh: (a) => run("gh", a, { stdio: ["ignore", "pipe", "pipe"] }) });
+    const gone = await retire({ repo: ownerRepo, pr: Number(prNumber), apply: true, gh: (a) => run("gh", a, { stdio: ["ignore", "pipe", "pipe"] }) });
     if (gone.deleted.length) console.log(`retired ${gone.deleted.length} branch(es): ${gone.deleted.join(", ")}`);
     if (gone.refused.length) console.log(`could not retire: ${gone.refused.map((b) => b.name).join(", ")}; run branch-retire.mjs --repo ${ownerRepo} --pr ${prNumber} --apply`);
   } catch (err) {
@@ -246,4 +246,4 @@ function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && process.argv[1].endsWith("merge-after-review.mjs")) main();
+if (process.argv[1] && process.argv[1].endsWith("merge-after-review.mjs")) await main();

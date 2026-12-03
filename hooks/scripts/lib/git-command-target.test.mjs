@@ -99,3 +99,12 @@ test("more merge shapes behind indirection are read or refused, never missed", (
   assert.match(at("for n in 5 6; do gh api -X PUT repos/MrJarrad/jhd-portfolio/pulls/$n/merge; done")[0].refuse, /written out/);
   assert.match(at("gh api -X GET -X PUT repos/MrJarrad/jhd-portfolio/pulls/5/merge")[0].refuse, /written out/);
 });
+
+test("a PUT whose path is a variable is refused; a sha in a header pins nothing", () => {
+  assert.match(at("URL=repos/o/r/pulls/5/merge; gh api -X PUT $URL -f sha=" + "a".repeat(40))[0].refuse, /write the path out/);
+  assert.match(at('curl -X PUT "$MERGE_URL"')[0].refuse, /write the path out/);
+  assert.deepEqual(at("gh api -X PUT repos/o/r/contents/README.md -f message=x"), [], "a literal non-merge PUT is no merge");
+  const t = at(`gh api -X PUT repos/o/r/pulls/5/merge -H sha=${"a".repeat(40)}`)[0];
+  assert.equal(t.expectedHeadSha, undefined);
+  assert.equal(at(`gh api -X PUT repos/o/r/pulls/5/merge -f sha=${"a".repeat(40)}`)[0].expectedHeadSha, "a".repeat(40));
+});

@@ -576,11 +576,8 @@ function isMainModule() {
   return Boolean(invoked) && realpath(fileURLToPath(import.meta.url)) === realpath(invoked);
 }
 
-// Duplicated (not imported) from session-bootstrap.mjs:222-237's
-// resolveTokens pattern, with provenance noted here: the OAuth token needs
-// resolving the same way (env first, then sourcing ~/.zshrc) before any
-// dispatch, but this module intentionally has no dependency on
-// session-bootstrap.mjs's other bootstrap concerns (listener/dev-server/etc).
+// The OAuth token is resolved here before any dispatch: env first, then by
+// sourcing ~/.zshrc.
 export function resolveOAuthToken({ execFileImpl = execFileSync } = {}) {
   if (process.env.CLAUDE_CODE_OAUTH_TOKEN) return process.env.CLAUDE_CODE_OAUTH_TOKEN;
   try {

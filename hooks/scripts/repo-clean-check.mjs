@@ -12,11 +12,13 @@
 
    Rules (the vault, known by `fleet/rulings/`, is where evidence lives, so only root-probe runs there):
      evidence           a path under evidence/, captures/, audit-captures/, screenshots/, test-results/ or playwright-report/
+                        (a shipped asset under public/, assets/, static/ or fixtures/ is not evidence, whatever its folder is called)
      large-binary       an image, video, archive or trace over 1 MB outside public/, assets/, static/ or fixtures/
      root-probe         a throwaway script at the repo root: _name.mjs, scratch-*, tmp-*, probe-*, debug-*
      handover           a HANDOVER*.md: handovers are vault notes
      boilerplate-readme the root README is still the framework's starter text
      test-only-module   a module under components/, lib/, utils/ or ui/ that nothing but its own tests imports
+                        and no build file names by path
 
    A repo answers a finding it means to keep in `.repo-clean.json` at its root:
      {"allow":{"<rule>":["<glob>", ...]}}     `*` stays in one segment, `**` crosses them.            */
@@ -44,7 +46,7 @@ export function pathFindings(files, { vault = false, allow = {} } = {}) {
     const dirs = segs(p);
     if (dirs.length === 0 && (/^_.*\.(mjs|cjs|js|ts|py|sh)$/.test(p) || /^(scratch|tmp|probe|debug)[-_.]/i.test(p))) add("root-probe", p, "a throwaway script at the repo root; delete it or move it under scripts/ with a real name");
     if (vault) continue;
-    const ev = dirs.find((d) => EVIDENCE_DIRS.includes(d));
+    const ev = !dirs.some((d) => ASSET_DIRS.includes(d)) && dirs.find((d) => EVIDENCE_DIRS.includes(d));
     if (ev) add("evidence", p, `${ev}/ is evidence; it is filed in the vault, never in a product repo`);
     if (/^HANDOVER.*\.md$/i.test(base(p)) && grew) add("handover", p, "a handover is a vault note; file it with vault-write and remove this one");
   }
@@ -85,7 +87,12 @@ export function check({ repo, head = "HEAD", baseRef = "origin/main", tree = fal
     const stem = base(p).replace(/\.[a-z]+$/, ""), name = stem === "index" ? segs(p).pop() : stem;
     const pat = `(from|import|require)[^'"\`]*['"\`][^'"\`]*/?${name.replace(/[.+?^${}()|[\]\\]/g, "\\$&")}(\\.[a-z]+)?['"\`]`;
     const r = spawnSync("git", ["-C", repo, "grep", "-l", "-E", pat, head, "--", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs", "*.mdx", "*.astro", "*.vue", "*.svelte"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-    return (r.stdout || "").split("\n").filter(Boolean).map((l) => l.slice(l.indexOf(":") + 1)).filter((f) => f !== p && !TESTISH.test(f));
+    const users = (out) => (out || "").split("\n").filter(Boolean).map((l) => l.slice(l.indexOf(":") + 1)).filter((f) => f !== p && !TESTISH.test(f));
+    if (users(r.stdout).length) return users(r.stdout);
+    // A build entry point is named by path, never imported: `entryPoints: ["src/ui/main.ts"]`, a package.json field, a script tag.
+    const tail = p.split("/").slice(-2).join("/");
+    const named = spawnSync("git", ["-C", repo, "grep", "-l", "-F", tail, head, "--", "*.mjs", "*.cjs", "*.js", "*.ts", "*.json", "*.html", "*.toml", "*.yml", "*.yaml"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    return users(named.stdout);
   };
 
   if (!vault) for (const p of touched) {

@@ -3,7 +3,7 @@
    ArtifactData read of its board's `cards` (and `goals` with --goals-json) and prints lib/status-board.mjs's writes that bring the board in step.
    --set ROW=ready|yours|claude|done (repeatable, with --line ROW="<one plain line>" for done, claude and any row that is not an open ask) moves a card
    and writes its line. Status Docs retired 1 Dec 2026 (1.229.0): this script is board-only. Also exports parseGoLive (go-live file) and parseGoals
-   (a brief's **Goals.** block) for go-live-tick, backlog-rank and status-board.
+   (a brief's **Goals.** block) for go-live-tick and status-board.
    Usage: node status-layout.mjs --vault <root> --projects PF,DISC --board-json <cards read|-> [--goals-json <goals read>] [--set ROW=state --line ROW=text] */
 import { readFileSync } from "node:fs";
 import { resolveVaultRoot } from "./lib/vault-root.mjs";

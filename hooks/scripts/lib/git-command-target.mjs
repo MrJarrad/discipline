@@ -211,8 +211,10 @@ function optionValues(w, short, ...long) {
 function pinnedSha(w) {
   if (w.includes("--input") || w.some((x) => x.startsWith("--input="))) return undefined; // gh sends the file, not the fields
   const found = new Set();
-  for (const x of w) {
-    const field = /^(?:-[fFd]|--(?:raw-)?field=|--data(?:-raw|-binary)?=)?sha=(.*)$/s.exec(x);
+  const FIELD_FLAG = /^(?:-[fFd]|--(?:raw-)?field|--data(?:-raw|-binary)?)$/;
+  for (const [i, x] of w.entries()) {
+    // A field glued to its flag (`-fsha=…`, `--field=sha=…`), or a bare `sha=…` word right after a field flag; `-H sha=…` sends no sha.
+    const field = /^(?:-[fFd]|--(?:raw-)?field=|--data(?:-raw|-binary)?=)sha=(.*)$/s.exec(x) || (FIELD_FLAG.test(w[i - 1] || "") && /^sha=(.*)$/s.exec(x));
     if (field) found.add(field[1]);
     else if (x.startsWith("@")) found.add("@file");
     else if (x.includes('"sha"')) { try { found.add(String(JSON.parse(x).sha)); } catch { found.add("unparsed"); } }
@@ -244,7 +246,11 @@ function mergeOf({ words: w, cwd, env }, processEnv) {
 
   // REST: PUT to a pulls merge path, by any client (gh api, curl, anything else that takes the path and method as words).
   const path = w.find((x) => MERGE_PATH.test(x));
-  const methods = [...optionValues(w, "-X", "--method", "--request"), ...w.filter((x) => /^put$/i.test(x))].map((m) => m.toUpperCase());
+  const client = basename(w[0]);
+  const methods = [...optionValues(w, "-X", "--method", "--request"), ...w.filter((x) => /^put$/i.test(x)), ...(client === "curl" && w.some((x) => x === "-T" || x.startsWith("--upload-file")) ? ["PUT"] : [])].map((m) => m.toUpperCase());
+  // A PUT whose path is a variable or a substitution could be a merge the gate cannot read.
+  if (!path && (client === "curl" || (client === "gh" && w[1] === "api")) && methods.includes("PUT") && w.slice(1).some((x) => /^["']?(?:\$|`)/.test(x) && !x.includes("=")))
+    return refuse("This PUT names its path with a variable or a substitution, so the gate cannot tell whether it merges a pull request: write the path out");
   if (path && methods.some((m) => !READ_METHODS.has(m))) {
     const m = MERGE_PATH_READ.exec(path);
     if (!m || methods.some((x) => x !== "PUT")) return refuse("This is a pull-request merge call whose method, repository or PR number is not written out");

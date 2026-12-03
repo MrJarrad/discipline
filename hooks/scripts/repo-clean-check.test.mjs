@@ -46,6 +46,11 @@ test("a module only its own test imports is named; one a page imports is not", (
   assert.deepEqual(rules(r), ["test-only-module:src/components/glow-card.tsx"]);
 });
 
+test("a build entry point named by path in a build file is not a test-only module", () => {
+  const r = run({}, { "plugins/a/src/ui/main.ts": "export {};", "plugins/a/build.mjs": 'build({ entryPoints: ["src/ui/main.ts"] });' });
+  assert.deepEqual(r.findings, []);
+});
+
 test("the change mode ignores what main already had; --tree lists it", () => {
   const files = [{ "evidence/old.png": "x", "README.md": "# Site\nHow to run it." }, { "src/a.ts": "1" }];
   assert.deepEqual(run(...files).findings, []);
@@ -65,4 +70,9 @@ test(".repo-clean.json allows a path by rule and glob", () => {
 test("the vault keeps its evidence; a root probe is still named there", () => {
   const r = run({ "fleet/rulings/a.md": "x" }, { "projects/x/evidence/shot.png": "x", "HANDOVER.md": "x", "_probe.mjs": "1" });
   assert.deepEqual(rules(r), ["root-probe:_probe.mjs"]);
+});
+
+test("a shipped asset folder that happens to be called screenshots is not evidence", () => {
+  const r = run({}, { "public/screenshots/app.png": "x", "src/screenshots/list.png": "x" });
+  assert.deepEqual(rules(r), ["evidence:src/screenshots/list.png"]);
 });

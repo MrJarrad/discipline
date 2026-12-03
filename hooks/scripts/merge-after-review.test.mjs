@@ -6,9 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, canMerge, gateRunTail, notesOnly } from "./merge-after-review.mjs";
 
@@ -387,4 +387,76 @@ test("DISC-289: a vault PR carrying a queue/mac job is not notes-only, so the wr
   assert.equal(notesOnly(["coordinator/cockpit.md"]), true);
   assert.equal(notesOnly(["coordinator/cockpit.md", "queue/mac/review/20261110T185600Z-pf1507-glide-webkit.md"]), false);
   assert.equal(notesOnly(["queue/mac/pending/j.md"]), false);
+});
+
+// --- repos stay clean: the merge refuses what does not belong, and retires the merged work's branches ---
+
+/* A side branch `work` in the scratch remote carrying `files`; returns its head sha. */
+function pushWork(remoteDir, files) {
+  const d = mkdtempSync(join(tmpdir(), "merge-after-review-work-"));
+  execFileSync("git", ["clone", "-q", remoteDir, d]);
+  const git = (...a) => execFileSync("git", ["-C", d, "-c", "user.name=test", "-c", "user.email=test@example.com", ...a], { encoding: "utf8" });
+  git("checkout", "-q", "-b", "work");
+  for (const [path, body] of Object.entries(files)) { mkdirSync(dirname(join(d, path)), { recursive: true }); writeFileSync(join(d, path), body); }
+  git("add", "-A"); git("commit", "-q", "-m", "work"); git("push", "-q", "origin", "work");
+  const head = git("rev-parse", "HEAD").trim();
+  rmSync(d, { recursive: true, force: true });
+  return head;
+}
+
+test("a reviewed, green change that adds evidence to the repo is refused and never merges", () => {
+  const { remoteDir, cloneDir } = makeBareRemoteAndClone("unclean");
+  const head = pushWork(remoteDir, { "evidence/shot.png": "x", "src/a.ts": "export const a = 1;\n" });
+  const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
+  try {
+    const r = spawnSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /refused — this change leaves in the repo what does not belong there:\n\s+evidence: evidence\/shot\.png/);
+    assert.equal(existsSync(join(binDir, "merge-args")), false, "gh pr merge is never reached");
+  } finally {
+    rmSync(cloneDir, { recursive: true, force: true });
+    rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
+test("after the merge, a preview branch carrying the merged pull request's commits is retired", () => {
+  const { cloneDir, head } = makeBareRemoteAndClone("retire");
+  const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
+  // The same stub, answering the REST reads branch-retire makes and recording its delete.
+  const pull = JSON.stringify({ number: 9, state: "closed", merged_at: "2026-12-03", head: { ref: "claude/nav", sha: head } });
+  const view = readFileSync(join(binDir, "gh"), "utf8");
+  writeFileSync(join(binDir, "gh"), `#!/usr/bin/env bash
+if [ "$1" = api ]; then
+  case "$*" in
+    *"-X DELETE"*) echo "$*" >> "$(dirname "$0")/deleted"; exit 0 ;;
+    *contents/.repo-clean.json*) echo "HTTP 404: Not Found" >&2; exit 1 ;;
+    *"page=2"*) echo '[]' ;;
+    *repos/owner/repo/branches*) echo '[{"name":"main","commit":{"sha":"m"}},{"name":"preview/nav-1","commit":{"sha":"${head}"}}]' ;;
+    *repos/owner/repo/pulls/9/commits*) echo '[{"sha":"${head}"}]' ;;
+    *repos/owner/repo/pulls/9*) echo '${pull}' ;;
+    *repos/owner/repo/commits/${head}/pulls*) echo '[${pull}]' ;;
+    *repos/owner/repo) echo '{"default_branch":"main"}' ;;
+    *) echo "no route $*" >&2; exit 1 ;;
+  esac
+  exit 0
+fi
+${view.split("\n").slice(1).join("\n")}`);
+  try {
+    const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
+    assert.match(out, /merged owner\/repo#9/);
+    assert.match(out, /retired 1 branch\(es\): preview\/nav-1/);
+    assert.match(readFileSync(join(binDir, "deleted"), "utf8"), /-X DELETE repos\/owner\/repo\/git\/refs\/heads\/preview\/nav-1/);
+  } finally {
+    rmSync(cloneDir, { recursive: true, force: true });
+    rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
+test("a verdict with no timestamp ranks oldest, whatever order GitHub lists the posts in", () => {
+  const yes = `${heading()}\n\n0 red.\n\nmerge: yes`, no = `${heading()}\n\n1 red.\n\nmerge: no`;
+  const items = [post(no, "MrJarrad", "2026-10-18T17:00:00Z"), { ...post(yes), at: undefined }, post(yes, "MrJarrad", "2026-10-18T16:00:00Z")];
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) assert.equal(read(...order.map((i) => items[i]))?.verdict, "no", order.join());
+  assert.equal(read(post(yes, "MrJarrad", "2026-10-18T16:00:00Z"), { ...post(no), at: undefined })?.verdict, "yes");
 });

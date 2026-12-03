@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -298,4 +298,16 @@ test("a path the repo names in .repo-clean.json merges", () => {
   const fx = { files: ["tests/captures/base.png"], comments: [["MrJarrad", YES]] };
   assert.equal(bash(PUT(), github(fx)).decision, "deny");
   assert.equal(bash(PUT(), github({ ...fx, allow: { evidence: ["tests/captures/**"] } })).decision, "allow");
+});
+
+test("a gate that cannot load merge-after-review.mjs refuses the merge instead of letting it through", () => {
+  const copy = mkdtempSync(join(tmpdir(), "mrg-broken-"));
+  mkdirSync(join(copy, "hooks/bin"), { recursive: true });
+  cpSync(join(dirname(gate), "../scripts/lib"), join(copy, "hooks/scripts/lib"), { recursive: true });
+  cpSync(gate, join(copy, "hooks/bin/merge-review-gate.mjs"));
+  writeFileSync(join(copy, "hooks/scripts/merge-after-review.mjs"), "export const broken = ;\n");
+  const r = spawnSync(process.execPath, [join(copy, "hooks/bin/merge-review-gate.mjs")], { input: JSON.stringify({ cwd: tmpdir(), tool_name: "Bash", tool_input: { command: PUT() } }), encoding: "utf8", env: { ...process.env, GH_REPO: "" } });
+  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.equal(out.permissionDecision, "deny");
+  assert.match(out.permissionDecisionReason, /failed closed/);
 });
