@@ -40,7 +40,7 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 3. **Built-vs-design checks go through `audit-build`**, as design. 4. **Live-site references go through `capture-website`.**
 5. **Explore/Plan are reconnaissance only** — never a substitute for work a skill owns.
 6. **Threads merge and ship: vault-only PRs on a reviewer's `merge: yes`, plugin releases and product code on his typed go.** **Merge condition: gates green + no red finding open**; one review per change, LIGHT default. Merge asks: `present-for-review` § 6.
-7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build: `grilling` § Feel questions; one open piece is built first (`Size: open`).
+7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build: `grilling` § Feel questions; an open ask is built first (`Size: open`).
 8. **A thread does its job end to end; the review is independent** — a subagent reviews (builder and reviewer never one context); `run_in_background`, act on the completion notification, never poll.
 9. **Surface — "if a task can be done in cloud, it is."** Threads run in cloud. **Mac work** (a Remote Control session) needs one of three clauses: verifying the deployed surface (egress 403s `*.workers.dev`); a machine-bound stack; this machine's state. A thread checking its own build on its own port (`doer-rules.md` § Ports) is **not** machine-bound.
 10. **`review-the-lock-not-the-slice`** — the brief copies the locked table whole; a slice AC against a whole-surface lock is **malformed**. The build and the review carry the same current locked table and live path.

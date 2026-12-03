@@ -34,7 +34,7 @@ line: [INTERROGATE.md](references/INTERROGATE.md).
 | 3 | Reference site/shot | capture folder | path, matches | diff vs capture |
 | 4 | Itemisation, bug, one-liner | operator's words | quoted lock row; grill | row demoed |
 | 5 | Feel or taste ask | none yet | `grilling`, no brief | the lock |
-| 5a | One open piece, no contract | operator's words | `Size: open` | his look at the link |
+| 5a | Open design ask | operator's words | `Size: open`, his references | `open-check.mjs`, then his look |
 | 6 | Plugin/skill/release | ask quoted | gates, version | green |
 | 7 | Fix round | feedback + contract | sha reviewed | rows cleared |
 | 8 | Research, blue-sky | question, whole | givens fixed, unknown invited | sourced rec |

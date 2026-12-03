@@ -48,7 +48,7 @@ velcro example.
 
 ## Feel questions (look and motion work)
 
-One open piece with no contract (`Size: open`, `doer-rules.md` § Size class) skips this: it is built from his words and the link is the question. Before dispatching any other look- or motion-related build or round, ask the operator **two or
+An open design ask with no contract (`Size: open`, `doer-rules.md` § Size class) skips this: it is built from his words and references, and the link is the question; only a vague one gets a single line back first. Before dispatching any other look- or motion-related build or round, ask the operator **two or
 three feel questions, each anchored to a reference to react to** (*"like the paper curve on Gil's
 profile page, or the React Bits Flying Posters?"*), and nothing more. **The references are the operator's
 own**: a capture, site, Figma frame or recording he gave or named, never an analogy the thread invents
