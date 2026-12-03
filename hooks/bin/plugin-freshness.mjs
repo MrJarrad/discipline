@@ -37,7 +37,19 @@ const FIX = "claude plugin update discipline@discipline (puts the release on dis
 const readVersion = (p) => { try { return JSON.parse(readFileSync(p, "utf8")).version || null; } catch { return null; } };
 /* The loaded plugin: CLAUDE_PLUGIN_ROOT inside the plugin's own hooks; from the vault's settings.json there is none, so the
    version installed_plugins.json records for discipline@discipline (the cache a session loads), else this file's own plugin. */
+let SID = "";
+const SESSIONS = () => join(homedir(), ".claude", "plugin-loaded-by-session.json");
+/* No CLAUDE_PLUGIN_ROOT: installed_plugins.json says what is installed, which a wake's own `plugin update` changes under a running
+   session, so the first version seen for a session id is remembered and stays that session's loaded version. */
 function loadedVersion() {
+  const v = loadedVersionRaw();
+  if (!SID || process.env.CLAUDE_PLUGIN_ROOT || !v) return v;
+  const j = readJson(SESSIONS());
+  if (j[SID]) return j[SID];
+  try { mkdirSync(dirname(SESSIONS()), { recursive: true }); writeFileSync(SESSIONS(), JSON.stringify({ ...Object.fromEntries(Object.entries(j).slice(-50)), [SID]: v })); } catch {}
+  return v;
+}
+function loadedVersionRaw() {
   if (process.env.CLAUDE_PLUGIN_ROOT) return readVersion(join(process.env.CLAUDE_PLUGIN_ROOT, ".claude-plugin", "plugin.json"));
   try {
     const j = JSON.parse(readFileSync(join(homedir(), ".claude", "plugins", "installed_plugins.json"), "utf8"));
@@ -103,10 +115,11 @@ function delta(loaded, latest) {
 }
 
 const WAKE_EVERY_MS = 6e5;
+const CHECKED = () => join(homedir(), ".claude", "plugin-freshness-check.json");
 async function start(event = "SessionStart") {
   const loaded = loadedVersion(), latest = await latestVersion();
   if (!loaded || !latest) return;
-  if (!older(loaded, latest)) { try { rmSync(MARKER(), { force: true }); } catch {} return; }
+  if (!older(loaded, latest)) { try { rmSync(MARKER(), { force: true }); mkdirSync(dirname(CHECKED()), { recursive: true }); writeFileSync(CHECKED(), JSON.stringify({ at: Number(process.env.DISCIPLINE_NOW_MS) || Date.now() })); } catch {} return; }
   const prior = readJson(MARKER());
   const onDisk = ensureOnDisk(latest);
   const first = onDisk && prior.injected !== latest;
@@ -120,6 +133,7 @@ async function start(event = "SessionStart") {
    asked at most every 10 minutes, and while the last answer said "behind" the cached latest is reused in between. */
 async function wake() {
   const m = readJson(MARKER()), now = Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
+  if (!m.checkedAt && now - (readJson(CHECKED()).at || 0) < WAKE_EVERY_MS) return;
   if (m.checkedAt && now - m.checkedAt < WAKE_EVERY_MS) {
     const loaded = loadedVersion();
     if (!loaded || !m.latest || !older(loaded, m.latest)) return;
@@ -130,5 +144,5 @@ async function wake() {
 }
 
 if (process.argv[1]?.endsWith("plugin-freshness.mjs")) {
-  try { if (process.argv[2] === "start") await start(); else if (process.argv[2] === "wake") await wake(); } catch { /* silent */ }
+  try { try { SID = String(JSON.parse(readFileSync(0, "utf8")).session_id || ""); } catch {} if (process.argv[2] === "start") await start(); else if (process.argv[2] === "wake") await wake(); } catch { /* silent */ }
 }

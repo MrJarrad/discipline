@@ -307,3 +307,27 @@ test("wake: hooks.json runs the check on every UserPromptSubmit", () => {
   const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
   assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /plugin-freshness\.mjs\\?" wake/);
 });
+
+// Review round 1: current is the normal state, so the 10-minute throttle must hold then too (one fetch per 10 minutes, not per prompt).
+test("wake: while current, a second wake inside 10 minutes does not fetch again", async () => {
+  const e = env("1.233.0", "");
+  e.env.DISCIPLINE_LATEST_VERSION = "";
+  let hits = 0;
+  const srv = createServer((_, res) => { hits++; res.end(JSON.stringify({ version: "1.233.0" })); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const run = () => new Promise((resolve) => { const c = spawn(process.execPath, [hook, "wake"], { env: { ...e.env, DISCIPLINE_LATEST_URL: `http://127.0.0.1:${srv.address().port}/p.json` } }); c.stdin.end("{}"); c.on("close", resolve); });
+  try { await run(); await run(); await run(); assert.equal(hits, 1); } finally { srv.close(); }
+});
+// Review round 1: outside the plugin, installed_plugins.json changes under a running session when a wake updates it; the session's own loaded version stays.
+test("wake: outside the plugin a session keeps the version it started with after the install file moves on", () => {
+  const e = env("1.231.0", "1.233.0");
+  delete e.env.CLAUDE_PLUGIN_ROOT;
+  const f = join(e.env.HOME, ".claude", "plugins", "installed_plugins.json");
+  mkdirSync(join(e.env.HOME, ".claude", "plugins"), { recursive: true });
+  writeFileSync(f, JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.231.0" }] } }));
+  const w = () => spawnSync(process.execPath, [hook, "wake"], { input: JSON.stringify({ session_id: "sess-a" }), env: { ...e.env, DISCIPLINE_NOW_MS: String(Date.now() + (w.n++) * 11 * 6e4) }, encoding: "utf8" });
+  w.n = 0;
+  assert.match(w().stdout, /1\.231\.0 is loaded/);
+  writeFileSync(f, JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.233.0" }] } }));
+  assert.match(w().stdout, /1\.231\.0 is loaded but 1\.233\.0/, "still the session's own version");
+});
