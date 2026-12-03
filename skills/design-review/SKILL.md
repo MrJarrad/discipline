@@ -3,7 +3,7 @@ name: design-review
 description: >-
   Use for a design review, review the experience or user-test this: named tasks,
   heuristic evaluation, and real or synthetic users when the brief names them.
-  Merge review belongs to the reviewer.
+  Whether a change is ready to merge is merge-review.
 ---
 
 # Design Review

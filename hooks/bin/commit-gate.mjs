@@ -163,7 +163,7 @@ if (process.env.DISCIPLINE_LEDGER_GATE !== "0") {
         const msg = `Lesson-ledger gate: release ${bumpedTo} cannot ship while the ledger is unclean — ` +
           `lessons ship or say why not.\n${formatLedgerReport(ledger, vaultRoot)}`;
         if (stopVerdict(msg, found.via).decision === "block") deny(msg);
-        else console.error(`[warn-only, DISC-351: this gate blocks from the next release] ${msg}`);
+        else console.error(`[warning only in the cloud clone; DISCIPLINE_OUTCOME_CHECKS=block makes it block] ${msg}`);
       }
     }
   }

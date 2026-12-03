@@ -42,7 +42,7 @@
    struck on that alone; Revert titles are ignored (#107 review, red).
    --stale [--days 30] adds a `stale` line (non-failing) for each open row whose
    last change (git blame) and Raised date are both older than the window: keep
-   or park, asked at wrap. A shallow clone can only under-report.
+   or park. A shallow clone can only under-report.
 
    --discipline-empty (ruling 2026-10-19-discipline-backlog-is-session-only) adds a failing
    `disc-open` line for every row still under `## Open` in the DISC backlog: a session that
@@ -571,7 +571,7 @@ export function fixVault(vault, repos) {
   return { changed, findings: checkVault(vault, repos) };
 }
 
-/* --- --stale: open rows untouched for `days` (blame and Raised both older), asked keep-or-park at wrap --- */
+/* --- --stale: open rows untouched for `days` (blame and Raised both older) --- */
 export function staleRows(vault, { days = 30, today = new Date().toISOString().slice(0, 10) } = {}) {
   const cutoff = Date.parse(`${today}T00:00:00Z`) / 1000 - days * 86400;
   const out = [];
@@ -607,7 +607,7 @@ export function discOpenRows(vault) {
   if (!e?.backlog) return [{ kind: "disc-open", project: "DISC", file: "projects/jhd-discipline", msg: "no DISC backlog found to check" }];
   return parseBacklog(readFileSync(join(vault, e.backlog), "utf8"))
     .filter((r) => r.section === "open" && !r.struck && !finishedKind(r.status))
-    .map((r) => ({ kind: "disc-open", project: "DISC", file: e.backlog, row: r.id, msg: `still open at wrap (${r.status}): mark it done with its PR, or moot with the operator's reason; nothing carries over` }));
+    .map((r) => ({ kind: "disc-open", project: "DISC", file: e.backlog, row: r.id, msg: `still open (${r.status}): mark it done with its PR, or moot with the operator's reason; nothing carries over` }));
 }
 
 function main() {

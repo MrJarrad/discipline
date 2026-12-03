@@ -27,7 +27,7 @@ Pointer rules:
 - **One trigger per branch** — synonyms for the same case are one branch written twice; collapse them.
 - **No procedure in the description** — an agent acts on a workflow summary and skips the body. Don't repeat the skill name either.
 - **Close on the anti-trigger** — name the neighbouring case and its skill ("Reading the vault is vault-recall"), so two skills never claim one phrase.
-- **Third person, under about 500 characters.**
+- **Third person, 300 characters at most** (`skill-ceilings.test.mjs`).
 
 **Match force to the failure.** `MUST` and `ALWAYS` are for a rule the agent knows and rationalises past under pressure. A wrong shape or a missed step is fixed by a worked example or a checklist. An "unless it matters" clause on a working rule hands the agent its excuse; leave it off.
 

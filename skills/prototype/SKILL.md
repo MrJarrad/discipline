@@ -1,9 +1,10 @@
 ---
 name: prototype
 description: >-
-  Use for a quick concept, explore the X approach, v2 of Y to explore, or a state,
-  data-shape or what-should-this-look-like question: throwaway code (terminal app
-  or UI variants), deleted or absorbed after.
+  Use for a quick concept, try the X approach in code, v2 of Y to try, or a
+  state, data-shape or what-should-this-look-like question: throwaway code
+  (terminal app or UI variants), deleted or absorbed after. Requirements still
+  forming is discover-scope.
 ---
 
 # Prototype

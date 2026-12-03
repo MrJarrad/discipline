@@ -1,9 +1,9 @@
 ---
 name: dispatch-brief
 description: >-
-  Use before writing any Agent, subagent or helper-session dispatch prompt: point
-  at the contract, keep it scoped, name the job, model, skills and evidence. Who
-  does it is routing; which model is model-routing.
+  Use before writing any Agent, subagent or thread brief: point at the contract,
+  keep it scoped, name the job, model, skills and evidence. Who does it is
+  routing; which model is model-routing.
 ---
 
 # Dispatch Brief
@@ -34,6 +34,7 @@ line: [INTERROGATE.md](references/INTERROGATE.md).
 | 3 | Reference site/shot | capture folder | path, matches | diff vs capture |
 | 4 | Itemisation, bug, one-liner | operator's words | quoted lock row; grill | row demoed |
 | 5 | Feel or taste ask | none yet | `grilling`, no brief | the lock |
+| 5a | One open piece, no contract | operator's words | `Size: open` | his look at the link |
 | 6 | Plugin/skill/release | ask quoted | gates, version | green |
 | 7 | Fix round | feedback + contract | sha reviewed | rows cleared |
 | 8 | Research, blue-sky | question, whole | givens fixed, unknown invited | sourced rec |
@@ -82,7 +83,7 @@ kinds only, quote plus its source, banned mechanism content, gate-enforced:
 
 - **Goal** — what exists when done.
 - **Context** — contract pointer, repo/branch/cwd, primer.
-- **Constraints** — rulings quoted, gates, a literal `Skills:` line, push policy; **worktree name** (job kind + sha), **gate timeout** (suite length, foreground), **`Rung:`** (`routing` § Rung ladder) with done-when in its terms, **`Size:`** (`line | component | system`, `doer-rules.md` § Size class) fixing the gate set, skill count, evidence, screenshots and upload policy for the job. Geometry/pipeline briefs state their **invariants** — what must not change. **A look value binds every consumer to one token** — list consumers ([VALUE-CONSUMERS.md](references/VALUE-CONSUMERS.md)). A **measurement-named AC** (ratio, ΔE, CV) checks at the operator's crop first. A gate brief names **the contract path read at run time**; a pinning gate converts now. **Every brief above `line` carries the fixed House rules block** — [HOUSE-RULES.md](references/HOUSE-RULES.md), copied whole, never restated.
+- **Constraints** — rulings quoted, gates, a `Skills:` line, push policy; a line-start **`Worktree: <absolute path>`** (job kind + sha; the gate reads it), **gate timeout** (suite length, foreground), **`Rung:`** (`routing` § Rung ladder) with done-when in its terms, **`Size:`** (`line | open | component | system`, `doer-rules.md` § Size class). Geometry/pipeline briefs state their **invariants**. **A look value binds every consumer to one token** — list consumers ([VALUE-CONSUMERS.md](references/VALUE-CONSUMERS.md)). A **measurement-named AC** (ratio, ΔE, CV) checks at the operator's crop first. A gate brief names **the contract path read at run time**; a pinning gate converts now. **Every brief above `line` carries the fixed House rules block** — [HOUSE-RULES.md](references/HOUSE-RULES.md), copied whole.
 - **Done-when** — the contract's verification; for UI, motion or prototype work **the preview built, published, opening hydrated, no error, link sent** to a page showing the change (`link-first-look-rounds`; `present-for-review` § Link checks); the operator is the cheapest visual gate. **DO:** *"Rebuilt; re-run it."* **DON'T:** screenshot packs. Built-region after-yes proof is **pixel proof at the operator's framing** — computed-style reads are not proof ([ACCURACY.md](references/ACCURACY.md)). **The read-back precedes the build**: above line, the doer's first return is `## Read-back` and it stops for `next: parent (go?)` before any edit — never on `line`, gate-warned; the thread's reply is one line (`doer-rules.md` § You are the doer; `spend-levers` rules 1, 3, 2026-09-22). Evidence is the ledger plus gate tails only, narrative to the progress file (`spend-levers` rule 2). **The read-back states which object a dimension sizes** — a bare number ("48 or 64px wide") is read back against the thing it measures (board, canvas, instance) before dispatch ("48 or 64px" built as a 48px canvas made a 12px stick). **The brief restates the visible behaviour as a pixel check, not just the mechanism**, and states any thread trade against the look in the read-back, before the build (`hoverboard-loader-curve-lessons-2026-09-28` items 3–4). **Verification inside a job is one deterministic repro plus three reps** — a heavier sweep is its own job, after the fix (`doer-rules.md` § Size class). **A UI job's done-when names a driven row per control type** ([ACCURACY.md](references/ACCURACY.md)). **A media-touching job's done-when names the `media-load-probe.mjs` count** (deployed build, phone viewport, CPU+network throttle, Chromium+WebKit) at 0 — `media-loading`.
 - **`## Interrogated`** — result, or "inline, clear".
 - **`## Progress`** — the progress-file path, above line (`doer-rules.md` § You are the
@@ -106,8 +107,7 @@ A reviewer dispatch carries the diff-against-contract brief, the verdict heading
 
 Label: `job-(model)`; `description` leads with surface — `cloud —
 job (model): task` or `local`. Open the brief with `Job: build|design|research|review|release|plan`. Effort tier: `routine | contested | high-stakes`.
-Bash that launches an agent carries the same label (gate-enforced). `sonnet` is the default, not a ceiling; `haiku` for mechanical; any tier runs as a child
-when the job calls for it, justified in `## Interrogated` (`model-routing`).
+A Bash agent launch carries the same label. Model and effort come from `model-routing`; above `sonnet` is justified in `## Interrogated`.
 
 ## State (untrusted draft; verify)
 
@@ -131,7 +131,7 @@ Every continuation or slice brief carries `## State (untrusted draft; verify)`: 
 [ ] Pixel proof named after the yes
 [ ] Brief interrogated (or inline, clear); `## Interrogated` recorded
 [ ] `## Progress` path named (above line)
-[ ] `Size:` named (line | component | system) and the process matches it
+[ ] `Size:` named (line | open | component | system) and the process matches it
 [ ] House rules block copied whole (above line)
 [ ] Source-contract lock rows are export-silent | export-vs-ruling | operator-round only
 ```

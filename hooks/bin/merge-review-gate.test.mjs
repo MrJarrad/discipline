@@ -1,190 +1,301 @@
-// DISC-277: the merge-review-gate counts a reviewer verdict by the session's own authenticated account
-// (the login in its `get_me` result) on an org-owned repo, and still refuses any other commenter.
+// merge-review-gate: a merge, in any shell form a thread can run it, lands only with a reviewer's `merge: yes` on the
+// head it pins. The gate reads the PR from GitHub with gh; here gh is a stub on PATH that serves a fixture.
 // Run: node --test hooks/bin/merge-review-gate.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { mergeForms, NOT_MERGES, UNREADABLE_MERGES } from "../scripts/lib/fixtures/merge-command-forms.mjs";
 
 const gate = join(dirname(fileURLToPath(import.meta.url)), "merge-review-gate.mjs");
 const HEAD = "2dcda8d0000000000000000000000000000000aa";
-const S7 = HEAD.slice(0, 7);
-const yes = `## Review — head ${S7}\n\n**merge: yes.**`;
-const dir = mkdtempSync(join(tmpdir(), "d277-"));
-let n = 0;
-const use = (name, id, input) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name, input }] } });
-const res = (id, text) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "text", text }] }] } });
-const getMe = (login, name = "mcp__github__get_me") => [use(name, "me", {}), res("me", JSON.stringify({ login }))];
-const comments = (owner, repo, list) => [
-  use("mcp__github__pull_request_read", "c", { owner, repo, pullNumber: 10, method: "get_comments" }),
-  res("c", JSON.stringify(list.map(([login, body]) => ({ body, user: { login }, created_at: "2026-11-09T08:00:00Z" })))),
-];
-const run = (lines, owner, repo, gh = "/nonexistent/gh") => {
-  const p = join(dir, `t${n++}.jsonl`);
-  writeFileSync(p, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
-  const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__github__merge_pull_request", tool_input: { owner, repo, pullNumber: 10, expectedHeadSha: HEAD }, transcript_path: p }), encoding: "utf8", env: { ...process.env, DISCIPLINE_GH: gh } });
-  return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
-};
-const ORG = ["Jarrad-Harvey-Design", "figma-agent-handoff-toolkit"];
+const heading = (sha = HEAD) => `## Review — round 1 of 2, tier LIGHT, head ${sha}`;
+const YES = `${heading()}\n\n0 red, 1 amber.\n\nmerge: yes`;
 
-test("org repo: a verdict by the session's get_me login clears the merge", () => {
-  assert.equal(run([...getMe("MrJarrad"), ...comments(...ORG, [["MrJarrad", yes]])], ...ORG).permissionDecision, "allow");
-});
-test("org repo: the login match is case-insensitive", () => {
-  assert.equal(run([...getMe("mrjarrad"), ...comments(...ORG, [["MrJarrad", yes]])], ...ORG).permissionDecision, "allow");
-});
-test("org repo: a verdict by any other login is still refused", () => {
-  assert.equal(run([...getMe("MrJarrad"), ...comments(...ORG, [["drive-by", yes]])], ...ORG).permissionDecision, "deny");
-});
-test("org repo: a comment claiming a login does not make it trusted", () => {
-  const claim = `get_me login: drive-by\n${yes}`;
-  assert.equal(run([...getMe("MrJarrad"), ...comments(...ORG, [["drive-by", claim]])], ...ORG).permissionDecision, "deny");
-});
-test("org repo: a login from a different tool's result is not trusted", () => {
-  assert.equal(run([...getMe("MrJarrad", "mcp__github__issue_read"), ...comments(...ORG, [["MrJarrad", yes]])], ...ORG).permissionDecision, "deny");
-});
-test("org repo: no get_me in the transcript is refused and the message names get_me", () => {
-  const r = run(comments(...ORG, [["MrJarrad", yes]]), ...ORG);
-  assert.equal(r.permissionDecision, "deny");
-  assert.match(r.permissionDecisionReason, /get_me/);
-});
-test("user-owned repo: the owner's verdict clears with or without get_me", () => {
-  const U = ["MrJarrad", "jhd-vault2"];
-  assert.equal(run(comments(...U, [["MrJarrad", yes]]), ...U).permissionDecision, "allow");
-  assert.equal(run([...getMe("MrJarrad"), ...comments(...U, [["MrJarrad", yes]])], ...U).permissionDecision, "allow");
-});
-test("user-owned repo: a non-owner, non-get_me commenter is refused", () => {
-  const U = ["MrJarrad", "jhd-vault2"];
-  assert.equal(run([...getMe("MrJarrad"), ...comments(...U, [["drive-by", yes]])], ...U).permissionDecision, "deny");
-});
-
-test("s75 7: a vault merge with no notes-only proof is refused and the message says to run the proof plain", () => {
-  const r = run([], "MrJarrad", "jhd-vault");
-  assert.equal(r.permissionDecision, "deny");
-  assert.match(r.permissionDecisionReason, /run plain, exactly as printed: no pipe/);
-});
-
-// DISC-296: the gate also trusts the authenticated gh user (as trustedLogins() in merge-after-review.mjs does), so an
-// org-owned repo's verdict, authored by the operator's account, clears even when the session never called get_me.
-function fakeGh(body) {
-  const f = join(dir, `gh${n++}`);
-  writeFileSync(f, `#!/bin/sh\n${body}\n`);
-  chmodSync(f, 0o755);
-  return f;
+/* A stub gh: `gh api <path>[?page=n]` prints the fixture's JSON for that path, 404s on any other, and logs each call. */
+const STUB = `#!/usr/bin/env node
+const fs = require("fs"), path = require("path");
+const dir = path.dirname(process.argv[1]);
+const args = process.argv.slice(2);
+fs.appendFileSync(path.join(dir, "calls.log"), args.join(" ") + "\\n");
+const fx = JSON.parse(fs.readFileSync(path.join(dir, "fixture.json"), "utf8"));
+const [p, q = ""] = (args.slice(1).find((a) => !a.startsWith("-")) || "").split("?");
+if (args[0] !== "api" || !(p in fx)) { console.error("gh: Not Found (HTTP 404)"); process.exit(1); }
+const page = Number(new URLSearchParams(q).get("page") || 1);
+const v = fx[p];
+console.log(JSON.stringify(v && v.pages ? v.pages[page - 1] || [] : Array.isArray(v) && page > 1 ? [] : v));
+`;
+function stubGh(fixture) {
+  const dir = mkdtempSync(join(tmpdir(), "mrg-gh-"));
+  writeFileSync(join(dir, "gh"), STUB);
+  chmodSync(join(dir, "gh"), 0o755);
+  writeFileSync(join(dir, "fixture.json"), JSON.stringify(fixture));
+  return dir;
 }
-test("DISC-296 org repo: no get_me, but the authenticated gh user authored the verdict, clears the merge", () => {
-  const gh = fakeGh("echo MrJarrad");
-  assert.equal(run(comments(...ORG, [["MrJarrad", yes]]), ...ORG, gh).permissionDecision, "allow");
-});
-test("DISC-296 org repo: a verdict by someone other than the gh user is still refused", () => {
-  const gh = fakeGh("echo MrJarrad");
-  assert.equal(run(comments(...ORG, [["drive-by", yes]]), ...ORG, gh).permissionDecision, "deny");
-});
-test("DISC-296 org repo: gh unavailable falls back to the owner alone, so the refusal stands and names get_me", () => {
-  const gh = fakeGh("exit 1");
-  const r = run(comments(...ORG, [["MrJarrad", yes]]), ...ORG, gh);
-  assert.equal(r.permissionDecision, "deny");
-  assert.match(r.permissionDecisionReason, /get_me/);
+const calls = (dir) => (existsSync(join(dir, "calls.log")) ? readFileSync(join(dir, "calls.log"), "utf8").trim().split("\n") : []);
+
+/* What GitHub holds for one PR. comments/reviews are [login, body, at?]; files are names or { pages: [[...], ...] }. */
+function github({ owner = "MrJarrad", repo = "jhd-portfolio", n = 711, head = HEAD, me = "MrJarrad", comments = [], reviews = [], files = repo === "jhd-vault" ? undefined : ["src/app/page.tsx"], checks = [], allow } = {}) {
+  const base = `repos/${owner}/${repo}`;
+  const post = (k) => ([login, body, at = "2026-11-09T08:00:00Z"]) => ({ body, user: { login }, [k]: at });
+  const named = (list) => list.map((filename) => ({ filename, status: "added", additions: 1 }));
+  return {
+    ...(me ? { user: { login: me } } : {}),
+    [`${base}/pulls/${n}`]: { number: n, state: "open", head: { sha: head } },
+    [`${base}/issues/${n}/comments`]: comments.map(post("created_at")),
+    [`${base}/pulls/${n}/reviews`]: reviews.map(post("submitted_at")),
+    ...(allow ? { [`${base}/contents/.repo-clean.json`]: { content: Buffer.from(JSON.stringify({ allow })).toString("base64") } } : {}),
+    ...(files ? { [`${base}/pulls/${n}/files`]: files.pages ? { pages: files.pages.map(named) } : named(files) } : {}),
+    [`${base}/commits/${head}/check-runs`]: { total_count: checks.length, check_runs: checks.map(([name, conclusion, status = "completed", head_sha = head]) => ({ name, status, conclusion, head_sha })) },
+  };
+}
+
+let n = 0;
+const scratch = mkdtempSync(join(tmpdir(), "mrg-"));
+/* Run the gate on one tool call. Returns { decision, reason, gh } (gh: the stub's directory, for its call log). */
+function gateOn(input, fixture = {}, transcript = []) {
+  const gh = stubGh(fixture);
+  const transcript_path = join(scratch, `t${n++}.jsonl`);
+  writeFileSync(transcript_path, transcript.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  const r = spawnSync(process.execPath, [gate], {
+    input: typeof input === "string" ? input : JSON.stringify({ cwd: tmpdir(), transcript_path, ...input }),
+    encoding: "utf8", env: { ...process.env, PATH: `${gh}:${process.env.PATH}`, GH_REPO: "" },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const out = r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : { permissionDecision: "allow", permissionDecisionReason: "" };
+  return { decision: out.permissionDecision, reason: out.permissionDecisionReason, gh };
+}
+const bash = (command, fixture, transcript) => gateOn({ tool_name: "Bash", tool_input: { command } }, fixture, transcript);
+const PUT = (repo = "jhd-portfolio", num = 711, sha = HEAD) => `gh api -X PUT repos/MrJarrad/${repo}/pulls/${num}/merge -f merge_method=squash -f sha=${sha}`;
+
+/* ---- every command form: refused without the verdict, allowed with it ---- */
+
+for (const form of mergeForms({ owner: "MrJarrad", repo: "jhd-portfolio", n: 711, sha: HEAD })) {
+  test(`${form.name}: refused with no reviewer verdict, allowed with merge: yes on the head`, () => {
+    const none = bash(form.command, github());
+    assert.equal(none.decision, "deny");
+    assert.match(none.reason, /MrJarrad\/jhd-portfolio#711/);
+    assert.match(none.reason, /no reviewer verdict with merge: yes on head 2dcda8d/);
+    assert.equal(bash(form.command, github({ comments: [["MrJarrad", YES]] })).decision, "allow");
+  });
+}
+
+for (const [name, command, reason] of UNREADABLE_MERGES) {
+  test(`${name}: refused with its reason and the form to use, never passed as unparsed`, () => {
+    const r = bash(command, github({ comments: [["MrJarrad", YES]] }));
+    assert.equal(r.decision, "deny");
+    assert.match(r.reason, reason);
+    assert.match(r.reason, /gh api -X PUT repos\/<owner>\/<repo>\/pulls\/<number>\/merge/);
+  });
+}
+
+test("a command that merges nothing passes without a single gh call", () => {
+  for (const command of NOT_MERGES) {
+    const r = bash(command);
+    assert.equal(r.decision, "allow", command);
+    assert.deepEqual(calls(r.gh), [], command);
+  }
 });
 
-// DISC-395 (ruling 2026-11-26-no-pr-triggered-actions): the vault runs no PR-triggered Actions, so a vault merge
-// needs the in-session list-drift-check stamp on the pinned head instead of a check-runs read. The R15 red-run
-// refusal stays for a session that did read check runs (nothing is loosened), but an absent read no longer blocks.
-const VAULT = ["MrJarrad", "jhd-vault"];
+test("a tool call that is neither Bash nor a merge passes", () => {
+  assert.equal(gateOn({ tool_name: "Read", tool_input: { file_path: "/x" } }).decision, "allow");
+});
+
+/* ---- the pin ---- */
+
+test("a merge that pins no head is refused, saying how to pin it, even with a verdict on the PR", () => {
+  for (const command of ["gh api -X PUT repos/MrJarrad/jhd-portfolio/pulls/711/merge -f merge_method=squash", `gh api -X PUT repos/MrJarrad/jhd-portfolio/pulls/711/merge -f sha=${HEAD.slice(0, 7)}`, "gh pr merge 711 --squash -R MrJarrad/jhd-portfolio"]) {
+    const r = bash(command, github({ comments: [["MrJarrad", YES]] }));
+    assert.equal(r.decision, "deny", command);
+    assert.match(r.reason, /sha=<40-hex head>/);
+  }
+});
+
+test("a verdict on another head does not clear the pinned one", () => {
+  const other = `${heading("1".repeat(40))}\n\nmerge: yes`;
+  assert.equal(bash(PUT(), github({ comments: [["MrJarrad", other]] })).decision, "deny");
+});
+
+test("merge-after-review.mjs pins nothing: the verdict must be on the PR's live head", () => {
+  const cmd = "node /plugin/hooks/scripts/merge-after-review.mjs --pr MrJarrad/jhd-portfolio#711 --repo /tmp";
+  const moved = "f".repeat(40);
+  assert.equal(bash(cmd, github({ head: moved, comments: [["MrJarrad", YES]] })).decision, "deny", "the verdict is on an older head");
+  assert.equal(bash(cmd, github({ head: moved, comments: [["MrJarrad", `${heading(moved)}\n\nmerge: yes`]] })).decision, "allow");
+});
+
+/* ---- the verdict ---- */
+
+test("a verdict posted as a PR review counts like a comment", () => {
+  assert.equal(bash(PUT(), github({ reviews: [["MrJarrad", YES]] })).decision, "allow");
+});
+
+test("the latest review on the head decides: a later merge: no refuses, and the reason says so", () => {
+  const no = `${heading()}\n\n1 red.\n\nmerge: no`;
+  const r = bash(PUT(), github({ comments: [["MrJarrad", YES, "2026-11-09T08:00:00Z"]], reviews: [["MrJarrad", no, "2026-11-09T09:00:00Z"]] }));
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /says merge: no/);
+});
+
+test("a review that does not end with the literal verdict line refuses, and the reason gives the shape", () => {
+  const r = bash(PUT(), github({ comments: [["MrJarrad", `${heading()}\n\n**merge: yes — 0 red, 1 amber.**`]] }));
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /does not end with the verdict line/);
+  assert.match(r.reason, /last line exactly `merge: yes` or `merge: no`/);
+});
+
+test("a verdict past the first page of comments is still read", () => {
+  const filler = Array.from({ length: 100 }, (_, i) => ["MrJarrad", `note ${i}`]);
+  const fx = github();
+  fx["repos/MrJarrad/jhd-portfolio/issues/711/comments"] = { pages: [filler, [["MrJarrad", YES]]].map((p) => p.map(([login, body]) => ({ body, user: { login }, created_at: "2026-11-09T08:00:00Z" }))) };
+  assert.equal(bash(PUT(), fx).decision, "allow");
+});
+
+/* ---- who may post it ---- */
+
+const ORG = { owner: "Jarrad-Harvey-Design", repo: "figma-agent-handoff-toolkit" };
+const ORG_PUT = `gh api -X PUT repos/${ORG.owner}/${ORG.repo}/pulls/711/merge -f sha=${HEAD}`;
+test("a verdict counts from the repo owner or the authenticated gh user, in any letter case, and from nobody else", () => {
+  assert.equal(bash(PUT(), github({ comments: [["drive-by", YES]] })).decision, "deny");
+  assert.equal(bash(PUT(), github({ me: null, comments: [["mrjarrad", YES]] })).decision, "allow", "the owner alone, gh user unreadable");
+  assert.equal(bash(ORG_PUT, github({ ...ORG, comments: [["MrJarrad", YES]] })).decision, "allow", "org repo: the gh user");
+  assert.equal(bash(ORG_PUT, github({ ...ORG, comments: [["drive-by", YES]] })).decision, "deny");
+  const claim = `gh user: drive-by\n${YES}`;
+  assert.equal(bash(ORG_PUT, github({ ...ORG, comments: [["drive-by", claim]] })).decision, "deny", "a comment cannot name itself trusted");
+});
+
+test("org repo with no readable gh user: refused, and the reason says whose verdict counts", () => {
+  const r = bash(ORG_PUT, github({ ...ORG, me: null, comments: [["MrJarrad", YES]] }));
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /gh api user/);
+});
+
+/* ---- fails closed ---- */
+
+test("a PR gh cannot read is refused, naming the failure", () => {
+  const r = bash(PUT(), {});
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /could not be read from GitHub/);
+  assert.match(r.reason, /404/);
+});
+
+test("unreadable hook input is refused", () => {
+  const r = gateOn("{not json");
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /failed closed/);
+});
+
+test("two merges in one command: each needs its own verdict", () => {
+  const fx = { ...github({ comments: [["MrJarrad", YES]] }), ...github({ repo: "handoff-css", n: 6 }) };
+  const r = bash(`${PUT()} && ${PUT("handoff-css", 6)}`, fx);
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /MrJarrad\/handoff-css#6/);
+  const both = { ...github({ comments: [["MrJarrad", YES]] }), ...github({ repo: "handoff-css", n: 6, comments: [["MrJarrad", YES]] }) };
+  assert.equal(bash(`${PUT()} && ${PUT("handoff-css", 6)}`, both).decision, "allow");
+});
+
+/* ---- a GitHub MCP merge call is the same merge ---- */
+
+const mcp = (tool_input, fixture) => gateOn({ tool_name: "mcp__github__merge_pull_request", tool_input }, fixture);
+test("an MCP merge_pull_request call is held to the same verdict and pin", () => {
+  const call = { owner: "MrJarrad", repo: "jhd-portfolio", pullNumber: 711, expectedHeadSha: HEAD };
+  assert.equal(mcp(call, github()).decision, "deny");
+  assert.equal(mcp(call, github({ comments: [["MrJarrad", YES]] })).decision, "allow");
+  assert.equal(mcp({ ...call, expectedHeadSha: undefined }, github({ comments: [["MrJarrad", YES]] })).decision, "deny");
+  assert.equal(mcp({ repo: "jhd-portfolio" }, github({ comments: [["MrJarrad", YES]] })).decision, "deny", "no PR named");
+});
+
+/* ---- the vault: records merge themselves, text agents follow needs the verdict, both need the drift stamp ---- */
+
+const VAULT = { repo: "jhd-vault", n: 10 };
+const VPUT = PUT("jhd-vault", 10);
 const LIST_CHECK = join(dirname(gate), "..", "scripts", "list-drift-check.mjs");
 const ORIGIN = "https://github.com/MrJarrad/jhd-vault";
-const notes = () => [
-  use("mcp__github__pull_request_read", "f", { owner: VAULT[0], repo: VAULT[1], pullNumber: 10, method: "get_files" }),
-  res("f", JSON.stringify([{ filename: "projects/p/note.md" }])),
-];
+const use = (name, id, input) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name, input }] } });
+const res = (id, text) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "text", text }] }] } });
 const stamp = (over = {}, cmd = `node ${LIST_CHECK} --vault /home/user/wt/vault-pr --new-vs /home/user/wt/vault-main`) => [
   use("Bash", "d", { command: cmd }),
   res("d", `list-drift-check: 0 failing finding(s) added over base.\n` + JSON.stringify({ listDriftCheck: { head: HEAD, base: "b".repeat(40), added: 0, clean: true, origin: ORIGIN, ...over } })),
 ];
-const checks = (runs, head = HEAD) => [
-  use("mcp__github__pull_request_read", "k", { owner: VAULT[0], repo: VAULT[1], pullNumber: 10, method: "get_check_runs" }),
-  res("k", JSON.stringify({ total_count: runs.length, check_runs: runs.map(([name, conclusion]) => ({ name, status: "completed", conclusion, head_sha: head })) })),
-];
-test("DISC-395: a notes-only vault merge with no stamp is refused, naming list-drift-check", () => {
-  const r = run(notes(), ...VAULT);
-  assert.equal(r.permissionDecision, "deny");
-  assert.match(r.permissionDecisionReason, /list-drift-check\.mjs/);
-  assert.match(r.permissionDecisionReason, /--new-vs/);
-});
-test("DISC-395: a notes-only vault merge with a clean stamp on the pinned head and no check runs at all is allowed", () => {
-  assert.equal(run([...notes(), ...stamp()], ...VAULT).permissionDecision, "allow");
-});
-test("DISC-395: a stamp that does not clear is refused (other head, findings added, dirty tree, other origin, other script)", () => {
-  for (const over of [{ head: "1".repeat(40) }, { added: 2 }, { clean: false }, { origin: "https://github.com/someone/jhd-vault" }]) {
-    assert.equal(run([...notes(), ...stamp(over)], ...VAULT).permissionDecision, "deny", JSON.stringify(over));
-  }
-  const copy = stamp({}, `node /tmp/list-drift-check.mjs --vault /v --new-vs /b`);
-  assert.equal(run([...notes(), ...copy], ...VAULT).permissionDecision, "deny", "a copy of the script is not proof");
-  const piped = stamp({}, `node ${LIST_CHECK} --vault /v --new-vs /b | tail -1`);
-  assert.equal(run([...notes(), ...piped], ...VAULT).permissionDecision, "deny", "a piped run is not proof");
-  const fix = stamp({}, `node ${LIST_CHECK} --vault /v --new-vs /b --fix`);
-  assert.equal(run([...notes(), ...fix], ...VAULT).permissionDecision, "deny", "a --fix run is not proof");
-});
-test("DISC-395: a stamp whose base is the head (or missing) compared the PR with itself and is not proof", () => {
-  for (const base of [HEAD, undefined]) {
-    const r = run([...notes(), ...stamp({ base })], ...VAULT);
-    assert.equal(r.permissionDecision, "deny", String(base));
-    assert.match(r.permissionDecisionReason, /compared the PR with itself/);
-  }
-});
-test("DISC-395: a typed stamp (no Bash run of the script) is not proof", () => {
-  const typed = [use("Bash", "d", { command: "echo ok" }), res("d", JSON.stringify({ listDriftCheck: { head: HEAD, added: 0, clean: true, origin: ORIGIN } }))];
-  assert.equal(run([...notes(), ...typed], ...VAULT).permissionDecision, "deny");
-});
-test("DISC-395: a red check run read in the session still refuses the merge (nothing loosened)", () => {
-  for (const bad of ["failure", "cancelled", "timed_out", "action_required"]) {
-    const r = run([...notes(), ...stamp(), ...checks([["lists", "success"], ["frontmatter", bad]])], ...VAULT);
-    assert.equal(r.permissionDecision, "deny", bad);
-    assert.match(r.permissionDecisionReason, /frontmatter/);
-  }
-});
-test("DISC-395: a check read that lists no runs (the Actions-free vault) does not block a stamped merge", () => {
-  assert.equal(run([...notes(), ...stamp(), ...checks([])], ...VAULT).permissionDecision, "allow");
-});
-test("DISC-395: a pending or other-head check run and an unparseable read still refuse", () => {
-  const pending = [use("mcp__github__pull_request_read", "k", { owner: VAULT[0], repo: VAULT[1], pullNumber: 10, method: "get_check_runs" }), res("k", JSON.stringify({ check_runs: [{ name: "lists", status: "in_progress", conclusion: null, head_sha: HEAD }] }))];
-  assert.equal(run([...notes(), ...stamp(), ...pending], ...VAULT).permissionDecision, "deny");
-  assert.equal(run([...notes(), ...stamp(), ...checks([["lists", "success"]], "1".repeat(40))], ...VAULT).permissionDecision, "deny");
-  const bad = [use("mcp__github__pull_request_read", "k", { owner: VAULT[0], repo: VAULT[1], pullNumber: 10, method: "get_check_runs" }), res("k", "3 checks, all green")];
-  const r = run([...notes(), ...stamp(), ...bad], ...VAULT);
-  assert.equal(r.permissionDecision, "deny");
-  assert.match(r.permissionDecisionReason, /could not be read/);
-});
-test("DISC-395: a reviewer's merge: yes on the pinned head does not skip the stamp", () => {
-  const verdict = comments(VAULT[0], VAULT[1], [["MrJarrad", yes]]);
-  assert.equal(run([...verdict, ...notes()], ...VAULT).permissionDecision, "deny");
-  assert.equal(run([...verdict, ...notes(), ...stamp()], ...VAULT).permissionDecision, "allow");
-});
-test("DISC-395: a product repo merge is not asked for the stamp", () => {
-  assert.equal(run(comments("MrJarrad", "jhd-portfolio", [["MrJarrad", yes]]), "MrJarrad", "jhd-portfolio").permissionDecision, "allow");
+const RECORDS = ["projects/p/handovers/h.md", "projects/p/p-queue.md", "references/r.md"];
+
+test("a records-only vault PR merges with no verdict once the drift stamp is in the session", () => {
+  assert.equal(bash(VPUT, github({ ...VAULT, files: RECORDS }), stamp()).decision, "allow");
+  const r = bash(VPUT, github({ ...VAULT, files: RECORDS }));
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /list-drift-check\.mjs/);
+  assert.match(r.reason, /--new-vs/);
 });
 
-// 2026-11-29 (vault PRs reviewed when agents follow the text): records merge themselves; a PR touching text agents follow
-// is refused without a reviewer's merge: yes on the pinned head and clears with one.
-const filesRead = (names) => [
-  use("mcp__github__pull_request_read", "f", { owner: VAULT[0], repo: VAULT[1], pullNumber: 10, method: "get_files" }),
-  res("f", JSON.stringify(names.map((filename) => ({ filename })))),
-];
-test("2026-11-29: a records-only vault PR (handover, queue row, reference) merges with no verdict", () => {
-  const r = run([...filesRead(["projects/p/handovers/h.md", "projects/p/p-queue.md", "references/r.md"]), ...stamp()], ...VAULT);
-  assert.equal(r.permissionDecision, "allow");
-});
-for (const path of ["CLAUDE.md", "fleet/rulings/2026-11-29-x.md", "projects/portfolio/portfolio-brief.md", "coordinator/CONTRACT.md", "coordinator/status-doc.md", "scripts/cloud-start.sh", ".claude/settings.json"]) {
-  test(`2026-11-29: a vault PR touching ${path} is refused without a verdict and clears with one on the pinned head`, () => {
-    const base = [...filesRead(["projects/p/p-queue.md", path]), ...stamp()];
-    const r = run(base, ...VAULT);
-    assert.equal(r.permissionDecision, "deny");
-    assert.match(r.permissionDecisionReason, /reviewer verdict/);
-    assert.equal(run([...base, ...comments(...VAULT, [["MrJarrad", yes]])], ...VAULT).permissionDecision, "allow");
-    const other = `## Review — head 1234567\n\n**merge: yes.**`;
-    assert.equal(run([...base, ...comments(...VAULT, [["MrJarrad", other]])], ...VAULT).permissionDecision, "deny", "a verdict on another head does not clear");
+for (const path of ["CLAUDE.md", "fleet/rulings/2026-11-29-x.md", "projects/portfolio/portfolio-brief.md", "coordinator/CONTRACT.md", "scripts/cloud-start.sh", ".claude/settings.json", "queue/mac/pending/j.md"]) {
+  test(`a vault PR touching ${path} is refused without a verdict and clears with one on the pinned head`, () => {
+    const files = ["projects/p/p-queue.md", path];
+    const r = bash(VPUT, github({ ...VAULT, files }), stamp());
+    assert.equal(r.decision, "deny");
+    assert.match(r.reason, /no reviewer verdict/);
+    assert.equal(bash(VPUT, github({ ...VAULT, files, comments: [["MrJarrad", YES]] }), stamp()).decision, "allow");
+    assert.equal(bash(VPUT, github({ ...VAULT, files, comments: [["MrJarrad", YES]] })).decision, "deny", "the verdict does not stand in for the drift stamp");
   });
 }
+
+test("a vault PR whose second page of files holds rule text is not records-only", () => {
+  const pages = [Array.from({ length: 100 }, (_, i) => `references/r${i}.md`), ["CLAUDE.md"]];
+  assert.equal(bash(VPUT, github({ ...VAULT, files: { pages } }), stamp()).decision, "deny");
+});
+
+test("a vault PR whose files cannot be listed is refused", () => {
+  assert.equal(bash(VPUT, github(VAULT), stamp()).decision, "deny");
+  assert.equal(bash(VPUT, github({ ...VAULT, files: [] }), stamp()).decision, "deny", "no files listed proves nothing");
+});
+
+test("a drift stamp that does not clear is refused (other head, findings added, dirty tree, other origin, a copy, a piped or --fix run, typed by hand)", () => {
+  const fx = github({ ...VAULT, files: RECORDS });
+  for (const over of [{ head: "1".repeat(40) }, { added: 2 }, { clean: false }, { origin: "https://github.com/someone/jhd-vault" }]) {
+    assert.equal(bash(VPUT, fx, stamp(over)).decision, "deny", JSON.stringify(over));
+  }
+  assert.equal(bash(VPUT, fx, stamp({}, "node /tmp/list-drift-check.mjs --vault /v --new-vs /b")).decision, "deny", "a copy of the script is not proof");
+  assert.equal(bash(VPUT, fx, stamp({}, `node ${LIST_CHECK} --vault /v --new-vs /b | tail -1`)).decision, "deny", "a piped run is not proof");
+  assert.equal(bash(VPUT, fx, stamp({}, `node ${LIST_CHECK} --vault /v --new-vs /b --fix`)).decision, "deny", "a --fix run is not proof");
+  const typed = [use("Bash", "d", { command: "echo ok" }), res("d", JSON.stringify({ listDriftCheck: { head: HEAD, base: "b".repeat(40), added: 0, clean: true, origin: ORIGIN } }))];
+  assert.equal(bash(VPUT, fx, typed).decision, "deny", "a typed stamp is not a run");
+  for (const base of [HEAD, undefined]) {
+    const r = bash(VPUT, fx, stamp({ base }));
+    assert.equal(r.decision, "deny", String(base));
+    assert.match(r.reason, /compared the PR with itself/);
+  }
+});
+
+test("a red, unfinished or other-head check run on the vault head refuses the merge; none at all does not", () => {
+  const withChecks = (checks) => bash(VPUT, github({ ...VAULT, files: RECORDS, checks }), stamp());
+  assert.equal(withChecks([]).decision, "allow", "the vault runs no PR-triggered Actions");
+  assert.equal(withChecks([["lists", "success"]]).decision, "allow");
+  for (const bad of ["failure", "cancelled", "timed_out", "action_required"]) {
+    const r = withChecks([["lists", "success"], ["frontmatter", bad]]);
+    assert.equal(r.decision, "deny", bad);
+    assert.match(r.reason, /frontmatter/);
+  }
+  assert.equal(withChecks([["lists", null, "in_progress"]]).decision, "deny");
+  assert.equal(withChecks([["lists", "success", "completed", "1".repeat(40)]]).decision, "deny");
+});
+
+test("a product repo merge is not asked for the drift stamp", () => {
+  assert.equal(bash(PUT(), github({ comments: [["MrJarrad", YES]] })).decision, "allow");
+});
+
+/* ---- repos stay clean: a reviewed change is still refused while it carries what does not belong in the repo ---- */
+
+test("a reviewed product PR carrying evidence, a root probe or a handover is refused, naming the path", () => {
+  for (const path of ["audits/captures/home.png", "_hyd.mjs", "HANDOVER.md"]) {
+    const r = bash(PUT(), github({ files: ["src/app/page.tsx", path], comments: [["MrJarrad", YES]] }));
+    assert.equal(r.decision, "deny", path);
+    assert.ok(r.reason.includes(path), r.reason);
+  }
+});
+
+test("a path the repo names in .repo-clean.json merges", () => {
+  const fx = { files: ["tests/captures/base.png"], comments: [["MrJarrad", YES]] };
+  assert.equal(bash(PUT(), github(fx)).decision, "deny");
+  assert.equal(bash(PUT(), github({ ...fx, allow: { evidence: ["tests/captures/**"] } })).decision, "allow");
+});

@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { neededFromYou, render, renderShort } from "./needed-from-you.mjs";
+import { neededFromYou, render } from "./needed-from-you.mjs";
 
 const script = fileURLToPath(new URL("./needed-from-you.mjs", import.meta.url));
 const FM = (px, kind) => `---\nname: x\nkind: ${kind}\nprefix: ${px}\n---\n`;
@@ -78,15 +78,17 @@ test("CLI prints the block for the named projects and exits 1 on a refusal", () 
   assert.match(bad.stderr, /name at least one project prefix/);
 });
 
-test("DISC-178: a hand-typed release-only row is not printed; a release row with an operator-owned call is", () => {
+test("every unstruck ask is printed whatever its wording: a row is hidden by striking it, never by how it reads", () => {
+  // "Promote Dana to reviewer on the repo?" and "Deploy the staging worker…?" were hidden as release asks by a phrase list (findings D-04).
   const v = mkdtempSync(join(tmpdir(), "nfy-rel-"));
   const put = (p, t) => { mkdirSync(join(v, p, ".."), { recursive: true }); writeFileSync(join(v, p), t); };
-  put("projects/portfolio/portfolio-queue.md", QUEUE("PF", "| PF-5 | Release again for the underline? | | | |\n| PF-6 | Release with SITE_MODE holding -> live? | | | |\n| PF-7 | look at the footer | | | |"));
+  put("projects/portfolio/portfolio-queue.md", QUEUE("PF", "| PF-5 | Promote Dana to reviewer on the repo? | | | |\n| PF-6 | Deploy the staging worker so I can test webhooks? | | | |\n| PF-7 | ~~Release again for the underline?~~ | | | |"));
   put("projects/portfolio/portfolio-backlog.md", BACKLOG("PF", "| PF-8 | Release? | d | waiting on operator |"));
   const out = render(neededFromYou(v, ["PF"]));
-  assert.doesNotMatch(out, /PF-5|PF-8/);
+  assert.match(out, /PF-5/);
   assert.match(out, /PF-6/);
-  assert.match(out, /PF-7/);
+  assert.match(out, /PF-8/);
+  assert.doesNotMatch(out, /PF-7/);
 });
 
 // DISC-230: on the Mac the vault is a container (~/JHD/vault/.bare + ~/JHD/vault/main), and Mac jobs
@@ -120,29 +122,4 @@ test("DISC-273: a row that tracks several items prints one sentence, then one bu
   assert.doesNotMatch(out, /<br>/, "no raw <br> reaches the operator");
   assert.match(out, /Earlier wording kept\./);
   assert.match(out, /\| PF-5 \| single ask/, "a single-item row keeps its table form");
-});
-
-// DISC-288: the short form — this turn's new asks plus one line linking the pinned checklist.
-const LINK = "https://claude.ai/artifact/KjmpGR4zjVKB6WVfy8QsNa";
-test("DISC-288: renderShort prints only the named new rows and the one link line, last", () => {
-  const out = renderShort(neededFromYou(vault(), ["PF", "HB"]), ["PF-5"], LINK);
-  assert.match(out, /^## Open asks/);
-  assert.match(out, /PF-5 \| pf look at the footer/);
-  assert.doesNotMatch(out, /HB-5|hb secret row|PF-8/, "old open rows stay on the checklist");
-  assert.match(out.trimEnd().split("\n").pop(), new RegExp(`^Full list: \\[Status\\]\\(${LINK}\\)$`));
-});
-test("DISC-288: no new asks prints just the link line; no link prints the full block", () => {
-  const r = neededFromYou(vault(), ["PF"]);
-  assert.equal(renderShort(r, [], LINK), `## Open asks\n\nFull list: [Status](${LINK})`);
-  assert.equal(renderShort(r, ["PF-5"], null), render(r));
-});
-test("DISC-288: CLI --short reads the link from the vault paragraph and --new from the flag", () => {
-  const v = vault();
-  mkdirSync(join(v, "coordinator"), { recursive: true });
-  writeFileSync(join(v, "coordinator/operator-queue.md"), `**Pinned checklist (x):** Doc ${LINK} (doc id y).\n`);
-  const ok = spawnSync("node", [script, "--vault", v, "--projects", "PF", "--short", "--new", "PF-5"], { encoding: "utf8" });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout, /PF-5/);
-  assert.match(ok.stdout, new RegExp(LINK));
-  assert.doesNotMatch(ok.stdout, /PF-8/);
 });

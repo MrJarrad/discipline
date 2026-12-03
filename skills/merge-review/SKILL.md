@@ -123,11 +123,11 @@ it. One you could not re-validate downgrades to note.
 
 ## Verdict
 
-Open with **round N of 2** and the **tier**, the two axes, ranked findings,
-and end on the verdict line **`merge: yes — n red, n amber.`** (or `merge: no — …`). Merge is met when
-gates are green and **no red finding** is open; the thread remits.
+Open with **round N of 2** and the **tier**, the two axes, ranked findings, the counts
+(`n red, n amber`), and end on the verdict line. Merge is met when gates are green and **no red
+finding** is open; the thread remits.
 
-**Verdict shape — the one definition the merge gates parse** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. Line 1 (or below a relay's preamble) is a `##` heading spelled `## Review — round N of 2, tier X, head <40-hex>` with the full sha (s83: a plain `## Review` heading and a short sha were refused twice, handoff-css #81). The heading is markdown `##`, never bold text. DON'T: `**Reviewer — round 1 …** head 773a711` (the gate refused it, s79). The verdict line is the first line that begins `merge: yes` or `merge: no` (bold allowed: `**merge: yes.**`). Prefixes `- `, `* `, `> ` allowed. Posted by the thread for you, it adds `reviewer: <your session id>` under the heading: the id `get_session` returns for your own session, never the thread's id. A reviewer subagent has no session id and omits the line; a `reviewer:` line must start with a session id (text after is a label) or the verdict is not counted (`merge-after-review.mjs`).
+**Verdict shape, the one definition the merge gates read** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. The first line is exactly `## Review — round N of 2, tier X, head <40-hex>` with the full sha. The last line is exactly `merge: yes` or `merge: no`, nothing else on it; the counts sit on the line above.
 
 ## Baton (next owner — never Agent)
 

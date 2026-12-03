@@ -101,11 +101,6 @@ const decide = (t, extra = {}) => {
   return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
 };
 
-test("gate: a notes-only vault-pr-files result on the pinned head allows the merge with no get_files read", () => {
-  assert.equal(decide(transcript(RUN, stamp())).permissionDecision, "allow");
-  for (const origin of ["git@github.com:MrJarrad/jhd-vault.git", "https://github.com/mrjarrad/jhd-vault.git"])
-    assert.equal(decide(transcript(RUN, stamp({ origin }))).permissionDecision, "allow", origin);
-});
 
 test("gate: only the gate's own sibling script counts — a copy elsewhere, a relative path or a look-alike name is denied", () => {
   const copy = join(mkdtempSync(join(tmpdir(), "vpf-copy-")), "vault-pr-files.mjs");

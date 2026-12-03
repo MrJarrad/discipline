@@ -1,9 +1,9 @@
 ---
 name: qa-acceptance
 description: >-
-  Use when marking an issue done, closing an increment, writing a coverage ledger
-  or evidence return, or asked if a change is ready to ship: verify every
-  acceptance criterion with evidence before closing.
+  Use when marking an issue done, closing an increment, or writing a coverage
+  ledger or evidence return: verify every acceptance criterion with evidence
+  before closing. Whether a change is ready to merge is merge-review.
 ---
 
 # QA Acceptance

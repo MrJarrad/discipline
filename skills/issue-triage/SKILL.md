@@ -1,9 +1,10 @@
 ---
 name: issue-triage
 description: >-
-  Use for "there are discrepancies", "I noticed some issues", "a couple of things
-  are off", or a defect list from the operator or an audit: verify each claim,
-  then write a testable brief or record the rejection.
+  Use for "I noticed some issues", "a couple of things are off", or a defect
+  list from the operator or an audit: verify each claim, then write a testable
+  brief or record the rejection. Measuring a build against its design is
+  audit-build.
 ---
 
 # Issue Triage

@@ -8,9 +8,15 @@
             [--owner Agent|Mac|Operator]      (backlog, status open: who does it; written as the Item cell's trailing label)
             [--where "<w>"] [--why "<y>"] [--recommended "<r>"]    (queue)
             [--merge-into <ID>]  fold the text into that open row instead (dated; backlog Notes, queue Needed)
-            [--searched "<what you searched>"] every queue row needs this: the grep of the project's queue, decisions and references and what it found (DISC-272, DISC-360)
-            [--rulings '"<quote>" — <vault path>' ...] a look or behaviour ask needs these (repeat per ruling), or --rulings none-found
-                             with --searched; the row prints them (DISC-367)
+            --kind look|decision|go|info      every ask of the operator (a queue row, or a backlog row with --status "waiting on operator")
+                             says what it asks; each kind is checked by its flags, never by the row's wording:
+                               look      how something looks or behaves: --rulings '"<quote>" — <vault path>' (repeat per ruling), or
+                                         --rulings none-found with --searched; and --link <https URL he opens to look>. The row prints both (DISC-367)
+                               decision  a call between options: --searched on a queue row
+                               go        a yes to start something: --go-for merge|release|visitor-change|second-rollback|mac|destructive, and
+                                         --searched on a queue row. `release` is refused: the thread starts it (ruling 2026-10-15-release-follows-merge)
+                               info      a fact, link, file or login only he has: --searched (the vault was searched first, DISC-272)
+            [--searched "<what you searched>"] the grep of the project's queue, decisions and references and what it found (DISC-272, DISC-360)
             [--distinct]     add the row even though it resembles an open one
             [--offline]      skip the origin/main check (tests, no network)
    An open backlog row names its owner (DISC-336): the text ends `Agent.`, `Mac.` or `Operator.`, or --owner adds it, so
@@ -34,9 +40,6 @@ import { join, resolve } from "node:path";
 import { addRow, parseBacklog, parseStatus } from "./list-drift-check.mjs";
 import { discoverFiles, tableRows } from "./lib/queue-ids.mjs";
 import { highestUsed, remoteTexts, withVaultLock } from "./lib/row-alloc.mjs";
-import { LINK_ASK_REFUSAL, isLinkAsk } from "./lib/link-ask.mjs";
-import { THIN, isLookAsk, rulingsLine, rulingsProblem, thin } from "./lib/ruling-ask.mjs";
-import { RELEASE_REFUSAL, isReleaseOnlyAsk } from "./lib/release-only-ask.mjs";
 import { DRIFT_STAMP_MINUTES, driftStampFresh, writeMarker } from "./lib/row-marker.mjs";
 import { resolveVaultRoot } from "./lib/vault-root.mjs";
 
@@ -106,29 +109,74 @@ export function citedIds(text, prefix) {
   return [...new Set(String(text).match(new RegExp(`\\b${prefix}-\\d+\\b`, "g")) || [])];
 }
 
-const SEARCH_REFUSAL = "a queue ask needs --searched \"<what you grepped in the project's queue, decisions and references, and what it found>\": an answered call is relayed as built, never re-asked (DISC-360)";
+/* What an ask of the operator is, declared with --kind. Each kind's needs are flags, checked by name. */
+export const KINDS = ["look", "decision", "go", "info"];
+/* What a go is for. `release` is listed so it can be refused with the rule's reason; the rest are the gos the rules leave with him. */
+export const GO_FOR = ["merge", "release", "visitor-change", "second-rollback", "mac", "destructive"];
+const KIND_REFUSAL = "an ask of the operator names what it asks: --kind look|decision|go|info (look: how something looks or behaves, needs --rulings and --link; " +
+  "decision: a call between options; go: a yes to start something, needs --go-for; info: a fact, link, file or login only he has)";
+const RELEASE_REFUSAL = "a release of main changes already merged under the merge condition is started by the thread without asking, and he hears the outcome after in one line " +
+  "(ruling 2026-10-15-release-follows-merge). What stays his has its own flag: a change to what production visitors may see (SITE_MODE holding -> live, a new public route, " +
+  "removing the holding page) is --go-for visitor-change; a release whose promote checks failed and auto-rolled back twice is --go-for second-rollback; a look or behaviour " +
+  "change is reviewed on preview before promote, so it is --kind look with the preview link";
+const SEARCH_REFUSAL = "needs --searched \"<what you grepped in the project's queue, decisions and references, and what it found>\" (at least 3 words, 15 characters): " +
+  "an answered call is relayed as built, never re-asked, and a link or file the vault holds is used, never asked for (DISC-272, DISC-360)";
+const RULINGS_REFUSAL = "a look ask quotes the rulings the feature already has: read them first (docs/site card in the product repo, else grep the vault's decisions and answered queue rows) " +
+  "and pass --rulings '\"<quote>\" — <vault path>' (repeat per ruling), or --rulings none-found --searched \"<card + grep done>\". Code is never evidence of what was approved (DISC-367)";
+/* `"<quote>" — <path>`: a quote of at least a few words, then a vault or repo path. */
+const RULING = /^["“].{8,}["”]\s*[—–-]+\s*\S*(?:\/|\.md)\S*$/;
+const LINK = /^https:\/\/[^\s|]+$/;
+const thin = (s) => { const t = clean(s); return t.length < 15 || t.split(/\s+/).length < 3; };
+const noneFound = (list) => list.length === 1 && list[0] === "none-found";
+
+/* The reason an ask is refused, or null. Reads flags only. */
+function askProblem({ kind, to, rulings, searched, link, goFor }) {
+  if (!KINDS.includes(kind)) return KIND_REFUSAL;
+  if (kind === "look") {
+    if (!rulings.length) return `--kind look: ${RULINGS_REFUSAL}`;
+    if (noneFound(rulings)) { if (thin(searched)) return `--kind look: --rulings none-found ${SEARCH_REFUSAL}`; }
+    else {
+      const bad = rulings.find((r) => !RULING.test(r));
+      if (bad) return `--kind look: ruling ${JSON.stringify(bad)} is not \`"<quote>" — <vault path>\`: quote the operator's words and name the file they are in`;
+    }
+    if (!LINK.test(clean(link))) return "--kind look: needs --link <the https URL he opens to look> (a preview page, a Figma frame): a look ask with nothing to look at is not ready to raise";
+    return null;
+  }
+  if (kind === "go") {
+    if (!GO_FOR.includes(goFor)) return `--kind go: needs --go-for ${GO_FOR.join("|")} (a go that is none of these is a call between options: --kind decision)`;
+    if (goFor === "release") return `--kind go --go-for release: ${RELEASE_REFUSAL}`;
+  }
+  if ((to === "queue" || kind === "info") && thin(searched)) return `--kind ${kind}: ${SEARCH_REFUSAL}`;
+  return null;
+}
+
 const OWNERS = ["Agent", "Mac", "Operator"];
 const OWNER_END = /\b(Agent|Mac|Operator)\.?\s*$/;
 
-export function rowAdd({ vault, prefix, to, text, raised, where, why, recommended, offline, status, mergeInto, distinct, searched, owner, rulings }) {
+export function rowAdd({ vault, prefix, to, text, raised, where, why, recommended, offline, status, mergeInto, distinct, searched, owner, rulings, kind, link, goFor }) {
   const warnings = [];
   const fail = (reason) => ({ ok: false, reason, warnings });
   if (!/^[A-Z]{2,4}$/.test(String(prefix || ""))) return fail(`--prefix must be a project prefix like PF, got "${prefix ?? ""}"`);
   if (to !== "queue" && to !== "backlog") return fail("--to must be queue or backlog");
   if (!clean(text)) return fail("--text is required");
   if (status !== undefined && (to !== "backlog" || !["open", "waiting on operator", "idea"].includes(status))) return fail("--status applies to a backlog row and is `open`, `waiting on operator` or `idea` (an idea is `idea`; it becomes `open` only on the operator's go)");
-  // DISC-178: an ask the operator can act on is a row; "release?" is not (ruling 2026-10-15-release-follows-merge).
-  if ((to === "queue" || status === "waiting on operator") && isReleaseOnlyAsk(clean(text), [where, why, recommended].map(clean).join(" "))) return fail(`release-only ask refused — ${RELEASE_REFUSAL}`);
-  // DISC-272: a link/file/node ask is raised only after the vault was searched.
-  if ((to === "queue" || status === "waiting on operator") && isLinkAsk(clean(text)) && thin(clean(searched))) return fail(clean(searched) ? `link-ask refused — --searched is too thin: ${THIN.replace("--rulings none-found needs --searched", "it needs --searched")}` : `link-ask refused — ${LINK_ASK_REFUSAL}`);
-  // DISC-367: a look or behaviour ask quotes the rulings it was checked against (lesson 2026-11-24-s110).
-  const lookAsk = !mergeInto && (to === "queue" || status === "waiting on operator") && isLookAsk(text, where, why);
-  if (lookAsk) { const p = rulingsProblem(rulings, searched); if (p) return fail(`look-or-behaviour ask refused — ${p}`); }
-  if (lookAsk) text = `${clean(text)} ${rulingsLine(rulings, searched)}`;
-  // DISC-360 R1: every other ask of the operator (a decision, a fact) says what the project's queue, decisions and references held (lessons s41-s56: answered calls were re-asked).
-  else if (to === "queue" && !mergeInto) {
-    if (thin(clean(searched))) return fail(`${SEARCH_REFUSAL}${clean(searched) ? ` (--searched is too thin: at least 3 words, 15 characters)` : ""}`);
-    why = `${clean(why)} Searched: ${clean(searched)}`.trim(); // the Why cell, so the row-similarity check reads only the ask
+  // An ask of the operator (a queue row, a `waiting on operator` backlog row) declares its kind; a fold-in joins a row that already did.
+  const ask = !mergeInto && (to === "queue" || status === "waiting on operator");
+  if (!ask && [kind, link, goFor].some((v) => v !== undefined)) return fail("--kind, --link and --go-for apply to an ask of the operator: a new queue row, or a backlog row with --status \"waiting on operator\"");
+  if (ask) {
+    const list = (rulings || []).map(clean).filter(Boolean);
+    const problem = askProblem({ kind, to, rulings: list, searched, link, goFor });
+    if (problem) return fail(problem);
+    if (kind !== "look" && (list.length || link !== undefined)) return fail(`--rulings and --link belong to --kind look, not --kind ${kind}`);
+    if (kind !== "go" && goFor !== undefined) return fail(`--go-for belongs to --kind go, not --kind ${kind}`);
+    if (kind === "look") {
+      // The row prints what was checked and where he looks.
+      text = `${clean(text)} ${noneFound(list) ? `Rulings: none found — searched: ${clean(searched)}` : `Rulings: ${list.join(" ; ")}`}`;
+      if (to === "queue") where = clean(where).includes(clean(link)) ? clean(where) : `${clean(where)} ${clean(link)}`.trim();
+      else text = `${text} Link: ${clean(link)}`;
+    } else if (to === "queue") {
+      why = `${clean(why)} Searched: ${clean(searched)}`.trim(); // the Why cell, so the row-similarity check reads only the ask
+    }
   }
   if (/\|/.test(clean(text) + clean(where) + clean(why) + clean(recommended))) return fail("cell text must not contain | (it would split the row)");
   // DISC-336: an open backlog row names its owner so the ranker can class it; a merge folds into an existing row and needs none.
@@ -202,14 +250,14 @@ function main() {
   for (let i = 0; i < argv.length; i++) {
     if (!argv[i].startsWith("--")) { console.error(`row-add: unexpected argument "${argv[i]}"`); process.exit(2); }
     const k = argv[i].slice(2);
-    if (k === "rulings") (a.rulings ||= []).push(argv[++i]);
+    if (k === "rulings") (a.rulings ||= []).push(argv[++i] ?? "");
     else a[k] = k === "offline" || k === "distinct" ? true : argv[++i];
   }
   if (!a.vault || !a.prefix || !a.to || !a.text) {
-    console.error("usage: row-add --vault <root> --prefix PF --to backlog|queue --text \"…\" [--raised d] [--status \"waiting on operator\"] [--where w --why y --recommended r] [--merge-into ID | --distinct] [--searched \"…\"] [--rulings \"…\"] [--offline]");
+    console.error("usage: row-add --vault <root> --prefix PF --to backlog|queue --text \"…\" [--raised d] [--status \"waiting on operator\"] [--kind look|decision|go|info] [--where w --why y --recommended r] [--merge-into ID | --distinct] [--searched \"…\"] [--rulings \"…\"] [--link https://…] [--go-for …] [--offline]");
     process.exit(2);
   }
-  const res = rowAdd({ vault: resolveVaultRoot(a.vault), prefix: a.prefix, to: a.to, text: a.text, raised: a.raised, where: a.where, why: a.why, recommended: a.recommended, status: a.status, offline: Boolean(a.offline), mergeInto: a["merge-into"], distinct: Boolean(a.distinct), searched: a.searched, owner: a.owner, rulings: a.rulings });
+  const res = rowAdd({ vault: resolveVaultRoot(a.vault), prefix: a.prefix, to: a.to, text: a.text, raised: a.raised, where: a.where, why: a.why, recommended: a.recommended, status: a.status, offline: Boolean(a.offline), mergeInto: a["merge-into"], distinct: Boolean(a.distinct), searched: a.searched, owner: a.owner, rulings: a.rulings, kind: a.kind, link: a.link, goFor: a["go-for"] });
   for (const w of res.warnings || []) console.error(`row-add: warning — ${w}`);
   if (!res.ok) { console.error(`row-add: refused — ${res.reason}`); process.exit(1); }
   // s76 L3: the next-free marker is raised in both list files; a commit stages both.

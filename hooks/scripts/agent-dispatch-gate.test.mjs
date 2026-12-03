@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync, execFileSync } from "node:child_process";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -69,7 +69,8 @@ export const WELL_FORMED = {
     // which keeps this fixture's "prints nothing" test meaningful without
     // depending on any real machine's actual worktree state.
     "**Context.** Contract: the design-handoff pair at the path below; repo ~/JHD/no-such-fixture-repo/main, branch chore/foundations.",
-    "**Constraints.** Standing rules: doer-rules.md. Skills: quality, test-first, handoff-to-code.",
+    "**Constraints.** Standing rules: doer-rules.md.",
+    "Skills: quality, test-first, handoff-to-code",
     "**Done-when.** unbound-custom-props and the checksum test are green.",
     "",
     "## Locked decisions",
@@ -203,7 +204,7 @@ test("the hook process allows a fixable dispatch with the repaired input and say
 });
 
 test("the hook process allows a warn-only dispatch with no updatedInput", () => {
-  const prompt = WELL_FORMED.prompt.replace(/Skills:.*handoff-to-code\./, "");
+  const prompt = WELL_FORMED.prompt.replace(/^Skills:.*\n/m, "");
   const out = JSON.parse(run({ tool_name: "Agent", tool_input: { ...WELL_FORMED, prompt } }).stdout).hookSpecificOutput;
   assert.equal(out.permissionDecision, "allow");
   assert.equal(out.updatedInput, undefined);
@@ -231,20 +232,55 @@ test("a prompt with no Skills: line warns for every persona, not just build verb
     const verdict = checkAgentDispatch({
       ...WELL_FORMED,
       subagent_type: persona,
-      prompt: WELL_FORMED.prompt.replace(/Skills:.*handoff-to-code\./, ""),
+      prompt: WELL_FORMED.prompt.replace(/^Skills:.*\n/m, ""),
     });
     assert.equal(verdict.ok, true, persona);
     const note = verdict.notes.find((n) => n.item === "skills");
     assert.equal(note.kind, "warning", persona);
-    assert.match(note.text, /a brief naming none is malformed/);
+    assert.match(note.text, /`Skills:` line/);
+    assert.match(note.text, /`Skills: none`/);
   }
 });
 
-test("checkSkillsNamed passes on any non-empty Skills: line", () => {
-  assert.equal(checkSkillsNamed("Constraints. Skills: quality."), null);
-  assert.equal(checkSkillsNamed("Constraints. skill: motion, capture-figma."), null);
-  assert.notEqual(checkSkillsNamed("Constraints. Skills: ."), null);
-  assert.notEqual(checkSkillsNamed("No skills line at all."), null);
+test("a line-start Skills: line naming at least one real skill passes: bare, comma list, plugin:skill, bold", () => {
+  for (const line of [
+    "Skills: quality",
+    "Skills: quality, test-first, handoff-to-code",
+    "Skills: quality; test-first.",
+    "Skills: discipline:test-first",
+    "Skills: `quality`, `motion`",
+    "**Skills:** quality",
+    "Skills: not-a-skill-anywhere, quality", // at least one exists
+    "Skills: quality (the done bar), test-first (red first)", // a gloss after the name
+  ]) assert.equal(checkSkillsNamed(`Job: build\n${line}\n## Goal\nx`), null, line);
+  assert.equal(checkSkillsNamed("Skills: quality"), null, "no Job: line is needed when a skill is named");
+});
+
+test("every skill folder in the plugin is a name the line may carry", () => {
+  for (const name of readdirSync(join(repo, "skills"))) assert.equal(checkSkillsNamed(`Skills: ${name}`), null, name);
+});
+
+test("a Skills: line that names no real skill, or sits mid-sentence, warns", () => {
+  for (const prompt of [
+    "Job: build\nSkills: none to load (read-only audit)", // slipped: read as a name (findings D-15)
+    "Job: build\nThis needs design skills: be careful.", // slipped: no Skills line at all
+    "Job: build\nConstraints. Skills: quality.", // mid-line
+    "Job: build\nskill: motion, capture-figma.",
+    "Job: build\nSkills: .",
+    "Job: build\nSkills:",
+    "Job: build\nSkills: be careful",
+    "Job: build\nSkills: not-a-skill-anywhere",
+    "Job: build\nSkills: :quality",
+    "No skills line at all.",
+  ]) assert.equal(checkSkillsNamed(prompt)?.item, "skills", prompt);
+});
+
+test("the literal `Skills: none` passes only on a brief that has its Job: line", () => {
+  assert.equal(checkSkillsNamed("Job: review\nSkills: none\n## Goal\nx"), null);
+  assert.equal(checkSkillsNamed("**Job:** research\nSkills: none"), null);
+  assert.equal(checkSkillsNamed("Skills: none\n## Goal\nx")?.item, "skills", "no Job: line");
+  assert.equal(checkSkillsNamed("Job: review\nSkills: None")?.item, "skills");
+  assert.equal(checkSkillsNamed("Job: review\nSkills: none needed")?.item, "skills");
 });
 
 // --- Source-contract lock rows (1.92.0, Change 1) --------------------------
@@ -255,7 +291,7 @@ const SOURCE_CONTRACT_WELL_FORMED = {
     "You are the Engineer.",
     "## Source contract",
     "- Export: /abs/design-handoff-nav.md · nodes: #12, #14",
-    "**Constraints.** Skills: quality, handoff-to-code.",
+    "Skills: quality, handoff-to-code",
     "",
     "## Locked decisions",
     "| # | Operator said (verbatim) | Source |",
@@ -555,8 +591,8 @@ test("registerLaneFromPrompt writes a lane entry for a real ## Progress path, st
     assert.equal(entries[0].path, "/Users/x/vault/main/projects/p/evidence/2026-09-25/progress.md");
     assert.equal(entries[0].sessionId, "parent-session-abc");
     assert.equal(entries[0].dispatchedAt, 1000);
-    assert.deepEqual(entries[0].fired, []);
-    assert.equal(entries[0].repo, `${process.env.HOME}/JHD/no-such-fixture-repo/main`, "the Repo line off the brief must be recorded on the row too");
+    assert.deepEqual(Object.keys(entries[0]).sort(), ["dispatchedAt", "path", "repo", "sessionId"], "the row carries only fields something reads");
+    assert.equal(entries[0].repo, null, "no Worktree: line, so no repo is guessed from the brief's prose");
   } finally {
     delete process.env.DISCIPLINE_PROGRESS_REGISTRY;
   }
@@ -635,26 +671,58 @@ test("hooks.json fires the gate on Agent dispatches", () => {
 // before dispatching into a repo that may already have work in flight;
 // never a deny) ------------------------------------------------------------
 
-test("findRepoContext reads a backticked Repo path and a relative worktree path, joined against it", () => {
-  const prompt = "## Context\n- Repo `~/JHD/portfolio`, worktree `worktrees/fix-1f8b8b4-nav`.\n";
-  assert.deepEqual(findRepoContext(prompt), {
-    repoPath: `${process.env.HOME}/JHD/portfolio`,
-    worktreePath: `${process.env.HOME}/JHD/portfolio/worktrees/fix-1f8b8b4-nav`,
-  });
+test("findRepoContext reads the line-start Worktree: path, bare or as the Source contract's list item, and nothing else", () => {
+  for (const [prompt, want] of [
+    ["## Context\nWorktree: /home/user/wt/a\n", "/home/user/wt/a"],
+    ["## Source contract\n- Export: /x/e.md\n- Worktree: /home/user/wt/b · the doer quotes the companion it read\n", "/home/user/wt/b"],
+    ["Worktree: `/home/user/wt/c`\n", "/home/user/wt/c"],
+    ["Worktree: ~/JHD/portfolio/worktrees/fix-1", `${process.env.HOME}/JHD/portfolio/worktrees/fix-1`],
+    ["**Worktree:** /home/user/wt/d", "/home/user/wt/d"],
+    ["Worktree: /home/user/wt/e.\n", "/home/user/wt/e"],
+    ["Worktree: /home/user/wt/first\nWorktree: /home/user/wt/second", "/home/user/wt/first"],
+  ]) assert.equal(findRepoContext(prompt)?.worktreePath, want, prompt);
 });
 
-test("findRepoContext reads a bare (non-backticked) Repo path with no worktree named", () => {
-  const prompt = "Context: repo ~/JHD/portfolio/main, branch chore/foundations.";
-  assert.deepEqual(findRepoContext(prompt), { repoPath: `${process.env.HOME}/JHD/portfolio/main`, worktreePath: null });
+test("findRepoContext reads no path out of prose: sentences that name a repo or a worktree are not the line", () => {
+  for (const prompt of [
+    "Do not touch the repo /home/user/jhd-vault. Work in a worktree, never a root clone.", // read the vault as repo and worktree (findings D-06)
+    "do not write to either repo (use a copy under /tmp/x/d-work/ if unsure)", // filed d-work as the repo
+    "Repository: /home/user/wt/a\nCheckout: /home/user/wt/a",
+    "## Context\n- Repo `~/JHD/portfolio`, worktree `worktrees/fix-1f8b8b4-nav`.\n",
+    "Context: repo ~/JHD/portfolio/main, branch chore/foundations.",
+    "The Worktree: /home/user/wt/a is ready.", // mid-line
+    "Worktree: worktrees/fix-1", // not an absolute path
+    "Worktree:",
+    "Fix the thing, no path mentioned.",
+  ]) assert.equal(findRepoContext(prompt), null, prompt);
 });
 
-test("findRepoContext accepts an absolute worktree path as-is, not joined against repo", () => {
-  const prompt = "Repo `/Users/x/repo`, worktree `/Users/x/repo/../elsewhere-lane`.";
-  assert.deepEqual(findRepoContext(prompt), { repoPath: "/Users/x/repo", worktreePath: "/Users/x/repo/../elsewhere-lane" });
+test("findRepoContext names the repo the worktree belongs to, from git; a path with no checkout behind it has none", () => {
+  const repoDir = realpathSync(makeScratchRepo());
+  const wt = join(realpathSync(tempDir("dispatch-gate-wt-")), "lane");
+  execFileSync("git", ["-C", repoDir, "worktree", "add", "-q", wt, "-b", "lane-branch"]);
+  try {
+    assert.deepEqual(findRepoContext(`Worktree: ${wt}\n`), { repoPath: repoDir, worktreePath: wt });
+    assert.deepEqual(findRepoContext(`Worktree: ${repoDir}\n`), { repoPath: repoDir, worktreePath: repoDir }, "the root clone names itself");
+    assert.deepEqual(findRepoContext("Worktree: /no/such/checkout\n"), { repoPath: null, worktreePath: "/no/such/checkout" });
+  } finally {
+    execFileSync("git", ["-C", repoDir, "worktree", "remove", "--force", wt]);
+    rmSync(repoDir, { recursive: true, force: true });
+  }
 });
 
-test("findRepoContext returns null for a brief naming no repo at all", () => {
-  assert.equal(findRepoContext("Fix the thing, no path mentioned."), null);
+test("a build brief above line with no Worktree: line is warned and still runs; with the line, or as another job or a line brief, it is not", () => {
+  const brief = (lines) => ({ ...WELL_FORMED, prompt: ["Job: build", "Size: component", "Skills: quality", ...lines, "## Progress", "`/v/p/evidence/progress.md`"].join("\n") });
+  const worktreeNote = (input) => { const v = checkAgentDispatch(input); assert.equal(v.ok, true); return (v.notes || []).find((n) => n.item === "worktree"); };
+  const missing = worktreeNote(brief(["Work in the portfolio repo /home/user/jhd-portfolio, in a worktree."]));
+  assert.equal(missing.kind, "warning");
+  assert.match(missing.text, /`Worktree: <absolute path>`/);
+  assert.equal(worktreeNote(brief(["Worktree: /home/user/wt/a"])), undefined);
+  assert.equal(worktreeNote(brief(["## Source contract", "- Worktree: /home/user/wt/a · the doer quotes the companion"])), undefined);
+  assert.equal(worktreeNote({ ...WELL_FORMED, prompt: "Job: build\nSize: system\nSkills: quality\n## Progress\n`/v/p/progress.md`" }).kind, "warning", "system");
+  assert.equal(worktreeNote({ ...WELL_FORMED, prompt: "Job: build\nSize: line\nSkills: quality" }), undefined, "a line brief");
+  assert.equal(worktreeNote({ ...WELL_FORMED, prompt: "Job: research\nSize: component\nSkills: quality\n## Progress\n`/v/p/progress.md`" }), undefined, "not a build");
+  assert.equal(worktreeNote(WELL_FORMED), undefined, "no Job: or Size: line");
 });
 
 test("otherSessionsOnRepo: a different session's row on the same repo is returned; this session's own row and other repos are not", () => {
@@ -745,8 +813,8 @@ test("activeWorkWarning: another session's registry row on the same repo produce
   const repoDir = makeScratchRepo();
   process.env.DISCIPLINE_PROGRESS_REGISTRY = registryPath;
   try {
-    saveRegistry([{ path: "/other/progress.md", sessionId: "other-session", dispatchedAt: 1, lastMtime: null, fired: [], repo: repoDir }], registryPath);
-    const prompt = `## Context\n- Repo \`${repoDir}\`, worktree \`nonexistent-lane\`.\n`;
+    saveRegistry([{ path: "/other/progress.md", sessionId: "other-session", dispatchedAt: 1, repo: repoDir }], registryPath);
+    const prompt = `## Context\nWorktree: ${repoDir}\n`;
     const warning = activeWorkWarning(prompt, "this-session");
     assert.match(warning, /other-session/);
     assert.match(warning, /\/other\/progress\.md/);
@@ -764,7 +832,7 @@ test("activeWorkWarning: a dirty sibling worktree in the target repo produces a 
   writeFileSync(join(siblingWorktree, "f.txt"), "dirty\n"); // uncommitted change
   process.env.DISCIPLINE_PROGRESS_REGISTRY = registryPath;
   try {
-    const prompt = `## Context\n- Repo \`${repoDir}\`, worktree \`this-lane-worktree\`.\n`;
+    const prompt = `## Context\nWorktree: ${repoDir}\n`;
     const warning = activeWorkWarning(prompt, "this-session");
     assert.match(warning, new RegExp(siblingWorktree.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(warning, /uncommitted changes/);
@@ -780,7 +848,7 @@ test("activeWorkWarning: no-warning case — clean repo, no other sessions, disp
   const repoDir = makeScratchRepo(); // repoDir itself is the only worktree, clean, just committed
   process.env.DISCIPLINE_PROGRESS_REGISTRY = registryPath;
   try {
-    const prompt = `## Context\n- Repo \`${repoDir}\`, worktree \`${repoDir}\`.\n`;
+    const prompt = `## Context\nWorktree: ${repoDir}\n`;
     const warning = activeWorkWarning(prompt, "this-session");
     assert.equal(warning, null, "the only worktree is this dispatch's own (named explicitly) — nothing to warn about");
   } finally {
@@ -789,19 +857,16 @@ test("activeWorkWarning: no-warning case — clean repo, no other sessions, disp
   }
 });
 
-test("activeWorkWarning returns null for a brief naming no repo, and never throws for an unreadable repo path", () => {
+test("activeWorkWarning returns null for a brief with no Worktree: line, and for a worktree path with no checkout behind it", () => {
   assert.equal(activeWorkWarning("Fix the thing.", "this-session"), null);
-  assert.doesNotThrow(() => activeWorkWarning("Repo `/does/not/exist`.", "this-session"));
+  assert.equal(activeWorkWarning("Worktree: /does/not/exist", "this-session"), null);
 });
 
 test("the hook process's PreToolUse allow carries the active-work warning as additionalContext, never denies", () => {
   const registryPath = join(tempDir("dispatch-gate-registry-"), "registry.json");
   const repoDir = makeScratchRepo();
-  saveRegistry([{ path: "/other/progress.md", sessionId: "other-session-live", dispatchedAt: 1, lastMtime: null, fired: [], repo: repoDir }], registryPath);
-  const prompt = COMPONENT_WITH_PROGRESS.prompt.replace(
-    /repo [^\n]+?, branch chore\/foundations\./,
-    `repo ${repoDir}, branch chore/foundations.`,
-  );
+  saveRegistry([{ path: "/other/progress.md", sessionId: "other-session-live", dispatchedAt: 1, repo: repoDir }], registryPath);
+  const prompt = `${COMPONENT_WITH_PROGRESS.prompt}\nWorktree: ${repoDir}`;
   const result = spawnSync(process.execPath, [gate], {
     input: JSON.stringify({ tool_name: "Agent", tool_input: { ...COMPONENT_WITH_PROGRESS, prompt }, session_id: "this-session-live" }),
     encoding: "utf8",
@@ -1050,4 +1115,10 @@ test("amber 3: a {HOUSE} written mid-line is placed as its own block, never mid-
 
 test("amber 3: inline code earlier on the line still counts as text before the slot", () => {
   assert.equal(fillPlaceholders("Use `x` {HOUSE}", { house: "## H" }).prompt, "Use `x`\n\n## H");
+});
+
+test("a Size: open brief that asks for a read-back stop is warned, like a line brief", async () => {
+  const { checkLineNoReadBack } = await import("../bin/agent-dispatch-gate.mjs");
+  assert.equal(checkLineNoReadBack("Job: design\nSize: open\nBuild it and send the link."), null);
+  assert.equal(checkLineNoReadBack("Job: design\nSize: open\nFirst return `## Read-back`.")?.item, "line-readback");
 });

@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import { saveRegistry, loadRegistry } from "./progress-registry.mjs";
+import { firstUserMessageText, resolveProgressPath } from "./progress-registry-cleanup.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hook = join(here, "progress-registry-cleanup.mjs");
@@ -58,8 +59,8 @@ test("removes the finished lane's own entry (read off agent_transcript_path), le
   const registryPath = tempRegistry();
   saveRegistry(
     [
-      { path: "/x/progress.md", dispatchedAt: 1, lastMtime: null, fired: [] },
-      { path: "/y/progress.md", dispatchedAt: 2, lastMtime: null, fired: [] },
+      { path: "/x/progress.md", dispatchedAt: 1 },
+      { path: "/y/progress.md", dispatchedAt: 2 },
     ],
     registryPath,
   );
@@ -83,8 +84,8 @@ test("never reads the parent's own transcript_path — a decoy progress path the
   const registryPath = tempRegistry();
   saveRegistry(
     [
-      { path: "/x/progress.md", dispatchedAt: 1, lastMtime: null, fired: [] },
-      { path: "/decoy/progress.md", dispatchedAt: 2, lastMtime: null, fired: [] },
+      { path: "/x/progress.md", dispatchedAt: 1 },
+      { path: "/decoy/progress.md", dispatchedAt: 2 },
     ],
     registryPath,
   );
@@ -105,14 +106,14 @@ test("a line lane's brief (no ## Progress) removes nothing — no-op, never a th
   const parentTranscriptPath = makeParentTranscript(null);
 
   const registryPath = tempRegistry();
-  saveRegistry([{ path: "/y/progress.md", dispatchedAt: 2, lastMtime: null, fired: [] }], registryPath);
+  saveRegistry([{ path: "/y/progress.md", dispatchedAt: 2 }], registryPath);
 
   const result = run(
     { transcript_path: parentTranscriptPath, agent_transcript_path: agentTranscriptPath },
     { DISCIPLINE_PROGRESS_REGISTRY: registryPath },
   );
   assert.equal(result.status, 0);
-  assert.deepEqual(loadRegistry(registryPath), [{ path: "/y/progress.md", dispatchedAt: 2, lastMtime: null, fired: [] }]);
+  assert.deepEqual(loadRegistry(registryPath), [{ path: "/y/progress.md", dispatchedAt: 2 }]);
 });
 
 test("a path not present in the registry — no-op, never a throw", () => {
@@ -142,7 +143,7 @@ test("missing agent_transcript_path — allowed, never throws", () => {
 test("no agent_transcript_path at all on the input (only transcript_path) — allowed, never throws, removes nothing", () => {
   const registryPath = tempRegistry();
   const parentTranscriptPath = makeParentTranscript("/decoy/progress.md");
-  saveRegistry([{ path: "/decoy/progress.md", dispatchedAt: 2, lastMtime: null, fired: [] }], registryPath);
+  saveRegistry([{ path: "/decoy/progress.md", dispatchedAt: 2 }], registryPath);
   const result = run({ transcript_path: parentTranscriptPath }, { DISCIPLINE_PROGRESS_REGISTRY: registryPath });
   assert.equal(result.status, 0);
   assert.equal(loadRegistry(registryPath).length, 1, "the decoy row must survive — no agent_transcript_path to act on");
@@ -173,4 +174,52 @@ test("hooks.json fires progress-registry-cleanup on SubagentStop", async () => {
   const stop = hooks.hooks.SubagentStop || [];
   const entry = stop.flatMap((h) => h.hooks).find((h) => /progress-registry-cleanup\.mjs/.test(h.command));
   assert.ok(entry, "no SubagentStop entry wiring progress-registry-cleanup.mjs");
+});
+
+test("firstUserMessageText reads the first user message's plain-string content", () => {
+  const jsonl = [
+    JSON.stringify({ type: "system", message: { content: "noise" } }),
+    JSON.stringify({ type: "user", message: { content: "Size: component.\n\n## Progress\n`/x/progress.md`" } }),
+    JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "reply" }] } }),
+  ].join("\n");
+  assert.match(firstUserMessageText(jsonl), /## Progress/);
+});
+
+test("firstUserMessageText reads a content-block array too", () => {
+  const jsonl = JSON.stringify({
+    type: "user",
+    message: { content: [{ type: "text", text: "Size: component.\n\n## Progress\n`/x/progress.md`" }] },
+  });
+  assert.match(firstUserMessageText(jsonl), /## Progress/);
+});
+
+test("firstUserMessageText skips a user record with empty content and reads the next", () => {
+  const jsonl = [
+    JSON.stringify({ type: "user", message: { content: "" } }),
+    JSON.stringify({ type: "user", message: { content: "real brief with ## Progress\n`/x/progress.md`" } }),
+  ].join("\n");
+  assert.match(firstUserMessageText(jsonl), /real brief/);
+});
+
+test("firstUserMessageText returns empty string on unparseable or empty input", () => {
+  assert.equal(firstUserMessageText(""), "");
+  assert.equal(firstUserMessageText("not json\n{also not json}"), "");
+});
+
+// --- resolveProgressPath ------------------------------------------------------
+
+test("resolveProgressPath reads the same path shape agent-dispatch-gate accepts", () => {
+  const brief = "Size: component.\n\n## Progress\n`/Users/x/vault/main/p/progress.md`\n\n**Done-when.**";
+  assert.equal(resolveProgressPath(brief), "/Users/x/vault/main/p/progress.md");
+});
+
+test("resolveProgressPath returns null for a line lane (no ## Progress section)", () => {
+  assert.equal(resolveProgressPath("Size: line.\n\nJust fix the one file."), null);
+});
+
+test("resolveProgressPath is not fooled by a backticked mention before the real heading", () => {
+  const brief =
+    "**Context.** Write to `## Progress` every 10 min.\n\n" +
+    "## Progress\n`/Users/x/vault/main/p/progress.md`\n\n**Done-when.**";
+  assert.equal(resolveProgressPath(brief), "/Users/x/vault/main/p/progress.md");
 });

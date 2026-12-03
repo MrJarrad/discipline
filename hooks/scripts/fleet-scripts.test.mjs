@@ -27,7 +27,7 @@ const INSTALL_PREFIX = "~/JHD/ai/discipline/main/";
 
 /* Every `bash <path>` and `node <path>` command line the skill names. */
 function commandPaths(text) {
-  return [...text.matchAll(/(?:bash|node) (~\/JHD\/ai\/discipline\/main\/\S+)/g)].map((m) => m[1]);
+  return [...text.matchAll(/(?:bash|node) ((?:~\/JHD\/ai\/discipline\/main|<plugin>)\/\S+)/g)].map((m) => m[1].replace(/^<plugin>\//, INSTALL_PREFIX));
 }
 
 test("new-product names the clone and doer-rules commands", () => {
@@ -64,13 +64,6 @@ test("the rehomed clone script carries no editor or payload dependency", () => {
   assert.match(script, /Rehomed here in 1\.79\.0/, "provenance header missing");
 });
 
-// The overlay payload has no home here yet, so the skill must not hand a doer a
-// command for it — a named-but-absent overlay step is the same failure as a
-// named-but-absent script path.
-test("new-product does not name an overlay sync command it cannot run", () => {
-  assert.doesNotMatch(newProduct, /bash [^\n]*sync-discipline-into-product\.sh/);
-  assert.match(newProduct, /overlay payload has no home in this repo yet/);
-});
 
 // DISC-229 (#128 reviewer note 3): the container clone's `pull --ff-only` carries the same
 // `core.sshCommand=` hardening as its fetches and clones.

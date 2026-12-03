@@ -1,9 +1,8 @@
 ---
 name: banana
 description: >-
-  Use to generate an image, create a photo, design a logo or make a visual, or for
-  art direction on brand assets (Gemini image models). Editing an existing image
-  (reframe, clothing, pose, style) is qwen-edit.
+  Use to generate an image, create a photo, design a logo or make a visual, or
+  for art direction on brand assets (Gemini image models).
 argument-hint: "[generate|edit|chat|inspire|batch] <idea, path, or command>"
 metadata:
   version: "1.4.0"

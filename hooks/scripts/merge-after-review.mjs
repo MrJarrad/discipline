@@ -17,6 +17,8 @@
    Exit 0 merged (and, with --then-build, built) · 1 refused or any step
    failed, naming which.                                                   */
 import { execFileSync } from "node:child_process";
+import { check } from "./repo-clean-check.mjs";
+import { retire } from "./branch-retire.mjs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mainWorktreeOf, normalizeRepoRoot } from "./repo-layout.mjs";
@@ -60,15 +62,19 @@ export function gateRunTail(comments, headSha, trusted = []) {
   return found;
 }
 
-/* Reviewer verdict (`2026-10-09-every-merge-reviewed`; #361 merged without one,
-   lesson `2026-10-18-helper-waits-for-go`). The shape is defined once, in
-   `skills/merge-review/SKILL.md` § Verdict: a PR comment or review whose first `##`
-   heading (line 1, or below a relay's preamble: DISC-265) contains `Review` and `head <sha>`, and whose verdict line is the
-   first line beginning `merge: yes|no` (bold allowed). A bold line that carries
-   `merge: yes|no` mid-sentence (#107 round 3, before the shape was defined) is
-   read when no line begins with it. `items` are `{ body, author: { login }, at? }`
-   from `trusted` logins only; the latest on the head wins, by `at` when given
-   (comments and reviews interleave). Returns `{ verdict, sha }` or null. */
+/* Reviewer verdict (`2026-10-09-every-merge-reviewed`; #361 merged without one). The shape is defined once, in
+   `skills/merge-review/SKILL.md` § Verdict, and read here by two fixed lines, never by wording:
+   - the heading: the first line outside a code fence that is exactly
+     `## Review — round N of 2, tier X, head <40-hex sha>` (a posting thread's preamble may sit above it);
+   - the verdict: the last non-blank line of the post, exactly `merge: yes` or `merge: no`.
+   A quoted line (`> merge: no`), a line in a code fence, a short sha, a bold or decorated verdict are none of those.
+   A review subagent has no session id and writes no `reviewer:` line; any such line is body text.
+   `items` are `{ body, author: { login }, at? }`; only `trusted` logins count; the latest review on `headSha` wins,
+   by `at` when given (comments and reviews interleave). Returns `{ verdict, sha }` or null, where verdict is "yes",
+   "no", or "unreadable" for a review on the head whose last line is not the verdict line: that one fails closed,
+   so a later malformed review is never passed over in favour of an older yes. */
+export const VERDICT_SHAPE = "first line `## Review — round N of 2, tier X, head <the full 40-hex head sha>`, last line exactly `merge: yes` or `merge: no`";
+const REVIEW_HEADING = /^## Review — round [12] of 2, tier [A-Za-z][A-Za-z-]*, head ([0-9a-f]{40})$/;
 export function reviewVerdict(items, headSha, trusted = []) {
   const ok = trusted.map((t) => String(t).toLowerCase());
   const head = String(headSha).toLowerCase();
@@ -80,28 +86,23 @@ export function reviewVerdict(items, headSha, trusted = []) {
   let found = null;
   for (const { c } of timed) {
     if (!ok.includes(String(c.author?.login || "").toLowerCase())) continue;
-    /* DISC-265: the verdict starts at the first `##` Review heading; a relay's own preamble above it is skipped. */
-    const all = String(c.body || "").split("\n");
-    const HEAD_SHA = /\bhead:?\s*`?([0-9a-f]{7,40})`?/i;
-    const at = all.findIndex((l) => /^##\s.*review/i.test(l) && HEAD_SHA.test(l)); // a sha-less Review heading is passed over
-    if (at < 0) continue;
-    const h = all[at].match(HEAD_SHA);
-    if (!head.startsWith(h[1].toLowerCase())) continue;
-    const rest = all.slice(at + 1);
-    const lines = rest.map((l) => l.trim());
-    // DISC-246: a list marker or quote before the verdict line (`- merge: yes`, `> **merge: no**`) is still the verdict line.
-    const line = lines.find((l) => /^(?:[-*>]\s+)*\**merge: (yes|no)\b/i.test(l)) ?? lines.find((l) => /^(?:[-*>]\s+)*\*\*.*\bmerge: (yes|no)\b.*\*\*$/i.test(l));
-    if (!line) continue;
-    /* DISC-221 L5: a verdict the parent posts for a reviewer helper names it on a `reviewer: session_<id>`
-       line; a reviewer: line that does not start with a session id does not count (text after the id is a label, s65 lesson 2). Same login either way, so this
-       records provenance, not proof of authorship (see merge-review-gate.mjs limits). */
-    const who = lines.find((l) => /^\**reviewer:/i.test(l));
-    const reviewer = who ? (who.replace(/\*/g, "").match(/^reviewer:\s*`?(session_[A-Za-z0-9]+)`?(?:\s|$)/i) || [])[1] : null;
-    if (reviewer === undefined) continue;
-    found = { verdict: line.match(/\bmerge: (yes|no)\b/i)[1].toLowerCase(), sha: h[1].toLowerCase(), reviewer };
+    const lines = String(c.body || "").split("\n").map((l) => l.trimEnd());
+    let fenced = false, at = -1, last = -1, lastFenced = false;
+    lines.forEach((l, n) => {
+      const fence = /^\s*(?:```|~~~)/.test(l);
+      if (fence) fenced = !fenced;
+      if (at < 0 && !fenced && !fence && REVIEW_HEADING.test(l)) at = n;
+      if (l.trim()) { last = n; lastFenced = fenced || fence; }
+    });
+    if (at < 0 || REVIEW_HEADING.exec(lines[at])[1] !== head) continue;
+    const m = last > at && !lastFenced ? /^merge: (yes|no)$/.exec(lines[last]) : null;
+    found = { verdict: m ? m[1] : "unreadable", sha: head };
   }
   return found;
 }
+
+/* What the latest review on the head says when it is not a yes, for a refusal line. */
+export const verdictSays = (review) => (!review || review.verdict === "yes" ? "" : review.verdict === "no" ? " (the latest review on it says merge: no)" : " (the latest review on it does not end with the verdict line)");
 
 /* Records-only vault PR (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`, which narrows
    `2026-10-18-coordinator-merges-own-vault-notes`): every changed path is a markdown record and none is text agents
@@ -187,7 +188,20 @@ function main() {
   const review = reviewVerdict([...(status.comments || []).map(at("createdAt")), ...(status.reviews || []).map(at("submittedAt"))], status.headRefOid, status.trusted);
   const notes = /^mrjarrad\/jhd-vault$/i.test(ownerRepo) && notesOnly((status.files || []).map((f) => f.path));
   if (!notes && review?.verdict !== "yes") {
-    console.error(`merge-after-review: refused — no reviewer verdict with merge: yes on head ${String(status.headRefOid).slice(0, 7)}${review ? " (latest says merge: no)" : ""}; dispatch the reviewer first (verdict shape: skills/merge-review/SKILL.md § Verdict)`);
+    console.error(`merge-after-review: refused — no reviewer verdict with merge: yes on head ${String(status.headRefOid).slice(0, 7)}${verdictSays(review)}; dispatch the reviewer first (verdict shape: ${VERDICT_SHAPE})`);
+    process.exit(1);
+  }
+  // Repos stay clean: the whole check, on the clone, at the head that would merge.
+  try {
+    const at = mainWorktreeOf(args.repo);
+    run("git", ["-C", at, "fetch", "-q", "origin", status.headRefOid, "+main:refs/remotes/origin/main"], { stdio: ["ignore", "pipe", "pipe"] });
+    const clean = check({ repo: at, head: status.headRefOid, baseRef: "origin/main" });
+    if (!clean.ok) {
+      console.error(`merge-after-review: refused — this change leaves in the repo what does not belong there:\n${clean.findings.map((f) => `  ${f.rule}: ${f.path} — ${f.why}`).join("\n")}`);
+      process.exit(1);
+    }
+  } catch (err) {
+    console.error(`merge-after-review: refused — repo-clean-check did not run (${err.message})`);
     process.exit(1);
   }
   if (args.dryRun) {
@@ -202,7 +216,7 @@ function main() {
   // a fast-forward pull.
   const gitDir = mainWorktreeOf(args.repo);
   try {
-    run("gh", ["pr", "merge", prNumber, "--repo", ownerRepo, "--squash", "--delete-branch"]);
+    run("gh", ["pr", "merge", prNumber, "--repo", ownerRepo, "--squash", "--delete-branch", "--match-head-commit", status.headRefOid]);
     run("git", ["-C", gitDir, "pull", "--ff-only"]);
     run("git", ["-C", gitDir, "worktree", "prune"]);
   } catch (err) {
@@ -210,6 +224,14 @@ function main() {
     process.exit(1);
   }
   console.log(`merged ${args.pr}, main fast-forwarded, worktrees pruned`);
+  // The merged work's other branches (its preview rounds) retire with it; a failure here never unmerges anything.
+  try {
+    const gone = retire({ repo: ownerRepo, pr: Number(prNumber), apply: true, gh: (a) => run("gh", a, { stdio: ["ignore", "pipe", "pipe"] }) });
+    if (gone.deleted.length) console.log(`retired ${gone.deleted.length} branch(es): ${gone.deleted.join(", ")}`);
+    if (gone.refused.length) console.log(`could not retire: ${gone.refused.map((b) => b.name).join(", ")}; run branch-retire.mjs --repo ${ownerRepo} --pr ${prNumber} --apply`);
+  } catch (err) {
+    console.log(`branch-retire did not run (${String(err.message).split("\n")[0]}); run branch-retire.mjs --repo ${ownerRepo} --pr ${prNumber} --apply`);
+  }
 
   if (args.thenBuild) {
     const releaseBuildPath = join(new URL(".", import.meta.url).pathname, "release-build.mjs");

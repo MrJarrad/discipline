@@ -1,10 +1,9 @@
 ---
 name: agent-ops
 description: >-
-  Use when changing how the skill library or dispatch system works: authoring or
-  auditing a skill, agent charter or AGENTS.md, or running the eval gate (skill ×
-  prompt × model) before a mechanism change ships. Product work is the doer
-  skills.
+  Use when a change to a skill, rule or the dispatch system is ready to prove:
+  run the eval gate (skill × prompt × model) against a baseline, or check the
+  rule budget. Writing the skill or rule is skill-authoring.
 ---
 
 # Agent-Ops Discipline

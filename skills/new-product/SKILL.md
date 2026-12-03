@@ -2,8 +2,8 @@
 name: new-product
 description: >-
   Use when creating a new GitHub product or JHD remote, "new app in the fleet":
-  vault trio, container clone, discipline sync, fleet register, environment
-  remotes. Code in an existing product is engineering.
+  its vault files, brief and backlog, Status Board and clones. Code in an
+  existing product is a build job.
 ---
 
 # New Product — standup playbook

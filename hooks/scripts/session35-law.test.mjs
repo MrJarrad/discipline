@@ -15,8 +15,6 @@ const renderUpcoming = nfy.renderUpcoming ?? missing("renderUpcoming");
 const vaultBlobBase = nfy.vaultBlobBase ?? missing("vaultBlobBase");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
-const has = (p, s) => assert.ok(flat(p).includes(s), `${p} is missing: ${s}`);
 const HEAD = "c137007fc1159f87d0fc58e885fc8b71b0362275";
 const dir = () => mkdtempSync(join(tmpdir(), "s35-"));
 
@@ -41,22 +39,7 @@ const decide = (calls) => {
   return out.trim() ? JSON.parse(out).hookSpecificOutput.permissionDecision : "allow";
 };
 
-test("(A1) get_files completeness needs page 1 through a short page, with no gaps", () => {
-  assert.equal(decide([{ n: 5, input: { page: 2 } }]), "deny", "page 2 alone, page 1 never read");
-  assert.equal(decide([{ n: 30, input: {} }, { n: 4, input: { page: 3 } }]), "deny", "page 2 skipped");
-  assert.equal(decide([{ n: 100, input: { perPage: 200 } }]), "deny", "GitHub caps perPage at 100, so 100 rows is a full page");
-  assert.equal(decide([{ n: 30, input: {} }]), "deny", "a full first page");
-  assert.equal(decide([{ n: 30, input: {} }, { n: 30, input: { page: 2 } }, { n: 2, input: { page: 3 } }]), "allow");
-  assert.equal(decide([{ n: 30, input: { perPage: 100 } }]), "allow");
-  assert.equal(decide([{ n: 7, input: {} }]), "allow");
-});
 
-test("(A1 residual, #111) every page is read at the same perPage: mixed sizes leave a gap and are refused", () => {
-  assert.equal(decide([{ n: 100, input: { perPage: 100 } }, { n: 5, input: { page: 2, perPage: 30 } }]), "deny", "rows 101 onward never read");
-  assert.equal(decide([{ n: 30, input: { perPage: 30 } }, { n: 5, input: { page: 2, perPage: 100 } }]), "deny", "rows 31-100 never read");
-  assert.equal(decide([{ n: 100, input: { perPage: 100 } }, { n: 5, input: { page: 2, perPage: 100 } }]), "allow", "the same size throughout");
-  assert.equal(decide([{ n: 30, input: {} }, { n: 5, input: { page: 2, perPage: 30 } }]), "allow", "default size equals an explicit 30");
-});
 
 /* --- A2: the helper rules are stated once --- */
 

@@ -13,7 +13,7 @@
    2. LOCAL NAMES ITS NEED — a `local —` dispatch with no `Local because:
       (a|b|c)` line runs on the wrong surface (routing HARD-RULES 9, DISC-232).
       9. LOCAL NAMES ITS NEED is the historical number of this law.
-   3. RESOLVE RESULT — a brief that adds or renames a Figma variable carries
+   3. RESOLVE RESULT — a brief with the line `Figma variables: write` carries
       `## Resolve result` (DISC-347).
    Bash: kill-by-name, force-push and an unrunnable Mac job are refused too.
 
@@ -31,7 +31,8 @@
      path gets one: `~/.claude/progress/<stamp>-<task>-progress.md`.
 
    WARNINGS (the call runs unchanged):
-   - SKILLS LINE missing; SOURCE-CONTRACT LOCK ROWS (`Means technically`
+   - SKILLS LINE missing or naming no real skill; a build brief above line
+     with no `Worktree:` line; SOURCE-CONTRACT LOCK ROWS (`Means technically`
      header, a backticked mechanism identifier in a quote cell, a Source cell
      outside export-silent | export-vs-ruling | operator-round); a LINE brief
      asking for a read-back.
@@ -575,29 +576,33 @@ export function checkSourceContractLockRows(prompt) {
   return null;
 }
 
-/* Returns null when a `Skills:` line names at least one skill, else
-   { item, reason } — Change 1 additions (every job dispatch names its
-   skills, not build verbs only). */
+/* Every job dispatch names its skills on one fixed line. Returns null when the brief's first line-start
+   `Skills:` line names at least one skill that exists under this plugin's `skills/` (or a `plugin:skill`
+   name, which another plugin owns), or is the literal `Skills: none` on a brief that has its `Job:` line;
+   else { item, reason }. The line is read by name; a sentence that mentions skills is not the line. */
+const SKILLS_LINE = /^\**Skills:\**[ \t]*(.*)$/m;
+const PLUGIN_SKILL = /^[\w-]+:[\w-]+$/;
+function ownSkills() {
+  try { return new Set(readdirSync(new URL("../../skills", import.meta.url))); } catch { return new Set(); }
+}
 export function checkSkillsNamed(prompt) {
-  const match = /skills?:\s*([^\n]+)/i.exec(prompt);
-  const names = match
-    ? match[1]
-        .split(/[,;]/)
-        .map((s) => s.trim().replace(/\.$/, ""))
-        .filter((s) => /[A-Za-z0-9]/.test(s))
-    : [];
-  if (names.length > 0) return null;
+  const text = String(prompt ?? "");
+  const value = SKILLS_LINE.exec(text)?.[1].trim();
+  if (value === "none" && jobFromBrief(text)) return null;
+  const names = (value ?? "").split(/[,;]/).map((n) => n.trim().split(/\s+/)[0].replace(/^`|`$/g, "").replace(/\.$/, "")).filter(Boolean); // a name may carry a gloss after it
+  const own = ownSkills();
+  if (names.some((n) => own.has(n) || PLUGIN_SKILL.test(n))) return null;
   return {
     item: "skills",
     reason:
-      `skills: no \`Skills:\` line naming at least one skill was found in the ` +
-      `prompt. Every job dispatch names its skills — a brief naming none is malformed ` +
-      `(\`routing\` § Job table).`,
+      `skills: ${value === undefined ? "no line starting `Skills:` was found in the prompt" : `the \`Skills:\` line (${JSON.stringify(value)}) names no skill that exists`}. ` +
+      `Every job dispatch carries a \`Skills:\` line of its own naming at least one skill by its folder name under \`skills/\` ` +
+      `(or \`plugin:skill\`), comma-separated; a brief that needs none has a \`Job:\` line and says \`Skills: none\` (\`routing\` § Job table).`,
   };
 }
 
 // A line brief instructing a read-back stop — `spend-levers` rule 1.
-const LINE_SIZE = /Size:\s*line\b/i;
+const LINE_SIZE = /Size:\s*(?:line|open)\b/i;
 const READBACK_ASK = /##\s*Read-back|next:\s*parent\s*\(go\?\)/i;
 
 /* Returns null when a `Size: line` brief carries no read-back-stop
@@ -608,9 +613,9 @@ export function checkLineNoReadBack(prompt) {
   return {
     item: "line-readback",
     reason:
-      `line-readback: this is a \`Size: line\` brief but it asks for a ` +
+      `line-readback: this is a \`Size: line\` or \`Size: open\` brief but it asks for a ` +
       `\`## Read-back\` return or a \`next: parent (go?)\` stop. Read-back stops are for ` +
-      `component/system lanes only — a line lane never stops for one (\`doer-rules.md\` ` +
+      `component and system jobs only; a line or open job never stops for one (\`doer-rules.md\` ` +
       `§ Size class, operator ruling 2026-09-22, \`spend-levers\` rule 1).`,
   };
 }
@@ -775,43 +780,18 @@ export function fillProgressPath(prompt = "", description = "", now = Date.now()
   return { prompt: eol === -1 ? `${text}\n${line}\n` : `${text.slice(0, eol + 1)}${line}\n${text.slice(eol + 1)}`, path };
 }
 
-/* DISC-347 (s105): a brief that has a doer add or rename a Figma variable carries `## Resolve result`
-   (the report path and `open: 0`) from the handoff toolkit's resolve step. Read per sentence: a write
-   verb, then Figma variables or aliases (or a variable and a Figma target, or use_figma). A negation
-   before the verb, or a code-file target (`to tokens.css`), is a read or a ban, not a write. */
-const WRITE_VERB = /\b(?:add|adds|adding|create|creates|creating|rename|renames|renaming|write|writes|writing)\b/gi;
-const FIGMA_VARS = /\bfigma\s+(?:variables?|aliases|alias)\b(?!\s+(?:export|report|list|listing|audit|diff|docs?|script|tool|helper|test|tests|file)\b)/i;
-const FIGMA_TARGET = "(?:(?:in|to|into|on)\\s+(?:the\\s+)?(?:figma\\b(?:\\s+(?:file|library))?|design\\s+(?:file|library))|use_figma)";
-const VARS_THEN_FIGMA = new RegExp(`\\b(?:variables?|aliases|alias)\\b[^.\\n]{0,40}${FIGMA_TARGET}`, "i");
-const RENAME_PATH_IN_FIGMA = /\brenam\w*\s+[^.\n]{0,40}\b[\w-]+\/[\w/-]+[^.\n]{0,40}\bin\s+(?:the\s+)?figma\b/i;
-const CODE_TARGET = /\b(?:to|into)\s+\S+\.(?:css|scss|json|ts|tsx|js|mjs|md)\b|\breadme\b/i;
-const NEGATION = /\b(?:never|not|don'?t|no|avoid|without)\b/i;
-/* Each write verb is read on its own clause: the text before it back to the last comma, semicolon or
-   earlier write verb is checked for a negation, and the text after it up to the next write verb is the
-   object. So "Create tokens, never add Figma variables" is a ban, not a write. */
-const sentenceWritesFigmaVariable = (sentence) => {
-  if (CODE_TARGET.test(sentence)) return false;
-  const verbs = [...sentence.matchAll(WRITE_VERB)];
-  return verbs.some((verb, i) => {
-    const prevEnd = i ? verbs[i - 1].index + verbs[i - 1][0].length : 0;
-    const before = sentence.slice(prevEnd, verb.index).split(/[,;]/).pop();
-    if (NEGATION.test(before) || (i && NEGATION.test(sentence.slice(prevEnd, verb.index)))) return false;
-    const end = i + 1 < verbs.length ? verbs[i + 1].index : sentence.length;
-    const after = sentence.slice(verb.index + verb[0].length, end);
-    if (/\b(?:lists?|reads?|exports?|audits?|lints?|checks?|diffs?)\b/i.test(after)) return false;
-    if (new RegExp(`^[^.\\n]{0,60}${FIGMA_VARS.source}`, "i").test(after) || VARS_THEN_FIGMA.test(after)) return true;
-    if (/use_figma/.test(sentence) && /\b(?:variables?|aliases|alias)\b/i.test(after)) return true;
-    return /^renam/i.test(verb[0]) && RENAME_PATH_IN_FIGMA.test(sentence.slice(verb.index, end));
-  });
-};
+/* DISC-347 (s105): a brief that has a doer add or rename a Figma variable says so on one fixed line,
+   `Figma variables: write`, and carries `## Resolve result` (the report path and `open: 0`) from the
+   handoff toolkit's resolve step. The line is read by name at line start; the brief's wording is never read. */
+const FIGMA_VARIABLES_WRITE = /^Figma variables: write[ \t]*$/m;
 export function checkResolveResult(prompt = "") {
-  if (!String(prompt).split(/(?<=[.!?])\s+|\n/).some(sentenceWritesFigmaVariable)) return null;
+  if (!FIGMA_VARIABLES_WRITE.test(String(prompt))) return null;
   const section = /^## Resolve result\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(prompt)?.[1] ?? "";
   if (/\.json\b/.test(section) && /\bopen:\s*0\b/.test(section)) return null;
   return {
     item: "resolve-result",
     reason:
-      "Dispatch blocked — resolve-result: this brief has a doer add or rename a Figma variable. Run the handoff toolkit's resolve step first and put `## Resolve result` in the brief: the resolve-report.json path and `open: 0` " +
+      "Dispatch blocked — resolve-result: this brief carries the line `Figma variables: write` (a doer adds or renames a Figma variable). Run the handoff toolkit's resolve step first and put `## Resolve result` in the brief: the resolve-report.json path and `open: 0` " +
       "(dispatch-brief references/FIGMA-VARIABLES.md; DISC-347, s105). A new variable or name is never a technical call.",
   };
 }
@@ -883,7 +863,7 @@ export function checkAgentDispatch(toolInput = {}, { now = Date.now(), house } =
   }
 
   // --- Warnings: form checks only the author can repair ---------------------
-  for (const verdict of [checkSkillsNamed(prompt), checkSourceContractLockRows(prompt), checkLineNoReadBack(prompt)]) {
+  for (const verdict of [checkSkillsNamed(prompt), checkWorktreeNamed(prompt), checkSourceContractLockRows(prompt), checkLineNoReadBack(prompt)]) {
     if (verdict) notes.push({ kind: "warning", item: verdict.item, text: verdict.reason.replace(/^[\w-]+:\s*/, "") });
   }
 
@@ -938,50 +918,52 @@ function deny(reason) {
   process.exit(0);
 }
 
-/* ACTIVE-WORK WARNING (operator-approved scope add, 2026-09-28 —
-   `~/JHD/vault/main/projects/jhd-discipline/evidence/2026-09-28-registry-regen/lock.md`:
-   operator "yes" to warning, never blocking, before dispatching an agent
-   into a repo that may already have work in flight). Two independent
-   signals, both best-effort and fail-open — neither ever denies a dispatch,
-   and any error anywhere in here (a `git` call, a stat, a malformed brief)
-   is swallowed and treated as "nothing to warn about":
+/* ACTIVE-WORK WARNING (operator-approved scope add, 2026-09-28: operator "yes" to warning, never
+   blocking, before dispatching an agent into a repo that may already have work in flight). Two
+   independent signals, both best-effort and fail-open; neither ever denies a dispatch, and any error
+   in here (a `git` call, a stat) is swallowed and treated as "nothing to warn about":
 
-     (a) another session's own registry row already names the same repo —
-         read straight off the registry this gate itself maintains, no new
-         state;
-     (b) the target repo has a sibling worktree (`git worktree list`) that
-         is dirty (`git status --porcelain`) or has moved in the last 30
-         minutes (`git log -1 --format=%ct`), and it is not the worktree
-         THIS dispatch itself names — a lane about to be created has no
-         worktree yet, so it naturally never self-flags.
+     (a) another session's own registry row already names the same repo, read straight off the
+         registry this gate itself maintains;
+     (b) the target repo has a sibling worktree (`git worktree list`) that is dirty or has moved in
+         the last 30 minutes, and it is not the worktree THIS dispatch names.
 
-   Repo/worktree are read off the SAME `## Context`-style prose every real
-   brief already carries (`Repo `<path>`, ... worktree `<path>``, backticked
-   or bare, same tolerance as `findProgressPath`) — no new brief grammar to
-   learn or enforce. */
+   Where the work happens is one fixed line in the brief, read by name: `Worktree: <absolute path>`
+   at line start, bare or as the `- Worktree:` item of `## Source contract` (dispatch-brief). Nothing
+   else in the brief is read for it, so a sentence that mentions a repo or a worktree is never taken
+   for the place. The repo is whatever git says that worktree belongs to. */
+const WORKTREE_LINE = /^(?:- )?\**Worktree:\**[ \t]*`?((?:~\/|\/)[^\s`]*)/m;
 
-// `repo` (case-insensitive) followed, anywhere before the next comma/
-// whitespace run, by an absolute or `~/` path — backticked or bare, exactly
-// the two shapes `findProgressPath` already accepts for a progress path.
-const REPO_PATH_RE = /\brepo\b[^\n`~/]{0,20}`?((?:~\/|\/)[^\s`,]+)`?/i;
-const WORKTREE_PATH_RE = /\bworktree\b[^\n`]{0,20}`?([^\s`,]+)`?/i;
-
-/* `{ repoPath, worktreePath } | null` — `worktreePath` is null when the
-   brief names no worktree (e.g. a dispatch working directly in `<repo>/main`).
-   A relative worktree path (the house `worktrees/<lane-name>` shape) is
-   resolved against `repoPath`; absolute/`~/` forms are used as-is. */
-export function findRepoContext(prompt) {
-  const text = String(prompt || "");
-  const repoMatch = REPO_PATH_RE.exec(text);
-  if (!repoMatch) return null;
-  const repoPath = expandHome(repoMatch[1].replace(/[).,;]+$/, ""));
-  const worktreeMatch = WORKTREE_PATH_RE.exec(text);
-  let worktreePath = null;
-  if (worktreeMatch) {
-    const raw = worktreeMatch[1].replace(/[).,;]+$/, "");
-    worktreePath = /^(~\/|\/)/.test(raw) ? expandHome(raw) : join(repoPath, raw);
+/* The root clone (or bare git dir) the worktree belongs to, or null when no checkout is there to ask. */
+function repoOfWorktree(worktreePath) {
+  try {
+    const common = execFileSync("git", ["-C", worktreePath, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return common ? common.replace(/\/\.git$/, "") : null;
+  } catch {
+    return null;
   }
-  return { repoPath, worktreePath };
+}
+
+/* `{ repoPath, worktreePath } | null`: null when the brief has no `Worktree:` line; `repoPath` null
+   when the named path is not a checkout git can read (not created yet, or not on this machine). */
+export function findRepoContext(prompt) {
+  const raw = WORKTREE_LINE.exec(String(prompt || ""))?.[1];
+  if (!raw) return null;
+  const worktreePath = expandHome(raw.replace(/[).,;]+$/, ""));
+  return { repoPath: repoOfWorktree(worktreePath), worktreePath };
+}
+
+/* A build above line size works in a worktree, so its brief names it. Returns null, or { item, reason }. */
+const BUILD_ABOVE_LINE = /^\s*\**Size:\**\s*(?:component|system)\b/im;
+export function checkWorktreeNamed(prompt) {
+  const text = String(prompt ?? "");
+  if (jobFromBrief(text) !== "build" || !BUILD_ABOVE_LINE.test(text) || findRepoContext(text)) return null;
+  return {
+    item: "worktree",
+    reason:
+      "worktree: this `Job: build` brief is above line size and has no line `Worktree: <absolute path>` (at line start, bare or as the `- Worktree:` item of `## Source contract`). " +
+      "The gate reads only that line for where the work happens: without it the lane is registered with no repo and the active-work check cannot run (`dispatch-brief`).",
+  };
 }
 
 const ACTIVE_WORK_STALE_MS = 30 * 60 * 1000;
@@ -1120,23 +1102,15 @@ export function currentLoadWarning() {
   }
 }
 
-/* The registry-write half of `progress-hooks` fix round (2026-09-27,
-   coordinator: "make it need no memory" — `progress-watch.mjs` only ran if
-   the parent remembered to start it). A dispatch this gate is about to
-   ALLOW, that named a real above-line `## Progress` path, is registered here
-   — the same tool call that starts the lane is the one that starts tracking
-   it, so there is no separate step for the parent to forget. Exempt
-   dispatches (Explore/Plan) and line lanes (no `## Progress` section)
-   register nothing — never throws; a registry write failure is never worse
-   than the dispatch it would otherwise have blocked.
+/* A dispatch this gate is about to ALLOW, that named a real above-line `## Progress` path, is
+   registered here: the same tool call that starts the lane is the one that starts tracking it, so
+   there is no separate step for the parent to forget. Exempt dispatches (Explore/Plan) and line
+   lanes (no `## Progress` section) register nothing. Never throws; a registry write failure is never
+   worse than the dispatch it would otherwise have blocked.
 
-   `sessionId` (reviewer round 2 red: cross-session leak) is the PARENT
-   session's own `session_id` — a field every hook input carries — stamped
-   onto the row so a registry reader can report ONLY to
-   the session that owns it. Without this a dispatched DOER's own session
-   (a different `session_id`, hit by the same process-level `PostToolUse`/
-   `UserPromptSubmit` wiring) could see status lines about lanes that are
-   none of its business. */
+   `sessionId` is the PARENT session's own `session_id`, a field every hook input carries, stamped
+   onto the row so a registry reader reports only to the session that owns it. `repo` is the repo of
+   the brief's `Worktree:` line (null without one), read by the active-work check. */
 export function registerLaneFromPrompt(prompt, sessionId, now = Date.now()) {
   const section = progressSectionText(String(prompt || ""));
   const path = section ? findProgressPath(section) : null;
@@ -1144,7 +1118,7 @@ export function registerLaneFromPrompt(prompt, sessionId, now = Date.now()) {
   const repo = findRepoContext(prompt)?.repoPath ?? null;
   try {
     withRegistryLock((entries) =>
-      upsertLane(entries, { path: expandHome(path), sessionId: sessionId ?? null, dispatchedAt: now, lastMtime: null, fired: [], repo }),
+      upsertLane(entries, { path: expandHome(path), sessionId: sessionId ?? null, dispatchedAt: now, repo }),
     );
   } catch {
     /* registry write failed — the dispatch itself must not be blocked over it */

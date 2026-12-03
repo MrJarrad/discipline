@@ -1,9 +1,9 @@
 ---
 name: doc-formats
 description: >-
-  Use before writing a typed markdown document (a SCOPE or DOCUMENTATION file) or
-  when a skill needs a document's canonical shape; it says which skill owns each
-  template. Vault filing is vault-write.
+  Use before writing a typed markdown document (a SCOPE or DOCUMENTATION file, a
+  feature card or inventory) or when a skill needs a document's canonical shape;
+  it says which skill owns each template. Vault filing is vault-write.
 ---
 
 # Doc Formats

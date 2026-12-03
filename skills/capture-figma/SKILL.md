@@ -1,9 +1,9 @@
 ---
 name: capture-figma
 description: >-
-  Use for match the figma, discrepancies with figma, a fresh sync, or a pasted
-  figma.com URL: read variables, anatomy, variants and copy into buildable truth.
-  A built page is audit-build; a handoff export is handoff-to-code.
+  Use for match the figma, a fresh sync, or a pasted figma.com URL: read
+  variables, anatomy, variants and copy into buildable truth. A built page that
+  differs from its design is audit-build; a handoff export is handoff-to-code.
 ---
 
 # Figma Extraction

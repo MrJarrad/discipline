@@ -2,8 +2,8 @@
 name: vault-write
 description: >-
   Use when writing a note, decision, ruling, lesson, reference, process log or
-  project hub to the vault (~/JHD/vault), or filing what the operator uploaded or
-  pasted. Reading the vault is vault-recall.
+  project hub to the vault, or filing what the operator uploaded or pasted.
+  Reading the vault is vault-recall.
 ---
 
 # Vault Write
@@ -21,7 +21,7 @@ The vault working tree is the vault worktree the thread was given (cloud clone `
 **A vault write is banked only when `origin/main` contains it** — `git merge-base --is-ancestor <sha> origin/main` exits 0; until then it is local, whatever the push printed.
 
 - **Push the thread's branch, then merge it to main by PR** before anything else reads it (a Mac job, another thread, a handover). Pure records merge themselves; text agents follow needs an independent reviewer's `merge: yes` (routing HARD-RULES 6).
-- **Last step, once it is on vault main: start every project's "Refresh vault mirror" scheduled task** (ids in the vault's `coordinator/vault-mirror-refresh.md`), so each project's mirror matches main.
+- **Last step, once it is on vault main: start the "Refresh vault mirror" tasks that `scripts/vault-mirror-targets.sh <merge-sha>~1 <merge-sha>` prints, and only those** (the vault's `coordinator/vault-mirror-refresh.md`); nothing printed means start nothing.
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.
 - **A lease-guarded history rewrite needs a total push freeze** — thread saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
 

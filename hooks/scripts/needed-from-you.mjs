@@ -21,20 +21,14 @@
    built from the vault's `origin` remote, so "what is coming" is a click away
    and never hand-built. `## Open asks` is the last section of the output.
 
-   Usage: node needed-from-you.mjs --vault <root> --projects PF,HB [--short --new PF-9,PF-10]
+   Usage: node needed-from-you.mjs --vault <root> --projects PF,HB
    Exit 0 printed (even when "none") · 1 refused.                          */
 import { resolveVaultRoot } from "./lib/vault-root.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { discoverFiles, tableRows } from "./lib/queue-ids.mjs";
-import { isReleaseOnlyAsk } from "./lib/release-only-ask.mjs";
 import { parseBacklog, parseStatus } from "./list-drift-check.mjs";
-import { pinnedChecklistUrl } from "./lib/pinned-checklist.mjs";
-
-/* DISC-178: a hand-typed "release?" row is never printed as an operator ask
-   (ruling 2026-10-15-release-follows-merge). what = the row's first text cell. */
-const releaseOnly = (line) => { const c = line.split("|").slice(1, -1).map((x) => x.trim()); return isReleaseOnlyAsk(c[1] || "", c.slice(2).join(" ")); };
 
 export function neededFromYou(vault, prefixes) {
   const want = [...new Set(prefixes.map((p) => String(p).trim()).filter(Boolean))];
@@ -53,7 +47,7 @@ export function neededFromYou(vault, prefixes) {
       queue.head = head(qt);
       for (const r of tableRows(qt)) {
         if (r.prefix !== prefix) return { ok: false, reason: `${e.queue} holds ${r.id}, which is not a ${prefix} row; run list-drift-check` };
-        if (!r.struck && !releaseOnly(r.line)) queue.rows.push({ id: r.id, line: r.line });
+        if (!r.struck) queue.rows.push({ id: r.id, line: r.line });
       }
     }
     if (e.backlog) {
@@ -64,7 +58,7 @@ export function neededFromYou(vault, prefixes) {
         if (r.prefix !== prefix) return { ok: false, reason: `${e.backlog} holds ${r.id}, which is not a ${prefix} row; run list-drift-check` };
         const kind = parseStatus(r.status)?.kind;
         const staleIdea = (kind === "idea" || kind === "explored") && ideaAgeDays(r.cells?.[2]) >= IDEA_OFFER_DAYS;
-        if (!r.struck && r.section !== "done" && (kind === "waiting" || staleIdea) && !releaseOnly(lines[r.lineIndex])) backlog.rows.push({ id: r.id, line: staleIdea ? lines[r.lineIndex].replace(/\s*\|\s*$/, ` (idea untouched ${IDEA_OFFER_DAYS}+ days: keep or drop) |`) : lines[r.lineIndex] });
+        if (!r.struck && r.section !== "done" && (kind === "waiting" || staleIdea)) backlog.rows.push({ id: r.id, line: staleIdea ? lines[r.lineIndex].replace(/\s*\|\s*$/, ` (idea untouched ${IDEA_OFFER_DAYS}+ days: keep or drop) |`) : lines[r.lineIndex] });
       }
     }
     out.push({ prefix, project: e.project, queue, backlog });
@@ -110,22 +104,6 @@ export function render(result) {
   return lines.join("\n");
 }
 
-/* DISC-288 (operator s77: "so we don't need to keep filling up the thread"): the short form of the
-   block — only the rows named in `newIds` (this turn's new asks) plus one line linking the pinned
-   checklist, where every open row lives. No link (the vault has no pinned-checklist paragraph) ->
-   the full block, so a status reply is never left without the queue. */
-export function renderShort(result, newIds, url) {
-  if (!url) return render(result);
-  const want = new Set(newIds);
-  const lines = ["## Open asks", ""];
-  for (const p of result.projects) {
-    const rows = [...p.queue.rows, ...p.backlog.rows].filter((r) => want.has(r.id));
-    if (rows.length) lines.push(...rowLines(p.queue.head, rows));
-  }
-  lines.push(`Full list: [Status](${url})`);
-  return lines.join("\n");
-}
-
 /* `https://github.com/<owner>/<repo>/blob/main` from the vault's origin remote
    (https or ssh, credentials and `.git` stripped), or null when it has none. */
 export function vaultBlobBase(vault, run = (args) => execFileSync("git", ["-C", vault, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) {
@@ -156,10 +134,6 @@ function main() {
   const root = resolveVaultRoot(vault);
   const r = neededFromYou(root, String(get("--projects") || "").split(","));
   if (!r.ok) { console.error(`needed-from-you: ${r.reason} (vault read: ${root})`); process.exit(1); }
-  if (a.includes("--short")) {
-    console.log(renderShort(r, String(get("--new") || "").split(",").map((x) => x.trim()).filter(Boolean), pinnedChecklistUrl(root)));
-    return;
-  }
   const up = renderUpcoming(r, vaultBlobBase(root));
   console.log(up ? `${up}\n${render(r)}` : render(r));
 }

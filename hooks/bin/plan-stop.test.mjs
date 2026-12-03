@@ -1,13 +1,13 @@
-// DISC-437: a thread goes quiet only when every checklist step is done, running, or blocked by a named thing.
+// DISC-437: a thread goes quiet only when every checklist step is done, running, or ends "(waiting on <wait word> …)".
 // Run: node --test hooks/bin/plan-stop.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { named } from "./plan-stop.mjs";
+import { WAITS, waitsOn } from "./plan-stop.mjs";
 
 const hook = fileURLToPath(new URL("./plan-stop.mjs", import.meta.url));
 const user = (text) => ({ type: "user", message: { content: text } });
@@ -17,8 +17,9 @@ const result = (id = "t") => ({ type: "user", message: { content: [{ type: "tool
 const plan = (...lines) => [called("mcp__hearthbot__update_progress_checklist", { text: ["Work", "", ...lines].join("\n") }, "p"), result("p")];
 const WAKE = '<wake reason="mention"><message>go</message></wake>';
 
-function run(entries, { stopActive = false } = {}) {
+function run(entries, { stopActive = false, files = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ps-"));
+  for (const [rel, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); }
   const transcript = join(dir, "t.jsonl");
   writeFileSync(transcript, entries.map((e) => JSON.stringify(e)).join("\n") + "\n");
   const env = { ...process.env, HOME: dir, CLAUDE_CODE_REMOTE: "true", DISCIPLINE_VAULT_ROOT: "none" };
@@ -27,34 +28,56 @@ function run(entries, { stopActive = false } = {}) {
   return r.stdout ? JSON.parse(r.stdout) : null;
 }
 
-test("an unstarted step with no named blocker holds the turn once, with no vault present, and names the step", () => {
+test("an unstarted step with no wait holds the turn once, with no vault present, and names the step and the wait words", () => {
   const t = [user(WAKE), ...plan("✓ Read", "○ Build the check"), said("done for now")];
   const out = run(t);
   assert.equal(out?.decision, "block");
   assert.match(out.reason, /○ Build the check/);
-  assert.match(out.reason, /blocked by X/);
+  assert.match(out.reason, /\(waiting on <word> …\)/);
+  for (const w of WAITS) assert.ok(out.reason.includes(w), w);
   assert.equal(run(t, { stopActive: true }), null);
 });
 
-test("every step done, or a step blocked by a named thing, lets the turn end", () => {
+test("every step done, or an open step ending (waiting on <wait word> …), lets the turn end", () => {
   assert.equal(run([user(WAKE), ...plan("✓ Read", "✓ Build"), said("ok")]), null);
-  assert.equal(run([user(WAKE), ...plan("✓ Read", "○ Release (waiting on Jarrad's go)"), said("ok")]), null);
-  assert.equal(run([user(WAKE), ...plan("✱ Merge (blocked by PR 771's gate fix)"), said("ok")]), null);
+  assert.equal(run([user(WAKE), ...plan("✓ Read", "○ Release (waiting on go from Jarrad)"), said("ok")]), null);
+  assert.equal(run([user(WAKE), ...plan("✱ Merge (waiting on merge of PR 771)"), said("ok")]), null);
 });
 
-test("'waiting to see' and other vague reasons are not a named blocker", () => {
-  for (const l of ["○ X (waiting to see)", "○ X (waiting on later)", "○ X (blocked by tbd)", "○ X (waiting on nothing)", "○ X (waiting for ?)", "○ X (waiting on wait and see)"])
-    assert.equal(named(l), false, l);
-  for (const l of ["○ X (waiting on his answer)", "○ X (blocked by the Mac job)", "○ X (waiting for review)"])
-    assert.equal(named(l), true, l);
-  assert.equal(run([user(WAKE), ...plan("○ Measure (waiting to see)"), said("ok")])?.decision, "block");
+test("each wait word is accepted as the first word after 'waiting on', alone or followed by detail", () => {
+  assert.deepEqual(WAITS, ["review", "merge", "answer", "look", "go", "wake", "build", "thread"]);
+  for (const w of WAITS) {
+    assert.equal(waitsOn(`○ X (waiting on ${w})`), true, w);
+    assert.equal(waitsOn(`○ X (waiting on ${w} of PR 12, then the Mac job)`), true, w);
+    assert.equal(waitsOn(`✱ X (waiting on ${w[0].toUpperCase()}${w.slice(1)} 4)  `), true, `${w} capitalised, trailing space`);
+  }
 });
 
-test("a running step needs something left running: a background agent, job, helper, wake or PR watch counts; a foreground agent does not", () => {
+test("any other ending is refused: the sentences that slipped, the one that tripped, and near misses", () => {
+  for (const l of [
+    "○ Merge PR 12 (blocked by stuff)", // slipped (findings D-09)
+    "○ Ship (waiting on later today)", // slipped
+    "○ Merge PR 12 (waiting on things to settle)", // slipped
+    "○ Merge PR 12 (blocked by it)",
+    "○ Merge PR 12 (needs the review of PR 12)", // tripped before; the list now says how to write it
+    "○ Merge PR 12 — waiting on the review of PR 12", // no parenthesis
+    "○ X (waiting to see)", "○ X (waiting on tbd)", "○ X (waiting for review)", "○ X (blocked by the Mac job)",
+    "○ X (waiting on his answer)", // the wait word comes first
+    "○ X (waiting on reviewers)", "○ X (waiting on golive)", // a longer word is not the wait word
+    "○ X (waiting on review) and then ship", // the wait is not the end of the line
+    "○ X (waiting on )", "○ X",
+  ]) assert.equal(waitsOn(l), false, l);
+  assert.equal(waitsOn("○ Merge PR 12 (waiting on review of PR 12)"), true);
+  assert.equal(run([user(WAKE), ...plan("○ Merge PR 12 (blocked by stuff)"), said("ok")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...plan("○ Merge PR 12 (needs the review of PR 12)"), said("ok")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...plan("○ Merge PR 12 (waiting on review of PR 12)"), said("ok")]), null);
+});
+
+test("a running step needs something left running: a background agent, job, wake or PR watch counts; a foreground agent does not", () => {
   const base = [user(WAKE), ...plan("✓ Read", "✱ Build")];
   assert.equal(run([...base, said("working")])?.decision, "block");
   assert.equal(run([...base, called("Agent", { run_in_background: false }, "a"), result("a"), said("x")])?.decision, "block");
-  for (const [n, i] of [["Agent", {}], ["Bash", { run_in_background: true }], ["Workflow", {}], ["mcp__claude-code-remote__create_session", {}],
+  for (const [n, i] of [["Agent", {}], ["Bash", { run_in_background: true }], ["Workflow", {}],
     ["mcp__claude-code-remote__send_later", {}], ["mcp__claude-code-remote__subscribe_pr_activity", {}], ["mcp__hearthbot__start_remote_control", {}]])
     assert.equal(run([...base, called(n, i, "a"), result("a"), said("x")]), null, n);
 });
@@ -79,15 +102,20 @@ test("review #307 red 1: an agent launched before the checklist still counts as 
   assert.equal(run(bash), null);
 });
 
-test("the hold says what to do when the step is already running, before telling it to start", () => {
+test("the hold says how to write the line when the step is already running", () => {
   const out = run([user(WAKE), ...plan("✱ Build"), said("x")]);
-  assert.match(out.reason, /If it is already running, say so on the line/);
+  assert.match(out.reason, /If it is already running or cannot start yet, end the line "\(waiting on <word> …\)"/);
 });
 
-test("no checklist, a thread resolved this turn, or a wrapped session is never held", () => {
+test("no checklist, or a thread resolved this turn, is never held", () => {
   assert.equal(run([user(WAKE), said("answer")]), null);
   assert.equal(run([user(WAKE), ...plan("○ Leftover"), called("mcp__hearthbot__set_thread_resolved", { resolved: true }, "r"), result("r"), said("x")]), null);
-  assert.equal(run([user(WAKE), ...plan("○ Leftover"), said("This session is wrapped. Continue in a new one.")]), null);
+});
+
+test("D-26: retired machinery earns no pass: a wrapped-session sentence, a helper-session marker file, a create_session call", () => {
+  assert.equal(run([user(WAKE), ...plan("○ Leftover"), said("This session is wrapped. Continue in a new one.")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...plan("○ Leftover"), said("x")], { files: { ".claude/helper-session": "1" } })?.decision, "block");
+  assert.equal(run([user(WAKE), ...plan("✱ Build"), called("mcp__claude-code-remote__create_session", {}, "a"), result("a"), said("x")])?.decision, "block");
 });
 
 test("hooks.json runs plan-stop on Stop", async () => {

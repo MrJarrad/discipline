@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkBashKillByName, checkBashForcePush, checkBashMacJob } from "../bin/agent-dispatch-gate.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
+const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\noutbox: ~/JHD/Drop-outbox/job/\ntime-cap-minutes: 20\nbattery: record\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
 const BAD_JOB = "---\nrepo: ~\n---\nx\n";
 const tmp = (p) => mkdtempSync(join(realpathSync(tmpdir()), p));
 
@@ -119,8 +119,6 @@ test("A5: --pathspec-from-file is read (a file, never stdin), and a substitution
 
 // --- Encoded with 1.152.1: the session-only discipline backlog ruling and three queued lessons ----------
 
-const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
-const has = (p, text) => assert.ok(flat(p).includes(text), `${p} is missing: ${text}`);
 
 function discVault(openRows, doneRows = "") {
   const v = tmp("discvault-");
@@ -137,7 +135,7 @@ test("discipline backlog is session-only: --discipline-empty fails on every open
   const open = discVault("| DISC-1 | carried over | 2026-10-01 | open |\n| DISC-2 | waiting | 2026-10-01 | waiting on operator |");
   const r = drift(open, "--discipline-empty");
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /disc-open.*DISC-1.*still open at wrap/);
+  assert.match(r.stdout, /disc-open.*DISC-1.*still open \(/);
   assert.match(r.stdout, /disc-open.*DISC-2/);
   assert.equal(drift(open).status, 0, "without the flag the open rows are ordinary, as before");
 });
@@ -146,9 +144,4 @@ test("discipline backlog is session-only: an empty Open section (done with a PR,
   const r = drift(v, "--discipline-empty");
   assert.equal(r.status, 0, r.stdout);
   assert.doesNotMatch(r.stdout, /disc-open/);
-});
-test("CHANGED.txt names the ruling and all three lessons under 1.152.1", () => {
-  const top = readFileSync(join(root, "CHANGED.txt"), "utf8").split("\n\n").find((e) => e.startsWith("1.152.1 — "));
-  for (const n of ["2026-10-19-discipline-backlog-is-session-only", "2026-10-18-check-parallel-sessions-before-resuming", "2026-10-18-interrupt-stops-background-lanes", "2026-10-18-pattern-reads-start-from-the-reference"])
-    assert.ok(top.includes(n), n);
 });

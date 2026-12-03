@@ -20,7 +20,7 @@
    Without --live, prints the compiled spec and exits (dry run — no spawn).
    With --live, dispatches via runWorkflow (real `claude -p` calls) and
    prints the scorecard.                                                    */
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -115,9 +115,9 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         // blocked on every probe, MCP servers are not loaded (strictMcpConfig) and
         // subagents are blocked; hooks still run, so "read-only" holds as far as the
         // plugin's hooks go.
-        // route / behaviour probes answer from the prompt alone: no reading tools,
+        // route probes answer from the prompt alone: no reading tools,
         // so they finish inside the turn cap instead of exploring (run 2: 24 of 60 capped).
-        disallowedTools: c.type === "route" || c.type === "behavior"
+        disallowedTools: c.type === "route"
           ? "Edit Write NotebookEdit Bash Read Glob Grep WebFetch WebSearch Agent"
           : "Edit Write NotebookEdit Bash Agent",
       };
@@ -143,13 +143,6 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
 // (~/JHD/vault/documents/eval-t1-plugin-root-spike-2026-08-01.md).
 export function slugifyCwd(cwd) {
   return expandHome(cwd).replace(/\//g, "-");
-}
-
-// helperMarkerPath(home) -> the helper-session marker's path when it exists, else null.
-// The Stop hooks read it and force a send_message on every probe, so a live run refuses it.
-export function helperMarkerPath(home = homedir()) {
-  const p = join(home, ".claude", "helper-session");
-  return existsSync(p) ? p : null;
 }
 
 export function transcriptPath(sessionId, cwd, { projectsRoot = join(homedir(), ".claude", "projects") } = {}) {
@@ -223,14 +216,9 @@ export function sampleOutcome(caseDef, observed) {
   const fired = observed.firedSkills ?? new Set();
   const skillsOk = expect.every((s) => fired.has(normalizeSkillName(s))) &&
     forbid.every((s) => !fired.has(normalizeSkillName(s)));
-  // expectText / forbidText: case-insensitive regex strings over the run's
-  // reply text (behaviour cases). An absent reply reads as "".
-  const text = observed.text ?? "";
-  const textOk = (caseDef.expectText ?? []).every((p) => new RegExp(p, "i").test(text)) &&
-    (caseDef.forbidText ?? []).every((p) => !new RegExp(p, "i").test(text));
-  if (caseDef.type !== "route") return skillsOk && textOk;
+  if (caseDef.type !== "route") return skillsOk;
   const jobOk = !caseDef.expectJob || observed.job === caseDef.expectJob;
-  return skillsOk && textOk && jobOk;
+  return skillsOk && jobOk;
 }
 
 // scoreCase(caseDef, observedSamples) -> { id, verdict, passed, of }.
@@ -328,12 +316,6 @@ async function main() {
     return;
   }
 
-  const marker = helperMarkerPath();
-  if (marker) {
-    console.error(`skill-eval: ${marker} marks this session as a helper, and its Stop hooks would contaminate every probe. Remove it (or run with a clean HOME) and rerun.`);
-    process.exit(1);
-  }
-
   // Per-invocation nonce so this run's session ids never collide with a
   // prior --live run of the same case set (workflow.mjs sessionSalt fix).
   const runNonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -377,8 +359,6 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
         // job, so scoring them off tool_use alone always reads RED
         // regardless of the routing decision's quality.
         Object.assign(observed, metaByLabel.get(agent.label));
-        const replyText = resultsByLabel.get(agent.label);
-        if (typeof replyText === "string") observed.text = replyText;
         if (agent.jsonSchema) {
           const routeResult = parseRouteResult(resultsByLabel.get(agent.label));
           if (routeResult) observed.job = routeResult.job;

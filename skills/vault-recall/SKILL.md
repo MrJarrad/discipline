@@ -1,9 +1,9 @@
 ---
 name: vault-recall
 description: >-
-  Use when starting a task or mid-work to check the vault (~/JHD/vault) for
-  earlier decisions, lessons, references or analysis before deriving an answer
-  again. Writing is vault-write.
+  Use when starting a task or mid-work to check the vault for earlier decisions,
+  lessons, references or analysis before deriving an answer again. Writing is
+  vault-write.
 ---
 
 # Vault Recall
