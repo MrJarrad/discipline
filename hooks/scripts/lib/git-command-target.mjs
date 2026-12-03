@@ -237,7 +237,7 @@ const CURL_SHORT_VALUED = new Set([...CURL_VALUE_FLAGS].filter((f) => /^-[A-Za-z
 function unbundle(words) {
   const out = [];
   for (const x of words) {
-    if (!/^-[A-Za-z]{2}/.test(x) && !/^-[A-Za-z]./.test(x)) { out.push(x); continue; }
+    if (!/^-[A-Za-z0-9]./.test(x)) { out.push(x); continue; }
     for (let i = 1; i < x.length; i++) {
       out.push(`-${x[i]}`);
       if (CURL_SHORT_VALUED.has(x[i])) { if (i + 1 < x.length) out.push(x.slice(i + 1)); break; }

@@ -123,7 +123,7 @@ test("curl -T is a PUT, glued to its file or not", () => {
 
 test("curl short flags sharing one dash are read like the same flags written apart", () => {
   const url = "https://api.github.com/repos/o/r/pulls/5/merge";
-  for (const cmd of [`curl -sXPUT ${url}`, `curl -sX PUT ${url}`, `curl -sT b.json ${url}`, `curl -fsSLXPUT ${url}`]) assert.equal(at(cmd)[0]?.pullNumber, 5, cmd);
+  for (const cmd of [`curl -sXPUT ${url}`, `curl -sX PUT ${url}`, `curl -sT b.json ${url}`, `curl -fsSLXPUT ${url}`, `curl -4sXPUT ${url}`]) assert.equal(at(cmd)[0]?.pullNumber, 5, cmd);
   assert.match(at('curl -sXPUT "$U"')[0]?.refuse || "", /write the path out/);
   assert.deepEqual(at(`curl -sXGET ${url}`), [], "a bundled GET at the merge path is a read");
   assert.deepEqual(at('curl -sXPUT https://example.com/x --resolve "$R" -sH "A: $T"'), []);
