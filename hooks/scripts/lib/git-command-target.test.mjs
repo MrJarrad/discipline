@@ -108,3 +108,15 @@ test("a PUT whose path is a variable is refused; a sha in a header pins nothing"
   assert.equal(t.expectedHeadSha, undefined);
   assert.equal(at(`gh api -X PUT repos/o/r/pulls/5/merge -f sha=${"a".repeat(40)}`)[0].expectedHeadSha, "a".repeat(40));
 });
+
+test("a PUT with a variable anywhere in its endpoint is refused; a variable in a field or body file is not the endpoint", () => {
+  for (const cmd of ['gh api -X PUT "repos/o/r/$P"', "gh api -X PUT repos/o/r/pulls/5/$M", 'curl -X PUT "https://api.github.com/$P"', 'curl -X PUT "$U?x=1"', 'curl -X PUT --url "$U"', "curl -T body.json $U"])
+    assert.match(at(cmd)[0]?.refuse || "", /write the path out/, cmd);
+  for (const cmd of ['gh api -X PUT repos/o/r/contents/README.md --input "$F"', 'gh api -X PUT repos/o/r/contents/README.md -f message="$M" -H "X-Note: $N"', 'curl -X PUT https://example.com/upload -H "Authorization: Bearer $T" -d "$BODY"'])
+    assert.deepEqual(at(cmd), [], cmd);
+});
+
+test("curl -T is a PUT, glued to its file or not", () => {
+  for (const cmd of ["curl -T body.json https://api.github.com/repos/o/r/pulls/5/merge", "curl -Tbody.json https://api.github.com/repos/o/r/pulls/5/merge", "curl --upload-file body.json https://api.github.com/repos/o/r/pulls/5/merge"])
+    assert.equal(at(cmd)[0]?.pullNumber, 5, cmd);
+});

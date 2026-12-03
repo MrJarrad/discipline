@@ -73,6 +73,6 @@ test("the vault keeps its evidence; a root probe is still named there", () => {
 });
 
 test("a shipped asset folder that happens to be called screenshots is not evidence", () => {
-  const r = run({}, { "public/screenshots/app.png": "x", "src/screenshots/list.png": "x" });
-  assert.deepEqual(rules(r), ["evidence:src/screenshots/list.png"]);
+  const r = run({}, { "public/screenshots/app.png": "x", "src/screenshots/list.png": "x", "evidence/assets/shot.png": "x" });
+  assert.deepEqual(rules(r), ["evidence:evidence/assets/shot.png", "evidence:src/screenshots/list.png"]);
 });

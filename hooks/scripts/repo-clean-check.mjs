@@ -21,7 +21,8 @@
                         and no build file names by path
 
    A repo answers a finding it means to keep in `.repo-clean.json` at its root:
-     {"allow":{"<rule>":["<glob>", ...]}}     `*` stays in one segment, `**` crosses them.            */
+     {"allow":{"<rule>":["<glob>", ...]}}     `*` stays in one segment, `**` crosses them.
+   The same file's `keepBranches` globs are read by branch-retire.mjs (long-lived branches it never retires). */
 import { spawnSync } from "node:child_process";
 
 export const EVIDENCE_DIRS = ["evidence", "captures", "audit-captures", "screenshots", "test-results", "playwright-report"];
@@ -46,7 +47,8 @@ export function pathFindings(files, { vault = false, allow = {} } = {}) {
     const dirs = segs(p);
     if (dirs.length === 0 && (/^_.*\.(mjs|cjs|js|ts|py|sh)$/.test(p) || /^(scratch|tmp|probe|debug)[-_.]/i.test(p))) add("root-probe", p, "a throwaway script at the repo root; delete it or move it under scripts/ with a real name");
     if (vault) continue;
-    const ev = !dirs.some((d) => ASSET_DIRS.includes(d)) && dirs.find((d) => EVIDENCE_DIRS.includes(d));
+    const evAt = dirs.findIndex((d) => EVIDENCE_DIRS.includes(d)), assetAt = dirs.findIndex((d) => ASSET_DIRS.includes(d));
+    const ev = evAt >= 0 && !(assetAt >= 0 && assetAt < evAt) && dirs[evAt]; // an asset folder outside the evidence-named one makes it a shipped asset
     if (ev) add("evidence", p, `${ev}/ is evidence; it is filed in the vault, never in a product repo`);
     if (/^HANDOVER.*\.md$/i.test(base(p)) && grew) add("handover", p, "a handover is a vault note; file it with vault-write and remove this one");
   }

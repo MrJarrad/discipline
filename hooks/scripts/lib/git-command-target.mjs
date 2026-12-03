@@ -226,6 +226,8 @@ function pinnedSha(w) {
 const MERGE_PATH = /(?:^|\/)pulls\/[^/]*\/(?:merge|ccr\/auto_merge)\/?(?:\?.*)?$/;
 const MERGE_PATH_READ = /^(?:https:\/\/api\.github\.com)?\/?repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)\/(?:merge|ccr\/auto_merge)\/?$/;
 const READ_METHODS = new Set(["GET", "HEAD", "POST", "PATCH", "DELETE"]); // none of these merges at a pulls merge path
+const GH_API_VALUE_FLAGS = new Set(["-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "--input", "-q", "--jq", "-t", "--template", "--hostname", "--cache", "-p", "--preview"]);
+const CURL_VALUE_FLAGS = new Set(["-X", "--request", "-H", "--header", "-d", "--data", "--data-raw", "--data-binary", "--data-urlencode", "--json", "-T", "--upload-file", "-o", "--output", "-u", "--user", "-A", "--user-agent", "-e", "--referer", "-b", "--cookie", "-c", "--cookie-jar", "-F", "--form", "--form-string", "-w", "--write-out", "-m", "--max-time", "--connect-timeout", "--retry", "--retry-delay", "--cacert", "--cert", "--key", "-K", "--config", "-x", "--proxy", "--oauth2-bearer", "--url"]);
 const GH_VALUE_FLAGS = new Set(["-R", "--repo", "--match-head-commit", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email"]);
 
 // The merge one simple command makes: a target, `{ refuse }` when it is merge-shaped but unreadable, or null.
@@ -247,10 +249,17 @@ function mergeOf({ words: w, cwd, env }, processEnv) {
   // REST: PUT to a pulls merge path, by any client (gh api, curl, anything else that takes the path and method as words).
   const path = w.find((x) => MERGE_PATH.test(x));
   const client = basename(w[0]);
-  const methods = [...optionValues(w, "-X", "--method", "--request"), ...w.filter((x) => /^put$/i.test(x)), ...(client === "curl" && w.some((x) => x === "-T" || x.startsWith("--upload-file")) ? ["PUT"] : [])].map((m) => m.toUpperCase());
-  // A PUT whose path is a variable or a substitution could be a merge the gate cannot read.
-  if (!path && (client === "curl" || (client === "gh" && w[1] === "api")) && methods.includes("PUT") && w.slice(1).some((x) => /^["']?(?:\$|`)/.test(x) && !x.includes("=")))
-    return refuse("This PUT names its path with a variable or a substitution, so the gate cannot tell whether it merges a pull request: write the path out");
+  const methods = [...optionValues(w, "-X", "--method", "--request"), ...w.filter((x) => /^put$/i.test(x)), ...(client === "curl" && w.some((x) => /^-T/.test(x) || x.startsWith("--upload-file")) ? ["PUT"] : [])].map((m) => m.toUpperCase());
+  // A PUT whose endpoint holds a variable or a substitution could be a merge the gate cannot read. The endpoint is
+  // found by position (the words that are neither a flag nor a flag's value), so a variable in a field or a body file is not it.
+  if (!path && methods.includes("PUT") && (client === "curl" || (client === "gh" && w[1] === "api"))) {
+    const valued = client === "gh" ? GH_API_VALUE_FLAGS : CURL_VALUE_FLAGS;
+    const rest = w.slice(client === "gh" ? 2 : 1);
+    const endpoints = rest.filter((x, i) => (!x.startsWith("-") && !valued.has(rest[i - 1])) || x.startsWith("--url="));
+    if (rest.includes("--url")) endpoints.push(rest[rest.indexOf("--url") + 1] || "");
+    if ((client === "gh" ? endpoints.slice(0, 1) : endpoints).some((x) => /[$`]/.test(x)))
+      return refuse("This PUT names its path with a variable or a substitution, so the gate cannot tell whether it merges a pull request: write the path out");
+  }
   if (path && methods.some((m) => !READ_METHODS.has(m))) {
     const m = MERGE_PATH_READ.exec(path);
     if (!m || methods.some((x) => x !== "PUT")) return refuse("This is a pull-request merge call whose method, repository or PR number is not written out");
