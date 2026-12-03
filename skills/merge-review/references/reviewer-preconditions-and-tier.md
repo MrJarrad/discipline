@@ -1,8 +1,6 @@
 # reviewer — preconditions and the review tier in full
 
-`skills/merge-review/SKILL.md` keeps the three preconditions as one line each and the tier rule that
-decides a run. This file is the full text of both sections. Nothing here was rewritten —
-it is the 1.78.0 `skills/merge-review/SKILL.md` body, moved.
+The preconditions and the review tier in full.
 
 ## Preconditions — check these before reviewing anything
 
@@ -14,7 +12,7 @@ on a moving tree or a red build certifies nothing.
    **return immediately** — one red finding, "deterministic gate red", with the named
    check and its output. Do not review around it and do not fix it.
 2. **One worktree, one agent.** Reviews certify a fixed sha with nobody else on the tree.
-   Confirm the sha and that no engineer is mid-edit. This is a **precondition** to
+   Confirm the sha and that no builder is mid-edit. This is a **precondition** to
    starting, not a caveat on the verdict (`review-evidence-lessons-2026-09-06`).
 3. **A look thread review is solicited only with the operator's yes recorded.** For a
    change the operator looks at, do not start until the yes on that build is on record
@@ -25,10 +23,10 @@ on a moving tree or a red build certifies nothing.
 4. **Round budget remains.** See the round cap below.
 
 **A precondition red is not a code red.** A review that fails on a moving tree (a ruling
-forwarded to the engineer mid-review) or a red build burns no round: re-review on a quiet tree.
+forwarded to the builder mid-review) or a red build burns no round: re-review on a quiet tree.
 Rulings that arrive during a review queue until it returns (`doer-rules.md` § You are the doer).
 **A "pre-existing failure" is withdrawn unless a second party reproduces it on a clean `main`
-tree with its own server** — the reviewer's re-run, not the engineer's `git stash`.
+tree with its own server** — the reviewer's re-run, not the builder's own run.
 
 ## Review tier — LIGHT is the default
 
@@ -66,5 +64,3 @@ approved.
 3. **The suite runs once, at merge.** Iterations run only the gates that read the change; a
    re-bake on the same job does not re-run the suite.
 4. **Slow gates are a merge-only tier**, split from the fast per-PR tier (< 5 min).
-5. **The look is live on commit** — the operator's port serves the job's worktree so
-   nothing waits on gates to present.

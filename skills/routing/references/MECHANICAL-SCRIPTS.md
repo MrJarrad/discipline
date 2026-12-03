@@ -1,8 +1,7 @@
 # Mechanical scripts — thread-only, never a doer dispatch
 
-`scripts-not-agents`, 2026-09-22 (operator: "is there anything else we use agents for that
-could just be a script?" → "let's do it"). Four mechanical job shapes are deterministic
-scripts under `hooks/scripts/`; the thread calls them directly, as standalone Bash calls,
+These mechanical job shapes are deterministic scripts under `hooks/scripts/`
+(`scripts-not-agents`); the thread calls them directly, as standalone Bash calls,
 never inside a brief.
 
 | Trigger | Script | Replaces |

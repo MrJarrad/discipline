@@ -40,7 +40,7 @@ phone WebKit and returned "no repro" for "refresh repeatedly" on desktop; the re
 warm-cache rapid reloads in headed Chromium (headless SwiftShader gave false negatives). The
 brief quotes the gesture; ask where it happens before the job opens.
 
-**An engine-specific bug needs that engine's measurement before the fix, not after.** A width pin built on a Chromium-only repro did nothing on the operator's iPhone (PF-1005, s44). For a Safari/iOS symptom, get the WebKit number first (the Mac WebKit job); a guessed fix does not ship on another engine's evidence.
+**An engine-specific bug needs that engine's measurement before the fix, not after.** A width pin built on a Chromium-only repro did nothing on the operator's iPhone (PF-1005, s44). For a Safari/iOS symptom, get the WebKit number first (a Mac job, `skills/routing/references/MAC-JOBS.md`); a guessed fix does not ship on another engine's evidence.
 
 **A fix job's done-when includes the failure reproduced red on the old build through real input** (real pointer events on the real page, not a scripted sim) before any fix; a fix proven only on a loop that was never red is unproven. Two hoverboard nose fixes passed a sim that never reproduced the fight on the old code (`sim-tested-wrong-build-shared-port-2026-10-05`). Serve the job's own build on its own port (`doer-rules.md` § Ports).
 
@@ -109,7 +109,7 @@ before the run starts; switching it part-way through tests nothing (a yaw cause 
 out after a 6 s wait). **A defect seen on one host gets a cross-host byte/URL comparison** before
 any environment theory: "blurry on staging previews" was a hard-coded `sizes` that shipped on main too.
 
-Instrument to test one hypothesis at a time, changing one variable per probe.
+Each probe tests one hypothesis and changes one variable; the hypotheses themselves run in parallel (`routing` HARD-RULES 26(a)).
 Prefer a debugger or REPL when the environment supports it; otherwise use
 targeted logs at the boundaries that actually distinguish hypotheses. Never "log
 everything and grep" — noise hides the signal.
@@ -134,7 +134,7 @@ correct seam exists, that absence is itself a finding — note it for an
 architecture follow-up rather than forcing a shallow test.
 
 With a seam: turn the minimized repro into a failing test, watch it fail, apply
-the fix, watch it pass, then re-run the Phase-1 loop against the original,
+the fix, watch it pass, then re-run the loop against the original,
 un-minimized scenario.
 
 Before calling it done:

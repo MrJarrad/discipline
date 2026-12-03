@@ -1,6 +1,6 @@
-# capture-figma — jobs, the tool ladder and REST mechanics
+# capture-figma — job and rung order, and REST mechanics
 
-Which job and which rung answers a question, the `figma-node.mjs` command surface, the known live limits, the Code Connect ruling, and the Cloud/Mac plugin sync. SKILL.md names the three jobs and the four rungs; this is how each one is actually driven. Nothing here was rewritten — it is the 1.78.0 SKILL.md body, moved.
+Which job and which rung answers a question, the `figma-node.mjs` command surface, the known live limits, the Code Connect ruling, and the Cloud/Mac plugin sync. SKILL.md points here for the ordering; this is how each rung is actually driven.
 
 ## Cloud vs Mac (plugin sync)
 
@@ -15,89 +15,16 @@ Which job and which rung answers a question, the `figma-node.mjs` command surfac
 - Live Figma without local JSON needs Environment secret **`FIGMA_TOKEN`** (REST job) on the Mac.
   In a cloud session `api.figma.com` is proxy-authenticated and needs none (§ No-export jobs, Cloud route).
 
-## Job choice — three jobs, one hierarchy
+## Job and rung order
 
-MCP, REST, and the live listener are correct at different layers — pick by what's
-available and what you're reading, not by habit:
+One ordering, stated here only. Read down; stop at the first rung that answers the question.
 
-1. **Portability floor — MCP (this skill's steps below).** Works for any file, no
-   dependencies beyond the Figma desktop MCP bridge (operator ruling). Every stage in
-   Steps 1-4, "The order," and Recapture is written against MCP tool calls
-   (`get_variable_defs`, `get_metadata`, `get_screenshot`) precisely so the skill is
-   self-sufficient with nothing else installed or configured. Use this job whenever
-   `FIGMA_TOKEN` isn't available, or the target file needs a one-off, human-in-loop read.
-2. **REST job, when `FIGMA_TOKEN` exists — pinned tree/versions.** For tree/structure
-   (pages, frames, components, variant matrices) and real version pinning,
-   `~/JHD/figma-plugins/main/capture-figma/listener/figma-capture.mjs` (snapshot/delta)
-   plus `figma-node.mjs` against the plain REST API (`depth`/`ids` omitted) is
-   best-in-class: no active-tab constraint, no lazy-page gaps, real `?version=` pinning
-   (research decision — the original research note did not survive the vault's
-   2026-07-31 legacy purge; a fresh decision record, if this needs re-grounding, belongs
-   at `projects/capture-figma/decisions/`). Use this job for anything that needs to be
-   pinned to a specific version id and diffed structurally later (`figma-capture.mjs
-   versions` / `snapshot --version <id>` / `delta`). This listener family moved out of
-   the discipline plugin to `~/JHD/figma-plugins/main/capture-figma/listener/` in the
-   2026-08-25 estate split — the discipline plugin no longer carries its own copy.
-3. **Active variables/styles/components job — Capture Figma sync plugin.** For variables,
-   styles, and component/layer-binding exports with full mode coverage, the ACTIVE exporter
-   lives in **`~/JHD/figma-plugins/main/capture-figma`** at `figma-sync/` (import
-   `~/JHD/figma-plugins/main/capture-figma/figma-sync/manifest.json` in Figma
-   Development). Each **Sync** POSTs
-   the same payload to **both** the **capture-ingest** Worker
-   (`~/JHD/figma-plugins/main/capture-figma/ingest-worker` → R2 + `jhd-vault`
-   `estate/captures/live/`) when a Bearer is saved, and the local **capture listener**
-   (`~/JHD/figma-plugins/main/capture-figma/listener/capture-listener.mjs`, `POST /capture`
-   on `localhost:4411`) when it is up. Optional `CAPTURE_AUTO_PUBLISH=1` →
-   `publish-captures.sh`. No Local/Remote toggle.
+**Scripts.** `figma-node.mjs`, `figma-capture.mjs`, `capture-listener.mjs` and `capture-poll.mjs` live in `~/JHD/figma-plugins/main/capture-figma/listener/`; the discipline plugin carries no copy. They read `FIGMA_TOKEN` (Mac) or the proxy-authenticated `api.figma.com` (cloud).
 
-Ad-hoc/live-lookup: even when the REST or listener job is the default for a file, MCP
-remains the right tool for a quick live check against whatever's on screen right now —
-confirming a single value, sanity-checking a pull, walking a file nobody has piped a
-token for yet.
-
-## The tool ladder — pick by what you're reading, not by habit
-
-This replaces improvising a tool per task. Read down the ladder; stop at the first rung
-that answers the question:
-
-0. **A Design Handoff export (Layer Brief), when one exists for the target — primary anatomy
-   source, and the contract itself.**
-   An operator-provided or banked per-layer anatomy brief (format reference:
-   `projects/capture-figma/artifacts/layer-brief-plugin/` in the vault — a Figma plugin
-   that walks a frame and emits, per layer, its name/type, placed instance props, sizing
-   chain, layout direction and gap/pad expressed as bound-variable NAMES inline, with
-   unbound literals self-flagged, per-instance component deep links, and TEXT/effect
-   nodes carrying their style names (`textStyle(name)`/`effectStyle(name)`) rather than
-   left to be spotted or re-derived by eye) answers the anatomy/structure question
-   directly — no tool-walking needed to reconstruct it. When one exists for the target
-   frame or component, read-sequence Step 2 (the glance) and
-   Step 4 (the descent) become **interpretation of the brief**, not a sequence of MCP/REST
-   calls to assemble the same picture by hand. This rung sits above MCP for
-   anatomy/structure specifically — it does not replace MCP/REST for what a brief doesn't
-   carry: screenshots, interaction/prototype data, copy classification, and binding
-   PROOFS (a ⚠-flagged literal in the brief is a pre-surfaced finding, ready to report as
-   read; an unflagged binding may still be spot-verified via REST `boundVariables` when
-   the claim is load-bearing enough to need [proven] rather than [inferred] — see the
-   values-pass arbitration rule in Step 5). No banked or operator-supplied brief for the
-   target → drop to rung 1.
-1. **Figma MCP first — design context, text content, variables.** `get_design_context`
-   for composition/intent, `get_variable_defs` for the token graph, `get_metadata` for
-   structure and variant matrices. This is the portability floor (no token, no listener,
-   works on any file the desktop app has open) and the only job that reaches live text
-   content and variables without an Enterprise plan.
-2. **REST scripts second — tree walks and PNG export.** `scripts/figma-node.mjs` (`node`
-   for a pruned subtree, `image` for a rendered PNG) against a known node id, no
-   active-tab dependency. Use this for exhaustive tree walks (every frame under a page,
-   every variant in a set) that would burn many MCP round-trips, and for every export
-   render — **`get_screenshot` on Claude Code returns text descriptions of the image,
-   not pixels**, so a PNG export always goes through the REST images endpoint or the
-   desktop MCP bridge on Mac, never through `get_screenshot` on Claude Code.
-3. **The sync bank JSON third — offline and mode-resolution work.** The active exporter's
-   banked export (`~/JHD/figma-plugins/main/capture-figma/captures/live/*.json`, or the
-   vault mirror at `estate/captures/live/`) carries full mode coverage and the `copy`
-   array (below) already extracted — reach for it when working offline, resolving a
-   value across every mode at once (no live session needed to walk each mode by hand),
-   or diffing against a prior capture via `changes.jsonl`.
+0. **A Design Handoff export (Layer Brief), when one exists for the target: primary anatomy source, and the contract itself.** An operator-provided or banked per-layer anatomy brief (format: `projects/capture-figma/artifacts/layer-brief-plugin/` in the vault) answers anatomy and structure directly: per layer its name/type, placed instance props, sizing chain, layout direction and gap/pad as bound-variable NAMES, unbound literals self-flagged, per-instance deep links, and text/effect style names. Read-sequence Step 2 (the glance) and Step 4 (the descent) become interpretation of the brief. It does not replace the other rungs for screenshots, interaction/prototype data, copy classification and binding PROOFS (a flagged literal is a pre-surfaced finding; an unflagged binding is spot-verified via REST `boundVariables` when the claim needs [proven] rather than [inferred], see Step 5). No brief for the target: drop to rung 1.
+1. **REST, when the node id is known or in any cloud session** (`FIGMA_TOKEN` exists, or cloud). No active-tab constraint, no lazy-page gaps, real `?version=` pinning. `figma-node.mjs` (`node` for a pruned subtree, `image` for a rendered PNG) for tree walks that would burn many MCP round-trips and for every export render: **`get_screenshot` on Claude Code returns text descriptions of the image, not pixels**, so a PNG export goes through the REST images endpoint or the desktop MCP bridge on Mac. `figma-capture.mjs versions` / `snapshot --version <id>` / `delta` for pinned structural diffs.
+2. **Figma MCP, for a live selection or what REST cannot return.** `get_design_context` for composition/intent, `get_variable_defs` for the token graph (the only job reaching live variables without Enterprise), `get_metadata` for structure and variant matrices. The portability floor: any file the desktop app has open, nothing else installed; also the quick live check against whatever is on screen. A cloud subagent gets none of it.
+3. **The sync bank JSON, for offline and mode-resolution work.** The Capture Figma sync plugin's banked export (`~/JHD/figma-plugins/main/capture-figma/captures/live/*.json`, or the vault mirror at `estate/captures/live/`) carries full mode coverage and the `copy` array; reach for it when working offline, resolving a value across every mode at once, or diffing via `changes.jsonl`. The exporter lives at `figma-sync/` (import `figma-sync/manifest.json` in Figma Development); each Sync POSTs the same payload to the **capture-ingest** Worker (`ingest-worker`, R2 + `jhd-vault` `estate/captures/live/`) when a Bearer is saved, and to the local **capture listener** (`POST /capture`, `localhost:4411`) when it is up. Optional `CAPTURE_AUTO_PUBLISH=1` runs `publish-captures.sh`.
 
 **Known live limits, name them rather than rediscovering them:**
 
@@ -128,7 +55,7 @@ change, only which tool produces each layer's data.
 
 ## REST node job — no active tab needed
 
-For a single already-known node id, `scripts/figma-node.mjs` (same `FIGMA_TOKEN`
+For a single already-known node id, `figma-node.mjs` (same `FIGMA_TOKEN`
 convention as `figma-capture.mjs`) reads it straight from the REST API — no desktop app,
 no active-tab dependency, no risk of reading whatever tab happens to be focused.
 
@@ -148,14 +75,9 @@ no active-tab dependency, no risk of reading whatever tab happens to be focused.
 - Errors are specific: 403/404/429 each get a distinct message, and 429 respects a
   `Retry-After` response header (single retry) before falling back to a fixed 2s wait.
 
-**When to prefer this over the desktop MCP job:** always, whenever the node id is
-already known (from a prior capture, a pasted figma.com link, a delta report) — it has
-no active-tab constraint, so it can't accidentally read the wrong tab, and it doesn't
-require the desktop app to be open at all. Reach for the desktop MCP job instead only
-for **live selection** — a human-in-loop walk where nothing is yet pinned to a node id,
-or the operator is actively clicking around the canvas to find the right node.
+Prefer this over the desktop MCP job whenever the node id is already known (a prior capture, a pasted figma.com link, a delta report). Use MCP for a live selection: a human-in-loop walk where nothing is pinned to a node id yet.
 
-## No-export jobs (DISC-184, ruling `2026-10-17-keep-design-handoff`)
+## No-export jobs (ruling `2026-10-17-keep-design-handoff`)
 
 When no export pair exists for the target, three reads an export would have carried are taken
 live. Each output names what its job lost.

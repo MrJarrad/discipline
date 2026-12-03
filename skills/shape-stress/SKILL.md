@@ -58,9 +58,10 @@ green. Remaining micro-decisions can wait for implementation.
 
 ## The six sections
 
-A shaped project has exactly these sections. Nothing here is a PRD/implementation
+A shaped project has exactly these sections. Nothing here is an implementation
 section (Feasibility, Testing, Analytics, file paths) — those belong one layer
-down, in whatever this org calls its implementation-slice artifact.
+down, in the dispatch brief. The shape is filed in the vault with `vault-write` at
+`projects/<name>/artifacts/<slug>-shape.md`.
 
 | Section | Must include | Avoid |
 | ------- | ------------ | ----- |

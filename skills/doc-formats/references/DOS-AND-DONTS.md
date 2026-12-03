@@ -1,6 +1,6 @@
 # Do's and Don'ts — doc-formats
 
-Read [REGISTRY.md](REGISTRY.md), [GLOSSARY.md](GLOSSARY.md), and [NAMING.md](NAMING.md) first.
+Read [REGISTRY.md](REGISTRY.md) and [NAMING.md](NAMING.md) first.
 
 ---
 
@@ -9,7 +9,7 @@ Read [REGISTRY.md](REGISTRY.md), [GLOSSARY.md](GLOSSARY.md), and [NAMING.md](NAM
 | Do | Why |
 |----|-----|
 | Read the **full template** before writing | No missing sections |
-| Keep **all headings** | Stable diffs across sessions |
+| Keep **all headings** | Stable diffs across threads |
 | Check the **registry** for who already owns an artifact before templating it | Avoids duplicate/drifting docs |
 | Use **REGISTRY.md** to pick the right template | Right artifact, right shape |
 | Defer **content rules** to the owning skill | Separation of structure vs process |
@@ -22,7 +22,7 @@ Read [REGISTRY.md](REGISTRY.md), [GLOSSARY.md](GLOSSARY.md), and [NAMING.md](NAM
 
 | Don't | Why |
 |-------|-----|
-| Invent new section names | Breaks cross-session diffing and AI memory |
+| Invent new section names | Breaks diffing across threads |
 | Template an artifact **`shape-stress`, `define-terms`, or `prototype` already owns** | Creates two sources of truth for the same content |
 | Create a markdown template for a **task/issue** | Tasks live in dispatch briefs (`issue-triage`); a markdown stand-in drifts out of sync |
 | Put file paths in the body **outside a dedicated pointers section** | Goes stale fast |
@@ -35,8 +35,8 @@ Read [REGISTRY.md](REGISTRY.md), [GLOSSARY.md](GLOSSARY.md), and [NAMING.md](NAM
 
 ### Writing a SCOPE doc
 
-**Do:** Read `SCOPE.template.md`, follow `discover-scope`'s gather/research/validate content rules, save
-to `docs/discovery/{slug}/SCOPE.md`.
+**Do:** Read `SCOPE.template.md`, follow `discover-scope`'s gather/research/validate content rules, file it
+in the vault at `projects/<name>/artifacts/<slug>-scope.md`.
 
 ### Documenting how a product works
 
@@ -49,12 +49,9 @@ to `docs/discovery/{slug}/SCOPE.md`.
 
 **Do:** Read `DOCUMENTATION.template.md`, keep it to how-it-works content, save to `docs/{topic-kebab}.md`.
 
-### When asked to write a shape, an ADR, CONTEXT.md, prototype notes, or an issue
+### When asked for an artifact a sibling skill owns
 
-**Do:** Redirect to the owning skill (`shape-stress`, `define-terms`, `prototype`, `issue-triage`
-respectively) — this skill only supplies structure for SCOPE and DOCUMENTATION.
-
-**Don't:** Draft a competing template for an artifact that already has an owner.
+**Do:** Redirect to the owner REGISTRY.md names.
 
 ### When asked to file an "issue markdown doc"
 
@@ -71,7 +68,7 @@ When applying this skill, state:
 
 1. **Artifact chosen** — which template, and why.
 2. **Owner check** — confirmation this artifact isn't already owned by a sibling skill.
-3. **Storage path** — the canonical `docs/...` path per `NAMING.md`.
+3. **Storage path** — the canonical path per `NAMING.md`.
 
 ---
 

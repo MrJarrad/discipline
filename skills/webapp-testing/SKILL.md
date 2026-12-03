@@ -28,15 +28,15 @@ This skill is the `quality` "verify before claiming" bar made re-runnable for a 
 
 ## When NOT to use — hand back
 
-- **One-shot inspection / evidence capture** — "screenshot this deployed page," "reproduce this UI bug and read the console," "confirm this one change looks right." That is supervised verification, not a test suite → use **`agent-browser`**. It drives the browser; this skill adds assertions and structure *on top* of that driving. Do not author a throwaway test where a single screenshot answers the question.
-- **Site fetch / scrape / reference capture** — pulling content, collecting competitor screenshots, extracting data → **`agent-browser`** or a dedicated scraper (firecrawl). Playwright underlies both, but that is a *capture* job, not an *assertion* job.
+- **One-shot inspection / evidence capture** — "screenshot this deployed page," "reproduce this UI bug and read the console," "confirm this one change looks right." That is supervised verification, not a test suite: drive the browser once and read the result. Do not author a throwaway test where a single screenshot answers the question.
+- **Site fetch / scrape / reference capture** — pulling content, collecting competitor screenshots, extracting data → `capture-website` or a dedicated scraper. That is a *capture* job, not an *assertion* job.
 - **Non-UI logic tests** — unit/integration tests of a module's API with no browser → **`test-first`**.
 
-Reconcile line: **`agent-browser` = drive + observe + capture evidence (exploratory, one state). `webapp-testing` = assert + structure + regression-guard (repeatable, many runs).** If the deliverable is a screenshot, it's agent-browser. If the deliverable is a re-runnable pass/fail, it's this.
+Reconcile line: a one-off look is drive + observe + capture (one state); `webapp-testing` is assert + structure + regression-guard (repeatable, many runs). A screenshot deliverable is not this skill; a re-runnable pass/fail is.
 
 ## The discipline this skill adds
 
-Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when authoring or reviewing a test.
+Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) for device-faithful and motion proof.
 
 A test that can't fail proves nothing. Every test here must be **red-capable** — you must have seen it fail for the right reason before you trust its green. The four failure modes below are how UI tests go insensitive (pass while the app is broken); the practices exist to close them.
 
@@ -81,14 +81,8 @@ For a single assertion, inline it. Once a flow is exercised by several tests, ex
 
 ## Anti-patterns
 
-- A "test" that navigates and screenshots but never `expect()`s anything — that's `agent-browser` wearing a test's clothes; it can't fail, so it proves nothing.
+- A "test" that navigates and screenshots but never `expect()`s anything — that is a one-off look in a test's clothes; it can't fail, so it proves nothing.
 - `waitForTimeout` as a load wait; `nth-child`/deep-CSS locators; catching-and-ignoring assertion errors.
 - Auto-updating a visual baseline to make a red go green without looking at the diff — that deletes the guard.
 - Claiming "works on mobile" from a desktop-viewport run; claiming "flow passes" from a single lucky run you never re-ran.
 - Testing against a mocked-out app internal instead of the real rendered behavior — mock the network boundary, not your own components.
-
-## Next.js dev-server ops
-
-One dev server per repo, ever. Check `lsof -i :3210` before starting — if one exists, reuse it; don't
-spawn a second. Never run a production build in a working tree with a live dev server (`next build`
-while dev runs): shared `.next` corrupts (MODULE_NOT_FOUND vendor-chunks, ENOENT page.js, 500-hang routes). Fix: stop server, `rm -rf .next`, restart. Same corruption happens on heavy HMR batches — same fix. Verify test changes with `typecheck` + `curl` against the EXISTING server, never new processes.

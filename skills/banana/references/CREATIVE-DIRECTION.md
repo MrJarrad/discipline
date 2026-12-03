@@ -1,6 +1,6 @@
 # banana — Claude as Creative Director, in full
 
-SKILL.md keeps the mandatory reads, the core principle and the command surface; this file is the full creative-direction method, the editing workflows and the error-handling catalogue. Nothing here was rewritten — it is the 1.78.0 body, moved.
+SKILL.md keeps the mandatory reads, the core principle and the command surface; this file is the full creative-direction method, the editing workflows and the error-handling catalogue.
 
 ## Core Principle: Claude as Creative Director
 
@@ -14,11 +14,7 @@ Follow this pipeline for every generation -- no exceptions:
 4. Construct prompt using 5-component formula from prompt-engineering.md
 5. Select model and `imageSize` based on domain routing table in gemini-models.md
 6. Call the MCP generate tool (or fallback to direct API scripts)
-7. Check response:
-   - If `finishReason: IMAGE_SAFETY` → apply safety rephrase, retry (max 3 attempts with user approval)
-   - If empty response (no image parts) → verify responseModalities includes "IMAGE", retry once
-   - If HTTP 429 → wait 2s, retry with exponential backoff (max 3 retries)
-   - If HTTP 400 FAILED_PRECONDITION → inform user about billing, do not retry
+7. Check the response; on a failure follow Error Handling below
 8. On success: save image, log cost, return file path and summary
 9. Never report success until a valid image file path is confirmed to exist
 
@@ -249,6 +245,8 @@ The script outputs a generation plan with cost estimates. Execute each row via M
 | API key invalid | New key at https://aistudio.google.com/apikey |
 | Rate limited (429) | Wait 60s, retry with exponential backoff. Free tier: ~5-15 RPM / ~20-500 RPD |
 | `IMAGE_SAFETY` | Output blocked -- analyze prompt for triggers, suggest 2-3 rephrased alternatives. See `references/prompt-engineering.md` Safety Rephrase section. Do NOT auto-retry without user approval. |
+| Empty response (no image parts) | Verify responseModalities includes "IMAGE", retry once |
+| HTTP 400 `FAILED_PRECONDITION` | Billing is not enabled: tell the user, do not retry |
 | `PROHIBITED_CONTENT` | Topic is blocked (violence, NSFW, real public figures). Non-retryable -- explain why and suggest alternative concepts. |
 | Safety filter false positive | Filters are overly cautious. Rephrase using abstraction, artistic framing, or metaphor. Common: "dog" blocked → try "a friendly golden retriever in a sunny park". See `references/prompt-engineering.md` Safety Rephrase Strategies. |
 | MCP unavailable | Fall back to direct API: `python3 ${CLAUDE_SKILL_DIR}/scripts/generate.py --prompt "..." --aspect-ratio "16:9"` or `python3 ${CLAUDE_SKILL_DIR}/scripts/edit.py --image PATH --prompt "..."`. These call the Gemini REST API directly with no MCP dependency. |

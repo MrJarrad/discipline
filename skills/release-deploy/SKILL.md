@@ -9,17 +9,24 @@ description: >-
 # Release / Deploy
 
 A merged, green PR is not a release. **Shipping is its own procedure**, and its whole point is
-that a bad change is *cheap to undo* — you deploy behind a flag that starts **off**, prove it in
-production against a smoke check, ramp it in, and if the numbers move the wrong way you flip the
-flag **off in seconds** without a redeploy. This skill is that procedure and the checklist that
-enforces it.
+that a bad change is *cheap to undo*.
 
 **Use this when:** releasing/deploying any product, flipping a production feature flag,
 ramping a rollout, or executing a rollback.
 **Not for:** merging a PR (that's the review gate) or local/dev runs. Deploy is downstream of a
 green, reviewed merge — never a substitute for one.
 
-## The default posture: progressive, not big-bang
+## Which path
+
+| Releasing | Path | Read |
+|---|---|---|
+| A product with `pnpm release:promote` (jhd-portfolio today) | from `main` only: release PR, gate run, LIGHT review, then promote (settle, Chromium repetitions, auto-rollback) | [RELEASE-PATH.md](references/RELEASE-PATH.md) |
+| The discipline plugin | lesson triage, version bump, then the setup-script refresh line | [RELEASE-PATH.md](references/RELEASE-PATH.md) § Plugin releases and § After a discipline release |
+| Any other target (a Workers app with no promote command, an npm package, a Figma plugin) | the four phases below, mapped to the target | [WHERE-THIS-SITS.md](references/WHERE-THIS-SITS.md) |
+
+Every path first meets the preconditions in [RELEASE-GATE.md](references/RELEASE-GATE.md) and returns its evidence. **When a product has flags**, the flag procedure below and [DEPLOY-CHECKLIST.md](references/DEPLOY-CHECKLIST.md) apply on top of its path.
+
+## When a product has flags: progressive, not big-bang
 
 Every risky change ships **dark first**. The deploy that puts new code on the servers and the
 release that turns it on for users are **two separate acts**. Decoupling them is what makes a
@@ -68,9 +75,8 @@ each step is independently reversible, and rehearse the rollback *before* you sh
   then wider, then 100.
 - At **each step**, run the smoke check and watch observability for a hold-window before widening.
   Ramp only when the step is clean.
-- A **user-visible** flag flip is a `visual`/`creative` change under the
-  [operator review gate](../../operator-review-gate.md) — it needs the operator's sign-off, not
-  just a green smoke. Route it; don't self-flip a change the operator would want to see.
+- A **user-visible** flag flip changes what a visitor sees, so it needs the operator's go, not
+  just a green smoke (`routing` rule 6; the form of the ask: `skills/routing/references/OPERATOR-REPLIES.md` § Communication forms).
 
 ### 4. Observability — you can't ship what you can't watch
 - Before ramping, know your **signals and thresholds**: error rate, latency, and one or two
@@ -88,16 +94,8 @@ each step is independently reversible, and rehearse the rollback *before* you sh
 - **Third lever: forward-fix** only when neither is safe (e.g. a migration already ran) — and only
   with the same build gate as any deploy.
 - A rollback path you haven't confirmed *works* is not a rollback path. For anything irreversible,
-  rehearse it before the deploy, and treat data loss / irreversible migration as a **destructive**
-  operator-gate category — surface it, don't decide it (see the [operator review gate](../../operator-review-gate.md)).
-
-## The merge brief states the review record
-
-Before any merge dispatch, write the record into the brief: **tier, rounds, last verdict**.
-Every merge has a reviewer verdict first, however small
-(`2026-10-09-every-merge-reviewed`; records-only vault PRs excepted, HARD-RULES 6). "Small fix, no reviewer" is refused (2026-09-16, twice); separate the fix and the merge into two
-dispatches while the fix is unreviewed, and never route a refused merge through a peer
-session.
+  rehearse it before the deploy; data loss or an irreversible migration is a **destructive** call
+  and the operator's: surface it, don't decide it (same two owners).
 
 ## Pre-promote: look at what visitors will see
 
@@ -106,7 +104,7 @@ Before the operator is asked for a go-live yes, look at the page visitors will a
 ## The checklist
 
 Every flag-gated deploy runs the checklist in
-[references/DEPLOY-CHECKLIST.md](references/DEPLOY-CHECKLIST.md). Copy it onto the deploy issue,
+[references/DEPLOY-CHECKLIST.md](references/DEPLOY-CHECKLIST.md). Copy it into the release job's evidence,
 tick each line with its evidence (command output, dashboard link, flag state), and attach it as the
 release's work product. An unticked checklist is not a release — it's a plan.
 
@@ -114,10 +112,6 @@ release's work product. An unticked checklist is not a release — it's a plan.
 GitHub Actions run — workflows are manual-only. The release gate is the full suite passing
 in a cloud gate-run job, install→typecheck→test→lint→build once, with its tail posted on
 the PR (`doer-rules.md` § Gate-run tail) for the exact commit released. Previews build on Cloudflare Workers Builds.
-
-## Release path
-
-Only `main` releases, via `pnpm release:promote`; helper PRs open as drafts. Detail: [references/RELEASE-PATH.md](references/RELEASE-PATH.md).
 
 ## Deploy commands stand alone (Change 6, 2026-09-22)
 
@@ -131,10 +125,7 @@ workaround — the fix is the standalone call, never a permissions change to rou
 
 ## Guard: never touch settings or permissions
 
-A deploy blocked by a permission rule is a **finding**, not an obstacle to route around.
-Never edit `~/.claude/**` or `.claude/settings*.json` to widen your own access and retry.
-DO: "`gh pr merge` denied → return 'merge blocked by permission rule X; next: parent'".
-DON'T: "add `Bash(gh *)` to settings.json and retry."
+A deploy blocked by a permission rule is a **finding** to return (`next: parent`), never an obstacle to route around: `doer-rules.md` § Repo and safety.
 
 **Auto-mode blocking the release gate on a production deploy is not solved by an in-chat approval —
 it needs a user-level `autoMode.allow` rule naming the repo and the commands.** The thread
@@ -146,4 +137,4 @@ cannot read or edit its own settings; the fix is to hand the operator one runnab
 
 Owner, bar, and each target's mapping and rollback lever (Workers, npm, Figma plugin): [references/WHERE-THIS-SITS.md](references/WHERE-THIS-SITS.md).
 
-The release gate (preconditions, push, verify, safety): [RELEASE-GATE.md](references/RELEASE-GATE.md).
+The release gate (preconditions, the review record, evidence, safety): [RELEASE-GATE.md](references/RELEASE-GATE.md).

@@ -2,7 +2,7 @@
 
 `.aep` is an opaque binary — there is no direct read. Rank the acquisition asks:
 
-1. **Bodymovin/Lottie export** (best): ask the operator to render the comp through
+1. **Bodymovin/Lottie export** (best): needs the operator to render the comp through
    the Bodymovin extension (or "Export → Lottie"). Then follow `lottie.md` — exact
    keyframes, beziers, and assets. AE structure note: parented nulls and precomps
    are pervasive; resolve the `parent` chain before attributing motion to a layer.

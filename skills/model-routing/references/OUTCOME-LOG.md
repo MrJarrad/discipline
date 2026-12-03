@@ -35,7 +35,7 @@ ArtifactData set
 | `movedTo` | when `escalated`, the model the work moved to; else `""` |
 | `note` | one plain sentence: what made it a redo or a move up, else `""` |
 
-**Job words** and the model the routing table gives each (the page flags any other). The ladder (operator 1 Dec: the cheapest model that is truly enough): `haiku`, `sonnet` default, the hard-work tier for hard work, `fable` only when `opus` got stuck (an `escalated` row on the `opus` thread and a new row on the `fable` one). The **hard-work tier** is the switch in SKILL.md § Thread models: `fable` while Jarrad's Fable resets last (operator 1 Dec: "I guess i will just let you know when i've used the fable resets"), then `opus`. Flipping it changes the `HARD` constant in the page's `files/index.html` in the same change:
+**Job words** and the model the routing table gives each (the page flags any other). A thread picks the word for what it did: a `routing` build job is `build`, `fix` or `debug`; design is `design-call` or `build`; release and plan are `ops`. The ladder (operator 1 Dec: the cheapest model that is truly enough): `haiku`, `sonnet` default, the hard-work tier for hard work, `fable` only when `opus` got stuck (an `escalated` row on the `opus` thread and a new row on the `fable` one). The **hard-work tier** is the switch in SKILL.md § Thread models: `fable` while Jarrad's Fable resets last (operator 1 Dec: "I guess i will just let you know when i've used the fable resets"), then `opus`. Flipping it changes the `HARD` constant in the page's `files/index.html` in the same change:
 
 | Job | Table says |
 |---|---|

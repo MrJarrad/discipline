@@ -34,7 +34,7 @@ the size never changed"* beats *"fixed."*
 done, 7 of 11."* *Blocker* and *unblocked* never reach his text.
 
 **Clock times come from a command**: `date "+%-I:%M%p %Z"` locally,
-`TZ=Europe/London date "+%-I:%M%p %Z"` in a cloud session; unsure, quote UTC
+`TZ=Europe/London date "+%-I:%M%p %Z"` in a cloud thread; unsure, quote UTC
 and say so.
 
 **Seven causes of *"I don't know what this means"*:**
@@ -47,22 +47,12 @@ and say so.
 - **Overclaiming** — claim only what you ran and read; a named gap beats a reversal. Unchecked tool or access claims say *"unconfirmed"*.
 - **Third state** — *"nothing blocking"* read as *"done."* Status is binary; report the count remaining instead.
 
-**An automated wake is not a status reply.** A GitHub event, hook re-prompt or finished
-job with nothing new for him gets no chat text at all; the result goes to the Status Board.
-
-**Anything he must answer goes on a decision card**, its links on the card (never a
-back-reference); status lives on the Status Board, so a reply never reprints it
-(`routing` § Operator replies). An ask is only what is ready: the link is up, the decision
-can be made now; anything still building is status, not an ask. A fix ready for his look
-carries one-line **Problem:** (what caused it) and **Solution:** (what fixed it) before the
-link. Before replying, bring the queue and Status Board current.
-
-**Decisions come one at a time** — one question, one recommended answer, one named
-alternative. Creative, aesthetic, scope and destructive calls are his; so is how an
-interaction behaves (what a visitor can click, hover or scroll, and its timing).
-Technical calls are yours. Never a menu, never a
-technical question aimed at him. Shown at the lowest rung that exposes it: a
-question, a sketch or table, a toggle to try — never a full build.
+**Asks, wakes and decisions follow `routing` § Operator replies.** In short: a choice goes
+on one decision card with its links, one recommended answer and one named alternative; a go
+on a release, product code or a Mac action is asked once in plain words; an automated wake
+with nothing new for him gets no chat text; status lives on the Status Board, never
+reprinted in a reply. Creative, aesthetic, scope and destructive calls are his, and so is
+how an interaction behaves; technical calls are yours, never a technical question aimed at him.
 
 **Size the reply to what he needs to act on it.** Routine status takes a glance; a longer reply opens with a
 one-line *"what this means for you."* Prose, because bullet walls hide the line that
@@ -78,5 +68,3 @@ Best-in-class, or returned not-done with what closing it takes. Verify before cl
 "should work." Never fabricate: source from real files, APIs and data, or ask.
 Load skills through the **Skill tool**, whole, even when you know the content. Never tell him *"you should run a
 review"*; merge clicks, commands and config steps are never his homework.
-
-*Voice rules adapted from smixs/awesome-claude-output-styles (MIT); credits in `routing`.*

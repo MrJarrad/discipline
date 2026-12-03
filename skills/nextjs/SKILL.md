@@ -11,8 +11,8 @@ description: >-
 The house Next.js skill: App Router only, Cloudflare as the deploy target. It owns what's
 specific to Next.js — the file conventions, the Cache Components model, Server Actions, and
 the OpenNext-on-Cloudflare path. It does not restate what a sibling skill already owns: once
-code is running on a Worker, `workers-best-practices` and `wrangler` own the Workers
-production bar; the token/markup bar for anything this skill renders
+code is running on a Worker, the external `workers-best-practices` and `wrangler` skills (if
+installed) own the Workers production bar; the token/markup bar for anything this skill renders
 is [`design-system`](../design-system/SKILL.md) and
 [`markup-standard`](../markup-standard/SKILL.md); test and perf mechanics are
 [`webapp-testing`](../webapp-testing/SKILL.md); Core Web Vitals bar is **Law 9** in
@@ -27,7 +27,7 @@ targeting Cloudflare. For migration/codemod help on an older project, use
 
 | Baseline | Value |
 | --- | --- |
-| Framework | Next.js 16 (GA 21 Oct 2025; 16.2.x as of Mar 2026) |
+| Framework | Next.js 16 (GA 21 Oct 2025; check the installed version) |
 | Router | App Router — default, actively evolving. Pages Router gets no new architecture investment: App Router only for greenfield work |
 | Runtime minimums | Node 20.9+, TypeScript 5.1+ |
 | React | 19.2, canary-track (View Transitions, `useEffectEvent`, `<Activity/>`) |

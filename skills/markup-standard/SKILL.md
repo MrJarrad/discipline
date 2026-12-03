@@ -37,9 +37,7 @@ export is **guidance, not a spec** — following it is not required and departin
 not a deviation (operator ruling 2026-09-16: per-instance heading annotation is "a huge
 amount of design tech debt").
 
-**One implementation per component.** A second file re-rendering the same design — an
-animated branch, a block-local paragraph render, a wrapper that restates the text styles —
-is a defect; wrappers compose the component's instance (`design-system`).
+**One implementation per component:** `design-system` owns the rule; a second file re-rendering the same design is a defect.
 
 The full element-by-element table, the Tailwind class-discipline rules, and the **Exceed
 tier** (what "beyond this skill's own floor" means and when it applies) are in
@@ -125,7 +123,7 @@ Every web build is checked for these — part of done. Wording is `brand-voice`'
 (`references/METADATA.md`); this skill checks presence, uniqueness and consistency.
 
 - **Title**: one per route, unique, one site-wide pattern, about 60 characters max.
-- **Description**: one per route, unique, from real page content, about 70–160 characters.
+- **Description**: one per route, unique, from real page content; length per `brand-voice` METADATA.
 - **Alt text**: [Alt text policy](#alt-text-policy).
 - **Favicon/icon set**: tab, Apple touch and manifest icons all resolve.
 - **Share image**: 1200×630 `og:image` with alt on every shareable route.

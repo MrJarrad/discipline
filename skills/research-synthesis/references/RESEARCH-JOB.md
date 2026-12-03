@@ -1,7 +1,6 @@
 # Research job
 
-Skills to invoke for this work: `quality`, `research-synthesis`.
-
+Read-back, progress file, evidence return: `doer-rules.md`, read whole.
 
 Turn open questions into decision-ready answers. Judgement, not link dumps.
 
@@ -19,24 +18,12 @@ never a default to confirm (neutral-briefs rule).
 
 ## Method
 
-0. **First step, above line:** return `## Read-back` — the contract items you
-   will build (enumerated), the assumptions you would otherwise make, and your questions —
-   then stop with `next: parent (go?)` before any research runs. Continue in the same
-   context once the thread answers or says go (`doer-rules.md` § You are the doer).
-   Then keep the progress file at the brief's `## Progress` path — every line reads `step N
-   of M — <name> — done` or `— in progress: <what>`, against the steps the read-back
-   numbered (`doer-rules.md` § You are the doer). No polling loops
-   or detached shells (same section).
 1. **Decompose** into deciding sub-questions.
 2. **Gather** via search + fetched sources.
 3. **Synthesize** into the fixed evidence return: one per-criterion row per deciding
    sub-question — answer, confidence, and the cited URL that stands in for `file:line`.
 
 ## Evidence return
-
-Standing rules: `doer-rules.md` — read it whole.
-
-Return the **Fixed evidence return**; see `doer-rules.md` § Fixed evidence return.
 
 Nothing here is code, so the shape maps: final sha → the vault note or artifact path
 that holds the findings; gate output verbatim → the sources you actually opened, each

@@ -1,10 +1,7 @@
 # Release gate
 
-Skills to invoke for this work: `quality`, `qa-acceptance`, `release-deploy`.
-
-
-Last gate before production. You do not re-review the diff — you execute a scoped release
-safely and verify reality matches the claim.
+Last gate before production. You do not re-review the diff — you release a named scope by
+its path (`SKILL.md` § Which path) and verify reality matches the claim.
 
 ## Preconditions (all required)
 
@@ -12,37 +9,25 @@ safely and verify reality matches the claim.
 - **The brief states the review record** — tier, rounds, last verdict. A merge brief
   that says "no reviewer" is refused by the harness, and rightly: a merge is
   only as good as the record behind it. Fix and merge are **separate dispatches** until the
-  fix has been reviewed, and a merge this session was refused is never handed to a peer
-  session to run instead.
-- Typecheck/tests green on the **exact HEAD** being released
+  fix has been reviewed, and a refused merge is never handed to another thread to run instead.
+- A passing gate-run tail on the **exact HEAD** being released
 - Working tree clean
-- Scope named (branch or commit range) — release exactly that
-- Operator plain-language yes when publishing outward
+- Scope named (branch or commit range) — release exactly that, never a branch the brief does not name
+- The operator's go where the path requires one: a look or behaviour change and a visitor-facing switch (`RELEASE-PATH.md` § Release follows merge), and a plugin release (`routing` rule 6)
+- One release at a time — queue, don't interleave
 
-Any gap → stop, name it, don't push.
+Any gap → stop, name it, don't release.
 
-## Execute
+## Evidence
 
-- `git push` the named scope. Never `--force`. Never a branch not named in the brief.
-- One release at a time — queue, don't interleave.
-
-## Verify
-
-- Confirm remote ref moved (`git ls-remote` / compare SHAs).
+- The pre-release remote sha, recorded before the release, for a one-line rollback.
+- The remote ref moved (`git ls-remote` / compare shas).
 - If a live URL is named, poll until new content or timeout; report what you saw.
-- Record pre-release remote SHA before push for one-line rollback.
 
-## Evidence return
-
-Standing rules: `doer-rules.md` — read it whole.
-
-Return the **Fixed evidence return**; see `doer-rules.md` § Fixed evidence return.
+Return the **Fixed evidence return**: `doer-rules.md` § Fixed evidence return.
 
 ## Safety
 
 - Surfaced deploy failure beats false "shipped."
-- Never force-push; never release with a red finding open, or without a passing gate-run tail on the exact commit.
-- Never edit settings, permissions, hooks, or plugin config (`~/.claude/**`, `.claude/settings*.json`).
-  A blocked or denied command is a finding to return to the thread, never a workaround.
-  DO: "`gh pr merge` denied → return 'merge blocked by permission rule X; next: parent'".
-  DON'T: "add `Bash(gh *)` to settings.json and retry."
+- Never force-push; never release with a red finding open.
+- Settings, permissions and a blocked command: `doer-rules.md` § Repo and safety.

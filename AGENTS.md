@@ -8,7 +8,7 @@ fork it.
 | Path | What it is |
 |---|---|
 | `skills/<name>/SKILL.md` (+ `references/`) | Auto-triggered craft and delivery skills; the description is the trigger surface |
-| `doer-rules.md` | Standing rules every dispatched doer reads whole; `operator-rules.md` is the operator-facing counterpart |
+| `doer-rules.md` | Standing rules a thread and its subagents read whole; `operator-rules.md` is the workflow runner's protocol for the agents it spawns |
 | `output-styles/discipline.md` | The always-on voice, role-neutral; the coordinator duties live in `skills/routing/references/OPERATOR-REPLIES.md` |
 | `hooks/hooks.json` + `hooks/bin/` | Event handlers only (commit gate, typecheck marker, progress floors) |
 | `hooks/scripts/` | Dev tools, their tests, and the container clone script `jhd-container-clone.sh` (the directory name is historical; none are hooks) |
@@ -18,7 +18,7 @@ fork it.
 - One rule, one owner: state a rule in one file and link to it elsewhere
   (`skills/skill-authoring`, the job write-ups in skills' `references/` point at `doer-rules.md`).
 - Tests: `node --test hooks/scripts/<name>.test.mjs` or `node --test hooks/bin/<name>.test.mjs`;
-  there is no single runner yet. Word ceilings and always-read budgets: `hooks/scripts/skill-ceilings.test.mjs`.
+  the whole suite is `node --test hooks/scripts/*.test.mjs hooks/bin/*.test.mjs`. Word ceilings and always-read budgets: `hooks/scripts/skill-ceilings.test.mjs`.
 - A release bumps `version` in `.claude-plugin/plugin.json` and `marketplace.json` together
   and adds a `CHANGED.txt` entry; the commit gate checks the lesson ledger on a version bump
   (`DISCIPLINE_VAULT_ROOT`, skipped when no vault is present).
@@ -28,10 +28,8 @@ fork it.
   the always-on layer's path regardless of editor — the directory name is historical,
   not an editor dependency.
 
-## Resuming
-Read this project's handover in the vault (`projects/jhd-discipline/`) and
-`coordinator/cockpit.md`. If the vault is absent (cloud), say so and use the in-repo docs;
-do not invent a handover.
+## Thread start
+The vault's `CLAUDE.md`, then `projects/discipline/discipline-brief.md`.
 
 ## Boundary
 Implement product work in the product repo, not here. Improvements to rules and skills

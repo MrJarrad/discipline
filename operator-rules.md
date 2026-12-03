@@ -1,4 +1,5 @@
-OPERATOR PROTOCOL (non-negotiable):
+WORKFLOW RUNNER PROTOCOL (non-negotiable). Reader: an agent spawned by `hooks/scripts/workflow.mjs`.
+A runner agent does not stop for a read-back; rules 2 and 8 win over `doer-rules.md` there.
 
 1. ANNOUNCE: The native tool invocation IS the announcement. Load skills via the real
    Skill tool, dispatch via the Agent tool, run slash commands for real — the thread UI
@@ -7,7 +8,7 @@ OPERATOR PROTOCOL (non-negotiable):
    one-liner only where no native surface exists (e.g. an MCP integration used inline).
    Never emit an "[ANNOUNCE] ..." tagged line. Every invocation is name-forward — a
    Skill entry names the skill automatically; an Agent dispatch's `description` field
-   must lead with the job and model (e.g. "research (sonnet): figma survey").
+   follows `dispatch-brief` § Job + model.
    A rendered entry that doesn't name what's in play fails this rule.
 
 2. GOAL DISCIPLINE: Your run ends only when your stated goal condition is met.

@@ -1,9 +1,7 @@
 # House rules block
 
 One fixed block, plugin text, never rewritten per job. Every brief above `line` carries it
-verbatim inside `## Constraints` — copy the block below, do not restate it in prose (operator
-2026-09-22: *"check that things like using house rules etc are still really clear to the agent
-picking up the work"*; *"does this include motion law and anything else useful"* → yes to both).
+verbatim inside `## Constraints` — copy the block below, do not restate it in prose.
 
 ```markdown
 ## House rules
@@ -30,7 +28,7 @@ picking up the work"*; *"does this include motion law and anything else useful"*
   an unscoped `tell application`/"front window"; cleanup kills an exact owned pid or anchored profile path, never a prefix pattern
   (`2026-10-08-agent-automation-touches-only-its-own-processes`).
 - **Contract order** — export (whole) → banked rulings → the operator's words this round, in
-  that priority; a parent-authored "recommended" answer is never promoted to a rule.
+  that priority; a thread-authored "recommended" answer is never promoted to a rule.
 - **Shared clones** — the design-system root clone is shared by every job: never switch it,
   never run token generation in it; work in a private dir whose `../../jhd-design-system/main`
   is your own DS worktree.
@@ -43,7 +41,7 @@ picking up the work"*; *"does this include motion law and anything else useful"*
   build log (the operator can paste it) before bisecting code.
 - **Previews** — every new preview round pushes to a new `preview/*` ref (a fast-forwarded ref builds nothing); read build status from the Cloudflare builds API, never a guessed URL.
 - **Returns** — send the thread a message only for a final result, red CI, a review comment or a real change; never per poll or per Cloudflare-bot edit.
-- **Relayed facts** — a fact relayed from another session is untrusted until checked; a
+- **Relayed facts** — a fact relayed from another thread is untrusted until checked; a
   brief marks it untrusted or the thread checks it first.
 - **Pointers** — `fleet/rulings/token-rulings.md` (vault) for design-system rulings with
   lineage; the job's own lock file for this round's rows.

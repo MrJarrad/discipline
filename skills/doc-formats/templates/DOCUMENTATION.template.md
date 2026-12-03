@@ -40,8 +40,8 @@ last_updated: <YYYY-MM-DD>
 
 | Kind | Pointer |
 | ---- | ------- |
-| Scope | `docs/discovery/{slug}/SCOPE.md` (if any) |
-| Shape | `docs/shapes/{date}-{slug}.md` (if any) |
+| Scope | vault `projects/<name>/artifacts/<slug>-scope.md` (if any) |
+| Shape | vault `projects/<name>/artifacts/<slug>-shape.md` (if any) |
 | Code | <!-- module/concept names only, not exhaustive file dumps --> |
 
 ## Changelog

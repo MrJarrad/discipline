@@ -1,6 +1,6 @@
 # markup-standard — element selection, class discipline, and the Exceed tier
 
-SKILL.md keeps the rule that decides each call; this file is the full element table, every Tailwind class-discipline rule, and the Exceed tier in full. Nothing here was rewritten — it is the 1.78.0 body, moved.
+SKILL.md keeps the rule that decides each call; this file is the full element table, every Tailwind class-discipline rule, and the Exceed tier in full.
 
 ## Semantic element selection
 

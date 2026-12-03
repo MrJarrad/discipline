@@ -1,6 +1,6 @@
 # markup-standard — the verification recipe
 
-How served markup is actually checked, step by step. SKILL.md names the gate; this is the recipe. Nothing here was rewritten — it is the 1.78.0 body, moved.
+How served markup is actually checked, step by step. SKILL.md names the gate; this is the recipe.
 
 ## Verification recipe
 
@@ -42,7 +42,7 @@ produced, so it's reproducible by construction.
 10. **Meta-content pass** — for every route (from the sitemap plus any noindex
     route), `curl` the served HTML and assert: `<title>` present, unique across
     routes, matches the one pattern, at most about 60 characters; `meta description`
-    present, unique, about 70–160 characters; exactly one canonical link; `og:image`
+    present and unique; exactly one canonical link; `og:image`
     and `twitter:image` present and the image URL returns 200 as an image (1200×630);
     every icon `<link>` and the manifest resolve; every `<img>` carries `alt`; noindex
     routes are absent from the sitemap. Output is a per-route table; any blank cell is

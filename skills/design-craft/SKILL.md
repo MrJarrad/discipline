@@ -10,7 +10,6 @@ description: >-
 
 A design system tells you *what* exists. This skill is *how* to wield it — on any project.
 
-Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
 Read [references/TECHNICAL-DESIGN.md](references/TECHNICAL-DESIGN.md) for the
 browser/rendering-pipeline laws below the design system (font/paint pipeline, focus under
 `forced-colors`, print, viewport/platform meta) — distilled from the ratified
@@ -46,7 +45,7 @@ When you move UI onto a design system, adopt its **conventions and real componen
 ## The visual bar (design-review / explicit look-right)
 
 Applies on **design-review** or when the brief explicitly asks to look right / match feel —
-**not** the standing engineer/reviewer merge gate. Standing build still enforces **nothing raw,
+**not** the merge gate. Standing build still enforces **nothing raw,
 ever** (tokens/components only).
 - **Hierarchy is visible** — a stranger can tell primary/secondary/tertiary in two seconds.
 - **Spacing is intentional** — from the scale; no stray gaps, nothing crammed.
@@ -57,7 +56,7 @@ ever** (tokens/components only).
 - **Self-explanatory UI** — extra explanation on shipped UI is the defect; fix the UI (a caption is one shape of that defect).
 
 ## Verify before done (visual-truth)
-Render the surface at real viewports (desktop + mobile) — don't approve UI from a code diff alone. Name the surface + viewport you checked.
+Render the surface at real viewports (desktop + mobile) — don't approve UI from a code diff alone. Name the surface + viewport you checked, the system pieces reused, and any addition proposed.
 
 ## Config panels
 A config, knob or tuning panel defaults to the house config-panel standard (`config-panel.md` in jhd-design-system, derived from the live jarrad.design/hoverboard panel) — compose it, never fork it (`config-panel-standard-and-nice-motion-2026-10-05`).
@@ -67,4 +66,4 @@ Need a new token/component? Propose it as a system change with rationale + where
 
 This is the universal layer. Each project's *specific* how (its own tokens + patterns) lives in that repo's usage guide — read it on arrival. Sits under `quality` (the bar).
 
-A dispatched design job's definition of done and baton: [DESIGN-JOB.md](references/DESIGN-JOB.md).
+A design job's definition of done: [DESIGN-JOB.md](references/DESIGN-JOB.md).

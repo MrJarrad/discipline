@@ -8,13 +8,13 @@ description: >-
 
 # Vault Recall
 
-**Trigger:** Use when starting a task or during any work to recall decisions, learnings, captured references, or prior analysis from shared memory across sessions.
+**Trigger:** Use when starting a task or during any work to recall decisions, learnings, captured references, or prior analysis from the vault.
 
 **Anti-trigger:** Writing or authoring vault records; any read outside the vault working tree.
 
-## Working tree (estate-layout 2026-08-16)
+## Working tree
 
-The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else `~/JHD/vault` (Cloud/flat). All `~/JHD/vault/...` paths below mean **inside that working tree**, never the container root (`.bare`).
+All `~/JHD/vault/...` paths below mean inside the vault worktree the thread was given (`vault-write` § Working tree).
 
 ---
 
@@ -23,19 +23,11 @@ The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else
 Vault reads mirror vault writes: **which thing, then what kind.** Start with the thing,
 not the aspect.
 
-- **Working in a specific product** (portfolio, jhd-discipline, capture-app, capture-figma, skillz, …) →
-  read `projects/<name>/<name>-handover.md` first if it exists (dated last-left), then the
-  project hub (`projects/<name>/<name>.md`). Follow hub `[[wikilinks]]` into
-  `primers/`, `decisions/`, `audits/`, `artifacts/`. Infer `<name>` by **product**, not
-  “the capture folder”: Capture.app / helper / Screen Recording →
-  **capture-app** (`~/JHD/capture-app`); Capture Figma plugin / `figma-sync` / ingest →
-  **capture-figma** (`~/JHD/figma-plugins/main/capture-figma`); unclear capture-repo work
-  → **capture-app** (never default to capture-figma; capture-figma is the Discipline
-  project's since 30 Nov 2026, Capture is Capture.app only). `portfolio/main` → portfolio;
-  `skillz/main` → skillz; `~/JHD/jhd-design-system` → house web package (Skillz extract —
-  read skillz tray); `~/JHD/ai/discipline/main` (Claude plugin, live) and
-  the discipline plugin repo → jhd-discipline (not legacy
-  `projects/discipline`).
+- **Working in a project** → read the project brief `projects/<name>/<name>-brief.md`
+  (the vault `CLAUDE.md` § Thread start lists each project's `<name>`), then only what the
+  task names: the handover, a backlog row, a ruling, or the project hub
+  (`projects/<name>/<name>.md`) and its `[[wikilinks]]` into `primers/`, `decisions/`,
+  `audits/`, `artifacts/`.
 - **Doing repeated work in a workstream** (a repo you keep dispatching into) → read
   `projects/<name>/primers/<workstream>-primer.md` first — the `routing` skill
   requires it be cited as FIRST READ. If no primer exists yet, that's a signal to write
@@ -50,8 +42,8 @@ not the aspect.
   operator screenshot) → `~/JHD/vault/references/`, filterable by its database
   frontmatter (`projects:`, `good_for:`, `type:`) rather than by project folder.
 - **Coordinator's own operating files** (cockpit, contract) →
-  `coordinator/cockpit.md` (machine / in-flight — read **after** this project's
-  handover), `coordinator/CONTRACT.md`. Do not load every `projects/*/*-handover.md`.
+  `coordinator/cockpit.md` (machine / in-flight — read **after** the project
+  brief), `coordinator/CONTRACT.md`. Do not load every `projects/*/*-handover.md`.
   Rulings: `handover-trays`, `unique-note-names`.
 
 When there is no hub route yet (a project too new to have one, or you're unsure which
@@ -69,8 +61,6 @@ than guessing a single folder — the folder is determined by thing-then-aspect,
 
 **Before picking up earlier work**, read the project's thread list for a thread already on it, list unmerged vault branches that touch it (`git log origin/main..origin/<branch> -- projects/<p>`), and list product-repo branches newer than the handover's heads: anything newer than the handover is the current state, and a thread merges its vault branch before it resolves, always (lesson `2026-10-18-check-parallel-sessions-before-resuming`).
 
-**Thread start:** grep the project backlog for rows marked "next session" / "NEXT SESSION" and dispatch every no-input one, not only the handover's numbered list (session 9, 2026-10-04).
-
 ---
 
 ## Check-before-derive rule — the gate
@@ -87,8 +77,6 @@ than guessing a single folder — the folder is determined by thing-then-aspect,
 
 **Before any queue row asks the operator for a change to a Figma component or a ruled convention**, grep `fleet/rulings` for the property or convention — a banked ruling answers it (figma-defaults-show-everything, 2026-10-01: component defaults are all-on; audits check names and value sets, not defaults).
 
-**Before any phone or tablet question about a desktop component**, check whether that surface has its own phone layout (phones have their own Home layout; queue 301, props rulings "GridFeed and HomeCarousel are layout"). If it does, the question belongs to that layout's handoff, not the desktop component.
-
 A vault hit replaces re-derivation; a miss is a signal to write the record after the work (via **vault-write**).
 
 ---
@@ -98,7 +86,7 @@ A vault hit replaces re-derivation; a miss is a signal to write the record after
 Recalled notes are **point-in-time claims**. Before acting on them, verify:
 - File paths and flag names against current codebase
 - Build/deploy status against live systems
-- Project and dispatch assignments against the current session state
+- Project and dispatch assignments against the current thread list
 
 A note may be authored correctly but now stale. Stale signals a new record (superseding the old) via **vault-write**, not a contradiction. A project `<name>-handover.md` is last-left with a date — if that date is old, say so, then trust git + the hub. Do not treat it as still-green. Live health (listener, Claude parked) lives only in the cockpit.
 

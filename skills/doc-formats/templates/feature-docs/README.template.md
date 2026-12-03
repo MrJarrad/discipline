@@ -35,7 +35,7 @@ Every feature of <product>: how it behaves now, what the operator ruled, where i
 
 ## Writing or updating a card
 
-- Copy [CARD.template.md](CARD.template.md) to `cards/<feature-slug>.md`. The slug is the feature's name in the inventory.
+- Copy the discipline plugin's `skills/doc-formats/templates/feature-docs/CARD.template.md` to `cards/<feature-slug>.md`. The slug is the feature's name in the inventory.
 - Names are the code's and Figma's own. Rulings are quoted verbatim, with the date and the vault path. A reading by an agent is never a ruling.
 - A change to how a feature behaves updates its card in the same PR, and adds a row to its Changelog. The merge gate checks this; `Card: no change — <reason>` in a commit message exempts, and the reviewer reads the reason.
 - Found a place where the code and a ruling differ? Add it to the card and to [disagreements.md](disagreements.md). Never resolve it silently.

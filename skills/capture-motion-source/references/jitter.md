@@ -54,7 +54,7 @@ moment and screenshot; `zoom` the canvas region. Describe each layer's compositi
 
 ## Lottie export — optional ground truth
 
-Jitter exports Lottie JSON behind sign-in — ask the operator rather than assume; the
+Jitter exports Lottie JSON behind sign-in — list it as an open item rather than assume; the
 export supersedes steps 4–5 as the timing source. Parse per the `lottie.md` playbook.
 Jitter-specific structure: grow-*outs* sit on top-level precomp layers; grow-*ins*
 are nested inside the precomp assets. Cross-check the editor-measured table against

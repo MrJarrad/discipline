@@ -13,7 +13,7 @@ guidance (search snippets truncate near them), not WHATWG rules.
 
 - One per route, unique, sourced from the page's real content (existing case-study or
   page copy first; write new copy only with `brand-voice`).
-- About 70–160 characters; a sentence, not a keyword list.
+- A sentence, not a keyword list; length per `brand-voice` METADATA.
 - A route that deliberately reuses another's description (a placeholder page) is
   recorded as such and is `noindex`.
 
@@ -55,7 +55,7 @@ placeholder route, and an automated head/meta check in CI that failed on a missi
 title, description, alt or share image. The check, not a one-off audit, is what kept it
 true afterwards.
 
-## Head wiring detail (moved from SKILL.md)
+## Head wiring detail
 
 - Never inherit the root `<title>` on a route with its own identity (a case-study page, a kit page).
 - Descriptions come from existing page/case-study copy — wire it, don't invent new copy.

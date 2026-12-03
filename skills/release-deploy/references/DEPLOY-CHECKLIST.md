@@ -1,6 +1,6 @@
 # Flag-gated deploy checklist
 
-Copy this whole block onto the deploy issue. Tick each line **with its evidence** (command output,
+Copy this whole block into the release job's evidence. Tick each line **with its evidence** (command output,
 version/tag, dashboard link, flag state) as you go. Attach the ticked copy as the release work
 product. An unticked line is an unmet acceptance criterion — do not mark the deploy `done`.
 
@@ -9,7 +9,7 @@ Parent procedure: [`skills/release-deploy/SKILL.md`](../SKILL.md).
 ---
 
 **Release:** `<product>` · **Version/tag:** `<artifact id>` · **Flag:** `<flag name>` ·
-**Date:** `<yyyy-mm-dd>` · **Operator:** `<agent>`
+**Date:** `<yyyy-mm-dd>` · **Run by:** `<agent>`
 
 ### 0. Pre-flight
 - [ ] PR merged, green, and **reviewed** — deploy is downstream of the review gate, not a substitute.
@@ -43,7 +43,7 @@ Parent procedure: [`skills/release-deploy/SKILL.md`](../SKILL.md).
 - [ ] Ramp step 1 (internal/operator) → smoke **passed**, signals clean over hold window — evidence: `<...>`
 - [ ] Ramp step 2 (small %) → smoke **passed**, signals clean — evidence: `<...>`
 - [ ] Ramp step 3 (wider / 100%) → smoke **passed**, signals clean — evidence: `<...>`
-- [ ] **User-visible** flag flip? → routed for **operator sign-off** (visual/creative gate), not self-flipped.
+- [ ] **User-visible** flag flip? → the operator's go first (`routing` rule 6), not self-flipped.
 
 ### 5. Rollback readiness (fill even on a clean release)
 - [ ] Flag-off tested to instantly revert behaviour — evidence: `<...>`
@@ -53,7 +53,7 @@ Parent procedure: [`skills/release-deploy/SKILL.md`](../SKILL.md).
 ### 6. Close-out
 - [ ] Final flag state recorded: `<on 100% / off / n%>`
 - [ ] Release notes / version bump landed: `<link>`
-- [ ] Handed to Reviewer with this ticked checklist + smoke/observability evidence.
+- [ ] Handed to review with this ticked checklist + smoke/observability evidence.
 - [ ] Disposition: `done` (clean release) · `rolled back` (with the signal that triggered it) · `blocked`.
 
 ---

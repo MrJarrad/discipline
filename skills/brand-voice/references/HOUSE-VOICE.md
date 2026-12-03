@@ -17,14 +17,12 @@ Strip qualifier padding, agency buzzwords and empty corporate modifiers.
 - Honest feeling words are not padding. Considered, quiet, crafted and exceptional stay available where they are true (see Warmth over mechanics).
 
 ## Real terminology stays
-Amendment 2026-10-29 to the warmth ruling (PF-856, PF-861), operator verbatim: "A lot of this sounds like we're trying really hard to avoid using actual terminology in the definitions and it's making it hard to actually understand." Then: "I think this is a tov wide thing to correct."
-
 - Applies to all published copy. Name the discipline's actual terms (prototypes, behavioural research, AI workflows, design systems, technical execution). Replacing a term with a plain description of it is a defect.
 - Plain-words rules apply to the connecting words around the terms only: swap stiff corporate verbs for plain ones ("integrating" → "combining"), never the terms themselves.
 - Where another rule here would remove a real term, this one wins.
 
 ## Sentence structure and grammar
-1. **Action-first.** List and glossary lines may open on a verb ("Designing," "Structuring," "Shaping," "Building"). Operator ruling 2026-10-28 (PF-844, "as recommened"): variety wins; a verb opening is allowed but not required. Rule 6 of Warmth over mechanics governs sets.
+1. **Action-first.** List and glossary lines may open on a verb ("Designing," "Structuring," "Shaping," "Building"). Variety wins; a verb opening is allowed but not required. Rule 6 of Warmth over mechanics governs sets.
 2. **Radical economy.** Say what the thing is without padding. One fluid, authoritative fragment instead of several sentences explaining why it matters. Economy cuts filler, not warmth: a belief that needs a longer sentence gets one.
 3. **Conversational but serious.** A human talking directly to another human. No academic tech language; crisp, sharp professionalism. Say it the way you'd explain it to someone across the table: plain words, one concrete example, and no string of three or more abstract nouns ("alignment frameworks for scalable brand ecosystems").
 4. **Business-aware.** Ground product stories in user needs, stakeholder requirements and business goals together.
@@ -33,8 +31,6 @@ Amendment 2026-10-29 to the warmth ruling (PF-856, PF-861), operator verbatim: "
 Action-first openings stay for list and glossary definitions. Long-form copy (case studies) reads as normal sentences.
 
 ## No colons, semicolons or dashes
-Amendment 2026-10-29 (b) to the warmth ruling, operator verbatim: "i'd prefer not use colons or semi colons or dashes in written content generally, particularly in longer form copy like this". And: "there are exceptions like for an actual list but generally i don't like to structure reading content in a way that needs that".
-
 - Applies to all published copy, strictest in long-form (Profile, case studies). Dashes means punctuation dashes (— – and a spaced -). Hyphens inside words (end-to-end, user-centred) stay.
 - A colon may introduce an actual list. Structural labels outside running text (a "Label: value" UI pattern) are not copy.
 - The aim is to write sentences that do not need the punctuation, not to swap it for commas. Split the sentence or use a full stop.
@@ -44,7 +40,7 @@ Amendment 2026-10-29 (b) to the warmth ruling, operator verbatim: "i'd prefer no
 - GOOD (house style): "Building flexible typographic systems, colour palettes, and core visual assets that translate natively between physical spaces and digital interfaces."
 
 ## Warmth over mechanics
-Operator ruling 2026-10-27 (DISC-210), on copy that read "a bit mechanical" and not nice to read ("100000 times better" for the result). It applies to every page and case study. The point is copy that sounds like a person who cares, so these rules loosen; none adds a prohibition beyond the banned list above. Rules 6 and 7 were added 2026-10-28, rule 8 on 2026-10-31.
+The warmth ruling (2026-10-27) applies to every page and case study. The point is copy that sounds like a person who cares, so these rules loosen; none adds a prohibition beyond the banned list above. Rules 6 and 7 were added 2026-10-28, rule 8 on 2026-10-31.
 
 1. **Open with what the person loves and makes**, not their title.
 2. **Let sentences run and join, and vary their length.** No lists of three verbs.
@@ -53,7 +49,7 @@ Operator ruling 2026-10-27 (DISC-210), on copy that read "a bit mechanical" and 
 5. **Drop workplace words:** align, iterate, steer, production, deliver.
 6. **Don't reuse one sentence shape across a set.** Vary how each line opens and moves.
 7. **Say what it's for,** not just what it is.
-8. **Equal items go in one list.** Things the copy means as equals sit side by side in one list, never one of them in a clause trailing after the rest. Operator 2026-10-31 (PF-979, on "A good system makes teams and AI more efficient, and gives creativity more room"): "close but the creativity isn't an after thought, these makes it sound like it is".
+8. **Equal items go in one list.** Things the copy means as equals sit side by side in one list, never one of them in a clause trailing after the rest.
 
 Framing is general copywriting guidance, not a rule: where a page shows several items together, one line that says what ties them together helps. It is never a required intro, and a page that shows one item at a time (the Glossary, one term each) gets none.
 
@@ -66,7 +62,7 @@ Tone target, approved by the operator (a reference for the sound, not final copy
 
 ## Writing a paragraph — the pattern
 
-Operator 2026-10-31 (DISC-226, the Approach paragraph, PF-995): "it good to list specific do nots but what's more important is the pattern to follow". Source: vault `projects/portfolio/artifacts/2026-10-31-approach-chatgpt-conversation-operator-supplied.md`.
+Source: vault `projects/portfolio/artifacts/2026-10-31-approach-chatgpt-conversation-operator-supplied.md`.
 
 Write from the person's own approach and perspective, stated plainly, never a broad declaration about design or belief. For any paragraph that carries several ideas:
 

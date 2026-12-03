@@ -78,9 +78,9 @@ Each test responds to what the previous cycle taught you. Because you just wrote
 
 ### 1. Plan the behaviors, not the implementation
 
-Before writing any code, confirm with the user (or state plainly, in an autonomous run):
+Before writing any code, state these in the read-back; one you cannot settle returns to the thread (`next: parent`) with what is missing:
 - What the public interface should look like.
-- **Which seams** are under test — written down and confirmed before the first red.
+- **Which seams** are under test — written down before the first red.
 - Which behaviors matter most — you can't test everything, so name what you'll cover and what you're deferring.
 
 Match test names and vocabulary to the project's own domain language (check for a CONTEXT.md or equivalent, and respect existing architectural decisions in the area you're touching).

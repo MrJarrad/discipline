@@ -14,7 +14,7 @@ description: >-
 
 **The brief carries the operator's words, never the thread's guesses**: the operator's
 words and images are the contract, quoted verbatim; no invented numbers; outcomes and
-their measurement, never mechanisms; a confirmed read-back (`grilling`) is quoted in the
+their measurement, never a look or feel mechanism (`prompt-craft`); a confirmed read-back (`grilling`) is quoted in the
 brief for any visual note; the thread's own additions are prefixed "thread:".
 
 Doer-blind facts: [BRIEF-CRAFT.md](references/BRIEF-CRAFT.md).
@@ -125,7 +125,7 @@ Every continuation or slice brief carries `## State (untrusted draft; verify)`: 
 [ ] Done-when in contract terms
 [ ] Push policy
 [ ] Every number sourced or knobbed
-[ ] No mechanism prescribed
+[ ] No look/feel mechanism prescribed; structural mechanism named (`prompt-craft`)
 [ ] Thread additions marked "thread:"
 [ ] One contract unit per job
 [ ] Pixel proof named after the yes

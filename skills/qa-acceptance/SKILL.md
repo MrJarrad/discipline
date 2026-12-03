@@ -17,6 +17,8 @@ general discipline and `verify-finding` for how to back a claim with typed,
 cited evidence; this skill doesn't restate either — it's what runs them
 against an issue's AC list before close.
 
+Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
+
 ## Code written is not AC verified
 
 These are different claims, and collapsing them is the most common way a
@@ -54,9 +56,7 @@ Walk the list one AC at a time. For each:
 
 An AC with no evidence attached is an unverified AC, regardless of how
 confident the implementation feels. **An AC verified by a value copied out of the contract
-into the test is unverified** — the check must read the contract at run time and assert
-the mechanism (grid placement, token binding, the ruling's constant), never a number, stamp
-or hash carried into the assertion by hand (operator ruling, 2026-09-19).
+into the test is unverified** (`test-first` § Gates assert the mechanism).
 
 **Evidence that holds**: timing, enumeration, measurement, load A/B, eye-vs-number, sound and served-build checks each carry a rule learned on real jobs. Read [references/EVIDENCE-THAT-HOLDS.md](references/EVIDENCE-THAT-HOLDS.md) before claiming any of them.
 
@@ -133,11 +133,9 @@ driven with **real mouse and keyboard input** against the running build, asserti
 **opens, picks, applies** (the value changes and the thing it governs responds). Screenshots and pixel
 diffs prove look, never function; a control type with no driven row is a missing row, red.
 
-**On a look thread the ledger's measured rows and pixel proof run after the operator's yes** (`link-first-look-rounds`, 2026-10-09); before the link the gate is the preview opening hydrated, no error.
+**On a look thread the ledger's measured rows and pixel proof run after the operator's yes** (`doer-rules.md` § Fixed evidence return).
 
-The reviewer's spot check **samples across classes, never several rows from one** — one
-row per class at minimum, never five rows from class 1 standing in for the other seven
-(`skills/merge-review/SKILL.md`).
+The reviewer's spot check takes at least one row per class (`skills/merge-review/references/reviewer-evidence-and-floor.md` § Evidence).
 
 What an *item* is, per contract — the skill named owns the specialisation, this section owns
 the rule and the row shape:
@@ -150,9 +148,9 @@ the rule and the row shape:
 | A motion source | every cue and its timing | `capture-motion-source` |
 | Plain code, native, docs | every acceptance criterion on the brief | this skill, § The AC gate |
 
-## Figma-contracted UI reviews: the screenshot pair
+## Figma-contracted UI reviews: the parity pair
 
-When a UI AC is contracted against a Figma design, its evidence is a matched side-by-side pair (the Figma frame and the rendered page at the same viewport), never one screenshot and a claim: [references/FIGMA-PAIR.md](references/FIGMA-PAIR.md).
+When a UI AC is contracted against a Figma design, the parity classes a review checks from files (geometry, node presence, copy, tokens) are each evidenced by a matched pair, never one side and a claim; look is proven by the link: [references/FIGMA-PAIR.md](references/FIGMA-PAIR.md).
 
 ## Anti-patterns
 

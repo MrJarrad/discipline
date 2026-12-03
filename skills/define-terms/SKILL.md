@@ -22,7 +22,7 @@ just crystallised and needs recording.
 
 ---
 
-## During the session
+## During the thread
 
 ### Challenge against the glossary
 
@@ -50,8 +50,8 @@ cancellation is possible — which is right?"*
 
 ### Update CONTEXT.md inline
 
-When a term is resolved, update `CONTEXT.md` immediately — don't batch to end
-of session. Delayed writes lose nuance and let the wrong word spread into
+When a term is resolved, update `CONTEXT.md` immediately — don't batch to the end
+of the thread. Delayed writes lose nuance and let the wrong word spread into
 specs, tickets, and code.
 
 `CONTEXT.md` is **glossary only** — one canonical term per concept, a tight
@@ -116,9 +116,9 @@ item 5).
 - **DO:** "Row 4: `disc` edge (operator: 'the part that peeks out of the thruster')"
 - **DON'T:** "Row 4: ring rim smoothing"
 
-### Offer ADRs sparingly
+### Record decisions sparingly
 
-Offer a lightweight Architecture Decision Record only when **all three** are
+File a decision note only when **all three** are
 true:
 
 1. **Hard to reverse** — the cost of changing your mind later is meaningful
@@ -127,27 +127,17 @@ true:
 3. **Real trade-off** — there were genuine alternatives, rejected for stated
    reasons
 
-Skip if any leg fails — that decision belongs in CONTEXT.md prose or a PR
+Skip if any leg fails — that decision belongs in a PR
 comment, not a standalone record. Qualifying examples: architectural shape,
 integration patterns between contexts, technology choices that carry lock-in,
 explicit boundary/scope decisions, deliberate deviations from the obvious
 path, constraints invisible in the code. Non-qualifying: anything easily
 reversed, anything unsurprising, anything with no real alternative considered.
 
-**Shape** (create `docs/adr/` lazily, on the first qualifying decision; number
-sequentially — `0001-slug.md`, `0002-slug.md`, scanning for the highest
-existing number and incrementing):
-
-```md
-# {Short title of the decision}
-
-{1-3 sentences: what's the context, what did we decide, and why.}
-```
-
-That's the whole template — an ADR can be a single paragraph. The value is in
-recording *that* a decision was made and *why*, not in filling out sections.
-Add a `Status` line, `Considered Options`, or `Consequences` only when they add
-genuine value; most ADRs won't need them.
+**Where:** a project decision note in the vault, filed with `vault-write`
+(`projects/<name>/decisions/`), never in the product repo. One paragraph is enough: the
+context, what was decided, and why. Add considered options or consequences only when they
+carry the reason.
 
 ---
 

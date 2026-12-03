@@ -12,7 +12,7 @@
 | **Validate** every new fact against the SCOPE doc | Catches contradictions before they calcify |
 | Tag every fact: **Confirmed / Assumed / Open** | Keeps the scope's confidence level honest |
 | Log **Contradictions** until resolved | No silent rewrites of what someone actually confirmed |
-| Put uncommitted options in the **Ideas backlog** | Separates exploration from commitment |
+| File uncommitted options as **idea rows** (`row-add.mjs`) cited in the Ideas backlog table | Separates exploration from commitment; the board shows them |
 | Hand off to `shape-stress` once shaping readiness is green | Right tool at the right time — this skill explores, that one converges |
 
 ---
@@ -64,9 +64,7 @@ jump past shaping readiness because the user sounds impatient.
 
 ## Output format
 
-Primary: the SCOPE doc, structured per SKILL.md (Summary, Problem, Goals,
-Non-goals, Users & stakeholders, Constraints, Assumptions, Open questions, Ideas
-backlog, Contradictions, Research log, Shaping readiness).
+Primary: the SCOPE doc, structured per the `doc-formats` SCOPE template.
 
 Secondary: a 3-5 line delta summary after each cycle — what changed, what's still
 open.
@@ -107,7 +105,7 @@ Open questions
 2. Locale-SKU mapping rules? (owner: eng)
 
 Ideas backlog
-- Selective low-stock refresh only (source: research - not committed)
+- INV-14: Selective low-stock refresh only (source: research - not committed)
 
 Contradictions
 (none)
@@ -140,7 +138,7 @@ instead of surfaced.
 Gathered: stakeholder needs a B2B portal, Q3 launch (confirmed).
 Research: codebase check - auth module already exists (source: src/auth/).
 Validated: no conflicts with existing SCOPE.
-Updated SCOPE.md - added Q3 constraint, new open question on SSO provider.
+Updated the SCOPE doc - added Q3 constraint, new open question on SSO provider.
 Next question: who is the primary user - admin or end customer?
 ```
 

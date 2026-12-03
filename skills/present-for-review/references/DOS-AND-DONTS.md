@@ -8,9 +8,9 @@
 |----|-----|
 | Quit Capture fully, relaunch `/Applications/Capture.app`, then: *Ready to look. Hairline is off the pills; same fill. Check the bar edges.* | The running signed app is the review surface |
 | Wait until the process is gone before relaunch | A stale process is a lying review |
-| Web: *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)* — one preview hyperlink in the same chat message (plus the thread link in the project chat) | Operator opens the link themselves — no extra windows |
+| Web: *Preview ready: Home. Hairline is off the pills. [Open preview](https://jarrad.design) Say yes, or what's off.* One message, one link (plus the thread link in the project chat) | Operator opens the link themselves — no extra windows |
 | Block present when Capture is mid-recording | Do not destroy an in-flight recording |
-| Say Mac thread must present native when this session is Cloud / no Mac | Cloud cannot quit the operator's app |
+| From a cloud thread, run the native quit and relaunch as a Remote Control session | Cloud cannot quit the operator's app |
 | Keep the ready note to what changed + what to check | Operator is a designer — outcomes, not machinery |
 | Give the design-system token beside every look or motion value an ask, status line or decision quotes: "1.6 s (`--duration-1600`)"; a value with no token says so: "160 ms, no token" (`2026-11-24-s111-values-name-their-token`) | A raw value is a defect under the design-system law, and he asked to see which token it is |
 | Add each preview link sent to `coordinator/preview-log.md` the same turn: plain title of what it shows, link, item ID, newest first per project; a link found broken is marked in its title, never dropped (`2026-11-24-s111-preview-log`) | He looks links up again from the preview log and the card's Look link |
@@ -23,10 +23,10 @@
 |-------|-----|
 | *The hairline pass is in Applications — it isn't signed off until you've looked.* | Sending the operator to find the build is homework |
 | Open a new Browser tab/window as the web present step | Operator does not need a thousand new windows to close |
-| Dump a screenshot as the operator review packet | A screenshot is not the presentation |
+| Send a screenshot instead of the link | A screenshot is not the presentation |
 | Open `mac/.build/.../Capture` instead of the signed bundle | Unsigned dev build is not operator sign-off |
-| Say "go look at localhost" or "check Applications" | Present means quit+relaunch native or hyperlink-in-chat for web |
-| Hold a UI preview link back until review finishes | The operator is first eyes on UI — review runs concurrently and never gates the link |
+| Say "go look at localhost" or "check Applications" | Present means quit+relaunch native or the preview-ready message for web |
+| Hold a UI preview link back until review finishes | The operator is first eyes on UI — review runs after his yes and never gates the link |
 | Present a partial when the locked table was wider | Partial ≠ the agreed update — spec incomplete |
 | Substitute a PR link or diff for the live product | Operator visual sign-off is the running product |
 | *Nothing else until you look* or hard-refresh homework | Web present is one preview hyperlink — operator is never mute |
@@ -41,7 +41,7 @@
 
 ## Contrast pair (web — operator packet)
 
-**DO:** *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)*
+**DO:** *Preview ready: Home. Hairline is off the pills. [Open preview](https://jarrad.design) Say yes, or what's off.*
 
 **DON'T:** Open a new Browser tab/window they have to close.
 

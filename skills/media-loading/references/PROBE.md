@@ -40,12 +40,12 @@ Two independent counts, both must be **0**:
      is in view**. An element whose clip frame is wholly outside the viewport
      (a parallax picture whose frame scrolled above it while the hidden
      overhang still crosses it; a header rising from below the fold) shows
-     nothing and is not judged (`isClippedOutOfView`, DISC-276). The gap scan
+     nothing and is not judged (`isClippedOutOfView`). The gap scan
      likewise uses each element's clipped rect and counts visible text blocks
      as covering, so a text block between two media is not a gap. A text block
      inside a `position: fixed` ancestor (a skip link at rest, a footer nav) is
      never covering: it overlays the page, and counted it would anchor a column
-     and make ordinary row spacing read as a hole (PF-1475).
+     and make ordinary row spacing read as a hole.
   4. Crop that rect (scaled to the screenshot's own pixel size) out of the
      decoded image (`cropRegionPixels`).
   5. Classify the crop painted once EITHER (a) more than
@@ -92,7 +92,7 @@ Two independent counts, both must be **0**:
      `2`, i.e. a gap must be more than twice the frame's own rhythm to count
      as a genuine hole, never a real row-gap).
 
-**One frame, one moment (PF-1475).** Each sample reads the boxes, takes the screenshot, then reads the
+**One frame, one moment.** Each sample reads the boxes, takes the screenshot, then reads the
 boxes again; if anything moved by more than 1 px between the two reads (the page was still scrolling under a
 throttled screenshot) it waits 100 ms and retries, and drops the frame after six tries (`dropped=` in the rep line).
 **Long runs:** each frame keeps one `painted` verdict per slot and drops the pixel crop, so a `--duration 60000` session fits the default Node heap (it used to run out at 2 GB).

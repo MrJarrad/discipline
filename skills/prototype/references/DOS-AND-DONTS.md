@@ -1,7 +1,5 @@
 # Do's and Don'ts — prototype
 
-Read [GLOSSARY.md](GLOSSARY.md) first.
-
 ---
 
 ## Do
@@ -13,7 +11,7 @@ Read [GLOSSARY.md](GLOSSARY.md) first.
 | **One command** to run | Friction kills exploration |
 | Keep logic **pure** (logic branch) | Portable module absorbs later |
 | **Surface state** after every action | Requester sees wrong assumptions immediately |
-| Capture the **verdict** in NOTES.md / an ADR / an issue | Only durable output |
+| Capture the **verdict** with `vault-write` (project decision) | Only durable output |
 
 ---
 
@@ -44,6 +42,6 @@ Read [GLOSSARY.md](GLOSSARY.md) first.
 
 ## Examples
 
-**Good:** "Does the refund state machine handle partial refunds?" → terminal prototype → verdict captured in NOTES → deleted → handed to `shape-stress`.
+**Good:** "Does the refund state machine handle partial refunds?" → terminal prototype → verdict filed with `vault-write` → deleted → handed to `shape-stress`.
 
 **Bad:** Full settings-page rewrite with tests "because we might need it later."

@@ -12,7 +12,7 @@ against a fixed set. Findings fix the brief; only then does the job open.
    files/components/selectors touched, each named, never a glob) — be enumerated from the
    brief and its pointers alone?
 2. Which numbers lack a source or knob?
-3. Which mechanisms are unnamed?
+3. Which structural mechanisms are unnamed (`prompt-craft` § Mechanism named)?
 4. Where would the doer be forced to assume?
 5. Is done-when measurable at the operator's framing?
 6. Is there exactly one contract unit?

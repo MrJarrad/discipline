@@ -24,7 +24,7 @@
 | Skip the loop because the answer "seems obvious" | Obvious is often wrong |
 | Inflate the score on a loop pass without a new source | Theater, not verification |
 | Run a full verify pass on a trivial syntax fix or a preference the user already gave | Anti-trigger — this is overhead there |
-| Treat 40–69 as safe for irreversible work without an explicit user ack | Partial evidence still has gaps |
+| Treat 40–69 as safe for irreversible work without the thread's go | Partial evidence still has gaps |
 
 ## Branch-specific
 

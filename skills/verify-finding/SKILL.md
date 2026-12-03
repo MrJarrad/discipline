@@ -40,7 +40,7 @@ For each claim that affects the next action, emit one block:
 | **Sources** | 1. `[code]` `path/from/repo.ext:line` - <takeaway><br>2. `[test]` `path/to/test.ext:line` - <takeaway> |
 | **Why** | <2-4 sentences tying sources to the claim; name `path:line` for project code; note gaps> |
 
-**Next action:** proceed | loop (missing: …) | ask user
+**Next action:** proceed | loop (missing: …) | `next: parent` (missing: …)
 **Score delta:** <only on loop iterations, e.g. 20/100 → 48/100>
 ```
 
@@ -57,7 +57,7 @@ in doubt, and let the score fall as sources conflict rather than round up.
 | Band | Score | Action |
 | ---- | ----- | ------ |
 | **Insufficient** | 0–39 | Mandatory research loop. Do not implement, recommend merge, or close triage on this finding alone. |
-| **Partial** | 40–69 | State the gaps explicitly. Loop before irreversible work, or get the user to acknowledge and proceed. |
+| **Partial** | 40–69 | State the gaps explicitly. Loop before irreversible work, or return the gaps to the thread (`next: parent`) and proceed on its go. |
 | **Grounded** | 70–100 | Proceed — still list sources with `path:line` so the work is auditable. |
 
 **85–100** requires all of: primary `[code]` at the definition (not a caller) with
@@ -73,8 +73,8 @@ session, inference from file/folder naming, unresolved conflicts, or "probably" 
 
 If sources conflict: state the conflict in **Why**, cap the score at **35 or
 below** until resolved, prefer the definition over its callers and
-`[test]`/`[runtime]` over comments, and if still unresolved after 3 loops, ask the
-user which source wins.
+`[test]`/`[runtime]` over comments, and if still unresolved after 3 loops, return it to the
+thread (`next: parent`) naming the sources in conflict.
 
 ---
 
@@ -90,8 +90,8 @@ definition, +10–20 for a new `[test]`/`[runtime]` result, +10–15 for a secon
 agreeing source, +5–10 for resolving a conflict with a stronger primary. Show the
 score delta each pass.
 
-**Cap: 3 loops.** Still below 40 after three passes → stop acting and tell the
-user exactly what's missing (which file to read, which test to run, what access
+**Cap: 3 loops.** Still below 40 after three passes → stop acting and return to the
+thread (`next: parent`) with exactly what's missing (which file to read, which test to run, what access
 you lack). Guessing past the cap defeats the point.
 
 ---

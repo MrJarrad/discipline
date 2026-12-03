@@ -23,9 +23,13 @@ material** — sharpen the pointer before inlining a long body.
 
 Pointer rules:
 
-- **Front-load the leading word** — the trigger lives at the start of the description.
+- **Front-load the trigger** — a description opens "Use when …" with the concrete symptoms and situations that should fire it. It is the only text scanned to decide whether the skill opens.
 - **One trigger per branch** — synonyms for the same case are one branch written twice; collapse them.
-- **Cut identity the body already carries** — don't repeat the skill name or full procedure in the description.
+- **No procedure in the description** — an agent acts on a workflow summary and skips the body. Don't repeat the skill name either.
+- **Close on the anti-trigger** — name the neighbouring case and its skill ("Reading the vault is vault-recall"), so two skills never claim one phrase.
+- **Third person, under about 500 characters.**
+
+**Match force to the failure.** `MUST` and `ALWAYS` are for a rule the agent knows and rationalises past under pressure. A wrong shape or a missed step is fixed by a worked example or a checklist. An "unless it matters" clause on a working rule hands the agent its excuse; leave it off.
 
 ## Two loads
 
@@ -96,6 +100,7 @@ prompt or control does belongs in documentation or a dispatch brief, never on th
 - **Single source of truth** — one authoritative place per meaning; duplication inflates prominence and maintenance cost.
 - **Environment is truth** — `package.json` scripts, directory layout, `--help`. Don't cache what a one-line lookup answers. Cache unwritten conventions, gotchas, reasons.
 - **Relevance discipline** — remove lines that no longer bear on the task; sediment is the default failure mode.
+- **Earn existence** — a skill does one thing and has a live consumer. No consumer, delete it; a new skill must beat strengthening one that exists.
 
 ## Skill-specific mechanics
 
@@ -105,12 +110,9 @@ prompt or control does belongs in documentation or a dispatch brief, never on th
 ---
 name: skill-name
 description: >-
-  One paragraph: WHAT + WHEN (branches the agent should match). Front-load triggers.
-  Not procedure — that's the body.
+  Use when (branches the agent should match). The neighbouring case is other-skill.
 ---
 ```
-
-Description is the trigger surface. Body is the procedure.
 
 Description is plain prose — no angle-bracket placeholders, and no custom frontmatter
 keys on agents — the claude.ai marketplace validator rejects both.
@@ -132,7 +134,7 @@ One commit per lesson, source first:
 
 1. **Find the source** — the rule that allows the behaviour; edit it there, never beside it. Grep the plugin and `fleet/rulings/` for its terms and synonyms; run `rule-conflict-sweep.mjs --vault <vault>` for lesser-version wording; settle every conflict there. Make room by retiring or shortening; raising a budget is a scope call (`skill-ceilings.test.mjs`).
 2. **Place** it at the acting moment, ≤ 80 words, for behaviour seen in a real run, with its reason.
-3. **Test behaviour** — a rule a hook or script enforces gets a test that runs it; a judgement rule, no sentence pin.
+3. **Test behaviour** — a rule a hook or script enforces gets a test that runs it; a judgement rule, no sentence pin. A lesson that changes a description, an anti-trigger or the `routing` job table also passes the eval gate (`agent-ops`).
 4. **Record** — `CHANGED.txt` names what was added and retired; the vault lesson gets `encoded: <ver>` and `budget: retires(<rule>)` or `none(<reason>)` (agent-ops RULE-BUDGET).
 
 ## Checklist before shipping a skill
@@ -152,6 +154,7 @@ One commit per lesson, source first:
 | Skill | Owns |
 | --- | --- |
 | `prompt-craft` | Wording inside **task briefs** for doers |
-| `dispatch-brief` | Brief **structure** — contract pointer, four parts, eight items |
+| `dispatch-brief` | Brief **structure** |
+| `agent-ops` | The eval gate and the rule budget |
 | `grilling` | Experience interview primitive — don't restate here |
 | `vault-write` | Where artifacts land in the vault |

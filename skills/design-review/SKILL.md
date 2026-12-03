@@ -8,7 +8,7 @@ description: >-
 
 # Design Review
 
-Standing **reviewer** and **quality** score **build craft** only — no invented layout,
+The independent review (`merge-review`) and `quality` score **build craft** only — no invented layout,
 copy, or "add a footer." This skill owns **experience judgment**: whether the surface
 serves real tasks, where heuristics fail, and (when the brief names depth) synthetic or
 real-user hypotheses. Recommendations are allowed; **do not patch** unless the operator

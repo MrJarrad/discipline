@@ -1,6 +1,6 @@
 # vault-write — how to write, and the typed kinds in full
 
-SKILL.md keeps the placement decision, the frontmatter law and the gate; this file is the full writing guidance, every typed kind within a thing, graph wiring, naming, the canonical schema and typed references. Nothing here was rewritten — it is the 1.78.0 body, moved.
+SKILL.md keeps the placement decision, the frontmatter law and the gate; this file is the full writing guidance, every typed kind within a thing, graph wiring, naming, the canonical schema and typed references.
 
 ## Step 2 — what kind, within that thing
 
@@ -10,7 +10,7 @@ routing to a subfolder instead of a type-named top-level folder:
 
 | Aspect | Crisp definition | Project folder | Fleet folder |
 |---|---|---|---|
-| Hub | The project's standing index — one per project | `hub.md` (file, not folder) | — |
+| Hub | The project's standing index — one per project | `<name>.md` (file, not folder) | — |
 | Primer | Architecture map / file inventory / invariants for a repeated workstream, written as a dispatch **first read** | `primers/` | — |
 | Decision | A call that was made — what we chose, by whom, its lineage | `decisions/` | `fleet/rulings/` if the call binds every project, not just this one |
 | Audit | A build verified against a source of truth — findings, defect lists, measured evidence | `audits/` | — |
@@ -84,7 +84,7 @@ encoded: 1.73.0       # | pre-1.73.0 | queued | skipped(hoverboard-rig-specific)
 **Rulings dated 2026-11-28 or later also carry `scope:`** (`behaviour-all-projects` | `behaviour-one-project` | `state`).
 `behaviour-all-projects` means the rule changes how agents act in every project: `lesson-ledger.mjs` fails it while
 `encoded:` is `queued` or `skipped(...)`, and without `target: <plugin file>[:<line>]` (`;` for several; each must exist
-in the plugin tree; `project-instructions` is also accepted for a rule the repo-less project-chat coordinator needs). Discipline loads in every session; the vault does not. A rule the project-chat coordinator needs
+in the plugin tree; `project-instructions` is also accepted for a rule the repo-less project-chat coordinator needs). Discipline loads in every thread; the vault does not. A rule the project-chat coordinator needs
 lands in the `routing` skill (`routing` § Where a rule must live). Such a ruling is not held for the batch of five.
 
 ```yaml
@@ -99,7 +99,7 @@ target: skills/routing/references/HARD-RULES.md:101
 
 **Author with the Write tool** (thing-then-aspect, graph wired in the same action). Do not hand-edit via `git apply` or dump a note at the vault root.
 
-**Land it.** This estate does **not** wait on a cron. Durable vault writes are a coherent git slice: commit, open the PR, merge (`gh pr merge`) — same remittance as other vault/docs work (see invariants). Do not leave hive notes uncommitted “for the cron.” A Mac cron, if it still exists, is a **backstop** only.
+**Land it.** A durable vault write is one coherent git slice: commit, open the PR, and merge it by SKILL.md § Banked means on vault main. Notes are never left uncommitted.
 
 Do not mix vault files and product-repo files in the same commit.
 
@@ -107,8 +107,8 @@ Do not mix vault files and product-repo files in the same commit.
 
 Most vault writes are a new file with no contention. A handful of files are
 shared indexes that more than one parallel agent may touch in the same
-window — a project hub, `MEMORY.md`, `references/reference-database.md`, or any file two
-dispatches from the same session might both append to. Per
+window — a project hub, `references/reference-database.md`, or any file two
+dispatches from the same thread might both append to. Per
 `concurrent-agents-worktree-isolation`, parallel agents already work in
 separate worktrees for exactly this class of race; a shared vault file is the
 same race one level up; the fix is the same shape, applied at the file level:
@@ -127,16 +127,9 @@ same race one level up; the fix is the same shape, applied at the file level:
 
 **Backlog and queue rows are edited through thread-end/row tooling or by column index, never by `rstrip(' |')` plus append** — that writes the note into the Status column and fails `list-drift-check` (s73: two rows).
 
-### Scope, now implicit in placement
-
-Filing a decision under `projects/portfolio/decisions/` already scopes it to
-portfolio — no separate `scope:` field is needed to do that job. A cross-project ruling
-in `fleet/rulings/` is implicitly company-wide. If a note still carries a `scope:`
-field from before this migration, treat it as informational, not load-bearing.
+### Supersede sequence
 
 Recall defaults to `status: current` — only non-superseded records surface unless history is explicitly requested.
-
-### Supersede sequence
 
 When replacing an older note, follow this exact sequence:
 
@@ -148,10 +141,9 @@ When replacing an older note, follow this exact sequence:
 
 ### Vault PR order
 
-- **Merge a vault PR only after its checks complete** (its `check_suite.completed` event), never straight after opening it (s62: a merge before the `lists` check finished turned main red for every open notes PR).
 - **Never reset a branch while one of its PRs is open**: merge the PR first (s63: a shallow clone hit "unrelated histories", and a reset to origin/main left the branch diverged from its PR).
 - **While a reviewed vault PR is open, new notes go on a branch that touches none of its files, or wait for its merge** (s68: #918 and #919 merged under #917, costing two conflict rounds and a third review). DO: a fresh branch from main for unrelated notes. DON'T: merge a second PR into files a reviewed PR changes.
-- **Flip a list row with `thread-end.mjs --backlog`, and run `list-drift-check.mjs` locally before pushing** (s70: three `lists` failures from hand edits). The grammar is `STATUS` in that script: `done` carries a `(repo #N sha)` pair; a row that needed no change is `moot (…)`, never `done (no change needed)`; done rows move to `## Done archive`. DO: `thread-end.mjs --backlog`. DON'T: type a status by hand and push. A hand flip moves the row to `## Done archive` in the same edit, then `list-drift-check.mjs --new-vs` before the push (s75: a row flipped to done and left under `## Open` failed the `lists` check). After any hand edit to a list, grep the new text back with `queue-write-check.mjs` before committing, and describe only what the check shows (s75: a `sed` anchored `^…$` matched nothing inside a table cell and the commit message said the row was flipped).
+- **Flip a list row with `thread-end.mjs --backlog`, and run `list-drift-check.mjs` locally before pushing** (s70: three failures from hand edits). The grammar is `STATUS` in that script: `done` carries a `(repo #N sha)` pair; a row that needed no change is `moot (…)`, never `done (no change needed)`; done rows move to `## Done archive`. DO: `thread-end.mjs --backlog`. DON'T: type a status by hand and push. A hand flip moves the row to `## Done archive` in the same edit, then `list-drift-check.mjs --new-vs` before the push (s75: a row flipped to done and left under `## Open` failed `list-drift-check`). After any hand edit to a list, grep the new text back with `queue-write-check.mjs` before committing, and describe only what the check shows (s75: a `sed` anchored `^…$` matched nothing inside a table cell and the commit message said the row was flipped).
 
 ### Hub files — link into them in the same write
 
@@ -196,7 +188,7 @@ note that lists the folder, e.g. its manifest or job note) in the same action; t
 ---
 ## Create properly — graph wiring is the write (ruling 2026-08-03)
 
-Nothing may land as an orphan, WEAK note, or hub-gap straggler. **Wrap is a check, not a
+Nothing may land as an orphan, WEAK note, or hub-gap straggler. **Close-out is a check, not a
 cleanup pass** — if a note needs hub-linking at close-out, the write already failed.
 
 A pre-commit hook (`vault/scripts/githooks/pre-commit`) blocks bad graphs. That is a
@@ -241,7 +233,7 @@ Use lowercase kebab-case. **Forbidden stems** (lint fails): `_index`, `index`,
 statement of this shape — point there first. The ruling that established it:
 `~/JHD/vault/coordinator/thing-then-aspect-organization-2026-08-02.md`.
 
-The sharp do/don't edges of this procedure live in [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md).
+The sharp do/don't edges of this procedure live in [DOS-AND-DONTS.md](DOS-AND-DONTS.md).
 ## References are a typed write too
 
 References (`~/JHD/vault/references/`) are a durable cross-project database, not project notes — never archive a capture when a project retires. Every reference written gets the database frontmatter (see `fleet/rulings/reference-database-schema.md`):
@@ -261,10 +253,10 @@ Regenerate `references/reference-database.md` after any reference write.
 
 **A new queue or backlog row gets its number from the tool, never from your head** (backlog DISC-167): `node <plugin>/hooks/scripts/row-add.mjs --vault <vault> --prefix <PFX> --to backlog|queue --text "…" [--searched "…" on a queue row]` prints the new ID (`PF-682`). It numbers above every ID in that project's queue and backlog, local and origin/main, under a lock, and refuses a duplicate. Do not type a new `<PREFIX>-<n>`, and do not edit a `Next free number` line by hand; `thread-end.mjs --backlog-add` allocates the same way. `list-drift-check` fails any ID found twice across the two files. It also refuses a row that resembles an open one (shared content words) and names the rows: fold it in with `--merge-into <ID>` (dated, into that row's last cell, no new number) or add it with `--distinct` (DISC-189).
 
-**An idea is a backlog row in the same action** (DISC-168): the operator's idea (his words verbatim) or one on an evidence idea sheet gets its own row, `row-add.mjs --to backlog --status idea --text "…"`; it stays an idea until his go, and prints under Needed from you only after 30 days untouched (keep or drop). The sheet cites each ID under `## Idea rows`; `list-drift-check.mjs` fails `idea-unrowed` otherwise.
+**An idea is a backlog row in the same action** (DISC-168): the operator's idea (his words verbatim) or one on an evidence idea sheet gets its own row, `row-add.mjs --to backlog --status idea --text "…"`; it stays an idea until his go (`status-board` § Ideas and promotion). The sheet cites each ID under `## Idea rows`; `list-drift-check.mjs` fails `idea-unrowed` otherwise.
 
 **On a row-number collision, the branch that merges second renumbers**, after pulling the other branch's merge from main; the thread never renumbers to dodge one (s67: thread and helper renumbered the same rows at once, vault #888 and #890).
 
 **A numbered ruling in a decisions log (`G18`) is grepped for its number in that file before banking; a used number takes the next free one** (`2026-10-17-cloud-subagents-figma-and-link-first` item 5: G18 was reused once in one session).
 
-**Run `list-drift-check.mjs` locally before every vault push that touches a list** (s77): status cells come from the fixed set, and a done row leaves `## Open` in the same edit. DO: run it, fix, then push. DON'T: let the vault lists check fail on the PR (it failed three times in s77 for hand-written statuses and done rows left under Open). **Before a vault merge** (no Actions run it, `2026-11-26-no-pr-triggered-actions`), run `node <plugin>/hooks/scripts/list-drift-check.mjs --vault <worktree at the PR head> --new-vs <worktree of a fresh origin/main>` by its absolute path, plain (no pipe, no `--fix`), on a clean tree at the pinned head: `merge-review-gate.mjs` reads its stamp line and refuses the merge without a clean one.
+**Run `list-drift-check.mjs` locally before every vault push that touches a list** (s77): status cells come from the fixed set, and a done row leaves `## Open` in the same edit. DO: run it, fix, then push. DON'T: push a hand-written status or a done row left under Open (three failures in s77). **Before a vault merge** (no Actions run it, `2026-11-26-no-pr-triggered-actions`), run `node <plugin>/hooks/scripts/list-drift-check.mjs --vault <worktree at the PR head> --new-vs <worktree of a fresh origin/main>` by its absolute path, plain (no pipe, no `--fix`), on a clean tree at the pinned head: `merge-review-gate.mjs` reads its stamp line and refuses the merge without a clean one.

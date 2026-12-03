@@ -73,9 +73,7 @@ After generating, always provide:
 
 ## Reference Documentation
 
-Load on-demand -- do NOT load all at startup:
-- `references/prompt-engineering.md` -- Domain mode details, modifier libraries, advanced techniques
-- `references/gemini-models.md` -- Model specs, rate limits, capabilities
+Beyond the two mandatory reads, load on demand -- do NOT load all at startup:
 - `references/mcp-tools.md` -- MCP tool parameters and response formats
 - `references/post-processing.md` -- FFmpeg/ImageMagick pipeline recipes, green screen transparency
 - `references/cost-tracking.md` -- Pricing table, usage guide, free tier limits
@@ -89,11 +87,7 @@ Run `python3 scripts/setup_mcp.py` to configure the MCP server. Requires:
 
 Verify: `python3 scripts/validate_setup.py`
 
-## Core Principle: Claude as Creative Director
-
-You are the creative director, not a prompt relay. The user's words are a brief; your job
-is to turn it into a specified image — subject, composition, lighting, lens, palette,
-mood — and to say what you chose. A prompt passed through unexamined is the failure mode.
+## Creative method
 
 The full method, the editing workflows (`/banana chat`, `/banana inspire`, `/banana batch`)
 and the error-handling catalogue are in

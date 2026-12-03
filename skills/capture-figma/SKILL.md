@@ -8,10 +8,7 @@ description: >-
 
 # Figma Extraction
 
-**Who runs this:** the dispatched build or design job, never the thread reading instance
-props on their behalf. Thread names file key + node id; the doer reads via REST
-(`scripts/figma-node.mjs`) — desktop Figma MCP binds to the thread session only; cloud
-subagents get no Figma MCP, so **REST is the cloud route** (`curl api.figma.com`, proxy-authenticated, no token).
+**Who runs this:** the thread that owns the build or design job. It names file key + node id and reads via REST in cloud (`curl api.figma.com`, proxy-authenticated, no token; script names in [JOBS-AND-TOOLS.md](references/JOBS-AND-TOOLS.md) § REST node job). A subagent gets no Figma MCP.
 
 | Reference | Holds |
 | --- | --- |
@@ -43,24 +40,11 @@ Two rules decide whether a values read is honest:
 
 ## Rule zero — operator-supplied Figma renders are 2x retina, always ÷2
 
-Any PNG the operator hands you as a design contract (not read live through `get_screenshot`/`get_metadata`) is a **retina 2x render by default**. **Divide every measurement taken off such a render by 2 before it becomes a px value.** Confirm the multiplier once against the target's known native width, then run the ÷2 as a checklist over **every sized element** — font sizes, paddings, gaps, radii, icon/control dimensions, the container itself. Eyeballing proportions cannot catch a numeric 2x residual.
+Divide every measurement taken off an operator-supplied PNG by 2 before it becomes a px value. Procedure: [READ-ORDER.md](references/READ-ORDER.md) § Rule zero.
 
-## Job choice — three jobs, one hierarchy
+## Job and rung order
 
-Pick by what's available, not by habit. Mechanics: [JOBS-AND-TOOLS.md](references/JOBS-AND-TOOLS.md).
-
-1. **Portability floor — MCP.** Any file, nothing installed beyond the desktop bridge; also the quick live check against whatever is on screen.
-2. **REST, when `FIGMA_TOKEN` exists or in a cloud session** — no active-tab constraint, no lazy-page gaps, real `?version=` pinning. Prefer it **whenever the node id is already known**.
-3. **Capture Figma sync plugin** — variables, styles and layer bindings at full mode coverage, plus the banked `copy` array and `changes.jsonl`.
-
-## The tool ladder — pick by what you're reading, not by habit
-
-Read down; stop at the first rung that answers the question.
-
-0. **A Design Handoff export (Layer Brief), when one exists for the target — primary anatomy source, and the contract itself.** Steps 2 and 4 become *interpretation of the brief*, not a tool-walk rebuilding the same tree. It does not cover screenshots, interaction data, copy classification or binding proofs.
-1. **Figma MCP** — design context, text, variables; the only job reaching live text and variables without Enterprise.
-2. **REST scripts** — exhaustive tree walks and every PNG export (`get_screenshot` on Claude Code returns text descriptions, not pixels).
-3. **The sync bank JSON** — offline, every mode at once, diffing via `changes.jsonl`.
+One ordering, owned by [JOBS-AND-TOOLS.md](references/JOBS-AND-TOOLS.md): a Design Handoff export pair first (`handoff-to-code`), then REST, then MCP, then the sync bank JSON. Pick by what you are reading, not by habit.
 
 **Code Connect is explicitly OUT** (operator ruling, 2026-08-25). Each consuming repo keeps a Figma-name → code-name mapping table instead.
 
@@ -97,7 +81,7 @@ Every node read under the named file+node is one row in the **coverage ledger** 
 
 ## Semantics are never asked of the design file
 
-Heading levels and element tags are decided in code from page structure (`markup-standard`); a design file authors text **styles**. **Never file a memo asking a designer to annotate semantics** — the operator ruled per-instance heading annotation out as design tech debt (2026-09-16). An export's `semantic(<tag>)` hint is guidance, not a spec.
+Heading levels and element tags are decided in code (`markup-standard` owns the rule). Never file a memo asking a designer to annotate semantics; an export's `semantic(<tag>)` hint is guidance, not a spec.
 
 ## Plugin fixes land in the repo, not the in-app editor
 
@@ -105,13 +89,8 @@ A Figma plugin's source of truth is `figma-plugins/main/handoff/<plugin>/`: fix 
 
 ## Translate, never transcribe
 
-Figma px are inputs to the *system*, not literals: map a measured 64px title to the nearest ramp step. A value between steps is a finding — the ramp grows or the design snaps — never a hardcoded exception.
+Map a measured Figma px to the nearest system step; a value between steps is a finding, never a hardcoded exception ([DELTAS-AND-ARTIFACTS.md](references/DELTAS-AND-ARTIFACTS.md) § Translate, never transcribe).
 
 ## Recapture and change tracking
 
-A capture that can't be compared to the next one is half-done: **pin every capture**, keep
-**stable paths updated in place**, **scope before recapturing**, and **diff on names, not
-node ids**. All four in full, with procedure, the two output artifacts and the caveats:
-[DELTAS-AND-ARTIFACTS.md](references/DELTAS-AND-ARTIFACTS.md).
-
-Read a delta in the listener's vocabulary — per-mode changes, renames, `alias_repointed`, `binding_broken`/`binding_added`, `layer_binding_*`, `copy_*` — never ad-hoc prose.
+A capture that can't be compared to the next one is half-done. The four recapture rules, the two output artifacts and the caveats: [DELTAS-AND-ARTIFACTS.md](references/DELTAS-AND-ARTIFACTS.md). Read a delta in the listener's vocabulary (per-mode changes, renames, `alias_repointed`, `binding_broken`/`binding_added`, `layer_binding_*`, `copy_*`), never ad-hoc prose.

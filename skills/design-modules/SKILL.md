@@ -101,7 +101,7 @@ When a candidate module looks shallow, classify its dependencies — the categor
 3. **Remote but owned** (ports & adapters) — your own services across a network boundary. Define a port at the seam; the deep module owns the logic, the transport is injected as an adapter. Tests use an in-memory adapter, production uses the real one.
 4. **True external** (mock) — third-party services you don't control (payment processors, email providers). The deepened module takes the dependency as an injected port; tests provide a mock adapter.
 
-**Replace, don't layer, when deepening.** Old unit tests on the shallow module become waste once tests exist at the deepened interface — delete them, don't keep both. Write new tests that assert on observable outcomes through the new interface, not internal state, so they survive refactors.
+**Replace, don't layer, when deepening.** Old unit tests on the shallow module become waste once tests exist at the deepened interface — delete them once the same behaviours are asserted at the new interface, don't keep both. Write new tests that assert on observable outcomes through the new interface, not internal state, so they survive refactors.
 
 ## Exploring alternative interfaces
 

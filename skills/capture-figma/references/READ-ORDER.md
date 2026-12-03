@@ -1,6 +1,6 @@
 # capture-figma — the read order in full
 
-The six-step read-order law with the operator's ratified wording, the per-level descent rules, the values-pass arbitration and the [proven]/[inferred] tagging. SKILL.md carries the six steps and the rules that decide a read; this is the detail behind each. Nothing here was rewritten — it is the 1.78.0 SKILL.md body, moved.
+The six-step read-order law with the operator's ratified wording, the per-level descent rules, the values-pass arbitration and the [proven]/[inferred] tagging. SKILL.md carries the six steps and the rules that decide a read; this is the detail behind each.
 
 ## Read order — the law, before any other step
 
@@ -32,8 +32,8 @@ or which step below supplies the mechanics:
    blocks." This reveals whether the target is composed purely of named components
    (healthy) or raw frames doing block work (in a concept section these are sketch anatomy, built system-shaped, not a blocking finding; in code output they are a finding — see the composition ladder,
    Step 3.7) before a single pixel is measured. Pixels come second, to ground the
-   glance, never first. When a Layer Brief export exists for the target (tool ladder
-   rung 0, below), the glance is read off the brief's top of tree, not assembled from a
+   glance, never first. When a Layer Brief export exists for the target (rung 0 of the order in
+   JOBS-AND-TOOLS), the glance is read off the brief's top of tree, not assembled from a
    fresh layer-list call.
 3. **Place it on the opinion gradient.** Primitive / component / block / page layout
    ([[design-system-opinion-gradient]]) — the level dictates what the thing is allowed
@@ -63,7 +63,7 @@ or which step below supplies the mechanics:
      placeholder/real/unset-default; nested components as-placed, never re-derived
      (Step 4/"An instance is a pointer + prop record"); interaction layer (states,
      prototype reactions, motion) or explicit "none authored." When a Layer Brief export
-     exists for the target (tool ladder rung 0, below), this descent is interpretation
+     exists for the target (rung 0 of JOBS-AND-TOOLS § Job and rung order), this descent is interpretation
      of the brief's per-layer lines rather than a fresh tool-walk to reconstruct the
      same tree — MCP/REST still supply what the brief doesn't carry (screenshots,
      interactions, copy classification, spot-verified binding proofs).
@@ -94,7 +94,7 @@ or which step below supplies the mechanics:
    resolves component-internal bindings to their literal CSS output — a missing
    `var()` in emitted code is a **false negative**, not proof of an unbound value
    (proven live 2026-08-26). Before ruling anything "unbound" on a component, arbitrate
-   with REST `--raw` (`scripts/figma-node.mjs node <fileKey> <nodeId> --raw`) and read
+   with REST `--raw` (`figma-node.mjs node <fileKey> <nodeId> --raw`) and read
    the node's actual `boundVariables` — that is the only source that convicts. Tag
    accordingly: **[proven: boundVariables]** only once REST `--raw` (or an export
    carrying `boundVariables`) has been read directly; **[inferred: emitted var()]** for
@@ -106,8 +106,7 @@ or which step below supplies the mechanics:
 
 This governs sequencing across the whole skill: steps 1-4 (name/glance/level/anatomy)
 always precede step 5 (values), and within step 5 itself variable bindings come first
-among values, never first overall. Tool ladder unchanged throughout (MCP first, REST
-for depth/arbitration and the values-pass arbiter above, bank for modes).
+among values, never first overall. Rung order unchanged throughout (JOBS-AND-TOOLS § Job and rung order).
 
 ## Rule zero — operator-supplied Figma renders are 2x retina, always ÷2
 
@@ -120,17 +119,7 @@ measuring anything: the image's own pixel width against the target's known nativ
 (e.g. a Figma plugin panel's `figma.showUI` width) — a 684px-wide render for a 342px-wide
 panel is 2x, not a coincidence.
 
-**Why this is rule zero, not an appendix note:** the capture-figma plugin UI shipped
-**two consecutive oversized-UI rounds** (2026-07-31, then again 2026-08-01) because this
-rule was applied partially each time — body text and panel width got the ÷2 treatment,
-but row padding, button padding, inter-row gaps, and the count-number/count-label font
-sizes were left at their retina-derived values and shipped as if they were already
-native. Each round looked "corrected" by eye and still read oversized in the real plugin
-window, because eyeballing proportions on a rendered mockup can't catch a numeric 2x
-residual — only measuring pixels (not vibes) against the contract catches it. Treat
-retina-vs-native as a checklist to run over **every sized element** (font sizes,
-paddings, gaps, radii, icon/control dimensions, the container's own size) — never assume
-the correction from a prior pass covered a property it didn't touch.
+Run the ÷2 as a checklist over **every sized element** (font sizes, paddings, gaps, radii, icon/control dimensions, the container's own size). Eyeballing proportions on a render cannot catch a numeric 2x residual; measure pixels against the contract.
 
 Figma reads misfire when they start from pixels. Screenshots invite guessing — a hero
 read as "5:4" that was actually screen-height stops, a tracking value eyeballed wrong, a

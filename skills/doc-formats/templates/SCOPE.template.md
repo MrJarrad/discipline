@@ -24,15 +24,21 @@ last_updated: <YYYY-MM-DD>
 
 -
 
+## Users & stakeholders
+
+<!-- Who cares, who decides, who uses -->
+
 ## Constraints
 
 -
 
 ## Assumptions
 
+<!-- Status: unvalidated | validated | rejected -->
+
 | Assumption | Status | Evidence |
 | ---------- | ------ | -------- |
-| | assumed | |
+| | unvalidated | |
 
 ## Open questions
 
@@ -42,9 +48,9 @@ last_updated: <YYYY-MM-DD>
 
 ## Ideas backlog
 
-| Idea | Source | Notes |
-| ---- | ------ | ----- |
-| | | not committed |
+| Row ID | Idea | Source | Notes |
+| ------ | ---- | ------ | ----- |
+| | | | not committed |
 
 ## Contradictions
 

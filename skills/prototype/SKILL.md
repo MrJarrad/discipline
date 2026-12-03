@@ -10,7 +10,7 @@ description: >-
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.
 
-Read [references/GLOSSARY.md](references/GLOSSARY.md) and [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before building.
+Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before building.
 
 ---
 
@@ -20,8 +20,8 @@ Identify the question — from the request, surrounding code, or ask if unclear:
 
 | Question | Branch |
 | -------- | ------ |
-| "Does this logic / state model feel right?" | [references/LOGIC.md](references/LOGIC.md) — interactive terminal app |
-| "What should this look like?" | [references/UI.md](references/UI.md) — radically different UI variants on one route |
+| "Does this logic / state model feel right?" | [references/LOGIC.md](references/LOGIC.md) — interactive terminal app over a pure logic module; the module is absorbed, the shell deleted |
+| "What should this look like?" | [references/UI.md](references/UI.md) — structurally different UI variants on one route, switched by `?variant=` |
 
 Getting the branch wrong wastes the whole prototype. If ambiguous and the requester is unreachable, default to backend module → logic; page/component → UI. **State the assumption** at the top.
 
@@ -43,17 +43,17 @@ Getting the branch wrong wastes the whole prototype. If ambiguous and the reques
    synthetic number.** Render the current value live on screen and expose it as a query-param
    knob (`?scrollSpeed=`, etc.) so the operator turns their own dial against their own gesture
    (real wheel/trackpad, not a scripted one) and the shipped number is set from that read, not
-   invented (row 119 history, in the project queues: `node <plugin>/hooks/scripts/needed-from-you.mjs --projects <prefixes>`).
+   invented.
 
 ---
 
 ## When done
 
-Capture the **answer** durably: a commit message, an ADR, the dispatch brief or a vault note, or a `NOTES.md` next to the prototype with the question it answered. If the requester is around, a quick conversation suffices; if not, leave the placeholder before deleting.
+Capture the **answer** durably before deleting: record it with `vault-write` (project decision), naming the question it answered.
 
 Suggest the next step: shape the validated decision with `shape-stress`, or if it's already clear enough, hand it straight to dispatch as a vertical slice.
 
-The baton from a prototype job is **engineer → operator**, never a reviewer (`routing`).
+The baton from a prototype job is `next: operator`, never a reviewer (`routing`).
 
 Prototype is **rung 3** on the cheapest-artefact-first ladder (`routing` § Rung ladder) —
 climb to it only once rung 1 (a grilled question) or rung 2 (a sketch/sheet/table) has

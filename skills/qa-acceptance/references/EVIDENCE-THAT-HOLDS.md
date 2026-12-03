@@ -1,7 +1,5 @@
 # Evidence that holds
 
-Moved verbatim from `skills/qa-acceptance/SKILL.md` (DISC-351 step 8); the skill points here.
-
 **Evidence that holds** (portfolio and hoverboard lessons, 2026-09-28 → 10-01):
 
 - **Timing is what is visible, not when an animation starts.** Sample per-frame visible

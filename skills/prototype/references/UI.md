@@ -35,7 +35,7 @@ Prev/next variant, label, keyboard arrows. Hidden in production (gate on the env
 
 ### 5. Capture the verdict and clean up
 
-Record the winning variant (NOTES.md, an ADR, an issue). Delete the losers and the switcher; fold the winner properly (rewrite — don't promote the prototype code verbatim).
+Record the winning variant with `vault-write` (project decision). Delete the losers and the switcher; fold the winner properly (rewrite — don't promote the prototype code verbatim).
 
 ## Anti-patterns
 

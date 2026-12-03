@@ -106,7 +106,7 @@ recorded as a flagged deviation, not silently left.
 
 ## Mechanism, not lookalike
 
-**The reviewer runs this section and "Names are audited too" on every UI review** — its
+**The independent review runs this section and "Names are audited too" on every UI review** — its
 Structure check is these two sections applied to the touched surface.
 
 Pixel-identical values are necessary but insufficient for fidelity. Audit **how** a value is
@@ -120,17 +120,17 @@ logic. **Record mechanism mismatches in the defect table** as "design mechanism 
 
 ## Swapping a panel onto a shared kit
 
-A before/after delta for a kit swap lists every visual property the kit draws (radius, border, shadow, colour, font, motion), not sizes alone, and checks that every `var()` the kit reads resolves in the consumer: a variable defined only under another build (a Tailwind-only `--radius-full`) is absent in a consumer without it. **Real case (HB-223):** a delta measured sizes, and the look round then caught a square switch track, lost dividers and no shadow.
+A before/after delta for a kit swap lists every visual property the kit draws (radius, border, shadow, colour, font, motion), not sizes alone, and checks that every `var()` the kit reads resolves in the consumer: a variable defined only under another build (a Tailwind-only `--radius-full`) is absent in a consumer without it.
 
 ## Names are audited too
 
 Fidelity includes vocabulary — audit component names, prop/variant names, and token names
 against the design source, one row per mismatch (design name · code name · rename target),
 same defect table treatment as pixel values; a value-perfect build with renamed parts still
-fails the audit because renames hide future drift and break the 1:1 designer-developer language.
+fails the audit because renames hide future drift and break the 1:1 design-to-code language.
 
 ## Output
 
 The defect list (with fix column) plus the re-measured confirmation. If the audit is part
-of a review, unresolved deviations route to the operator as creative calls — never
+of a review, unresolved deviations return as open items for the operator's creative call — never
 self-approved.

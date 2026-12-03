@@ -36,7 +36,7 @@ Add a script to the project's task runner.
 
 ### 6. Capture the answer
 
-A `NOTES.md` with the question + verdict, written before delete. The snippet may feed the shaped project or a follow-on task.
+The question + verdict, filed with `vault-write` (project decision) before delete. The snippet may feed the shaped project or a follow-on task.
 
 ## Anti-patterns
 
