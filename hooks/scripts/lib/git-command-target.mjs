@@ -227,11 +227,27 @@ const MERGE_PATH = /(?:^|\/)pulls\/[^/]*\/(?:merge|ccr\/auto_merge)\/?(?:\?.*)?$
 const MERGE_PATH_READ = /^(?:https:\/\/api\.github\.com)?\/?repos\/([^/]+)\/([^/]+)\/pulls\/(\d+)\/(?:merge|ccr\/auto_merge)\/?$/;
 const READ_METHODS = new Set(["GET", "HEAD", "POST", "PATCH", "DELETE"]); // none of these merges at a pulls merge path
 const GH_API_VALUE_FLAGS = new Set(["-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "--input", "-q", "--jq", "-t", "--template", "--hostname", "--cache", "-p", "--preview"]);
-const CURL_VALUE_FLAGS = new Set(["-X", "--request", "-H", "--header", "-d", "--data", "--data-raw", "--data-binary", "--data-urlencode", "--json", "-T", "--upload-file", "-o", "--output", "-u", "--user", "-A", "--user-agent", "-e", "--referer", "-b", "--cookie", "-c", "--cookie-jar", "-F", "--form", "--form-string", "-w", "--write-out", "-m", "--max-time", "--connect-timeout", "--retry", "--retry-delay", "--cacert", "--cert", "--key", "-K", "--config", "-x", "--proxy", "--oauth2-bearer", "--url"]);
+const CURL_VALUE_FLAGS = new Set(["-X", "--request", "-H", "--header", "-d", "--data", "--data-raw", "--data-binary", "--data-urlencode", "--json", "-T", "--upload-file", "-o", "--output", "-u", "--user", "-A", "--user-agent", "-e", "--referer", "-b", "--cookie", "-c", "--cookie-jar", "-F", "--form", "--form-string", "-w", "--write-out", "-m", "--max-time", "--connect-timeout", "--retry", "--retry-delay", "--cacert", "--cert", "--key", "-K", "--config", "-x", "--proxy", "--oauth2-bearer", "--url", "--resolve", "--connect-to", "-E", "-r", "--range", "--limit-rate", "-C", "--continue-at", "-z", "--time-cond", "-U", "--proxy-user", "--interface", "--unix-socket", "--aws-sigv4"]);
 const GH_VALUE_FLAGS = new Set(["-R", "--repo", "--match-head-commit", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email"]);
 
 // The merge one simple command makes: a target, `{ refuse }` when it is merge-shaped but unreadable, or null.
-function mergeOf({ words: w, cwd, env }, processEnv) {
+/* curl lets short flags share one dash and glue a value on (`-sXPUT`, `-sT file`, `-Tfile`): written apart, one flag per
+   word, so every later read sees `-X PUT` and `-T file` whatever the spelling. A value-taking flag ends its bundle. */
+const CURL_SHORT_VALUED = new Set([...CURL_VALUE_FLAGS].filter((f) => /^-[A-Za-z]$/.test(f)).map((f) => f[1]));
+function unbundle(words) {
+  const out = [];
+  for (const x of words) {
+    if (!/^-[A-Za-z]{2}/.test(x) && !/^-[A-Za-z]./.test(x)) { out.push(x); continue; }
+    for (let i = 1; i < x.length; i++) {
+      out.push(`-${x[i]}`);
+      if (CURL_SHORT_VALUED.has(x[i])) { if (i + 1 < x.length) out.push(x.slice(i + 1)); break; }
+    }
+  }
+  return out;
+}
+
+function mergeOf({ words, cwd, env }, processEnv) {
+  let w = words;
   // The repo gh would use when the command names none: GH_REPO, else the working directory's origin. A GH_REPO the
   // walker cannot read is no repo (never swapped for the origin).
   const repoHere = () => {
@@ -247,8 +263,9 @@ function mergeOf({ words: w, cwd, env }, processEnv) {
   }
 
   // REST: PUT to a pulls merge path, by any client (gh api, curl, anything else that takes the path and method as words).
-  const path = w.find((x) => MERGE_PATH.test(x));
   const client = basename(w[0]);
+  if (client === "curl") w = unbundle(w);
+  const path = w.find((x) => MERGE_PATH.test(x));
   const methods = [...optionValues(w, "-X", "--method", "--request"), ...w.filter((x) => /^put$/i.test(x)), ...(client === "curl" && w.some((x) => /^-T/.test(x) || x.startsWith("--upload-file")) ? ["PUT"] : [])].map((m) => m.toUpperCase());
   // A PUT whose endpoint holds a variable or a substitution could be a merge the gate cannot read. The endpoint is
   // found by position (the words that are neither a flag nor a flag's value), so a variable in a field or a body file is not it.
