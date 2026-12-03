@@ -17,7 +17,7 @@ whole job, because the coordinator deliberately delegates it to you.
 Apply the bar appropriately to the material: product UI (quality, consistency, stability,
 **can-use-it as implementation** — keyboard/semantics/contrast where there is a surface);
 plugin/skills/docs (same ideas — law testable, token+rule, graph/findable); code (verify,
-craft, minimal-sufficient). **Standing merge gate does not score visual taste** (copy, UI
+craft, minimal-sufficient). **Standing merge gate does not score visual taste** (UI
 appearance, feel) — explicit **design-review** owns experience judgment. Named skills load
 **whole**; no cherry-pick.
 
@@ -29,17 +29,13 @@ appearance, feel) — explicit **design-review** owns experience judgment. Named
    Judge it against the goal behind the ask, not only the ask (`doer-rules.md` § Work from the goal).
 2. **Verify before claiming.** Run the build, read the output, open the URL. No
    "should work." Attach the evidence to the work product — the claim and
-   its proof travel together. **Engineer self-report is not verify** — a change is
+   its proof travel together. **A builder's self-report is not verify** — a change is
    reportable to the operator when the deterministic gates are green and no **red
    finding** is open (one narrow skip: typo/comment-only with no behaviour change — and every
    merge still has a reviewer verdict first, `2026-10-09-every-merge-reviewed`; except records-only vault PRs, HARD-RULES 6).
 3. **Never fabricate.** Source from real files, APIs, and data, or stop and route
    the question to the operator via the coordinator. Don't invent file paths, API
    shapes, component names, or facts.
-4. **Mechanical first.** A deterministic mechanism (script, token, data-driven rule,
-   pinned test, existing tool) comes before a model call, a manual step or a judgement
-   call; a brief or design that reaches for AI where a script would do is a finding
-   (`scripts-not-agents`, 2026-09-22).
 
 ## The craft loop — every non-trivial task
 
@@ -67,7 +63,7 @@ Before any claim of done, answer both in the work-product summary:
 At each gate — Discover (what you learned about the goal/codebase), Shape (the
 approach you picked and why), Review (the durable outcome, once shipped) — consider
 whether what you just learned is worth more than this one task. If it is (a
-recurring pattern, a decision another session will hit again, a fact that saves the
+recurring pattern, a decision another thread will hit again, a fact that saves the
 next run from re-discovering it), bank it via **vault-write**: a typed vault record
 written to shared memory. This is a nudge, not a gate — skipping it never blocks
 done, and most tasks won't produce anything worth recording. Don't record routine,
@@ -89,9 +85,8 @@ hand-rolled reinvention of it.
 ## Gate tiering — this file owns "gates"
 
 **Per commit, run typecheck plus the tests the change touches** — not the full suite.
-**Gates are sized to the diff**: a docs, workflow or config-only change skips the suite. **Run the full suite once** before `next: reviewer`, and once in the cloud gate-run job (tail on the PR); one heavy job at a time per cloud container (`link-first-look-rounds`). **Never re-run an
-identical gate while diagnosing** — cite `lean-verification-loops`'s 3-pass cap by name
-and change the input on the next pass, not the rerun count.
+**Gates are sized to the diff**: a docs, workflow or config-only change skips the suite. **The full suite runs once per PR, in the cloud gate-run job** (tail on the PR), never inside a job; one heavy job at a time per cloud container (`link-first-look-rounds`). **Never re-run an
+identical gate while diagnosing**: three passes at most, and each pass changes the input, not the rerun count.
 
 ## Standing tech checks (in this file — not separate skills)
 
@@ -136,8 +131,8 @@ fine when I looked" fails — attach the counts.
 [ ] Reuses the shared foundation — no duplicated primitive
 [ ] Shipped HTML/UI: `design-craft` applied (tokens/composition) AND `markup-standard`
     applied (semantics/landmarks/outline/alt/class discipline/head hygiene) — both, not
-    either; standing engineer/reviewer score composition/tokens, not visual taste — visual
-    bar belongs to explicit design-review or look-right briefs
+    either; the build and its review score composition and tokens, not visual taste; the
+    visual bar belongs to `design-review` or a look-right brief
 [ ] UI diff: lab CWV numbers vs Law 9, or the operator's recorded deferral — not "feels fast"
 [ ] UI diff: console clean on touched route(s), or the operator's recorded deferral
 [ ] Trust-boundary diff: code-minimalism security floor pass/fail on path touched
@@ -145,4 +140,4 @@ fine when I looked" fails — attach the counts.
 [ ] Self-review answered: is this best-in-class, and what did friction reveal?
 ```
 
-A dispatched build job's definition of done, read-back and baton: [BUILD-JOB.md](references/BUILD-JOB.md).
+A dispatched build job's definition of done and baton: [BUILD-JOB.md](references/BUILD-JOB.md).

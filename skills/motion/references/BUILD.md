@@ -2,8 +2,7 @@
 
 The craft rules behind `motion`'s Build section. SKILL.md keeps the four decision
 questions and the standing defect classes; everything here is the catalog those
-decisions draw their values from. Nothing in this file was rewritten — it is the
-1.78.0 Build section, moved.
+decisions draw their values from.
 
 ## Where the boundary with design-craft sits
 
@@ -149,18 +148,16 @@ three builds did not (portfolio cloud session 3, 2026-10-01).
 
 Operator lessons 2026-10-02/03 (`flash-fix-broke-fade`, stagger 51dab4b). The done-when of any motion change states all three:
 
-- **Painted frames, never computed style.** Capture every frame of the full transition duration (CDP screencast or a recording), not a sample: an 11-frame sample passed a 2.2 s hidden window (portfolio, 2026-10-13). A computed read says 0 before anything paints: #232 kept the blur but moved the fade to children that did not paint under a fixed backdrop-filter sibling until the route committed, with computed opacity green throughout. A fix that changes which element animates re-checks the animation itself, not only the bug it targeted.
-- **The deployed preview is the proof surface.** A local-build pass is not device proof (stagger 51dab4b passed locally and failed on the operator's phone). When the preview cannot be driven (an Access block), the gap is stated in the operator's queue row, never left implicit.
+- **Painted frames, never computed style.** Capture every frame of the full transition duration (CDP screencast or a recording), not a sample. A computed read says 0 before anything paints and can stay green while the element is not yet painted. A fix that changes which element animates re-checks the animation itself, not only the bug it targeted.
+- **The deployed preview is the proof surface.** A local-build pass is not device proof. When the preview cannot be driven (an Access block), the gap is stated in the operator's queue row, never left implicit.
 - **The painted script asserts on-screen order.** Assert which element appears at each step by position at that breakpoint, as well as the gaps between steps; gaps alone pass a wrongly ordered stagger.
 
 ## Name the model before tuning
 
-Operator lesson 2026-10-05 (hoverboard cursor companion: ~5 feel rounds tuned a riderless pendulum-and-tow model; asking "have we modelled a rider" fixed it in one round).
-
-- **Name the real-world thing the motion imitates** and research how it actually moves (Researcher job) before tuning; state that model to the operator in plain words.
+- **Name the real-world thing the motion imitates** and research how it actually moves (a research job) before tuning; state that model to the operator in plain words.
 - **Two "not right" rounds on one model: question the model, not the knobs.**
-- **Directions and signs (lean, turn, swing) are verified on the rendered output** at the operator's framing, or flagged unverified; never asserted from the internal variable (the bank shipped reversed because the sign was checked in code).
-- **Reference before physics.** Ask for, or measure, a reference the operator likes before modelling (source or recording; one React Bits study plus a 3-channel position-driven board fixed what seven physics-tuning rounds left "wobbly/confused/fighting", `session10-codify-candidates-2026-10-05` 6).
+- **Directions and signs (lean, turn, swing) are verified on the rendered output** at the operator's framing, or flagged unverified; never asserted from the internal variable.
+- **Reference before physics.** Ask for, or measure, a reference the operator likes before modelling (source or recording).
 - **When the operator is unsure, ship a switch/knob** so they compare by feel.
 - **After one device-vs-headless disagreement**, the next round starts from the operator's recording (`webapp-testing` § Pixel proof).
 
@@ -176,7 +173,7 @@ in the project queues: `node <plugin>/hooks/scripts/needed-from-you.mjs --projec
 
 ## When reviewing UI motion
 
-Use the Before/After/Why markdown table format — see [references/BUILD-DOS-AND-DONTS.md](references/BUILD-DOS-AND-DONTS.md) for the exact required shape and worked examples, or the **Review** section below for the full review posture and explicit Block/Approve decision. Never a vertical "Before: ... After: ..." list.
+Use the Before/After/Why markdown table format — see [BUILD-DOS-AND-DONTS.md](BUILD-DOS-AND-DONTS.md) for the exact required shape and worked examples, or the **Review** section below for the full review posture and explicit Block/Approve decision. Never a vertical "Before: ... After: ..." list.
 
 ## Blend-mode effects over a live page
 

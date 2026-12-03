@@ -17,15 +17,13 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 ## When the link goes out
 
 - **UI work: the operator is first eyes.** The preview link goes out the moment the build is up at build-done, before any reviewer is dispatched; review runs after the yes and **never gates the link**: he judges feel and direction on an uncertified preview (`2026-10-09-link-first-look-rounds`, `review-trails-the-operator-2026-09-20`). A "not right" restarts the build, not a review round.
-- **Mechanism-only changes (generator, plugin, probes, gates, refactors with nothing to look at) are reviewed immediately at build-done, as before.** The reviewer never evaluates look. **Everything else** presents when the merge condition is met.
-- **The operator's port serves the job worktree**; the suite and the trailing review run at merge, after his yes (`doer-rules.md` § Repo and safety, `skills/merge-review/SKILL.md` § Round cap). For UI work the operator is the cheapest visual gate (`doer-rules.md`): agent visual evidence is never a prerequisite for the link, nor a substitute for it.
+- **Mechanism-only changes (generator, plugin, probes, gates, refactors with nothing to look at) are reviewed immediately at build-done, as before.** The reviewer never evaluates look. **Non-UI work the operator signs (copy, docs)** presents when the merge condition is met.
 
 ## Before the link goes out
 
-- **The preview is built, published and opening — hydrated, no error.** That is the whole look-round gate (`link-first-look-rounds`). Pixel proof, build-vs-export audits, the ledger's measured rows and scenario sweeps run **after the operator's yes**, sized to what merge needs.
-- **Interactive or motion work: a live walk is part of link-ready** — real gestures on the deployed preview, and whenever the operator sends a recording ([PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Live walk). Static look threads are unchanged.
+- **The preview is built, published and opening: hydrated, no error** (`link-first-look-rounds`). The one before-the-link list is [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Link checks: the probe, the live walk for interactive or motion work, then the five link checks. Pixel proof, build-vs-export audits, the ledger's measured rows and scenario sweeps run **after the operator's yes**, sized to what merge needs.
 - **The driven-row check follows the yes**: one driven row per control type, because a screenshot proves look, not function; the link never waits on it, merge does (`ui-controls-never-clicked-2026-10-05`, `qa-acceptance` § The eight row classes).
-- **After the yes, none of that is a review round**, and none is shown to the operator. Pixel proof is a **headed screenshot at the operator's viewport and each breakpoint family, with a pixel assertion on the region built** (a `getComputedStyle` read is not proof that anything painted), scoped by size class (`doer-rules.md` § Size class): **component** work's pixel proof is **one screenshot per Figma sample width (375 / 768 / 1280 / 1920), checked at a glance**; **line** carries no screenshot; **system** keeps the breakpoint-family proof.
+- **After the yes, none of that is a review round**, and none is shown to the operator. Pixel proof and its scope per size class: `doer-rules.md` § Fixed evidence return and § Size class.
 - **A motion claim is proven from a real recording read frame by frame**, never from computed-style polls; a 3D page's recording needs the real GPU, so log the WebGL renderer and treat a software renderer as voiding any 3D timing claim (`hoverboard-viewer-loader-lessons-2026-09-27`, `hoverboard-loader-curve-lessons-2026-09-28`).
 
 ## Steps
@@ -36,7 +34,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Look at every disclosed gap before the operator hears it.** View a gap the doer names at zoom on the running build, then present it in his terms, so a round is not spent on a description (`lean-lane-cadence-2026-09-16`).
 
-**Evidence never lands in the product repo.** Renders, probes and reports go to `~/JHD/vault/main/estate/captures/<product>-evidence/` with a manifest row; `scripts/evidence-archive.mjs` moves them.
+**Evidence never lands in the product repo.** Move renders, probes and reports into the vault under `estate/captures/<product>-evidence/`, each with a manifest row.
 
 ### 2. Identify the live product
 
@@ -46,35 +44,34 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Completion criterion:** Process gone; the **signed** bundle open with the new build (Capture: `/Applications/Capture.app` only, never `mac/.build/.../Capture`; others: the path in cockpit or handover). Capture mid-recording → do not quit; present waits until recording ends.
 
-### 4. Web — ready message + the preview hyperlink
+### 4. Web — one preview-ready message
 
-**Completion criterion:** *Ready* + what to check + **one** markdown hyperlink (§ Communication forms) to the preview, plus the thread link `[title](#cmsg_…)` when posted in the project chat; no Browser tab or window spawned as the present step.
+**Completion criterion:** one preview-ready message in the form `skills/routing/references/OPERATOR-REPLIES.md` § Communication forms gives, carrying what changed, what to check and the **one** preview link, plus the thread link `[title](#cmsg_…)` when posted in the project chat; no Browser tab or window spawned as the present step.
 
-- **DO:** *Ready to look. Hairline is off the pills. [jarrad.design](https://jarrad.design)*
+- **DO:** *Preview ready: Home. Hairline is off the pills; check the bar edges. [Open preview](https://jarrad.design) Say yes, or what's off.*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product, which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
 - **The thread confirms the link opens hydrated with no error before sending it**, loading it itself; evidence is read after the yes (`link-first-look-rounds`; checks in `doer-rules.md` § Repo and safety), and an "unverified" the doer could have checked is sent back, not relayed.
 - **Cloud portfolio previews:** a `preview/*` push publishes `https://preview-<branch>-jhd-preview-staging.jh-229.workers.dev`.
-- **Before any look link, run the five link checks**: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Link checks.
 
-### 5. Cloud / no Mac thread
+### 5. Native from a cloud thread
 
-**Completion criterion:** Evidence says the Mac thread presents native; web uses hyperlink-in-chat from any thread. Never substitute "open Applications" or a screenshot.
+**Completion criterion:** step 3's quit and relaunch ran as a Remote Control session started from the thread (`skills/routing/references/MAC-JOBS.md`); web uses step 4 from any thread. Never substitute "open Applications" or a screenshot.
 
 ### 6. Operator message
 
-**Merge asks fold into the yes; the operator never gets a standalone technical question** (`2026-10-01-merge-asks-fold-into-the-yes`). The yes on a look row **is** the merge approval, cited in the merge message. Technical changes merge on the gate-run tail with no red finding, no ask, quoting the ruling in the commit; if a safety check still blocks, quote it once and fold the merge into the next look yes. Offer "reply 'merge when green' once" at most once per session. Scope and Destructive changes stay operator rows (`skills/merge-review/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
+**Who may merge what is `routing` rule 6.** His typed yes on a look is the go for exactly that work, cited in the merge message; the operator never gets a standalone technical question. Scope and Destructive changes stay his (`skills/merge-review/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
 
-**Completion criterion:** Short *Ready for review*: what changed, what to check, the preview link, plus its thread link when posted in the project chat (OPERATOR-REPLIES § Asks). No file paths, diffs, PR links, or "go look."
+**Completion criterion:** the message says what changed and what to check, in step 4's form for web and one short ready line for native. No file paths, diffs, PR links, or "go look."
 
 **A fix carries Problem/Solution; a feature doesn't.** A fix message leads with one-line **Problem:** (cause, plain words) and **Solution:** (what fixed it), before the link, so he isn't re-deriving cause (`2026-09-25-fix-asks-problem-solution`).
 
 Example (fix, native): *Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. Ready to look. Check the bar edges.*
-Example (fix, web): *Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. Ready to look. [jarrad.design](https://jarrad.design)*
-Example (feature, web): *Ready to look. The pricing table now sorts by plan tier. [jarrad.design](https://jarrad.design)*
+Example (fix, web): *Preview ready: Home. Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. [Open preview](https://jarrad.design) Say yes, or what's off.*
+Example (feature, web): *Preview ready: Pricing. The pricing table now sorts by plan tier. [Open preview](https://jarrad.design) Say yes, or what's off.*
 
-The ask itself is a decision card (`skills/routing/references/OPERATOR-REPLIES.md` § Asks, the queue and the Status Board); its card on the Status Board moves to review the same turn.
+The work's card on the Status Board moves to review the same turn.
 
 ## Deploy commands stand alone
 

@@ -158,12 +158,6 @@ sort by selector/DOM-path, not walk order — so `git diff` on a recapture shows
 deltas from reorder churn. If capture.mjs doesn't already guarantee this, treat
 non-deterministic ordering as a script defect to fix before trusting a diff.
 
-## Division of labor
-
-- **Coordinator** (real browser / can run scripts): runs Stage 1, writes Stages 2–3.
-- **Designer/engineer agents**: consume the folder; never asked to "look at" a URL.
-- **Researcher**: only when the question is about the market/tools — research ≠ rendering.
-
 ## House rules that survive every capture
 
 - Every captured region and measured token is one row in the **coverage ledger** — a region

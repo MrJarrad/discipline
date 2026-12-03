@@ -1,7 +1,5 @@
 # State (untrusted draft; verify)
 
-Moved verbatim from `skills/dispatch-brief/SKILL.md` (DISC-351 step 8); the skill points here.
-
 **Every continuation or slice brief carries `## State (untrusted draft; verify)`.** It
 lists what prior slices claim landed — sha, mechanism, values — marked as claims.
 Prior-slice implementation choices are never passed forward as fact: the doer reproduces each

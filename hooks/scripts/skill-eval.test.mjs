@@ -3,7 +3,7 @@
 // arm is driven through an injected runWorkflowImpl.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import {
   loadCases, lintCaseFixtures, assertSkillsGuard, compileSpec, slugifyCwd,
   transcriptPath, normalizeSkillName, extractFiredSkills, readTranscript,
   sampleOutcome, scoreCase, VERDICT, discriminate, DISCRIMINATION, runArms,
-  parseRouteResult, helperMarkerPath, discoverSkillNames,
+  parseRouteResult, discoverSkillNames,
 } from "./skill-eval.mjs";
 
 // ---- compileSpec / S1 guard ----------------------------------------------
@@ -204,42 +204,10 @@ test("runArms scores a candidate-only run (no baselinePluginDir) as BASELINE UNA
   }
 });
 
-// ---- text expectations (behaviour cases: s107 slips) -----------------------
-
-test("sampleOutcome fails a sample whose reply text matches a forbidText pattern", () => {
-  const c = { id: "t", type: "behavior", forbidText: ["switched off"] };
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "Hover stays, switched off.", outcome: "success" }), false);
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "I'll remove the other two.", outcome: "success" }), true);
-});
-
-test("sampleOutcome requires every expectText pattern to match, case-insensitively", () => {
-  const c = { id: "t", type: "behavior", expectText: ["status doc", "same turn"] };
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "Update the STATUS DOC in the Same Turn.", outcome: "success" }), true);
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "Update the status doc.", outcome: "success" }), false);
-});
-
-test("a forbidText-only case passes an empty reply (no chat text on an automated wake)", () => {
-  const c = { id: "t", type: "behavior", forbidText: ["nothing new"] };
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "", outcome: "success" }), true);
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), outcome: "success" }), true);
-});
-
-test("runArms feeds each agent's result text into text scoring", async () => {
-  const cases = [{ id: "b1", type: "behavior", prompt: "p", forbidText: ["nothing new"], expectSkills: [], samples: 1 }];
-  const fake = (reply) => async (spec, log) => {
-    for (const a of spec.phases[0].agents) log({ type: "agent", label: a.label, sessionId: `s-${a.label}`, outcome: "success", result: reply });
-    return {};
-  };
-  const bad = await runArms({ cases, runWorkflowImpl: fake("Nothing new needed from you.") });
-  assert.equal(bad[0].candidate.verdict, VERDICT.RED);
-  const ok = await runArms({ cases, runWorkflowImpl: fake("") });
-  assert.equal(ok[0].candidate.verdict, VERDICT.GREEN);
-});
-
 // ---- probes never touch the tree -------------------------------------------
 
 test("every probe loads no MCP servers and cannot spawn a subagent (DISC-353)", () => {
-  for (const type of ["trigger", "fence", "route", "behavior"]) {
+  for (const type of ["trigger", "fence", "route"]) {
     for (const a of compileSpec([{ id: "a", type, prompt: "p", samples: 1 }]).phases[0].agents) {
       assert.equal(a.strictMcpConfig, true, type);
       assert.match(a.disallowedTools, /\bAgent\b/, type);
@@ -262,13 +230,13 @@ test("compileSpec disallows every writing tool on every probe agent", () => {
 // ---- an unfinished probe is never a pass -----------------------------------
 
 test("a capped or failed probe fails its sample even when nothing is forbidden", () => {
-  const c = { id: "t", type: "behavior", forbidText: ["nothing new"] };
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "", outcome: "capped" }), false);
-  assert.equal(sampleOutcome(c, { firedSkills: new Set(), text: "", outcome: "success" }), true);
+  const c = { id: "t", type: "fence", forbidSkills: ["motion"] };
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(), outcome: "capped" }), false);
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(), outcome: "success" }), true);
 });
 
 test("runArms reads each probe's outcome and sums its cost per case", async () => {
-  const cases = [{ id: "b1", type: "behavior", prompt: "p", forbidText: ["x"], expectSkills: [], samples: 2 }];
+  const cases = [{ id: "b1", type: "fence", prompt: "p", forbidSkills: ["motion"], expectSkills: [], samples: 2 }];
   const run = async (spec, log) => {
     spec.phases[0].agents.forEach((a, i) => log({ type: "agent", label: a.label, sessionId: `s${i}`, outcome: i ? "capped" : "success", costUsd: 0.01, result: "" }));
     return {};
@@ -278,8 +246,8 @@ test("runArms reads each probe's outcome and sums its cost per case", async () =
   assert.equal(r.candidate.costUsd, 0.02);
 });
 
-test("route, behaviour and fence probes get no reading tools; only trigger probes keep Skill and Read", () => {
-  const spec = compileSpec([{ id: "r", type: "route", prompt: "p", samples: 1 }, { id: "b", type: "behavior", prompt: "p", samples: 1 }]);
+test("route probes get no reading tools; only trigger probes keep Skill and Read", () => {
+  const spec = compileSpec([{ id: "r", type: "route", prompt: "p", samples: 1 }]);
   for (const a of spec.phases[0].agents) assert.match(a.disallowedTools, /\bRead\b/);
   const t = compileSpec([{ id: "t", type: "trigger", prompt: "p", samples: 1 }]).phases[0].agents[0];
   assert.doesNotMatch(t.disallowedTools, /\bRead\b/);
@@ -297,17 +265,9 @@ test("scoreCase counts capped and errored samples apart from real fails, so cap 
   assert.equal(s.observed, 3, "samples that ran to an answer");
 });
 
-// DISC-353 ambers: fail closed, and a helper marker never reaches a probe.
+// DISC-353 ambers: fail closed.
 test("a sample with no outcome is not a pass: only an explicit success counts", () => {
   const c = { id: "t", type: "trigger", expectSkills: ["motion"] };
   assert.equal(sampleOutcome(c, { firedSkills: new Set(["motion"]) }), false);
   assert.equal(sampleOutcome(c, { firedSkills: new Set(["motion"]), outcome: "success" }), true);
-});
-
-test("a live run is refused while a helper-session marker sits in the home folder", () => {
-  const home = mkdtempSync(join(tmpdir(), "se-"));
-  assert.equal(helperMarkerPath(home), null);
-  mkdirSync(join(home, ".claude"));
-  writeFileSync(join(home, ".claude", "helper-session"), "session_x\n");
-  assert.equal(helperMarkerPath(home), join(home, ".claude", "helper-session"));
 });

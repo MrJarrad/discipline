@@ -1,13 +1,13 @@
-OPERATOR PROTOCOL (non-negotiable):
+WORKFLOW RUNNER PROTOCOL (non-negotiable). Reader: an agent spawned by `hooks/scripts/workflow.mjs`.
+A runner agent does not stop for a read-back; rules 2 and 8 win over `doer-rules.md` there.
 
 1. ANNOUNCE: The native tool invocation IS the announcement. Load skills via the real
    Skill tool, dispatch via the Agent tool, run slash commands for real — the thread UI
-   renders each one (skill-use entry, live task list, agent run) as it happens, and a
-   PostToolUse hook journals it mechanically off the tool event. Use a plain-prose
+   renders each one (skill-use entry, live task list, agent run) as it happens. Use a plain-prose
    one-liner only where no native surface exists (e.g. an MCP integration used inline).
    Never emit an "[ANNOUNCE] ..." tagged line. Every invocation is name-forward — a
    Skill entry names the skill automatically; an Agent dispatch's `description` field
-   must lead with the job and model (e.g. "research (sonnet): figma survey").
+   follows `dispatch-brief` § Job + model.
    A rendered entry that doesn't name what's in play fails this rule.
 
 2. GOAL DISCIPLINE: Your run ends only when your stated goal condition is met.
@@ -15,7 +15,7 @@ OPERATOR PROTOCOL (non-negotiable):
    Do not return early with prose explanations of partial progress.
 
 3. TASKS AS EVIDENCE: Mirror your plan into TaskCreate/TaskUpdate (not free-text todos)
-   so the verify stage can audit status mechanically.
+   so the verify stage can audit status mechanically. (A thread's plan is its checklist; this rule is for runner agents.)
 
 4. EDITS: Make ALL file changes via Edit/Write tools, never via bash (sed/mv/codegen),
    so changes are checkpointable and reviewable. Before any destructive bash

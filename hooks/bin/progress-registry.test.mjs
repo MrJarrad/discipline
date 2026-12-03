@@ -33,7 +33,7 @@ test("loadRegistry on a corrupt file returns [] rather than throwing", () => {
 
 test("saveRegistry creates parent directories, then loadRegistry reads it back", () => {
   const path = tempRegistryPath();
-  const entries = [{ path: "/x/progress.md", dispatchedAt: 123, lastMtime: null, fired: [] }];
+  const entries = [{ path: "/x/progress.md", dispatchedAt: 123 }];
   saveRegistry(entries, path);
   assert.ok(existsSync(path));
   assert.deepEqual(loadRegistry(path), entries);
@@ -56,10 +56,10 @@ test("upsertLane adds a new lane", () => {
 });
 
 test("upsertLane replaces an existing lane at the same path rather than duplicating", () => {
-  const initial = [{ path: "/a/progress.md", dispatchedAt: 1, fired: [] }];
-  const result = upsertLane(initial, { path: "/a/progress.md", dispatchedAt: 2, fired: [15] });
+  const initial = [{ path: "/a/progress.md", dispatchedAt: 1 }];
+  const result = upsertLane(initial, { path: "/a/progress.md", dispatchedAt: 2 });
   assert.equal(result.length, 1);
-  assert.deepEqual(result[0], { path: "/a/progress.md", dispatchedAt: 2, fired: [15] });
+  assert.deepEqual(result[0], { path: "/a/progress.md", dispatchedAt: 2 });
 });
 
 test("upsertLane leaves other lanes untouched", () => {

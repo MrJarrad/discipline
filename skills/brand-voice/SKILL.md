@@ -61,10 +61,10 @@ Every new piece of copy runs these steps in order; each ends on its criterion.
 5. **Fact pass, separate from the writing**: check every claim against the spec and change the fewest words that make it true. *Done when each change names the fact behind it.*
 
 Branches:
-- **Copy the operator supplied** (ChatGPT or anywhere else): the default is his copy with facts checked, step 5 only, never a merge back toward an older draft or spec (s45).
-- **Second miss**: after a second "not quite" on the same set, offer to park it, or ask him for two or three lines of his own, instead of another set (s46).
+- **Copy the operator supplied** : the default is his copy with facts checked, step 5 only, never a merge back toward an older draft or spec.
+- **Second miss**: after a second "not quite" on the same set, offer to park it, or return it as an open item needing two or three lines of his own, not another set.
 - **An approved line** goes into the exemplar bank with his words, the same turn.
-- **A clean-up pass** removes only working material he named (drafts, questions, history); a field that holds a version of copy is kept and labelled, never dropped on an older ruling (s47).
+- **A clean-up pass** removes only working material he named (drafts, questions, history); a field that holds a version of copy is kept and labelled, never dropped on an older ruling.
 - **Page titles and meta descriptions**: also [references/METADATA.md](references/METADATA.md).
 
 ## Verify before done — the read-aloud test (voice-truth)
@@ -76,7 +76,7 @@ This skill owns how published copy *sounds* (sites, apps, case studies, App Stor
 - **Visual / layout / typography** → `design-craft`.
 - **The task prompt / brief** you write to another agent → `prompt-craft`.
 - **Keyword strategy and ranking** → not owned here. Page titles and meta descriptions are copy and are owned here ([references/METADATA.md](references/METADATA.md)); the tags and head hygiene are `markup-standard`'s.
-- **Legal / compliance wording** (privacy, ToS, disclaimers) → the `legal` skill.
+- **Legal / compliance wording** (privacy, ToS, disclaimers) → the `legal` skill, if installed.
 - **Information architecture** — *what* sections exist and in what order (that's structure; voice is how each reads).
 
 If the ask is "how should this *sound*," it's brand-voice. If it's "what should this *say structurally*" or "how should it *look*," route to the owner above.

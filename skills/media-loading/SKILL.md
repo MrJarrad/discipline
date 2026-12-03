@@ -91,8 +91,7 @@ exceptions argued per surface.
 
 ## Done-when — the probe, not a look
 
-**Mechanical over AI** (`code-minimalism`): two deterministic counts, not a
-judgement call. `hooks/scripts/media-load-probe.mjs` loads the deployed build
+Two deterministic counts, not a judgement call. `hooks/scripts/media-load-probe.mjs` loads the deployed build
 at a phone viewport + DPR, drives a named interaction (`load` / `scroll` /
 `drag`), and measures every on-screen media element's **actual composited
 pixels** for the duration — never `.complete`/DOM presence, which reads PASS

@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
 const gate = join(root, "hooks", "bin", "agent-dispatch-gate.mjs");
 const sweep = join(here, "thread-sweep.mjs");
-const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
+const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\noutbox: ~/JHD/Drop-outbox/job/\ntime-cap-minutes: 10\nbattery: record\n---\nDo it.\n";
 
 function runGate(tool_input, cwd) {
   const r = spawnSync("node", [gate], { input: JSON.stringify({ tool_name: "Bash", tool_input, cwd }), encoding: "utf8" });
@@ -89,7 +89,7 @@ test("DISC-144: git add of a bad job is refused with mac-job-check's problem nam
   assert.equal(v.ok, false);
   assert.match(v.reason, /mac-job-check/);
   assert.match(v.reason, /not under \$HOME/);
-  assert.match(v.reason, /no background tasks/);
+  assert.match(v.reason, /time-cap-minutes:/);
 });
 
 test("DISC-144: a clean job, an unrelated command and a cd-prefixed add resolve correctly", () => {

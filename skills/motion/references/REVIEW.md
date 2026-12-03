@@ -2,10 +2,9 @@
 
 The standards, triggers, fix hierarchy and output format behind `motion`'s Review
 section. SKILL.md keeps the posture, the scope fence and the Block/Approve decision;
-this file is the procedure that produces them. Nothing here was rewritten — it is the
-1.78.0 Review section, moved.
+this file is the procedure that produces them.
 
-### The Ten Non-Negotiable Standards
+### The Non-Negotiable Standards
 
 Every animation in the diff is measured against these. A violation is a finding.
 
@@ -35,7 +34,7 @@ Every animation in the diff is measured against these. A violation is a finding.
 
 13. **Loaded motion law.** When a law is named in the brief, every row in that law is a review standard. Quote the law source; Block violations of overlap, raster, type-enter, clocks, gates, or chrome rows it defines. When no law is loaded, do not Block for missing site-specific recipes.
 
-14. **Sampled proof for enter/exit (Change 5, 2026-09-22).** Any enter/exit claim is proven by sampling the animated property over time on the running build — a stylesheet-text assertion (`getComputedStyle` at rest, a CSS-rule grep) is a note, not proof. A round-5 exit "fade" once snapped straight to 0 (an animation/transition clash) with every stylesheet-text test green; only a sampled trace would have caught it. A claim backed only by stylesheet text is unreached, not met.
+14. **Sampled proof for enter/exit.** Any enter/exit claim is proven by sampling the animated property over time on the running build — a stylesheet-text assertion (`getComputedStyle` at rest, a CSS-rule grep) is a note, not proof. A claim backed only by stylesheet text is unreached, not met.
 
 15. **Computed-not-painted.** A motion claim proven by computed style, or by a local build when the brief names a deployed preview, is unreached, not met. Proof is painted frames across the whole transition, on the named preview or with the gap stated in the queue row; a stagger claim also asserts on-screen order, not just step gaps ([BUILD.md](BUILD.md) § Motion proof). A fix that changes which element animates re-checks the animation itself — **Block** when absent.
 
@@ -103,10 +102,7 @@ Group remaining commentary by impact tier, highest first. Omit empty tiers.
 5. **Origin, physicality & cohesion** — wrong origin, mismatched personality, jarring crossfades.
 6. **Accessibility** — reduced-motion and pointer/hover gating.
 
-Close with an explicit decision:
-
-- **Block** — any feel-breaking regression, animation on a keyboard/high-frequency action, `scale(0)`/`ease-in` on UI, a non-GPU animation with an easy GPU fix, **flash-before-enter**, **hidden-complete**, pause-stack, recipe-not-live, or any **loaded motion law** row violated (cite law + row).
-- **Approve** — no feel-breaking regressions, no obvious motion that should be deleted, durations and easing within bounds, interruptibility handled where needed, reduced-motion respected.
+Close with the Block/Approve decision in `SKILL.md` § Review.
 
 Be specific and cite `file:line`. When a finding needs a precise value (a curve, a duration, a spring config), pull it from the **Build** section above rather than approximating.
 

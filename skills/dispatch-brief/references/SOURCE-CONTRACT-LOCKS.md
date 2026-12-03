@@ -3,7 +3,7 @@
 Operator 2026-09-22: *"there were some things that did need some guidance right. the custom
 default cursor built for example."*
 
-The `Means technically` column in § Locked decisions is a parent-authored interpretation — the
+The `Means technically` column in § Locked decisions is a thread-authored interpretation — the
 exact shape a Source-contract lock row must never take. Under a Source contract the table uses
 a **Source** column instead, and every row is one of three kinds, quote plus its source,
 nothing else:
@@ -22,7 +22,7 @@ nothing else:
   the operator's tie-break.
 - **`operator-round`** — the operator's words from this round, verbatim.
 
-**Banned, whatever the source:** a parent-authored mechanism, a function/token/easing name, a
+**Banned, whatever the source:** a thread-authored mechanism, a function/token/easing name, a
 raw value, or a "recommended" answer promoted to a rule.
 
 **Gate-enforced.** `hooks/bin/agent-dispatch-gate.mjs` denies a Source-contract dispatch

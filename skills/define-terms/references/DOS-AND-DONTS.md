@@ -12,7 +12,7 @@
 | **Cross-reference code** when domain behavior is stated | Model must match reality |
 | Update `CONTEXT.md` **inline** the moment a term resolves | Don't lose crystallised decisions |
 | Keep `CONTEXT.md` to **one or two sentences per term** | Definitions stay scannable, not essays |
-| Offer an **ADR** only when hard-to-reverse + surprising + real trade-off | ADRs are expensive attention |
+| File a **decision note** (`vault-write`) only when hard-to-reverse + surprising + real trade-off | Records are expensive attention |
 
 ---
 
@@ -22,7 +22,7 @@
 |-------|-----|
 | Put **implementation details** in `CONTEXT.md` | Glossary only, not a spec |
 | Use `CONTEXT.md` as a scratch pad or design doc | Wrong artifact for that content |
-| Offer an ADR for obvious or easily reversed choices | Noise nobody will read later |
+| File a decision note for obvious or easily reversed choices | Noise nobody will read later |
 | Batch glossary updates until the thread ends | Terms get forgotten or drift |
 | Add general programming terms (timeouts, retries, error types) to the glossary | CONTEXT.md is domain-specific, not a programming primer |
 | Split into multiple `CONTEXT.md` files before the domain actually splits | Premature structure; default to one file |
@@ -49,8 +49,8 @@ convenient to have "one doc."
 
 ## Branch: a decision comes up mid-conversation
 
-**Do:** Check it against all three ADR criteria before offering to record it.
-If it passes, offer briefly — don't force it into the conversation.
+**Do:** Check it against all three criteria; if it passes, file the decision note
+with `vault-write` in the same turn.
 
-**Don't:** Write an ADR for a naming choice, a typo fix, or anything the team
+**Don't:** Write a decision note for a naming choice, a typo fix, or anything the team
 would reverse without a second thought.

@@ -9,7 +9,7 @@ description: >-
 
 **Trigger:** set up a project's board, push a board change to all boards, or debug a board whose comments do not wake an agent.
 
-**Boards replace Status docs** (ruling `2026-11-30-status-boards-replace-status-docs`): a project's board is where its status lives and its Goals column shows its goals; routing HARD-RULES § Status lives on the Status Board says how the Status rules read on a board.
+**Boards replace Status docs** (ruling `2026-11-30-status-boards-replace-status-docs`): a project's board is where its status lives and its Goals column shows its goals; `skills/routing/references/OPERATOR-REPLIES.md` § The Status Board says how the Status rules read on a board.
 
 **Anti-trigger:** writing a backlog or queue row (`vault-write`); changing the board's look or code (that is a build in the private board source repo, then "Update every board" below).
 
@@ -17,23 +17,23 @@ description: >-
 
 One master artifact ("Board Template") holds `board.js` and `board.css`. Each project's board is a small shell page that copies those two files from the master with a publish (`files: {"board.js": {artifact: <master url>, path: "board.js"}, ...}`) and sets `window.BOARD_CONFIG = {title, project, tasks}`. Every board therefore runs identical code; only its config and its own database differ. The copy is a snapshot: a master change reaches a board when that board is re-published. The registry (`fleet/status-board-registry.md`) lists the master URL, the board source repo, every board's URL and its task id. The board source carries licensed code: it lives in a private repo, never in the vault, never in this plugin.
 
-## Create a board (run from a session in that project, so its task's threads land there)
+## Create a board (run from a thread in that project, so its task's threads land there)
 
-1. Read the registry (in the vault; ask the operator for the master URL if the session has no vault). Do not create a second board for a project already listed.
+1. Read the registry (in the vault; ask the operator for the master URL if the thread has no vault). Do not create a second board for a project already listed.
 2. Publish the shell ([shell template](references/shell.html); leave the task id as `PENDING` until step 5) with the two files copied from the master and the standard capabilities (`db` rules: cards and meta admin-write, comments interact-write; `mcp`: Claude Code Remote, tool `fire_trigger`). Keep the returned URL.
 3. Seed `cards` from the project's backlog rows (one document per row: id, title, line, project, status, assignee, order, body); the `project` value must match one in the board's project map. Seed `goals` from the brief's Goals, one row per goal (finish line, number now, how it is counted); a brief with none gets one "needs a goal" row, never an invented goal (the vault's `coordinator/board-goals-seed.md`).
 4. Create the project's comment task from [the task prompt](references/comment-task-prompt.md): a scheduled task, no schedule, a fresh thread per run, with the board URL in the prompt. Keep its id.
 5. Re-publish the shell with the task id in `BOARD_CONFIG.tasks` (an `edits` publish on the same file path; omit `capabilities` so the first publish's stay, because `{}` clears them).
 6. Press Comment on a card once and read the store: the reply and the answered flag must be there before you call it done.
-7. Write the board URL and task id into the registry and the project brief; mark the project's doc retired in `coordinator/status-doc.md` (the operator ruled on 30 Nov that boards replace docs).
+7. Write the board URL and task id into the registry and the project brief.
 
-## Keeping a board current (DISC-426)
+## Keeping a board current
 
 After any row change: read the board's `cards` (ArtifactData list, no out_dir; add a `goals` read when goals changed), run `status-layout.mjs --vault <vault> --projects <PFX,...> --board-json <the read>` (`--goals-json`, `--set ROW=state --line ROW=text`), send each of its `batches` (at most 50 writes) as one ArtifactData batch (updates are pinned to the versions read), then list the cards again. The Stop hook judges that last whole list: a board write with no read after it, or one the plan still wants writes for, is refused. `answered` cards are banked like chat answers; `lookPending` closes on his yes; `unknown` means pull the vault.
 
 ## Ideas and promotion
 
-Every board has an **Ideas** column (status `idea`). A card's stage: **Idea**, then **Explored** (card field `explored` true: research and a rough scope attached), then **Promoted** only on the operator's "go": a written goal is added, the row's status becomes `open` and the card moves to Backlog. A brand-new idea with no project goes on the Ideas board only; on "go" it becomes its own project and board (`new-product`, then "Create a board"). An idea untouched for 30 days shows a keep-or-drop line on its card and is offered to the operator as keep or drop (`needed-from-you.mjs` prints it until he decides; keeping refreshes the Raised date, exploring does too). Seeding: a backlog row with status `idea` or `explored` becomes an `idea` card.
+Every board has an **Ideas** column (status `idea`). A card's stage: **Idea**, then **Explored** (card field `explored` true: research and a rough scope attached), then **Promoted** only on the operator's "go": a written goal is added, the row's status becomes `open` and the card moves to Backlog. A brand-new idea with no project goes on the Ideas board only; on "go" it becomes its own project and board (`new-product`, then "Create a board"). An idea untouched for 30 days shows a keep-or-drop line on its card until he decides (keeping refreshes the Raised date, exploring does too). Seeding: a backlog row with status `idea` or `explored` becomes an `idea` card.
 
 ## Update every board
 

@@ -1,7 +1,7 @@
 // 1.147.0: DISC-189, decision 2026-10-18-orderly-backlogs — orderly backlogs.
 // (1) row-add refuses a near-duplicate and offers merge-into; (2) a merged PR strikes the rows
 // its title names, and list-drift-check --fix repairs layout itself; (3) rows untouched 30 days
-// are flagged stale at wrap. Run: node --test hooks/scripts/session31-law.test.mjs
+// are flagged stale . Run: node --test hooks/scripts/session31-law.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -13,7 +13,6 @@ import { rowAdd } from "./row-add.mjs";
 import * as drift from "./list-drift-check.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 
 const QUEUE = `---\nname: zz-queue\nkind: queue\nprefix: ZZ\n---\n\n| # | Needed | Where | Why | Recommended |\n|---|---|---|---|---|\n| ZZ-10 | Approve the hover glow on project tiles | preview | look | yes |\n`;

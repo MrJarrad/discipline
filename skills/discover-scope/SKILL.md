@@ -31,7 +31,7 @@ Don't shape inside this skill; don't restart discovery inside `shape-stress`.
 
 One lap: **Gather** -> **Research** (when it beats asking) -> **Validate** new
 facts against the SCOPE doc -> **Update** the doc -> optional **Ideas backlog**.
-Repeat every session until shaping readiness, or until the user pauses.
+Repeat until shaping readiness, or until the user pauses.
 
 Track cycles plainly:
 
@@ -39,8 +39,8 @@ Track cycles plainly:
 Discover scope - <initiative>
 - [ ] Gather - stakeholder input captured
 - [ ] Research - launched (if warranted) or skipped with reason
-- [ ] Validate - new facts checked against SCOPE.md
-- [ ] Update - SCOPE.md written/refreshed
+- [ ] Validate - new facts checked against the SCOPE doc
+- [ ] Update - SCOPE doc written/refreshed
 - [ ] Ideas - backlog updated (if any)
 - Open questions: N
 - Contradictions: N
@@ -105,22 +105,11 @@ Never silently overwrite a Confirmed fact.
 ### 4. Update the SCOPE doc
 
 A SCOPE doc is a **living artifact** — it grows and gets corrected every cycle,
-it is not written once and filed away. Keep these sections:
-
-| Section | Contents |
-| ------- | -------- |
-| **Summary** | 2-4 sentences: what's being discovered, current confidence |
-| **Problem (confirmed)** | Only Confirmed facts — what pain actually exists |
-| **Goals** | Numbered; each tagged `[confirmed]` or `[assumed - validate]` |
-| **Non-goals** | Explicit out-of-scope — prevents scope creep |
-| **Users & stakeholders** | Who cares, who decides, who uses |
-| **Constraints** | Timeline, budget, compliance, technical, political |
-| **Assumptions** | Table: assumption / status (unvalidated, validated, rejected) / evidence |
-| **Open questions** | Table: question / owner / blocking? |
-| **Ideas backlog** | Table: idea / source (user, research, agent) / notes — not committed |
-| **Contradictions** | Table: was / now / status — unresolved only |
-| **Research log** | Brief bullets: cycle date, job, one-line finding + source |
-| **Shaping readiness** | The checklist below, checked off as it clears |
+it is not written once and filed away. It lives in the vault at
+`projects/<name>/artifacts/<slug>-scope.md`, filed with `vault-write`. Its sections are the
+template's (`doc-formats`, `templates/SCOPE.template.md`): fill every heading, never add or
+rename one. Problem holds only Confirmed facts; each goal is tagged `[confirmed]` or
+`[assumed - validate]`; Contradictions lists unresolved ones only.
 
 Keep it tight — under ~200 lines; link out to deep research rather than pasting
 it inline. Merge this cycle's deltas rather than rewriting the doc from scratch.
@@ -130,11 +119,12 @@ what changed this cycle.
 
 ### 5. Ideas (optional)
 
-When research or conversation surfaces an option nobody has committed to, file
-it in **Ideas backlog** — never in Goals. Research may propose ideas; only the
-user's explicit commitment moves something into Goals.
+When research or conversation surfaces an option nobody has committed to, it is a
+backlog row in the same action (`row-add.mjs --to backlog --status idea`; `vault-write`
+WRITING.md § Row numbers), never a Goal. The doc's **Ideas backlog** table cites the row
+ID. Only the user's explicit commitment moves something into Goals.
 
-**Done when:** new ideas are tagged with a source, or "none this cycle."
+**Done when:** each new idea has a row ID and a source, or "none this cycle."
 
 ### 6. Next cycle or exit
 

@@ -1,6 +1,30 @@
 # nextjs — Cloudflare deployment, MCP tooling, testing and SEO cross-reference
 
-SKILL.md keeps the rule per numbered area; this file is the OpenNext/Cloudflare differentiator in full, the MCP tooling surface, the testing and perf hooks, the SEO cross-reference and the sources. Nothing here was rewritten — it is the 1.78.0 body, moved.
+SKILL.md keeps the rule per numbered area; this file is the OpenNext/Cloudflare differentiator in full, the MCP tooling surface, the testing and perf hooks, the SEO cross-reference and the sources.
+
+## 7. Image and font optimisation
+
+Use `next/image` and `next/font` as the sanctioned defaults over a manual `<img>`/`<link>` —
+that's the whole reason both exist in the framework, and it's the safe default to reach for
+without further justification.
+
+**Decision rule — no sourced defaults/config shape.** This skill doesn't carry `next/image`'s
+default format/quality table or a `remotePatterns` shape, because neither was independently
+sourced. Read them from the installed version's own docs or `next-devtools-mcp`'s knowledge
+base (§11) at implementation time, not from memory. Two things this skill does own the
+pointer for, not the content: the numeric Core Web Vitals bar an image choice is judged
+against (CLS included) is **Law 9** in
+[`design-craft/references/TECHNICAL-DESIGN.md`](../../design-craft/references/TECHNICAL-DESIGN.md);
+the alt-text/markup bar any `next/image` usage ships against is
+[`markup-standard`](../../markup-standard/SKILL.md)'s.
+## 8. Env and config
+
+`next.config.ts` — native TypeScript config, no `next.config.js` + JSDoc workaround needed.
+
+**Decision rule — no sourced env-schema shape.** This skill doesn't ship a typed-env-schema
+code sample. `JanSzewczyk/claude-plugins`' `nextjs` plugin's T3 Env pattern is the mineable
+reference (same provenance note as §5) — cherry-pick the schema shape from there rather than
+inventing one here.
 
 ## 9. Cloudflare deployment — the differentiator
 
@@ -45,26 +69,32 @@ cites OpenNext-style adapters as its model — it could eventually formalise or 
 of this setup. Don't build against it yet; note it in a project's upgrade log when it leaves
 alpha.
 
-**Cross-links, not duplication.** Deploy mechanics and CLI usage are `wrangler`'s; stateful
-coordination needs (a chat room, a booking system, anything needing a Durable Object) are
-`durable-objects`'; the general Workers production bar (streaming, no floating promises, no
-global state, secrets, observability) is `workers-best-practices`'. This skill hands off to
-all three the moment code is running on the Worker — it doesn't restate their content.
+**Cross-links, not duplication.** The external Cloudflare skills, if installed, own what runs
+on the Worker: `wrangler` (deploy mechanics, CLI), `durable-objects` (stateful coordination)
+and `workers-best-practices` (streaming, no floating promises, no global state, secrets,
+observability). Hand off to them the moment code is running on the Worker.
+
+**One `.next` per tree.** Never run `next build` in a working tree with a live dev server:
+the shared `.next` corrupts (MODULE_NOT_FOUND vendor-chunks, ENOENT page.js, 500-hang
+routes), and so can heavy HMR batches. Stop the dev server you started, delete `.next`,
+restart. Ports and server ownership: `doer-rules.md` § Ports.
+
 ## 10. Testing and perf hooks
 
 Don't duplicate mechanics this skill doesn't own:
 
 - **Playwright E2E** (locators, web-first assertions, visual regression, Page Object Model)
-  is [`webapp-testing`](../webapp-testing/SKILL.md)'s — apply it to Next.js routes exactly as
+  is [`webapp-testing`](../../webapp-testing/SKILL.md)'s — apply it to Next.js routes exactly as
   you would any web app; nothing Next.js-specific changes the mechanics.
 - **Core Web Vitals and perf measurement** (the numeric bar, lab evidence on UI work) is
   **Law 9** in
-  [`design-craft/references/TECHNICAL-DESIGN.md`](../design-craft/references/TECHNICAL-DESIGN.md)
-  — engineer/reviewer duty on UI diffs; field CrUX stays release-only.
+  [`design-craft/references/TECHNICAL-DESIGN.md`](../../design-craft/references/TECHNICAL-DESIGN.md)
+  — the builder cites lab CWV on UI diffs; field CrUX stays release-only.
 - The one Next.js-specific wrinkle: `next-devtools-mcp` (§11) bundles a Playwright MCP
   integration, so RSC/hydration-specific failures can be correlated back to a route or a
   specific `get_server_action_by_id` result — prefer that pairing over a bare Playwright run
   when the symptom is RSC/hydration-shaped rather than a generic UI assertion.
+
 ## 11. MCP tooling
 
 | Server | Install | What it's for |
@@ -84,6 +114,7 @@ Minimal per-project `.mcp.json` shape for the required server:
   }
 }
 ```
+
 ## 12. SEO cross-reference
 
 `generateMetadata` is **async** in v16 — a direct consequence of §3's async-APIs mandate:
@@ -92,41 +123,15 @@ other Server Component code. That's the one piece of SEO plumbing this skill own
 
 Everything else — audits, structured data, Core Web Vitals for search, AI-search readiness,
 sitemaps, local/technical/content SEO — belongs to the **`seo-*` family**
-(`seo-audit`, `seo-technical`, `seo-schema`, `seo-content`, `seo-geo`, and siblings). Those
-skills own the tactics; this skill only owns the Next.js-specific surface (async
+(`seo-audit`, `seo-technical`, `seo-schema`, `seo-content`, `seo-geo`, and siblings; external,
+if installed). Those skills own the tactics; this skill only owns the Next.js-specific surface (async
 `generateMetadata`, the App Router metadata file conventions from §2) that their
 recommendations get implemented through. Don't restate SEO tactics here — dispatch to the
 relevant `seo-*` skill instead.
+
 ## Sources
 
 Primary sources behind every version, flag, and behaviour claim above: nextjs.org/blog/next-16
 · nextjs.org/docs/app/guides/mcp · vercel.com/docs/agent-resources/vercel-mcp ·
 opennext.js.org/cloudflare · developers.cloudflare.com/workers/framework-guides/web-apps/nextjs
-· opennext.js.org/news/2026-03-25-3-years-of-opennext. Community-pack provenance and MCP
-server evaluation: `proposals/nextjs-research-brief.md` (this fleet's internal research
-brief, 1 Aug 2026) — not restated here; read the brief for that discussion.
-
-
-## 7. Image and font optimisation
-
-Use `next/image` and `next/font` as the sanctioned defaults over a manual `<img>`/`<link>` —
-that's the whole reason both exist in the framework, and it's the safe default to reach for
-without further justification.
-
-**Decision rule — no sourced defaults/config shape.** This skill doesn't carry `next/image`'s
-default format/quality table or a `remotePatterns` shape, because neither was independently
-sourced. Read them from the installed version's own docs or `next-devtools-mcp`'s knowledge
-base (§11) at implementation time, not from memory. Two things this skill does own the
-pointer for, not the content: the numeric Core Web Vitals bar an image choice is judged
-against (CLS included) is **Law 9** in
-[`design-craft/references/TECHNICAL-DESIGN.md`](../design-craft/references/TECHNICAL-DESIGN.md);
-the alt-text/markup bar any `next/image` usage ships against is
-[`markup-standard`](../markup-standard/SKILL.md)'s.
-## 8. Env and config
-
-`next.config.ts` — native TypeScript config, no `next.config.js` + JSDoc workaround needed.
-
-**Decision rule — no sourced env-schema shape.** This skill doesn't ship a typed-env-schema
-code sample. `JanSzewczyk/claude-plugins`' `nextjs` plugin's T3 Env pattern is the mineable
-reference (same provenance note as §5) — cherry-pick the schema shape from there rather than
-inventing one here.
+· opennext.js.org/news/2026-03-25-3-years-of-opennext.

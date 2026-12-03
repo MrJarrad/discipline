@@ -109,9 +109,9 @@ export const LISTING_CHARS = 12273;
 
 // skill -> phrases that must survive in its description, case-insensitive.
 export const TRIGGER_PHRASES = {
-  "agent-ops": ["skill", "agent charter", "eval gate"],
+  "agent-ops": ["eval gate", "rule budget"],
   "architect-systems": ["services, packages or modules", "dependency cycle"],
-  "audit-build": ["the blocks are off", "visual sign-off", "diagnosing-bugs"],
+  "audit-build": ["discrepancies with the figma", "the blocks are off", "visual sign-off", "diagnosing-bugs"],
   "banana": ["generate an image", "design a logo"],
   "brand-voice": ["page titles", "microcopy", "error messages"],
   "capture-figma": ["match the figma", "figma.com"],
@@ -125,11 +125,11 @@ export const TRIGGER_PHRASES = {
   "design-system": ["JHD web UI", "tokens"],
   "diagnosing-bugs": ["still broken", "intermittent", "flickers", "audit-build"],
   "discover-scope": ["new concept", "I'd like to explore"],
-  "dispatch-brief": ["dispatch prompt"],
-  "doc-formats": ["SCOPE", "DOCUMENTATION"],
+  "dispatch-brief": ["thread brief"],
+  "doc-formats": ["SCOPE", "DOCUMENTATION", "feature card"],
   "grilling": ["grill this", "acceptance criteria"],
   "handoff-to-code": ["design-system-handoff.json companion", "Load it first", "Figma link to export", "consume or build from the handoff", "export says", "brownfield"],
-  "issue-triage": ["there are discrepancies", "I noticed some issues"],
+  "issue-triage": ["I noticed some issues", "defect list"],
   "markup-standard": ["HTML", "alt text"],
   "media-loading": ["images or video", "blank"],
   "model-routing": ["model", "effort"],
@@ -141,7 +141,7 @@ export const TRIGGER_PHRASES = {
   "present-for-review": ["preview link", "send him the link", "present it"],
   "prompt-craft": ["task prompt", "brief"],
   "prototype": ["quick concept", "throwaway"],
-  "qa-acceptance": ["acceptance criterion", "ready to ship"],
+  "qa-acceptance": ["acceptance criterion", "coverage ledger"],
   "quality": ["done", "good enough to ship"],
   "release-deploy": ["deploying", "rollback"],
   "research-synthesis": ["research", "compare A vs B"],
@@ -225,7 +225,8 @@ test("no always-read file instructs a built-in slash command", () => {
 // Always-read files: loaded whole by every session (the style), every coordinator turn (routing's references) or every
 // doer (doer-rules, the house rules every brief carries). Held at measured size; `target` is the DISC-351 target shape.
 export const BUDGETS = [
-  { file: "output-styles/discipline.md", words: 800, target: 800 },
+  // output style 800 -> 700 (3 Dec 2026 sweep): the ask, wake and decision paragraphs became one pointer to routing § Operator replies.
+  { file: "output-styles/discipline.md", words: 700, target: 700 },
   // HARD-RULES 6098 -> 6152 (DISC-418, operator 2026-11-29): 26(d) now sweeps every thread state in every project (+54 words measured with bodyWords); the old hourly-idle-check wording is kept, not offset.
   // HARD-RULES 6152 -> 6205 (2026-11-29 vault-PR review rule; +25 first, +28 in review round 1 for the wider path list, the Mac-job PR sentence and the claim/done-commit clause; measured with bodyWords): rule 6 holds the one statement of which vault PRs need a reviewer (replaces the notes-only parenthetical, no new rule) and rule 25's asks sentence says no-visible-effect calls are never a card; the restatements in quality, BATON, release-deploy, releaseops, reviewer, vault-write and OPERATOR-REPLIES became pointers (OPERATOR-REPLIES 2385 -> 2393, at its ceiling, from the one reworded "choice" row; releaseops -4, reviewer -11 words).
   // HARD-RULES 6205 -> 6333 (1.219.0, rulings 2026-11-30 vault-only merge and Status Boards; measured with bodyWords): rule 6 gains the one no-operator-go sentence for vault-only PRs, and one unnumbered paragraph maps the Status-doc rules onto boards; no numbered rule added (count stays 26). The Status-doc paragraphs are kept because their scripts still bind wherever the vault names a doc.
@@ -233,18 +234,21 @@ export const BUDGETS = [
   // HARD-RULES 6366 -> 6406 (1.223.0, ruling 2026-12-01-threads-resolve-unless-working-or-waiting; measured with bodyWords): 26(d) says a thread stays open only while working or waiting, the coordinator resolves the rest without asking, and a leftover draft PR holds nothing open; no numbered rule added (count stays 26).
   // HARD-RULES 6406 -> 6544 (1.226.0, ruling 2026-12-01-keep-work-moving-past-blockers, DISC-437; measured with bodyWords): 26(e) makes the checklist the live plan (plan-stop.mjs binds it), blockers fork, his asks reach him with the link, cross-project asks are backlog rows, releases hold no work; no numbered rule added (count stays 26).
   // HARD-RULES 6544 -> 4999 (1 Dec 2026, projects and threads replace sessions; measured with bodyWords): rules 11, 19 and 24 retired, 8, 12, 13, 15, 16, 17, 20 and 23 rewritten for coordinator, thread and subagent; the lane-capacity, next-row and Status-doc Stop-hook paragraphs gone.
-  { file: "skills/routing/references/HARD-RULES.md", words: 4999, target: 2500 },
+  // HARD-RULES 4999 -> 3792 (3 Dec 2026 sweep; measured with bodyWords): the Status Board mechanics moved to OPERATOR-REPLIES § The Status Board, retired-session clauses and restated rules cut.
+  { file: "skills/routing/references/HARD-RULES.md", words: 3792, target: 2500 },
   // OPERATOR-REPLIES 2255 -> 2393: the one "Communication forms" section (DISC-413, operator 2026-11-29) replaces the card, chart and preview lines in HARD-RULES 25, BATON, RELEASE-PATH and present-for-review.
   // OPERATOR-REPLIES 2393 -> 2396 (idea lifecycle follow-up 1.217.1): the Needed-from-you line names the 30-day idea rule (+3 words, measured).
   // OPERATOR-REPLIES 2396 -> 2409 (1.219.0): the Status doc paragraph points at the board rule (+13 words, measured).
   // OPERATOR-REPLIES 2409 -> 1785, 132 -> 88 lines (1 Dec 2026): the Needed-from-you mechanics become "Asks, the queue and the Status Board"; session titles, helper sweeps and wrap lines retired.
-  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 1785, lines: 88, target: 1500 },
+  // OPERATOR-REPLIES 1785 -> 2215, 88 -> 89 lines (3 Dec 2026 sweep): gains "The Status Board" section whole from HARD-RULES, which fell by 1207; the two files together are 777 words smaller.
+  { file: "skills/routing/references/OPERATOR-REPLIES.md", words: 2215, lines: 89, target: 1500 },
   // doer-rules 3885 -> 4005 (DISC-418, operator 2026-11-29): the one "Work from the goal" entry merges the root-cause line with five new points (+120 words, measured with this test's bodyWords); retired: the two-footnotes line, folded into point 5, and the reviewer's restated symptom sentence, now a pointer.
   // doer-rules 4005 -> 4027 (idea lifecycle, operator 2026-11-29): the ideas-are-rows entry now names the idea status and the 30-day offer (+22 words, measured with this test's bodyWords).
   // doer-rules 4027 -> 4062 (goals standard, operator 2026-11-30): point (7) on goals, routes and review (+35 words, measured); the detail lives in routing/references/GOALS.md.
   { file: "doer-rules.md", words: 4062, lines: 334, target: 2500 },
   { file: "skills/dispatch-brief/references/HOUSE-RULES.md", words: 734, target: 400 },
-    { file: "skills/skill-authoring/SKILL.md", words: 1011, target: 1011 },
+    // skill-authoring 1011 -> 1146 (3 Dec 2026 sweep): takes in agent-ops/references/skill-authoring-standard.md, which is deleted (one home for the standard).
+    { file: "skills/skill-authoring/SKILL.md", words: 1146, target: 1146 },
 ];
 
 for (const { file, words, lines } of BUDGETS) {

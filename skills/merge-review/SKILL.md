@@ -17,9 +17,7 @@ Skills to invoke for this work: `quality`, `qa-acceptance`, `verify-finding`, `m
 findings**, never a bare PASS/BLOCK verdict. Merge = **gates green (full suite: the gate-run tail on the PR) + no red finding open**
 — the thread decides. You never patch code, merge, or relay self-report.
 
-- **First step: keep the progress file** at `## Progress` — each line reads `step N of M —
-  <name> — done` or `— in progress: <what>` (`doer-rules.md` § You are the doer).
-- No polling loops or detached shells: `doer-rules.md` § You are the doer.
+Read-back, progress file, evidence return: `doer-rules.md`, read whole.
 
 ## Preconditions — check before reviewing anything
 
@@ -83,7 +81,7 @@ which bar a change failed. Full: [reviewer-two-axis.md](references/reviewer-two-
 ### Spec axis
 
 The locked table row by row, from the lock's **live lock file** not the brief's snapshot — a
-**spec drifted** from the engineer's current locked table is a red finding. **A second
+**spec drifted** from the builder's current locked table is a red finding. **A second
 declaration of an existing look value** is a red finding (`operator-values-are-site-wide`).
 
 ### Structure check
@@ -92,7 +90,7 @@ declaration of an existing look value** is a red finding (`operator-values-are-s
 For each locked value and each export node: grid container vs arithmetic, token vs literal,
 component instance vs inline, blend node placement, and names against the export. A right number
 by the wrong mechanism is a red finding — **"mechanism mismatch"**. Under a Source contract, walk
-the export node by node against the built page; the engineer's coverage ledger is input, never
+the export node by node against the built page; the builder's coverage ledger is input, never
 the walk.
 
 A change that hides the symptom, or is a stopgap or interim version, is red; labelling it temporary does not clear it (`doer-rules.md` § Work from the goal). An `assumed-ask` row is an open question on the ledger, not a stopgap.
@@ -125,24 +123,17 @@ it. One you could not re-validate downgrades to note.
 
 ## Verdict
 
-Open with **round N of 2** and the **tier**, the two axes, ranked findings,
-and end on the verdict line **`merge: yes — n red, n amber.`** (or `merge: no — …`). Merge is met when
-gates are green and **no red finding** is open; the thread remits.
+Open with **round N of 2** and the **tier**, the two axes, ranked findings, the counts
+(`n red, n amber`), and end on the verdict line. Merge is met when gates are green and **no red
+finding** is open; the thread remits.
 
-**Verdict shape — the one definition the merge gates parse** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. Line 1 (or below a relay's preamble) is a `##` heading spelled `## Review — round N of 2, tier X, head <40-hex>` with the full sha (s83: a plain `## Review` heading and a short sha were refused twice, handoff-css #81). The heading is markdown `##`, never bold text. DON'T: `**Reviewer — round 1 …** head 773a711` (the gate refused it, s79). The verdict line is the first line that begins `merge: yes` or `merge: no` (bold allowed: `**merge: yes.**`). Prefixes `- `, `* `, `> ` allowed. Posted by the thread for you, it adds `reviewer: <your session id>` under the heading: the id `get_session` returns for your own session, never the thread's id in `~/.claude/helper-session`. A reviewer subagent has no session id and omits the line; a `reviewer:` line must start with a session id (text after is a label) or the verdict is not counted (`merge-after-review.mjs`).
-
-## Evidence return
-
-Standing rules: `doer-rules.md` — read it whole.
-
-Return the **Fixed evidence return**; see `doer-rules.md` § Fixed evidence return.
+**Verdict shape, the one definition the merge gates read** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. The first line is exactly `## Review — round N of 2, tier X, head <40-hex>` with the full sha. The last line is exactly `merge: yes` or `merge: no`, nothing else on it; the counts sit on the line above.
 
 ## Baton (next owner — never Agent)
 
 - **Any red open** → **next: build** (`resume`) with the red findings and their re-validation.
 - **No red open** → return the findings; the thread presents (**`present-for-review`**) and remits.
 - **Round 2 with red still open** → **halt**; **next: operator**.
-- See `doer-rules.md` § You are the doer.
 
 ## Safety
 

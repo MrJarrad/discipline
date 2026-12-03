@@ -8,7 +8,6 @@
 - **Use synthetic depth as hypothesis** — "worth watching whether…" when the brief names it.
 
 ## Don't
-- **Don't patch** during review unless the operator then asks to build.
 - **Don't invent a footer, nav item, or section** — experience recs stay within the locked surface unless scope expands.
 - **Don't duplicate standing can-use-it** (keyboard, semantics, contrast) unless the brief opts into people-with-AT depth.
 - **Don't treat synthetic as verdict** — no "users will hate this."

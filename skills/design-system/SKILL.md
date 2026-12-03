@@ -18,7 +18,6 @@ The **what** for JHD web UI: Figma-named tokens 1:1, Action/Badge/`cn()` primiti
 - Starting or reviewing **JHD web UI** (portfolio, Skillz, any future web product).
 - Wiring theme / dark mode, or reaching for a colour, spacing, radius, or type value.
 - Adding or extending a primitive (Action, Badge) or checking conformance.
-- Shipping visual work for sign-off → produce a [conformance report](references/conformance-report.md).
 
 ## The contract — Figma names 1:1
 
@@ -91,7 +90,7 @@ component theme rules keep winning regardless of import order (hoverboard,
 2. **Pair foreground with background** — verify WCAG 2.x AA per pair in both themes.
 3. **One source per axis** — one radius root, one spacing scale, one type ramp.
 4. **Theme by swapping values behind stable names.**
-5. **Extend the system, never inline around it.** A question about a system value raised on one screen (a dim colour, an icon stroke weight) is offered as the global fix first: the token changes in the system, with its gate (s46: PF-1034, PF-1037).
+5. **Extend the system, never inline around it.** A question about a system value raised on one screen (a dim colour, an icon stroke weight) is offered as the global fix first: the token changes in the system, with its gate.
 
 Generic token-tier theory and citations: [foundations.md](references/foundations.md). Do/don't summary: [DOS-AND-DONTS.md](references/DOS-AND-DONTS.md).
 
@@ -117,7 +116,7 @@ Follow [references/setup.md](references/setup.md): add `@jhd/design-system` as a
 
 ## Conformance & review
 
-Run the [conformance checklist](references/conformance.md). For sign-off, attach a [conformance report](references/conformance-report.md) — per-dimension on-system/flag, a11y read, verdict.
+Run the [conformance checklist](references/conformance.md).
 
 **Diff-scoped literal gate.** Any new literal in the diff equal to a value the consumed
 design system's `tokens.generated.css` already generates a token for fails the job's

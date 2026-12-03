@@ -27,7 +27,7 @@ A brief written without all five loaded is malformed. Load by real Skill invocat
 ## Operator replies (the coordinator's duties)
 
 The always-on style carries only the shared voice. Asks on cards, the queue, the Status
-Board, wakes, thread titles, the checklist, route by reflex, the coordinator does not
+Board, wakes, thread titles, the checklist, the coordinator does not
 build, merge: [OPERATOR-REPLIES.md](references/OPERATOR-REPLIES.md). Read it at thread
 start (vault `CLAUDE.md`) and before every status reply.
 
@@ -40,7 +40,7 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 3. **Built-vs-design checks go through `audit-build`**, as design. 4. **Live-site references go through `capture-website`.**
 5. **Explore/Plan are reconnaissance only** — never a substitute for work a skill owns.
 6. **Threads merge and ship: vault-only PRs on a reviewer's `merge: yes`, plugin releases and product code on his typed go.** **Merge condition: gates green + no red finding open**; one review per change, LIGHT default. Merge asks: `present-for-review` § 6.
-7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build, even a concrete ask: `grilling` § Feel questions.
+7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build: `grilling` § Feel questions; an open ask is built first (`Size: open`).
 8. **A thread does its job end to end; the review is independent** — a subagent reviews (builder and reviewer never one context); `run_in_background`, act on the completion notification, never poll.
 9. **Surface — "if a task can be done in cloud, it is."** Threads run in cloud. **Mac work** (a Remote Control session) needs one of three clauses: verifying the deployed surface (egress 403s `*.workers.dev`); a machine-bound stack; this machine's state. A thread checking its own build on its own port (`doer-rules.md` § Ports) is **not** machine-bound.
 10. **`review-the-lock-not-the-slice`** — the brief copies the locked table whole; a slice AC against a whole-surface lock is **malformed**. The build and the review carry the same current locked table and live path.
@@ -48,12 +48,16 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 13. **No GitHub Actions on private repos: the full suite/build runs once per PR, tail on the PR, never inside each step** (`doer-rules.md` § Size class, § Repo and safety). A merged thread removes its worktree.
 14. **Never relay a backlog or queue status unchecked** — run `list-drift-check.mjs` or check merged PRs and lock rows first (`lists-never-stale`). **An idea given in chat is an `idea` backlog row that turn** (DISC-168).
 15. **Heavy steps (suite, build, browser) are capped at `nproc / 2` per container**; read `df -h`, `uptime` and `nproc` first — over it, the step waits.
-16. **Threads sharing a repo:** state the live head before a push; `preview/*` pushes go one at a time per repo (PREVIEW-PROBE item 6).
+16. **Threads sharing a repo:** state the live head before a push; `preview/*` pushes go one at a time per repo.
 17. **Finish before opening:** max 3 look threads open per project (overflow: backlog row unless he says "now"); a try-out finishes before its slot takes a new look topic; asks on a building thread go to its next round unless tiny.
 18. **Fix rounds change only what the operator named** (HARD-RULES 18).
-20. **Never author the operator's words** (`doer-rules.md` § Repo and safety).
-21. **Where a rule must live.** The project-chat coordinator has no repo, so only this skill and `HARD-RULES.md` reach it; a rule it needs lands here, named as the ruling's `target:` (`vault-write`).
-22. **Coordinate toward goals, not threads** (HARD-RULES 25); **drive them in parallel, never wait for a prompt** (HARD-RULES 26): [GOALS.md](references/GOALS.md).
+20. **Redirect a running subagent on one channel** (`SendMessage`); no second subagent for that work until it hands back.
+21. **A merge's gates include every test that renders the touched component.**
+22. **Mark a reviewed draft PR ready before the merge call.**
+23. **A yes starts a thread the same turn.**
+25. **Coordinate toward goals, not threads.** 26. **Drive them in parallel; nothing waits for a prompt**: [GOALS.md](references/GOALS.md).
+
+**Where a coordinator rule lives:** the coordinator has no repo, so a rule it needs lands in this skill's files or in vault text its mirror carries, named as the ruling's `target:` (`vault-write`).
 
 ## Thread close-out
 
@@ -61,8 +65,7 @@ A thread resolves once nothing it owns is working or waiting (HARD-RULES 26(d)).
 the follow-ups a review named (amber and note on discipline always, elsewhere `line` size,
 else a backlog row); file results, decisions and lessons with `vault-write` (lessons:
 `release-deploy` RELEASE-PATH); flip its rows (`thread-end.mjs --id`, then
-`list-drift-check.mjs`); move its board card; archive round evidence to the vault captures
-(`scripts/evidence-archive.mjs`); remove its worktree; log its outcome row (`model-routing` OUTCOME-LOG); resolve. A handover note only when work
+`list-drift-check.mjs`); move its board card; remove its worktree; log its outcome row (`model-routing` OUTCOME-LOG); resolve. A handover note only when work
 continues with no owner. A full context is not an ending; the thread carries on.
 
 ## Resume vs fresh
@@ -95,7 +98,7 @@ ruling from the rung below is in hand.
 | "design-review", "user-test this" | design | **design-review** (whole), audit-build if in scope |
 | "is it fixed?", "review this", "ready to merge" | review | merge-review, quality, qa-acceptance, verify-finding, markup-standard |
 | "release", "deploy", "ship it" (post-review) | release | quality, qa-acceptance, release-deploy (§ release gate) |
-| plan approved; "triage" | plan | issue-triage (§ brief setup) |
+| plan approved; "triage" | plan | issue-triage (`references/BRIEF-SETUP.md`) |
 | "quick concept", "explore the X approach" | build or design | prototype |
 | "still broken", second failed fix | build | diagnosing-bugs |
 | "should we adopt this skill/plugin" | research | skill-review, research-synthesis |
@@ -109,17 +112,14 @@ ruling from the rung below is in hand.
 - Mac-bound work: a Remote Control session ([MAC-JOBS.md](references/MAC-JOBS.md); cloud-first projects and Drop intake: [CLOUD-FIRST.md](references/CLOUD-FIRST.md)).
 - Recurring work: a scheduled task.
 
-## Work-type skills (the brief names these)
+## Work-type skills (added to the Job table's)
 
-| Work type | Required skills |
+| Work type | Add |
 |---|---|
-| Build / fix | `quality` + `test-first` (+ `design-craft` + `markup-standard` if UI) |
+| UI build or UI review | `design-craft` + `markup-standard` (review: + `audit-build`) |
 | Handoff export pair | `handoff-to-code` |
 | Against Figma | `capture-figma` |
-| Review | `merge-review` + `qa-acceptance` + `verify-finding` (+ `markup-standard` + `audit-build` if UI) |
-| Research | `research-synthesis` |
 | Capture | `capture-figma` · `capture-website` · `capture-motion-source` |
-| Motion | `motion` |
 | Splitting a system | `architect-systems` then `design-modules` |
 | Typed markdown artifact | `doc-formats` |
 | Images/video on screen | `media-loading` |

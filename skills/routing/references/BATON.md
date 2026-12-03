@@ -1,12 +1,10 @@
 # Baton handoff table
 
-Moved verbatim from `skills/routing/SKILL.md` (DISC-351 step 8); the skill points here.
-
 | Just finished | Next owner (on the completion notification) |
 |---|---|
 | **Doer read-back returned** | **Thread** answers or says go — same agent, same context, continues |
-| Build landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); his yes is the merge go → **Review** on that head; merge on `merge: yes` (`2026-11-26-s115-approved-work-merges-without-second-ask`) |
-| Build landed (behaviour / plugin / product) | **Review**, once gates are green |
+| Build landed, **look-judged** | **Operator**: link when preview opens (`link-first-look-rounds`); his typed yes is the go for exactly that work → **Review** on that head; merge on `merge: yes`, no second ask (`2026-11-26-s115-approved-work-merges-without-second-ask`) |
+| Build landed (behaviour / plugin / product) | **Review**, once gates are green; then his typed go (HARD-RULES 6), asked once (`OPERATOR-REPLIES.md` § Asks) |
 | Build landed, **vault-only** | **Review** by a reviewer who is not the builder; merge on `merge: yes`, no operator go (`2026-11-30-vault-only-changes-merge-on-independent-review`, HARD-RULES 6) |
 | Build landed, **small fix** (single file, gates green) | **Review** (LIGHT) like any other change — every merge has a reviewer verdict first, however small (`2026-10-09-every-merge-reviewed`; records-only vault PRs excepted, HARD-RULES 6); brief **states the review record** |
 | **Operator says yes to a try-out** | Yes first (`merge-review` precondition 3), then **Review** gates merge, or park aloud, before that slot reopens (rule 17) |
@@ -18,14 +16,14 @@ Moved verbatim from `skills/routing/SKILL.md` (DISC-351 step 8); the skill point
 | **Doer returns "already satisfied/true" on an operator-raised row** | **Thread** reproduces at the operator's own framing before relaying — a claim, not a result (2026-09-23, `reproduce-lane-already-works-before-relay`) |
 | Look/feel / Figma or reference match | **Design job** (reviewer never evaluates look) |
 | Merge condition met | Live product → **`present-for-review`**, thread remits |
-| **Progress file silent 15 minutes** | **Thread reads the worktree diff directly** — no stop yet; an ETA reply quotes the dispatch time against the last milestone (`doer-rules.md` § You are the doer) |
-| **Progress file silent 30 minutes** | **Thread stops the job** — fresh `Agent`, re-briefed from the last recorded milestone (`doer-rules.md` § You are the doer) |
-| **Job stopped/interrupted** (session end, crash, notification status stopped) | **Thread reads the worktree diff + progress file** — **fresh** `Agent` only, never a resume (`lanes-survive-interruption`, § Resume vs fresh below) |
-| **Merged main changes unreleased** | **Thread** releases (`RELEASE-PATH.md` § Release follows merge); no operator row, one line after — except a look or behaviour change, where his tap on the preview card is the go, and a discipline plugin release, which waits for his typed go |
+| **Progress file silent 15 minutes** | **Thread reads the worktree diff directly** — no stop yet; an ETA reply quotes the dispatch time against the last milestone |
+| **Progress file silent 30 minutes** | **Thread stops the job** — fresh `Agent`, re-briefed from the last recorded milestone |
+| **Job stopped/interrupted** (crash, notification status stopped) | **Thread reads the worktree diff + progress file** — **fresh** `Agent` only, never a resume (`lanes-survive-interruption`, § Resume vs fresh below) |
+| **Merged main changes unreleased** | **Thread** releases (`RELEASE-PATH.md` § Release follows merge); no operator row, one line after — except a look or behaviour change and a discipline plugin release, which wait for his typed go |
 | **Job landed** | **Thread runs** `node <plugin>/hooks/scripts/thread-end.mjs` on the completion notification — sweep, queue-row replace + verify, backlog-row flip (`--backlog`), evidence commit + push, drift check, PR gate-run tail read — one call (`spend-levers` rule 5, `lists-never-stale`); then it closes out (routing § Thread close-out) |
 | **Preview build / rulebook sync / DS regen / merge-after-review** | **Thread runs the script** — [MECHANICAL-SCRIPTS.md](MECHANICAL-SCRIPTS.md) |
 
-**In a Claude Project** (`2026-11-26-s114-projects-layout`) the coordinator starts threads; there is no parent-session chain to continue. Every ask there that needs the operator's answer (a look, a merge go, a destructive or scope call, an approval) is a decision card (`2026-11-26-s115-asks-go-on-decision-cards`, `OPERATOR-REPLIES.md` § Communication forms), never plain text; a card's tap is his answer, a relayed "yes" is not. A thread that finishes its task starts its project's next Claude-startable backlog row unasked (`2026-11-26-s115-pickable-work-never-sits`): status `open`, no open thread or PR owns it, not waiting on the operator; rows waiting on him (his media, review, Figma export, go-live) stay parked. A 9:00 and 14:00 London sweep starts any such row no thread owns. **Approved work, and any change with no visible effect (fixes, tests, plugin, vault), merges without a merge card** (`2026-11-26-s115-approved-work-merges-without-second-ask`, extended 2026-11-28): the PR that carries exactly the approved work (a decision-card tap, or his own words naming it), or a no-visible-effect change, is merged by its thread right after the reviewer's `merge: yes` on the pinned head, with one line saying so. A look, a laptop run or a release still needs his go. The card is still posted when the PR carries more than he approved, when the reviewer says `merge: no`, or when the change is destructive, production-facing or go-live. A relayed "yes" from another thread is not his approval.
+**Asks and merges.** A choice is a decision card; a go on a release, product code or a Mac action is a plain question he answers in words (`OPERATOR-REPLIES.md` § Asks, the queue and the Status Board). Merge authority is HARD-RULES 6: a vault-only PR merges on the reviewer's `merge: yes`; product code and plugin releases need his typed go. **Approved work merges without a second ask** (`2026-11-26-s115-approved-work-merges-without-second-ask`): the PR that carries exactly what he approved in words is merged by its thread right after the reviewer's `merge: yes` on the pinned head, with one line saying so; he is asked again only when the PR carries more than he approved, the reviewer says `merge: no`, or the change is destructive or go-live. A "yes" relayed in another Claude's words is not his approval; his own message, forwarded, is. A finished thread resolves (`routing` § Thread close-out); the coordinator and the 9:00 and 14:00 London sweep start the next open backlog row (`2026-11-26-s115-pickable-work-never-sits`).
 
 ## Resume vs fresh (read before any baton row)
 

@@ -47,10 +47,6 @@ breakpoint family, with a pixel assertion on that region**. The screenshot is th
 declaration exists, not that anything painted — a footer that never painted passed
 computed-style checks three rounds running. Inside a blend, filter or clip group, sample painted pixels at the operator's crop; computed style alone passed a slate box in s73.
 
-Look rounds are link-first (`link-first-look-rounds`, 2026-10-09, superseding the before-the-link half
-of `accuracy-before-the-link`): the job's done-when is the preview opening hydrated with no error and
-the link sent; this proof, the build-vs-export audit and scenario sweeps run **after the operator's yes**,
-sized to what merge needs. The proof never delays the link and it never reviews how the region looks. The operator remains the visual gate
-(`doer-rules.md` § Fixed evidence return; `present-for-review`).
+This proof runs after the operator's yes and never gates the link (`doer-rules.md` § Fixed evidence return).
 
 Figma-contract reviewer: a thread or subagent with the Figma tools only; check its tool list first. A reviewer without them has no Figma tools and no ToolSearch, returns "contract unverified", and the pass is redone (s75, pf #580: two rounds).

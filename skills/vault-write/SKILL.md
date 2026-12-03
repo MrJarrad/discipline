@@ -2,8 +2,8 @@
 name: vault-write
 description: >-
   Use when writing a note, decision, ruling, lesson, reference, process log or
-  project hub to the vault (~/JHD/vault), or filing what the operator uploaded or
-  pasted. Reading the vault is vault-recall.
+  project hub to the vault, or filing what the operator uploaded or pasted.
+  Reading the vault is vault-recall.
 ---
 
 # Vault Write
@@ -12,17 +12,16 @@ description: >-
 
 **Anti-trigger:** Reading or recalling from the vault; any write outside the vault working tree.
 
-## Working tree (estate-layout 2026-08-16)
+## Working tree
 
-The vault git working tree is `~/JHD/vault/main` when that path has `.git`, else `~/JHD/vault` (Cloud/flat). All `~/JHD/vault/...` paths below mean **inside that working tree**, never the container root (`.bare`).
+The vault working tree is the vault worktree the thread was given (cloud clone `/home/user/jhd-vault`, Mac `~/JHD/vault/main`), never the root clone. All `~/JHD/vault/...` paths below mean **inside that worktree**.
 
 ## Banked means on vault main
 
 **A vault write is banked only when `origin/main` contains it** — `git merge-base --is-ancestor <sha> origin/main` exits 0; until then it is local, whatever the push printed.
 
-- **Cloud:** the harness requires the session branch, so push there, then merge it to main by PR before anything else reads it (records merge themselves; others need a reviewer's yes, HARD-RULES 6) — a Mac job, another session, a handover (session 14: a Mac GPU job could not find its scripts on main).
-- **Local (Mac):** push `HEAD:main` explicitly; `git push origin HEAD` after a pull once landed five commits on a session branch.
-- **Last step, once it is on vault main: start every project's "Refresh vault mirror" scheduled task** (ids in the vault's `coordinator/vault-mirror-refresh.md`), so each project's mirror matches main.
+- **Push the thread's branch, then merge it to main by PR** before anything else reads it (a Mac job, another thread, a handover). Pure records merge themselves; text agents follow needs an independent reviewer's `merge: yes` (routing HARD-RULES 6).
+- **Last step, once it is on vault main: start the "Refresh vault mirror" tasks that `scripts/vault-mirror-targets.sh <merge-sha>~1 <merge-sha>` prints, and only those** (the vault's `coordinator/vault-mirror-refresh.md`); nothing printed means start nothing.
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.
 - **A lease-guarded history rewrite needs a total push freeze** — thread saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
 
@@ -78,8 +77,8 @@ that failure mode looks like in practice.
 
 ## Step 2 — what kind, within that thing
 
-Inside the thing, the write is one of the typed kinds — **memory, decision, reference,
-artifact, project-hub, lesson, ruling**. Pick the kind before writing a line; the kind
+Inside the thing, the write is one of the typed kinds — **hub, primer, decision, audit,
+artifact, lesson, reference** (a decision that binds every project is a ruling). Pick the kind before writing a line; the kind
 fixes the folder, the filename shape and the frontmatter. Every kind, with its folder,
 schema and worked example: [WRITING.md](references/WRITING.md).
 
@@ -108,7 +107,7 @@ The write model, the per-kind templates, prose guidance and worked examples:
 ## Operator words and pasted images
 
 Records of operator words are verbatim and complete — a truncated quote made a reviewer flag the
-correct, complete one in a PR as fabricated. A pasted image may not reach the session's disk:
+correct, complete one in a PR as fabricated. A pasted image may not reach the thread's disk:
 match it to its file (view it, or compare timestamps against the message) before banking; if no
 file exists, file a description and say so — never the newest file in `images/`. **An operator image goes to its own reviewed PR, or to R2 vault-media, the same turn** (s69: refused from a records PR, left unbanked).
 
@@ -121,20 +120,17 @@ typed `reference` records: [WRITING.md](references/WRITING.md).
 
 Read [DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
 
-## Queue writes verify the row landed (Change 6, 2026-09-22)
+## Queue writes verify the row landed
 
 **A new queue or backlog row gets its number from `row-add.mjs`, never typed** (DISC-167; detail, and ideas as rows, in `references/WRITING.md` § Row numbers).
 
 **A queue row named in chat is written to the file in the same tool call as the message that
-names it** — never spoken now, filed later (hoverboard rounds 14–15, item 6: rows 43 and 57
-existed only in chat and the strike that assumed them then failed). **After any queue-row
+names it** — never spoken now, filed later. **After any queue-row
 edit, re-read the file and grep the written row back** before reporting it banked — `node
 <plugin>/hooks/scripts/queue-write-check.mjs <file> "<row text>"` fails loud (non-zero exit,
 the row it could not find) rather than a silent pass. **An already-struck row is refused** — `thread-end`'s `replaceRowById` will not overwrite a row whose first cell starts `~~` (matching by number once struck row 545). **Row numbers are unique per table** — `node <plugin>/hooks/scripts/queue-write-check.mjs --lint <file>` names any repeat (only the listed historic struck rows are grandfathered); `thread-end` runs it. **Row IDs are project-prefixed** (`PF-279`; backlog 166): `thread-end.mjs --id PF-279` finds the file from the prefix, so one project's write cannot reach another's; a bare number, another project's ID or backlog is refused. A hand edit uses the full ID too, never `| N |` alone (`queue-row-numbers-collide-across-sections-2026-10-12`). At close-out, diff the queue against the thread's first commit and confirm only the intended rows changed. **Before editing a shared queue file,
-re-read it first** if another session may have committed to it since your last read — a stale
-in-memory copy overwrites a concurrent write. Rows 81–86 were once reported banked after a
-concurrent session had already rewritten the file out from under them; the gate exists so
-"banked" is never asserted from memory. **A row is only written once it is actually
+re-read it first** if another thread may have committed to it since your last read — a stale
+in-memory copy overwrites a concurrent write, and "banked" is never asserted from memory. **A row is only written once it is actually
 ready** — link up and final, decision ready to make; a step still in flight is a status
 line, not a row (`skills/routing/references/OPERATOR-REPLIES.md` § Asks, the queue and the Status Board, 2026-09-25).
 

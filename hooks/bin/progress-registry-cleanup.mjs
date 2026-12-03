@@ -3,10 +3,9 @@
    on completion or thread-sweep" (`progress-hooks` fix round, 2026-09-27).
    Fires in the PARENT session the moment a dispatched doer's own session
    ends — the exact moment its lane stops needing to be watched. Resolves
-   the just-finished session's own progress path the same way
-   `progress-floor.mjs` does (its own transcript, via the same
-   `firstUserMessageText`/`resolveProgressPath` pair — reused here, not
-   re-derived) and removes that one entry from the registry.
+   the just-finished session's own progress path from the first user message
+   of its own transcript (the brief) and removes that one entry from the
+   registry.
 
    Reviewer round 2 red finding, fixed: a `SubagentStop` hook's input carries
    TWO distinct transcript fields — `transcript_path` (the PARENT session's
@@ -24,8 +23,41 @@
    never fired at all (a crashed or force-stopped session) — see its own
    `--purge-stale-registry` mode. */
 import { readFileSync, existsSync } from "node:fs";
-import { removeLane, withRegistryLock } from "./progress-registry.mjs";
-import { firstUserMessageText, resolveProgressPath, expandHome } from "./progress-floor.mjs";
+import { removeLane, withRegistryLock, expandHome } from "./progress-registry.mjs";
+import { findProgressPath, progressSectionText } from "./agent-dispatch-gate.mjs";
+
+/* The text of the FIRST user message that carries content: the brief. Returns
+   "" on anything unreadable (bad JSON, no user message) rather than throwing. */
+export function firstUserMessageText(transcriptText) {
+  for (const line of String(transcriptText).split("\n")) {
+    if (!line.trim()) continue;
+    let rec;
+    try {
+      rec = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (rec?.type !== "user") continue;
+    const content = rec?.message?.content;
+    if (typeof content === "string" && content.trim()) return content;
+    if (Array.isArray(content)) {
+      const text = content
+        .filter((b) => b?.type === "text" && typeof b.text === "string")
+        .map((b) => b.text)
+        .join("\n");
+      if (text.trim()) return text;
+    }
+  }
+  return "";
+}
+
+/* The progress-file path a brief's `## Progress` section names, or null
+   (a `Size: line` lane, or no such section). Uses the dispatch gate's own path
+   grammar, so a brief the gate accepted is read the same way here. */
+export function resolveProgressPath(briefText) {
+  const section = progressSectionText(briefText);
+  return section ? findProgressPath(section) : null;
+}
 
 function readHookInput() {
   try {

@@ -1,18 +1,21 @@
 ---
 name: doc-formats
 description: >-
-  Use before writing a typed markdown document (a SCOPE or DOCUMENTATION file) or
-  when a skill needs a document's canonical shape; it says which skill owns each
-  template. Vault filing is vault-write.
+  Use before writing a typed markdown document (a SCOPE or DOCUMENTATION file, a
+  feature card or inventory) or when a skill needs a document's canonical shape;
+  it says which skill owns each template. Vault filing is vault-write.
 ---
 
 # Doc Formats
 
-**Single source of truth for document shapes** in the repo — every skill that produces a typed
-markdown artifact uses a template from here, not ad-hoc headings (see [references/REGISTRY.md](references/REGISTRY.md)).
+**Single source of truth for document shapes** — every skill that produces a typed
+markdown artifact uses a template from here, not ad-hoc headings.
 
-Read [references/GLOSSARY.md](references/GLOSSARY.md), [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md),
-[references/REGISTRY.md](references/REGISTRY.md), and [references/NAMING.md](references/NAMING.md) before writing.
+Read [references/REGISTRY.md](references/REGISTRY.md) (which template, and which artifacts a sibling skill
+owns) and [references/NAMING.md](references/NAMING.md) before writing; [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) holds the branch cases.
+
+Three rules: a template's headings are fixed (fill them, never rename one); every artifact class has
+exactly one owning skill; a task is a dispatch brief, never a markdown file.
 
 Templates live in `templates/` next to this file.
 
@@ -25,10 +28,6 @@ Templates live in `templates/` next to this file.
 | [SCOPE.template.md](templates/SCOPE.template.md) | Discovery scope — confirmed/assumed/open, before shaping | `discover-scope` |
 | [feature-docs/](templates/feature-docs/) (README, INVENTORY, CARD) | Every product repo's how-it-works docs: a start page, an inventory mapping each module to one feature, and one card per feature, in `docs/features/` | any skill shipping product code |
 | [DOCUMENTATION.template.md](templates/DOCUMENTATION.template.md) | A cross-cutting subsystem no single feature owns (deploy, styles) | any skill writing docs |
-
-**Not templated here — owned elsewhere, see [references/REGISTRY.md](references/REGISTRY.md):** the shaped
-project doc (`shape-stress`, six sections), CONTEXT.md (`define-terms`, glossary only), ADRs
-(`define-terms`, `docs/adr/NNNN-slug.md`), and prototype NOTES.md (`prototype`).
 
 ---
 
@@ -55,17 +54,5 @@ optional blocks.
 
 ### 4. Save at the canonical path
 
-See [references/NAMING.md](references/NAMING.md) for the exact `docs/` path per artifact. Fixed-slot
-artifacts (SCOPE, CONTEXT) get an UPPERCASE filename; many-per-project artifacts (DOCUMENTATION, ADR) get
-a dated or kebab-case filename.
-
----
-
-## Related
-
-| Skill | When |
-| ----- | ---- |
-| `discover-scope` | SCOPE content rules — this skill only supplies the template shape |
-| `shape-stress` | Owns the shaped project doc's six sections — don't template that here |
-| `define-terms` | Owns CONTEXT.md and `docs/adr/` — don't template those here |
-| `prototype` | Owns the prototype NOTES.md verdict capture |
+See [references/NAMING.md](references/NAMING.md) for the exact path per artifact: feature docs and
+DOCUMENTATION in the product repo's `docs/`; a scope in the vault, filed with `vault-write`.

@@ -18,13 +18,11 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying th
 
 - Non-trivial build or design work and the frontier is not empty
 - Match reference site / Gill / Figma feel — grill at experience altitude OR operator skip, then dispatch with tape/reference path + locked AC; do not invent ACs
-- "Grill this", "stress-test the plan", "is the plan ready"
+- "Grill this"
 - Coordinator cannot write acceptance criteria without inventing requirements
 - `shape-stress` interview mode (this skill is the interview primitive)
 - A brief (build **or** fix round) assumes a property the operator could settle in
-  one line — a material or part, a code convention, a library or approach, an
-  expected behaviour, a content or copy choice, a data shape, a naming choice, the
-  direction of a change, the mechanism that produces a value
+  one line (§ Assumption gate)
 
 **Not for:** typo fixes, clear bugfixes with repro, explicit "just build it" / skip
 grill. A fix round whose target is such an assumable property is **in scope** — the
@@ -33,10 +31,10 @@ bugfix carve-out does not exempt it.
 ## Assumption gate
 
 Before any brief that would otherwise assume a property the operator could settle in
-one line — a material or part, a code convention, a library or approach choice, an
-expected behaviour, a content or copy choice, a data shape, a naming choice, the
-direction of a change, the mechanism that produces a value — list every such property and ask them as one grilling round in the standard ❓/➡️ format,
-one recommended answer each. This applies to feedback and fix rounds too: a fix
+one line — a material or part, an expected behaviour, a content or copy choice, a
+data shape, a naming choice, the direction of a change, the mechanism that produces a
+value — list every such property and ask them as one
+grilling round, one decision card each (§ The design tree). This applies to feedback and fix rounds too: a fix
 targeting one of these properties is not exempt from the gate.
 
 **A likely typo, or a word with two physical readings** ("swivel or cure" — curve? bend? swing?), gets one confirming question with the recommended reading before dispatch, rung 1. Writing the reading down is not confirming it (hoverboard, 2026-10-02: a guessed "curve" became a built board flex; the operator meant swing).
@@ -50,7 +48,7 @@ velcro example.
 
 ## Feel questions (look and motion work)
 
-Before dispatching any look- or motion-related build or round, ask the operator **two or
+An open design ask with no contract (`Size: open`, `doer-rules.md` § Size class) skips this: it is built from his words and references, and the link is the question; only a vague one gets a single line back first. Before dispatching any other look- or motion-related build or round, ask the operator **two or
 three feel questions, each anchored to a reference to react to** (*"like the paper curve on Gil's
 profile page, or the React Bits Flying Posters?"*), and nothing more. **The references are the operator's
 own**: a capture, site, Figma frame or recording he gave or named, never an analogy the thread invents
@@ -60,13 +58,6 @@ behaviour) do not substitute. Feel that words cannot answer ("how dramatic", "to
 goes to a rough slider test, rung 3 (`prototype`), not another full round
 (`2026-10-18-feel-questions-with-references`). The cap is on the feel round only; the assumption gate still applies to non-feel properties. On any motion feature the first question asks for the reference behaviour itself: "what should this feel like, show me something that does it" (`2026-10-18-text-wrap-reproduce-the-real-gesture`: six rounds tuned fades and slides before his window-resize reference showed the target was plain re-layout). Non-look work is unchanged. **A feel or regression report is restated first**: say it back in his own words and ask "is that it?" before any diagnosis brief (s72: "whole site drained" was re-scoped twice, once read as a moment, once as a delta).
 
-## Smell table
-
-| Smell | Do |
-| --- | --- |
-| Match reference site / Gill / Figma feel | Grill at experience altitude OR operator skip → then dispatch with tape/reference path + locked AC. Do not invent ACs. Visual claims: browser evidence (Claude browser tools or Playwright) and/or **ux-designer** before claiming parity. |
-| Brief describes how a material/part/process looks or behaves | Ask the frontier of type/variant/construction/source questions first — assumption gate, below. |
-
 ## The design tree
 
 Map the work as a **design tree**: every decision branches into the decisions that
@@ -74,16 +65,17 @@ hang off it. Work the tree in **rounds**.
 
 The **frontier** is every decision whose prerequisites are already settled — questions
 you can ask *now* without guessing at answers you haven't heard yet. Ask the **whole
-frontier** in one round: number each question and give your recommended answer.
-Then wait for the operator's answers before the next round.
+frontier** in one round, then wait for the operator's answers before the next round.
 
-Each question is formatted:
+**Each frontier question is one decision card**: the recommended answer first, then one
+named alternative (form: `skills/routing/references/OPERATOR-REPLIES.md` § Communication
+forms). The card's content:
 
 ```
-❓ **Q1 — <short title>**
+Q1 — <short title>
 <question body — experience level, anyone could answer>
-
-➡️ **Recommended:** <one answer, not a menu>
+Recommended: <one answer>
+Alternative: <the one named alternative>
 ```
 
 Each round the operator answers reshapes the tree: settled decisions push the frontier
@@ -113,9 +105,6 @@ reconnaissance if needed; only questions downstream of unsettled facts wait.
 designer couldn't answer without becoming an engineer is malformed: rewrite it or
 decide it in the brief without asking.
 
-Pair every question with **one recommended answer** and **one named alternative**
-rejected — never a menu of technical options.
-
 ## Locked decisions output
 
 When the frontier is empty, emit a **Locked decisions** block before anyone acts or
@@ -134,14 +123,14 @@ Confirm shared understanding with the operator before dispatch or build.
 ## Composition
 
 - **`define-terms`** — when a repo is open, sharpen vocabulary and update
-  `CONTEXT.md` / ADRs as terms crystallise during grilling (grill-with-docs pattern).
+  `CONTEXT.md` as terms crystallise during grilling.
 - **`shape-stress`** — calls this skill for interview mode; patches the six-section
   draft after each round.
 - **`dispatch-brief`** — carries the Locked decisions block verbatim into every brief.
 
 ## Rung 1 of the cheapest-artefact ladder
 
-Grilling is **rung 1** — a question with a recommended answer, in chat — on the
+Grilling is **rung 1** — a decision card with a recommended answer — on the
 cheapest-artefact-first ladder (`routing` § Rung ladder). It is the cheapest de-risk there
 is: settle it here before any sketch, toggle, or build is spent on an assumption the
 operator could rule on in one line.

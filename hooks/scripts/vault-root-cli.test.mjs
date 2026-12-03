@@ -31,7 +31,6 @@ const run = (script, args) => spawnSync(process.execPath, [S(script), ...args], 
 
 for (const [name, argsFor] of [
   ["list-drift-check", (v) => ["--vault", v]],
-  ["queue-migrate", (v) => ["--vault", v]],
   ["vault-pr-files", (v) => ["--vault", v, "--pr", "1"]],
   ["thread-end", (v) => ["--vault", v, "--id", "PF-5", "--text", "PF-5 | x", "--offline", "--session-dir", join(v, "nope")]],
 ]) {

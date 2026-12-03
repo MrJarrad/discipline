@@ -6,9 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, canMerge, gateRunTail, notesOnly } from "./merge-after-review.mjs";
 
@@ -143,13 +143,15 @@ function makeBareRemoteAndClone(nameHint) {
   execFileSync("git", ["-C", otherCloneDir, "add", "."]);
   execFileSync("git", ["-C", otherCloneDir, "commit", "-q", "-m", "feature"]);
   execFileSync("git", ["-C", otherCloneDir, "push", "-q", "origin", "main"]);
+  const head = execFileSync("git", ["-C", otherCloneDir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   rmSync(otherCloneDir, { recursive: true, force: true });
 
-  return { remoteDir, cloneDir };
+  return { remoteDir, cloneDir, head };
 }
 
 // A reviewer verdict with merge: yes on the stub's head (every-merge-reviewed; #361).
-const REVIEWED = { headRefOid: "a".repeat(40), comments: [{ body: "## Review round 1 of 2 (LIGHT), head aaaaaaa\n\nmerge: yes.", author: { login: "owner" } }] };
+// The head is a real commit in the scratch remote, because the merge reads the change at that head (repo-clean-check).
+const reviewed = (head) => ({ headRefOid: head, comments: [{ body: `## Review — round 1 of 2, tier LIGHT, head ${head}\n\n0 red, 0 amber.\n\nmerge: yes`, author: { login: "owner" } }] });
 
 function makeFakeGhBin(binDir, statusJson) {
   const ghPath = join(binDir, "gh");
@@ -165,6 +167,7 @@ ${statusJson}
 JSON
     ;;
   merge)
+    echo "$@" > "$(dirname "$0")/merge-args"
     exit 0
     ;;
 esac
@@ -175,7 +178,7 @@ exit 0
 }
 
 test("refuses and exits non-zero when a check is not SUCCESS, never touching the repo", () => {
-  const { cloneDir } = makeBareRemoteAndClone("refuse");
+  const { cloneDir, head } = makeBareRemoteAndClone("refuse");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
   makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "FAILURE" }], mergeable: "MERGEABLE" }));
   try {
@@ -194,9 +197,9 @@ test("refuses and exits non-zero when a check is not SUCCESS, never touching the
 });
 
 test("--dry-run prints the would-merge line and does not call gh pr merge or touch the repo", () => {
-  const { cloneDir } = makeBareRemoteAndClone("dry");
+  const { cloneDir, head } = makeBareRemoteAndClone("dry");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
-  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...REVIEWED }));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
   try {
     const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir, "--dry-run"], {
       encoding: "utf8",
@@ -210,9 +213,9 @@ test("--dry-run prints the would-merge line and does not call gh pr merge or tou
 });
 
 test("full run: all-SUCCESS + MERGEABLE merges via stubbed gh and ff-pulls main", () => {
-  const { cloneDir } = makeBareRemoteAndClone("full");
+  const { cloneDir, head } = makeBareRemoteAndClone("full");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
-  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...REVIEWED }));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
   try {
     const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], {
       encoding: "utf8",
@@ -220,6 +223,7 @@ test("full run: all-SUCCESS + MERGEABLE merges via stubbed gh and ff-pulls main"
     });
     assert.match(out, /merged owner\/repo#9, main fast-forwarded, worktrees pruned/);
     assert.equal(readFileSync(join(cloneDir, "feature.md"), "utf8"), "shipped\n");
+    assert.match(readFileSync(join(binDir, "merge-args"), "utf8"), new RegExp(`--match-head-commit ${head}`), "the merge lands only the head whose verdict was read");
   } finally {
     rmSync(cloneDir, { recursive: true, force: true });
     rmSync(binDir, { recursive: true, force: true });
@@ -227,9 +231,9 @@ test("full run: all-SUCCESS + MERGEABLE merges via stubbed gh and ff-pulls main"
 });
 
 test("a verdict posted as a PR review (gh --json reviews) is enough to merge (#108 RED-1)", () => {
-  const { cloneDir } = makeBareRemoteAndClone("review");
+  const { cloneDir, head } = makeBareRemoteAndClone("review");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
-  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", headRefOid: "a".repeat(40), comments: [], reviews: [{ ...REVIEWED.comments[0], submittedAt: "2026-10-18T15:15:13Z" }] }));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", headRefOid: head, comments: [], reviews: [{ ...reviewed(head).comments[0], submittedAt: "2026-10-18T15:15:13Z" }] }));
   try {
     const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
     assert.match(out, /merged owner\/repo#9/);
@@ -240,13 +244,13 @@ test("a verdict posted as a PR review (gh --json reviews) is enough to merge (#1
 });
 
 test("green + MERGEABLE with no reviewer verdict on the head is refused and never merges (#361)", () => {
-  const { cloneDir } = makeBareRemoteAndClone("unreviewed");
+  const { cloneDir, head } = makeBareRemoteAndClone("unreviewed");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
-  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", headRefOid: "a".repeat(40), comments: [] }));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", headRefOid: head, comments: [] }));
   try {
     const r = spawnSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /refused — no reviewer verdict with merge: yes on head aaaaaaa/);
+    assert.match(r.stderr, /refused — no reviewer verdict with merge: yes on head [0-9a-f]{7}/);
     assert.equal(existsSync(join(cloneDir, "feature.md")), false);
   } finally {
     rmSync(cloneDir, { recursive: true, force: true });
@@ -281,15 +285,16 @@ function makeBareLayoutRepoAndUpstreamPush(nameHint) {
   execFileSync("git", ["-C", otherCloneDir, "add", "."]);
   execFileSync("git", ["-C", otherCloneDir, "commit", "-q", "-m", "feature"]);
   execFileSync("git", ["-C", otherCloneDir, "push", "-q", "origin", "main"]);
+  const head = execFileSync("git", ["-C", otherCloneDir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   rmSync(otherCloneDir, { recursive: true, force: true });
 
-  return { root, mainDir };
+  return { root, mainDir, head };
 }
 
 test("law: bare-layout repo — ff-pulls the main worktree, never checks a branch out inside it", () => {
-  const { root, mainDir } = makeBareLayoutRepoAndUpstreamPush("full");
+  const { root, mainDir, head } = makeBareLayoutRepoAndUpstreamPush("full");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-blbin-"));
-  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...REVIEWED }));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
   try {
     const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", root], {
       encoding: "utf8",
@@ -306,9 +311,9 @@ test("law: bare-layout repo — ff-pulls the main worktree, never checks a branc
 });
 
 test("law: bare-layout repo — a --repo entry ending in /main normalises to the repo root", () => {
-  const { root, mainDir } = makeBareLayoutRepoAndUpstreamPush("normalise");
+  const { root, mainDir, head } = makeBareLayoutRepoAndUpstreamPush("normalise");
   const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-blbin2-"));
-  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...REVIEWED }));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
   try {
     const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", mainDir], {
       encoding: "utf8",
@@ -321,51 +326,137 @@ test("law: bare-layout repo — a --repo entry ending in /main normalises to the
   }
 });
 
-// DISC-221 L5 (s43): reviewer helpers were refused push, so the parent posted their verdicts
-// verbatim. A parent-posted verdict names its reviewer session on a `reviewer:` line.
+// The verdict shape (skills/merge-review/SKILL.md § Verdict): the heading names the full head, the last line is the verdict.
 import { reviewVerdict } from "./merge-after-review.mjs";
-const L5_HEAD = "c7868b2aa1c0ffee00112233445566778899aabb";
-const l5 = (extra) => ({ body: `## Review r1 (LIGHT), head c7868b2\n${extra}merge: yes\n0 red, 1 amber`, author: { login: "MrJarrad" }, at: "2026-10-31T15:00:00Z" });
+const V_HEAD = "c7868b2aa1c0ffee00112233445566778899aabb";
+const heading = (sha = V_HEAD, round = 1) => `## Review — round ${round} of 2, tier LIGHT, head ${sha}`;
+const post = (body, login = "MrJarrad", at = "2026-10-31T15:00:00Z") => ({ body, author: { login }, at });
+const read = (...items) => reviewVerdict(items, V_HEAD, ["MrJarrad"]);
 
-test("DISC-221 L5: a parent-posted verdict naming its reviewer session counts and reports the session", () => {
-  assert.deepEqual(reviewVerdict([l5("reviewer: session_01AbC9\n")], L5_HEAD, ["MrJarrad"]), { verdict: "yes", sha: "c7868b2", reviewer: "session_01AbC9" });
+test("the verdict a review subagent writes counts: heading with the full head, findings, last line merge: yes", () => {
+  assert.deepEqual(read(post(`${heading()}\n\n**Correctness** — 0 red.\n**Standards** — 1 amber: a name.\n\nmerge: yes`)), { verdict: "yes", sha: V_HEAD });
+  assert.deepEqual(read(post(`${heading()}\n\n1 red: the gate leaks.\n\nmerge: no\n`)), { verdict: "no", sha: V_HEAD });
 });
 
-test("DISC-221 L5: a reviewer: line that is not a session id makes the comment not count", () => {
-  assert.equal(reviewVerdict([l5("reviewer: the reviewer\n")], L5_HEAD, ["MrJarrad"]), null);
+test("D-16: a reviewer: line is body text; a subagent reviewer with no session id still counts", () => {
+  assert.equal(read(post(`${heading()}\nreviewer: independent subagent (fable)\n\n0 red.\n\nmerge: yes`))?.verdict, "yes");
 });
 
-test("s65 lesson 2: text after the session id on the reviewer: line still names the reviewer", () => {
-  assert.deepEqual(reviewVerdict([l5("reviewer: session_01AbC9 (R-SF, reviewer helper)\n")], L5_HEAD, ["MrJarrad"]), { verdict: "yes", sha: "c7868b2", reviewer: "session_01AbC9" });
+test("D-16: only the full 40-hex head in the heading names the reviewed commit", () => {
+  assert.equal(read(post(`${heading(V_HEAD.slice(0, 7))}\n\nmerge: yes`)), null, "a 7-character sha is not a head");
+  assert.equal(read(post(`${heading("d".repeat(40))}\n\nmerge: yes`)), null, "another head");
+  assert.equal(read(post("## Review\n\nmerge: yes")), null, "no head");
+  assert.equal(read(post(`**Review — round 1 of 2, tier LIGHT, head ${V_HEAD}**\n\nmerge: yes`)), null, "bold text is not the heading");
 });
 
-test("DISC-221 L5: a verdict with no reviewer: line still counts (reviewer posted it itself)", () => {
-  assert.deepEqual(reviewVerdict([l5("")], L5_HEAD, ["MrJarrad"]), { verdict: "yes", sha: "c7868b2", reviewer: null });
+test("D-16: the verdict is the last line; a quoted line or a code fence is not it", () => {
+  assert.equal(read(post(`${heading()}\n\nRound 1 said:\n> merge: no\n\nThat red is fixed.\n\nmerge: yes`))?.verdict, "yes", "a quoted earlier verdict above the last line is a quote");
+  assert.notEqual(read(post(`${heading()}\n\nmerge: yes\n\n> merge: no`))?.verdict, "yes", "a quoted last line is no verdict");
+  assert.notEqual(read(post(`${heading()}\n\n\`\`\`\nmerge: yes`))?.verdict, "yes", "a last line inside an open code fence");
+  assert.notEqual(read(post(`${heading()}\n\n\`\`\`\nmerge: yes\n\`\`\``))?.verdict, "yes", "a fenced verdict");
+  assert.equal(read(post(`\`\`\`\n${heading()}\n\`\`\`\n\nmerge: yes`)), null, "a fenced heading is an example, not a review");
 });
 
-// DISC-265 (s62, handoff-css #55): a verdict the parent relays may open with a line of its own
-// before the `## Review … head <sha>` heading; the heading, not line 1 of the comment, starts the verdict.
-test("DISC-265: a relayed verdict with a preamble line above the Review heading counts", () => {
-  const relay = { ...l5(""), body: "Relaying reviewer session_01AbC9's verdict:\n\n## Review r1 (LIGHT), head c7868b2\nreviewer: session_01AbC9\nmerge: yes\n0 red" };
-  assert.deepEqual(reviewVerdict([relay], L5_HEAD, ["MrJarrad"]), { verdict: "yes", sha: "c7868b2", reviewer: "session_01AbC9" });
+test("a review on the head whose last line is not literally the verdict is never a yes, and outranks an older yes", () => {
+  for (const last of ["merge: yes — 0 red, 2 amber.", "**merge: yes**", "- merge: yes", "merge: yes.", "Merge condition met."]) {
+    assert.notEqual(read(post(`${heading()}\n\n${last}`))?.verdict, "yes", last);
+  }
+  const older = post(`${heading()}\n\nmerge: yes`, "MrJarrad", "2026-10-31T14:00:00Z");
+  const later = post(`${heading(V_HEAD, 2)}\n\n1 red.\n\nmerge: no — 1 red`, "MrJarrad", "2026-10-31T16:00:00Z");
+  assert.notEqual(read(older, later)?.verdict, "yes");
+  assert.notEqual(read(later, older)?.verdict, "yes", "by time, not list order");
 });
 
-test("DISC-265: a preamble does not stand in for the heading, and a verdict above the heading is not read", () => {
-  const noHeading = { ...l5(""), body: "Relaying a verdict, head c7868b2\nmerge: yes" };
-  assert.equal(reviewVerdict([noHeading], L5_HEAD, ["MrJarrad"]), null);
-  const early = { ...l5(""), body: "merge: yes\n## Review r1, head c7868b2\nmerge: no" };
-  assert.equal(reviewVerdict([early], L5_HEAD, ["MrJarrad"])?.verdict, "no");
+test("a preamble above the heading is skipped; a verdict line above the heading is not read", () => {
+  assert.equal(read(post(`Posting the reviewer's verdict:\n\n${heading()}\n\n0 red.\n\nmerge: yes`))?.verdict, "yes");
+  assert.equal(read(post("Reviewed, all good.\n\nmerge: yes")), null, "no heading, no review");
+  assert.equal(read(post(`merge: yes\n${heading()}\n\nmerge: no`))?.verdict, "no");
 });
 
-test("DISC-265 N2: a Review heading with no head sha above the real one is passed over", () => {
-  const relay = { ...l5(""), body: "## Review relay from session_01AbC9\n\n## Review r1 (LIGHT), head c7868b2\nmerge: yes\n0 red" };
-  assert.equal(reviewVerdict([relay], L5_HEAD, ["MrJarrad"])?.verdict, "yes");
-  const none = { ...l5(""), body: "## Review relay from session_01AbC9\nmerge: yes" };
-  assert.equal(reviewVerdict([none], L5_HEAD, ["MrJarrad"]), null);
+test("only trusted logins count, and the latest review on the head wins", () => {
+  assert.equal(read(post(`${heading()}\n\nmerge: yes`, "drive-by")), null);
+  assert.equal(read(post(`${heading()}\n\nmerge: yes`, "mrjarrad"))?.verdict, "yes", "logins compare case-insensitively");
+  const no = post(`${heading()}\n\nmerge: no`, "MrJarrad", "2026-10-31T14:00:00Z");
+  const yes = post(`${heading(V_HEAD, 2)}\n\nmerge: yes`, "MrJarrad", "2026-10-31T16:00:00Z");
+  assert.equal(read(no, yes)?.verdict, "yes");
+  assert.equal(read(yes, no)?.verdict, "yes");
+  assert.equal(read(yes, { ...no, at: "2026-10-31T17:00:00Z" })?.verdict, "no");
 });
 
 test("DISC-289: a vault PR carrying a queue/mac job is not notes-only, so the wrap merge needs a reviewer verdict", () => {
   assert.equal(notesOnly(["coordinator/cockpit.md"]), true);
   assert.equal(notesOnly(["coordinator/cockpit.md", "queue/mac/review/20261110T185600Z-pf1507-glide-webkit.md"]), false);
   assert.equal(notesOnly(["queue/mac/pending/j.md"]), false);
+});
+
+// --- repos stay clean: the merge refuses what does not belong, and retires the merged work's branches ---
+
+/* A side branch `work` in the scratch remote carrying `files`; returns its head sha. */
+function pushWork(remoteDir, files) {
+  const d = mkdtempSync(join(tmpdir(), "merge-after-review-work-"));
+  execFileSync("git", ["clone", "-q", remoteDir, d]);
+  const git = (...a) => execFileSync("git", ["-C", d, "-c", "user.name=test", "-c", "user.email=test@example.com", ...a], { encoding: "utf8" });
+  git("checkout", "-q", "-b", "work");
+  for (const [path, body] of Object.entries(files)) { mkdirSync(dirname(join(d, path)), { recursive: true }); writeFileSync(join(d, path), body); }
+  git("add", "-A"); git("commit", "-q", "-m", "work"); git("push", "-q", "origin", "work");
+  const head = git("rev-parse", "HEAD").trim();
+  rmSync(d, { recursive: true, force: true });
+  return head;
+}
+
+test("a reviewed, green change that adds evidence to the repo is refused and never merges", () => {
+  const { remoteDir, cloneDir } = makeBareRemoteAndClone("unclean");
+  const head = pushWork(remoteDir, { "evidence/shot.png": "x", "src/a.ts": "export const a = 1;\n" });
+  const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
+  try {
+    const r = spawnSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /refused — this change leaves in the repo what does not belong there:\n\s+evidence: evidence\/shot\.png/);
+    assert.equal(existsSync(join(binDir, "merge-args")), false, "gh pr merge is never reached");
+  } finally {
+    rmSync(cloneDir, { recursive: true, force: true });
+    rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
+test("after the merge, a preview branch carrying the merged pull request's commits is retired", () => {
+  const { cloneDir, head } = makeBareRemoteAndClone("retire");
+  const binDir = mkdtempSync(join(tmpdir(), "merge-after-review-bin-"));
+  makeFakeGhBin(binDir, JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", ...reviewed(head) }));
+  // The same stub, answering the REST reads branch-retire makes and recording its delete.
+  const pull = JSON.stringify({ number: 9, state: "closed", merged_at: "2026-12-03", head: { ref: "claude/nav", sha: head } });
+  const view = readFileSync(join(binDir, "gh"), "utf8");
+  writeFileSync(join(binDir, "gh"), `#!/usr/bin/env bash
+if [ "$1" = api ]; then
+  case "$*" in
+    *"-X DELETE"*) echo "$*" >> "$(dirname "$0")/deleted"; exit 0 ;;
+    *contents/.repo-clean.json*) echo "HTTP 404: Not Found" >&2; exit 1 ;;
+    *"page=2"*) echo '[]' ;;
+    *repos/owner/repo/branches*) echo '[{"name":"main","commit":{"sha":"m"}},{"name":"preview/nav-1","commit":{"sha":"${head}"}}]' ;;
+    *repos/owner/repo/pulls/9/commits*) echo '[{"sha":"${head}"}]' ;;
+    *repos/owner/repo/pulls/9*) echo '${pull}' ;;
+    *repos/owner/repo/commits/${head}/pulls*) echo '[${pull}]' ;;
+    *repos/owner/repo) echo '{"default_branch":"main"}' ;;
+    *) echo "no route $*" >&2; exit 1 ;;
+  esac
+  exit 0
+fi
+${view.split("\n").slice(1).join("\n")}`);
+  try {
+    const out = execFileSync("node", [scriptPath, "--pr", "owner/repo#9", "--repo", cloneDir], { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` } });
+    assert.match(out, /merged owner\/repo#9/);
+    assert.match(out, /retired 1 branch\(es\): preview\/nav-1/);
+    assert.match(readFileSync(join(binDir, "deleted"), "utf8"), /-X DELETE repos\/owner\/repo\/git\/refs\/heads\/preview\/nav-1/);
+  } finally {
+    rmSync(cloneDir, { recursive: true, force: true });
+    rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
+test("a verdict with no timestamp ranks oldest, whatever order GitHub lists the posts in", () => {
+  const yes = `${heading()}\n\n0 red.\n\nmerge: yes`, no = `${heading()}\n\n1 red.\n\nmerge: no`;
+  const items = [post(no, "MrJarrad", "2026-10-18T17:00:00Z"), { ...post(yes), at: undefined }, post(yes, "MrJarrad", "2026-10-18T16:00:00Z")];
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) assert.equal(read(...order.map((i) => items[i]))?.verdict, "no", order.join());
+  assert.equal(read(post(yes, "MrJarrad", "2026-10-18T16:00:00Z"), { ...post(no), at: undefined })?.verdict, "yes");
 });

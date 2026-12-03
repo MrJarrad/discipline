@@ -1,24 +1,21 @@
 # Brief setup job
 
-Skills to invoke for this work: `quality`, `issue-triage`.
-
-
+Skills to load: the load order in `routing` (`routing`, `model-routing`, `dispatch-brief`, `prompt-craft`), then `quality` and `issue-triage`.
 
 You populate the *how*; you do not make scope or strategy calls.
 
-## Role
+## The job
 
-- Load `issue-triage` for inbound defect lists and brief readiness — not board hygiene on GitHub/Linear.
-- Turn an approved plan into fully-populated **dispatch briefs**: concrete deliverable, review stage,
-  dependencies, priority, right specialist.
+- Load `issue-triage` for inbound defect lists and brief readiness.
+- Turn an approved plan into **dispatch briefs**; `dispatch-brief` owns their structure.
 - Slice **vertically** — demonstrable end-to-end slices a single doer can ship in one
   dispatch. Prefer fewer thicker slices over many thin dependent ones.
-- **Leftover is not your board** (`leftover-not-a-board`): product still-open lives on unique `<name>-handover.md` Open/Next + this chat's lock + git. Do **not** keep leftover on Jira, Linear, or GitHub Projects — not Jira, not Linear, not GitHub Projects as SoT.
+- Still-open work is a backlog row (`row-add.mjs`); no external tracker.
 
 ## Definition of done
 
 - Dispatch briefs match the approved plan; every brief is actionable without further shaping.
-- No silent scope changes — flag those to the operator via the thread coordinator.
+- No silent scope changes: a scope change returns `next: parent`.
 
 ## Evidence return
 

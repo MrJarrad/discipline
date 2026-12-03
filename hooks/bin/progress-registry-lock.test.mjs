@@ -1,7 +1,6 @@
 // Tests for `withRegistryLock` — the fix for bugs found running 1.98.0
-// (2026-09-28): finished lanes never removed from the registry, and 15/30-min
-// warnings re-firing on every prompt/tool call despite `fired` being
-// recorded. Root cause: every writer (register, check, cleanup) did an
+// (2026-09-28): finished lanes never removed from the registry. Root cause:
+// every writer (register, cleanup) did an
 // unsynchronized loadRegistry -> mutate one row -> saveRegistry(whole array)
 // against ONE shared file, while many of these run as genuinely concurrent
 // OS processes (background lanes finishing, PostToolUse firing on every tool
@@ -37,7 +36,7 @@ function writeRacerScript(dir) {
     `
 import { loadRegistry, saveRegistry, upsertLane, withRegistryLock } from ${JSON.stringify(join(here, "progress-registry.mjs"))};
 const [, , mode, registryPath, rowPath] = process.argv;
-const lane = { path: rowPath, dispatchedAt: Date.now(), lastMtime: null, fired: [] };
+const lane = { path: rowPath, dispatchedAt: Date.now() };
 if (mode === "unsynced") {
   const entries = loadRegistry(registryPath);
   saveRegistry(upsertLane(entries, lane), registryPath);

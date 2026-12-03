@@ -139,14 +139,14 @@ wrapping change; user zoom still works.
 
 **Acceptance criterion:** lab measurement on UI work — LCP ≤2.5s, CLS ≤0.10, INP ≤200ms at
 p75 — with numbers attached to the change. Field CrUX and release-gate budgets stay
-release-only; **engineer and reviewer** must cite lab CWV on UI diffs; unmeasured is not-done.
+release-only; the build cites lab CWV on UI diffs (`quality` § UI diffs); unmeasured is not-done.
 
 - **DO:** on UI changes, run lab CWV (Lighthouse, WebPageTest, or equivalent) and attach
   p75 numbers vs the thresholds above; wire `web-vitals` field reporting at release.
 - **DON'T:** *"the site feels fast"* — the exact unfalsifiable-performance-claim reasoning
   the report calls out; without measurement, every performance claim on the surface is
   unverifiable by construction.
-- **Lab job (UI diffs):** engineer/reviewer duty — attach numbers or BLOCK. **Field job
+- **Lab job (UI diffs):** attach numbers or BLOCK. **Field job
   (release):** `web-vitals` reporting + budget in release gate — not every PR.
 
 ### Law 10 — Video colour metadata + audio loudness (§6 #10, §E)
@@ -176,8 +176,8 @@ to the fastest motion, capped concurrent video decode, first-frame posters): `me
   `drag`) on both browsers; attach every count to the evidence return.
 - **DON'T:** *"it loaded fine when I looked at it"* — a look pass proves nothing the probe
   doesn't already measure at 0.
-- **Runtime job, not grep-checkable** — `media-load-probe.mjs` is the mechanism; engineer
-  and reviewer both run it on any media-touching diff.
+- **Runtime job, not grep-checkable** — `media-load-probe.mjs` is the mechanism; the
+  build runs it on any media-touching diff.
 
 ---
 
@@ -186,7 +186,7 @@ to the fastest motion, capped concurrent video decode, first-frame posters): `me
 Laws 1, 10 and 11 need a **runtime measurement job** (throttled trace / Lighthouse for LCP
 hero priority; `ffprobe`/`ffmpeg` pipeline assertions for video colour/loudness;
 `media-load-probe.mjs` for empty-visible-media) that does not exist yet as automated CI.
-**Law 9 lab CWV on UI diffs** is engineer/reviewer duty now — attach lab numbers (unmeasured is not-done);
+**Law 9 lab CWV on UI diffs** is the build's duty now — attach lab numbers (unmeasured is not-done);
 field CrUX + release-gate budgets stay release-only. This round intentionally does not
 build full field CWV CI — see `hooks/scripts/technical-design-check.mjs` for the grep-lane that
 covers laws 2 (partial), 4, 5 (partial), 6, 7, 8. Building the field/runtime release job is

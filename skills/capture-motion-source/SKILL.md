@@ -66,9 +66,9 @@ method, and add a playbook for it while the mechanics are fresh.
 ## Pipeline (source-agnostic)
 
 1. **Acquire the most data-like form.** Ranked: machine-readable export > editor
-   DOM/API read > frame-sampled pixels. Ask the operator for an export when
-   sign-in gates it — but don't stall on the ask; decode what's reachable and
-   upgrade when the export lands.
+   DOM/API read > frame-sampled pixels. When sign-in gates an export, list the operator's
+   export as an open item; don't stall on it: decode what's reachable and upgrade when
+   the export lands.
 2. **Inventory** — layers, stack order, playback order, stage anatomy.
 3. **Decode timings** — parsed values where possible; measured geometry (timeline
    rulers, frame indices) otherwise. Every number traces to a parse or a
@@ -93,7 +93,7 @@ method, and add a playbook for it while the mechanics are fresh.
   receiver states which they used.
 - **Code (CSS/WAAPI/JS)** — beziers map 1:1 to `cubic-bezier()`; staggers become
   delays; scale-from-center needs explicit `transform-origin`. Composited
-  transforms + opacity only — anything else is a `motion-craft` review flag.
+  transforms + opacity only — anything else is a `motion` review flag.
   Springs don't map to CSS beziers: keep spring params and target WAAPI/JS, or
   fit a bezier and label it a fit.
 - **Remotion** — frames at the composition fps: `interpolate()` +

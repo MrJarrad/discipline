@@ -37,11 +37,11 @@
    Usage:
      node thread-end.mjs --session-dir <path> --vault <root> --id <PREFIX-n>
        --text "<full replacement row text>"
-       [--evidence <dir>] [--pr <owner/repo#n>] [--helper <session id>[,<id>…]] [--dry-run]
+       [--evidence <dir>] [--pr <owner/repo#n>] [--dry-run]
        [--then-merge <owner/repo#n> --repo <path> [--then-build]]
 */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canMerge, gateRunTail, trustedLogins } from "./merge-after-review.mjs";
@@ -51,15 +51,6 @@ import { acquireVaultLock, highestUsed, remoteTexts } from "./lib/row-alloc.mjs"
 import { isStruckRow } from "./queue-write-check.mjs";
 import { discoverFiles, parseId, tableRows } from "./lib/queue-ids.mjs";
 import { resolveVaultRoot } from "./lib/vault-root.mjs";
-
-/* DISC-325: the ordered calls that archive landed sessions in the turn the lane lands. A script cannot make the MCP calls, so
-   it prints them: every get_session first, then every archive_session. */
-export function archiveSequence(ids, scriptDir) {
-  return [
-    ...ids.map((id) => `  1. get_session ${id}`),
-    ...ids.map((id) => `  2. archive_session ${id}`),
-  ];
-}
 
 export function parseArgs(argv) {
   const out = {};
@@ -289,13 +280,6 @@ function main() {
 
   // The files are written and checked; the lock guards only that window, not git.
   releaseLock();
-
-  // DISC-268: a helper whose work this call lands is recorded for the helper sweep (--landed), which archives it.
-  if (args.helper && args.helper !== true) {
-    const ids = String(args.helper).split(",").map((x) => x.trim()).filter(Boolean);
-    appendFileSync(join(args["session-dir"], "landed-helpers"), ids.map((id) => `${id}\n`).join(""));
-    console.log(`thread-end: ${ids.join(", ")} landed — archive now, this turn (the sweep reads ${join(args["session-dir"], "landed-helpers")} with --landed as the backstop). Step 1 for every session in parallel, then 2; stop on a refusal and name it:\n${archiveSequence(ids, scriptDir).join("\n")}`);
-  }
 
   // 4. Commit + push (queue file + evidence dir only, never a broad add).
   try {

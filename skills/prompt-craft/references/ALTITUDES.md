@@ -1,16 +1,14 @@
 # prompt-craft — both altitudes and the slicing rule in full
 
-SKILL.md keeps the one rule, the altitude choice and the mechanism rule; this file is the shared foundations, both altitude templates in full, the skills-not-around-them guidance, the good-vs-bad test and the vertical-slicing rule. Nothing here was rewritten — it is the 1.78.0 body, moved.
-
 ## Shared foundations (both altitudes)
 
-Grounded in Anthropic's prompt-engineering guidance (see [references/RESEARCH.md](references/RESEARCH.md) for full sourcing):
+Grounded in Anthropic's prompt-engineering guidance (sourcing: [RESEARCH.md](RESEARCH.md)):
 
 1. **Colleague test — the golden rule.** Would a minimally-briefed teammate execute this without asking a question? If they'd be confused, the model will be too. First line = a one-sentence *job to be done*.
 2. **Give context *and motivation*, then stop.** 1–3 sentences of "why this matters" targets the output. Don't bury actionable lines inside a stakeholder narrative — the agent can't reliably tell inspirational from actionable. Constraints stay token + rule, first, at the altitude they apply — anything past that is over-explain (`state-the-rule`).
-3. **Examples lock format and decisions.** 3–5 relevant, *diverse* examples beat prose — include one happy path, one edge case, and one counter-example ("bad output looks like…"). Near-duplicate examples cause overfitting.
+3. **Examples lock format and decisions.** In a standalone prompt, 3–5 relevant, *diverse* examples beat prose: one happy path, one edge case, one counter-example. A dispatch brief takes at most one DO/DON'T pair (`dispatch-brief`).
 4. **Separate the sections.** Keep instructions, context, inputs, and criteria in distinct blocks (headings or XML tags) so data isn't read as a constraint and vice-versa.
-5. **Assign a role** = expertise + priorities + boundaries (not just "you are an expert").
+5. **Name the job** and its priorities and boundaries (`dispatch-brief` § Job + model); never a persona.
 6. **State success criteria and ask it to self-check** against them before finishing. "Think hard" with no verification buys verbosity, not correctness.
 ## Altitude 1 — the EXECUTION work order
 
@@ -23,7 +21,7 @@ Make the doer's behavior unambiguous, verifiable, scoped, and hard to creatively
 - **Phase it when steps depend on each other** — foundation → core → interface → polish; agents execute sequentially and fail if a dependency isn't laid first.
 - **Keep it atomic** — one agent session's worth. "Build the whole dashboard" is over-scoped; slice it (see the Slicing section below).
 
-Full skeleton + a worked before/after in [references/TEMPLATES.md](references/TEMPLATES.md).
+Full skeleton + a worked before/after in [TEMPLATES.md](TEMPLATES.md).
 ## Altitude 2 — the wide STRATEGY brief
 
 Invite high-quality exploration without pre-deciding the answer. The shape the operator called "an excellent research prompt":
@@ -43,14 +41,14 @@ a named alternative.
 ## Brief to skills, not around them
 
 **Three-layer briefs:** always-on holds the floor; skills hold method (load **whole**, no
-cherry-pick); the brief is this job only — what, why, refs, lock table, skill **names**,
-three footnotes. Never paste skill bodies into a dispatch.
+cherry-pick); the brief is this job only — what, why, refs, lock table, skill **names**.
+Never paste skill bodies into a dispatch.
 
 The doer's skills are part of the brief's context — a skilled doer already carries the
 *method*. The brief's job is to supply what the skills cannot know: the question, the
 constraints, the context pointers, the success criteria.
 
-- **Never restate a skill's procedure in the brief.** If the researcher has
+- **Never restate a skill's procedure in the brief.** If the job loads
   `research-synthesis`, the brief does not say "decompose the question, run multiple
   searches, cross-verify claims" — that's the skill talking, duplicated at extra token
   cost. Restated method also *steers*: the doer follows your paraphrase instead of the
@@ -64,18 +62,18 @@ constraints, the context pointers, the success criteria.
 - **Name a skill only to disambiguate, never to instruct.** "This is a
   research-synthesis-shaped question" is fine when two skills could plausibly fire;
   walking through the skill's steps is not.
-- **Per-role default altitudes.** Researcher and designer briefs default to Altitude 2
-  (the open question + evidence/eval criteria — their skills carry the how). Engineer
-  work orders default to Altitude 1 — but even there, specify interfaces/constraints/
-  acceptance, not the method their discipline skills (test-first, diagnosing-bugs)
-  already govern.
+- **Default altitudes by job.** Research and design briefs default to Altitude 2 (the open
+  question plus evidence criteria; the skills carry the how). Build briefs default to Altitude 1:
+  interfaces, constraints and acceptance, not the method `test-first` or `diagnosing-bugs` already govern.
 ## How to tell a good prompt from a bad one
 
 - **Good execution prompt:** a teammate could run it without questions; "done" is a pass/fail check; two competent implementers would converge on the same output.
 - **Bad execution prompt:** you can't write ACs without inventing requirements; "done" is a guess; two implementers would diverge. Vibe words ("clean", "modern", "robust", "make it great") with no operational meaning.
 - **Good strategy brief:** poses the decision, states givens, invites the unknown, asks for options.
 - **Bad strategy brief:** pre-decides the answer then asks the agent to "evaluate" it; slices the big question into a narrow sub-query.
-## Slicing the work: vertical, not horizontal (absorbed from paperclip-task-setup)
+- **Ambiguous ask** ("write a prompt to make the app better"): name the altitude decision, refuse vibe words, and pull for the missing specifics (execution: deliverable and ACs; strategy: the decision, givens and criteria).
+- **An operator's new-idea question.** DO: "What solution shapes could Canvas take as a starting point? Options, tradeoffs, a recommendation." DON'T: "Does Canvas fit our CMS plan?", a fit-check posed as the question.
+## Slicing the work: vertical, not horizontal
 
 Before writing the brief, decide how many dispatches the plan becomes and what each covers.
 
@@ -85,6 +83,6 @@ Before writing the brief, decide how many dispatches the plan becomes and what e
 
 How to slice: (1) find the user-observable capabilities, not the technical layers; (2) draft each slice as a tracer bullet touching only what makes that one capability real and checkable; (3) sequence, don't parallelize collisions — foundation/prefactor slices go first and blockers are named explicitly (a prefactor slice may ship no user-facing behavior, but must say so rather than disguising a horizontal layer as "foundation"); (4) every slice gets the full brief (acceptance criteria, evidence contract, scope fence, locked decisions); (5) don't over-split — an already-atomic demoable change needs no further slicing.
 
-**Wide refactors** are the exception: one mechanical change whose blast radius breaks every vertical slice at once (rename a shared export, retype a column). Brief as **expand–contract** — expand ticket adds new form beside old; migrate tickets batch by package/directory; contract ticket removes old form last. See `test-first`. Don't disguise a horizontal layer change as a tracer bullet.
+**Wide refactors** are the exception: one mechanical change whose blast radius breaks every vertical slice at once (rename a shared export, retype a column). Brief as **expand–contract** — an expand job adds the new form beside the old; migrate jobs batch by package or directory; a contract job removes the old form last. See `test-first`. Don't disguise a horizontal layer change as a tracer bullet.
 
 Same doctrine as `test-first`, two altitudes: test-first slices a single implementation session; this slices a plan into dispatches.

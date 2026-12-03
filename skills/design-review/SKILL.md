@@ -3,12 +3,12 @@ name: design-review
 description: >-
   Use for a design review, review the experience or user-test this: named tasks,
   heuristic evaluation, and real or synthetic users when the brief names them.
-  Merge review belongs to the reviewer.
+  Whether a change is ready to merge is merge-review.
 ---
 
 # Design Review
 
-Standing **reviewer** and **quality** score **build craft** only — no invented layout,
+The independent review (`merge-review`) and `quality` score **build craft** only — no invented layout,
 copy, or "add a footer." This skill owns **experience judgment**: whether the surface
 serves real tasks, where heuristics fail, and (when the brief names depth) synthetic or
 real-user hypotheses. Recommendations are allowed; **do not patch** unless the operator

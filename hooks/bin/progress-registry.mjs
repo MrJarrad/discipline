@@ -1,14 +1,11 @@
 #!/usr/bin/env node
-/* The lane registry
-   `agent-dispatch-gate.mjs` writes to — makes the 15/30-minute parent-side
-   check need no memory (`progress-hooks` fix round, 2026-09-27, coordinator:
-   "progress-watch.mjs only runs if the parent remembers to start it, which
-   is the exact failure the operator saw. Make it need no memory.").
+/* The lane registry `agent-dispatch-gate.mjs` writes to: the set of in-flight
+   dispatched lanes, so `thread-sweep.mjs` can list and purge them.
 
    One JSON file, one entry per in-flight above-line lane, keyed by its
    progress-file path (the same path `agent-dispatch-gate.mjs` already
    requires and validates at dispatch). A lane is added the moment its
-   dispatch is allowed (no separate "remember to start a watcher" step) and
+   dispatch is allowed and
    removed the moment its doer session ends (`progress-registry-cleanup.mjs`,
    wired to `SubagentStop`) or by `thread-sweep.mjs`'s stale-entry backstop.
 
@@ -26,14 +23,11 @@
      removeLane(entries, path) -> Lane[]   (pure)
      withRegistryLock(mutate, path?) -> mutate's return value
 
-   Lane shape: { path, dispatchedAt, lastMtime: number|null, fired: number[] }
-   — `fired` and `lastMtime` mirror the state `progress-watch.mjs`'s `tick()`
-   already tracks in memory; this registry is that same state, persisted.
+   Lane shape: { path, sessionId, dispatchedAt } (more fields the dispatch gate adds are carried, never read here).
 
    Root cause fixed here (bugs found running 1.98.0, 2026-09-28): every
-   writer — `agent-dispatch-gate.mjs` (register) and the other registry hooks (fire on EVERY tool call, in
-   the parent session AND inside every dispatched doer's own session) and
-   `progress-registry-cleanup.mjs` (SubagentStop) — did an unsynchronized
+   writer, `agent-dispatch-gate.mjs` (register) and
+   `progress-registry-cleanup.mjs` (SubagentStop), did an unsynchronized
    `loadRegistry() -> mutate one row -> saveRegistry(wholeArray)`. With many
    background lanes in flight (a single real session logged 128
    `run_in_background` dispatches) these run as genuinely concurrent OS
@@ -41,11 +35,9 @@
    wins and silently discards every other process's mutation in between —
    a classic lost-update race. Proved directly: 30 processes each adding one
    row to an empty registry via the old unsynchronized pattern left as few as
-   8 of 30 rows. This explains both symptoms: a `SubagentStop` cleanup's
+   8 of 30 rows. This explains a `SubagentStop` cleanup's
    row-removal getting undone by another hook's write that read
-   the registry a moment earlier (rows never removed), and a `fired` update
-   getting reverted by another concurrent write that read the pre-update
-   state for the same row (15/30-minute tiers re-arming on every call).
+   the registry a moment earlier (rows never removed).
    `withRegistryLock` closes the race: an mkdir-based advisory lock (atomic
    file creation, no new dependency) around the read-mutate-write, with a
    bounded synchronous wait and a stale-lock steal so a crashed holder can
@@ -61,7 +53,7 @@ export function registryPath() {
 
 /* Never throws — a missing or corrupt registry reads as empty, the same
    fail-open posture every other hook in this plugin takes on its own state
-   file (commit-gate's marker, session-journal's journal). */
+   file (commit-gate's marker). */
 export function loadRegistry(path = registryPath()) {
   if (!existsSync(path)) return [];
   try {

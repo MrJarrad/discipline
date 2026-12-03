@@ -37,14 +37,12 @@ flowchart TD
 **`sonnet` is the default for every dispatched doer, of every job shape — a default, not a
 ceiling.** `haiku` covers mechanical work. Any tier, including the top tier (fable/mythos),
 may be dispatched as a child when the job shape calls for it — always justified in the
-brief's `## Interrogated` block naming why this shape needs it. Operator ruling 2026-09-24 (row 130 item 9): *"there shouldn't
-be a ceiling as such, it's more about having a default and using the right model for the
-job"* — picking above sonnet is a job-shape call, not a two-case allowlist.
+brief's `## Interrogated` block naming why this shape needs it.
 
 | Cell | Default pick |
 |---|---|
 | Trivial / mechanical (vault mirror refreshes, routine checks, sweeps) | `haiku` |
-| Standard implement / fix / tests / most PR work | `sonnet` — **one contract unit per job, always** (one export `COMPONENT_SET`, one captured page, one component): a brief covering more than one is **malformed at any model**, never a reason to pick a bigger one (`dispatch-brief`) |
+| Standard implement / fix / tests / most PR work | `sonnet`; a brief covering more than one contract unit is malformed at any model, never a reason to pick a bigger one (`dispatch-brief` § Source contract) |
 | Design/UX **implementation** against a locked Figma/spec | `sonnet` |
 | Design call **judged by eye** (Figma match, motion feel; no locked answer) | hard-work tier, after grilling for the lock; `## Interrogated`: "design call" |
 | **Hard debugging or perf** (cause unknown, reasoning over profiles or traces) | hard-work tier; `## Interrogated`: "hard debug". A fix with a named cause stays `sonnet` |
@@ -52,13 +50,12 @@ job"* — picking above sonnet is a job-shape call, not a two-case allowlist.
 | Surface (before the model) | cloud; local only with a `Local because: (a\|b\|c)` line (`routing` HARD-RULES 9, gate-enforced) |
 | Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy job" (DISC-235) |
 | First slice of a new product or tool | `opus`, `## Interrogated`: "novel architecture, no contract to point at"; later slices return to `sonnet` (`2026-10-09-first-slice-of-a-new-product-is-opus`) |
-| Architecture / coordination | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
+| Architecture | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
 | Independent merge review / refute | hard-work tier; `## Interrogated`: "merge review"; never below the builder's tier |
 | `fable` | outside published copy, only when the hard-work tier is `opus` and it got stuck |
 | Coordination / synthesis | stays on the coordinator's operator-chosen model |
 
-There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). Announce `"job (model): …"`
-with the **actual** chosen model.
+There are no per-role defaults: this tree picks the model for every dispatch (`sonnet` unless the job shape says otherwise). The dispatch label carries the **actual** chosen model (`dispatch-brief` § Job + model).
 
 ## Thread models and the outcome log
 
@@ -74,7 +71,7 @@ never resolves, so it logs a `coordination` row per day and when recycled:
 
 When a dispatch at one tier fails or stalls, escalate by the rule in [references/ESCALATION.md](references/ESCALATION.md), never by retrying the same tier blind.
 
-## Checklist (extends dispatch-brief's eight-item list)
+## Checklist (extends dispatch-brief's checklist)
 
 ```
 [ ] model set explicitly on the dispatch (never inherited)
@@ -93,8 +90,8 @@ the thread's habit. Set it as `effort` on the dispatch; the real levels are `low
 | Effort tier | The work | Model | `effort` |
 |---|---|---|---|
 | **routine** | Known shape, clear answer — mechanical edits, conform passes, a fix with a named cause | cheapest cell that clears the bar (`haiku`/`sonnet`) | `low` |
-| **contested** | Reasonable approaches disagree, or the claim will be argued — design-backed builds, diagnosis, adversarial review | `sonnet`, or `opus` when the cell above already requires it | `medium` — the default |
-| **high-stakes** | Irreversible, cross-repo, or fleet-wide blast radius — releases, architecture, destructive migrations | `opus` — justify | `high` — justify like a model escalation |
+| **contested** | Reasonable approaches disagree, or the claim will be argued — design-backed builds, diagnosis, adversarial review | the cell's model | `medium` — the default |
+| **high-stakes** | Irreversible, cross-repo, or fleet-wide blast radius — releases, architecture, destructive migrations | the cell's model, or the hard-work tier — justify | `high` — justify like a model escalation |
 
 `xhigh`/`max` only when the operator or brief names one.
 
@@ -105,7 +102,7 @@ evidence contract, not a budget.
 
 Model choice is one lever; effort, turn caps, and brief scope are the others.
 
-- **`effort`** — per the tier table above: `low` mechanical, `medium` default, `high` adversarial verify/judge only.
+- **`effort`** — per the tier table above.
 - **Every workflow spec sets `maxTurns`.** `workflow.mjs` defaults an unset agent to 60 turns (and an unset haiku agent to effort `low`) — a backstop, not a substitute for choosing a real number. `"maxTurns": null` must be explicit and is logged as a burn warning.
 - **Scope the brief** so the child finishes in one coherent pass — prefer parallel Agent dispatches over one unbounded mega-agent. Single reviewer/verify pass is the default; multi-judge panels only when the task says thorough/audit.
 - **Commit incrementally** in every implement brief so a long run never strands finished work.
@@ -142,10 +139,3 @@ one expensive model over the whole run.
 ## Resumed context is a hidden token multiplier
 
 Before resuming a long-running agent rather than starting a fresh one, read [references/RESUMED-CONTEXT.md](references/RESUMED-CONTEXT.md).
-
-## Historical burn lesson (2026-07-26)
-
-One day burned heavily with **no turn/scope caps**, serial near-duplicate jobs, and
-session collisions — not because the “wrong tier name” was chosen. Lesson: explicit
-model + scoped briefs + parallel independent dispatches + turn caps + incremental
-commits.

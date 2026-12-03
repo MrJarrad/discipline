@@ -1,7 +1,5 @@
 # issue-triage — the ready-for-agent bar, the brief template and the redirect rules in full
 
-SKILL.md keeps the two rules that stop a bad job opening; this file is the full bar, the categorization and verification steps, the agent-brief template, the out-of-scope knowledge base, redirect rules and the five intake buckets. Nothing here was rewritten — it is the 1.78.0 body, moved.
-
 ## The ready-for-agent bar
 
 A task is ready-for-agent only when all of these are true. If any one is missing, it is **not** ready — say which line failed instead of forcing it through.
@@ -21,26 +19,24 @@ Every task gets exactly one category, because it drives how you verify:
 - **bug** — something is broken. Verify by reproducing it.
 - **enhancement** — new capability or improvement. Verify by confirming feasibility in the repo.
 
-And exactly one state:
+And exactly one outcome:
 
-| State | Meaning |
+| Outcome | What is written |
 |---|---|
-| `needs-triage` | Not yet evaluated |
-| `needs-info` | Waiting on the reporter for missing detail |
-| `ready-for-agent` | Clears the bar above — a doer subagent can pick it up |
-| `ready-for-human` | Needs human judgment a doer subagent shouldn't make alone |
-| `wontfix` | Will not be actioned |
+| Brief ready | The agent brief below; the work goes to a thread or subagent |
+| Needs info | One decision card to the operator with the specific missing detail; a code question is never his, it returns `next: parent` |
+| Rejected | The backlog row flips to `moot (<reason>)` with `thread-end.mjs --backlog`; a rejected enhancement also gets a decision note (below) |
 
-If category and state seem to conflict (e.g., a "bug" that's really a feature request), stop and ask rather than pick one silently.
-## Before recommending a state
+If a report reads as two categories (a "bug" that is really a feature request), take the one that decides how it is verified.
+## Before choosing an outcome
 
-1. **Check for redundancy.** Search the codebase for an existing implementation of the same concept — not just a keyword match on the task title. If it's already built, that's `wontfix` (already implemented), not a fresh ready-for-agent.
-2. **Check the out-of-scope knowledge base** (below) for a prior rejection of the same request. Don't re-litigate a decision that's already been made and recorded.
-3. **Verify the claim.** For a bug, reproduce it or say plainly you couldn't. For an enhancement, confirm it's feasible in this codebase. An unverified bug claim is `needs-info`, never `ready-for-agent` — a strong brief needs a confirmed reproduction or feasibility note, not a hopeful restatement of the report. **A symptom named without its trigger** ("snap", "jump") gets one question first: which action produces it — page change, resize or scroll (s66: "snap" read as a page change when he meant resizing; pf #546 was built on the misread and parked).
-4. **State your recommendation with reasoning**, including what you found in the codebase, and wait for confirmation before writing the final brief when the call is non-obvious. Skip the wait only when the task is already unambiguous or someone has explicitly told you the target state.
+1. **Check for redundancy.** Search the codebase for an existing implementation of the same concept — not just a keyword match on the task title. If it's already built, reject it and point at the existing code.
+2. **Check for a prior rejection**: grep the vault's `projects/<name>/decisions/` for the same request. Don't re-litigate a decision that's already been made and recorded.
+3. **Verify the claim.** For a bug, reproduce it or say plainly you couldn't. For an enhancement, confirm it's feasible in this codebase. An unverified bug claim needs info; it is never brief-ready — a strong brief needs a confirmed reproduction or feasibility note, not a hopeful restatement of the report. **A symptom named without its trigger** ("snap", "jump") gets one question first: which action produces it — page change, resize or scroll (s66: "snap" read as a page change when he meant resizing; pf #546 was built on the misread and parked).
+4. **State the outcome with its reasoning**, including what you found in the codebase, then write the brief.
 ## Writing the agent brief
 
-Every `ready-for-agent` task carries a brief with this shape:
+Every brief-ready task carries a brief with this shape:
 
 ```markdown
 ## Agent brief
@@ -64,45 +60,28 @@ What was confirmed — repro steps, code path, or feasibility note.
 - Suggested testing seam
 
 ### Open questions
-None — or list blockers. If blockers remain, the task is not ready-for-agent.
+None. If blockers remain, the task is not ready.
 ```
 
-If you cannot fill in every section honestly, the task is `needs-info` or `needs-triage` — not `ready-for-agent`. A brief with a blank Verification section, or an Open Questions list that isn't empty, is not a brief; it's a placeholder.
-## The out-of-scope knowledge base
+If you cannot fill in every section honestly, the task needs info. A brief with a blank Verification section, or an Open Questions list that isn't empty, is not a brief; it's a placeholder.
+## Recording a rejection
 
-Rejected enhancement requests are recorded, not silently dropped and not just closed with a one-line comment — otherwise the same idea resurfaces every few months and gets re-litigated from scratch.
+A rejected enhancement is recorded, not silently dropped, so the same idea is not argued again from scratch.
 
-**When to write an entry:** only on `wontfix` for an **enhancement**. Never for bugs, never for already-implemented requests (those point at the existing code, they don't need a rejection record), never for "not now" deferrals that aren't actually decided against.
+**When:** only for a rejected **enhancement**. Never for bugs, never for already-implemented requests (those point at the existing code), never for a "not now" deferral that is not decided against.
 
-**Where:** one markdown file per rejection, in a durable location in the repo (e.g. `.out-of-scope/`) — durable meaning it survives the task being closed or archived, and future triage passes can search it before recommending a state.
-
-**Shape of an entry:**
-
-```markdown
-# <Short title>
-
-**Rejected:** YYYY-MM-DD
-**Task:** <id, if applicable>
-## Request
-What was asked.
-## Reason
-The load-bearing rationale — why this won't be actioned.
-## Alternatives considered
-If any.
-```
-
-Link the entry from the closing comment so the decision and its reasoning travel together.
+**Where:** a project decision note filed with `vault-write` (`projects/<name>/decisions/`), stating the request, the load-bearing reason and any alternatives considered. The backlog row's `moot (…)` status names the note.
 ## When to redirect instead of triage
 
 Not every request that lands in your lap is a task to triage:
 
 - **If someone is asking you to actually do the work** ("implement this," "fix the bug now"), that's execution, not triage — stay in your job and hand off to the appropriate doer skill instead of triaging first.
 - **If the task is already well-formed** — clear goal, ACs, right job, scoped, dependencies noted — don't manufacture objections or extra process. Confirm it clears the bar and pass it through.
-- **If the request needs fleshing out** before it can be verified at all (vague goal, no reproduction steps, unclear scope), that's a `needs-info` state with specific questions for the reporter — not a guess at what they meant.
+- **If the request needs fleshing out** before it can be verified at all (vague goal, no reproduction steps, unclear scope), that is the needs-info outcome with the specific question, not a guess at what they meant.
 ## Resuming a triage in progress
 
-If prior triage notes exist on the task, read them first. Don't re-ask questions the reporter already answered. Check for new activity since the last pass and present the updated picture before recommending a state change.
-## Intake classification: the five buckets (absorbed from capture-routing)
+If prior triage notes exist on the task, read them first. Don't re-ask questions the reporter already answered. Check for new activity since the last pass and work from the updated picture.
+## Intake classification: the five buckets
 
 A raw capture — quick-add, dictated thought, half-formed sentence — gets exactly one primary classification before it becomes work:
 
@@ -112,4 +91,4 @@ A raw capture — quick-add, dictated thought, half-formed sentence — gets exa
 - **task** — a concrete, already-actionable unit of work.
 - **question** — genuinely ambiguous; needs one clarifying question back to the capturer first.
 
-If a capture could be two buckets, pick the one that determines how it gets verified (a bug is verified by reproducing it; research by finding an answer) — the same category-before-state discipline this skill applies to inbound issues, one step earlier. Classify, state a one-line why (the single strongest signal), and propose the route for the operator to accept.
+If a capture could be two buckets, pick the one that determines how it gets verified (a bug is verified by reproducing it; research by finding an answer) — the same category-first discipline this skill applies to inbound issues, one step earlier. Classify, state a one-line why (the single strongest signal), and route it (`skills/routing/references/OPERATOR-REPLIES.md` § Route by reflex); only a `question` goes back to the capturer, as one question.

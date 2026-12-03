@@ -1,32 +1,23 @@
 ---
 name: issue-triage
 description: >-
-  Use for "there are discrepancies", "I noticed some issues", "a couple of things
-  are off", or a defect list from the operator or an audit: verify each claim,
-  then write a testable brief or record the rejection.
+  Use for "I noticed some issues", "a couple of things are off", or a defect
+  list from the operator or an audit: verify each claim, then write a testable
+  brief or record the rejection. Measuring a build against its design is
+  audit-build.
 ---
 
 # Issue Triage
 
-Every task that reaches a doer subagent must clear a quality bar first. This skill is that gate: it turns a raw request into either a **ready-for-agent brief**, a **redirect for more information**, or a **durable out-of-scope record** — never a silent drop and never a guess dressed up as clarity.
+Every task that reaches a doer subagent must clear a quality bar first. This skill is that gate: it turns a raw request into either a **ready-for-agent brief**, **one question for the missing detail**, or a **recorded rejection** — never a silent drop and never a guess dressed up as clarity.
 
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before triaging.
 
 ## Part-name fidelity before a job opens
 
-Before a job opens on a feedback row that names a physical/visual part or element,
-resolve the term against the project glossary (`define-terms`) and quote it back to the
-operator using **the name of the actual thing, wherever it's defined** — a layer,
-component, class, token, style, or file — a confirmation is one line, never a question
-menu. Never substitute the nearest-sounding existing name (ring/rim/lip/edge can be
-different things); if the glossary doesn't already have their term, ask "which one?" —
-don't guess it from a screenshot (hoverboard 2026-09-08). A feedback row about a
-property the operator could settle in one line — a material or physical part, a code
-convention, a library or approach, a behaviour, content, a data shape, a naming
-choice — routes through `grilling`'s assumption gate before a job opens.
-
-- **DO:** "Row 4: `disc` edge (operator: 'the part that peeks out of the thruster')"
-- **DON'T:** "Row 4: ring rim smoothing"
+A feedback row that names a physical or visual part resolves the name through
+`define-terms` (§ Part names) before a job opens. A row about a property the operator
+could settle in one line goes through `grilling` § Assumption gate first.
 
 **Crop before job.** Before a feedback row opens a job, reproduce the operator's framing —
 crop, viewport, lighting mode — and name the part visible in it. When an ask can move two
@@ -65,11 +56,8 @@ An issue is ready when the claim is verified, the fix is testable, and the brief
 contract rather than restating it. Anything short of that is triaged further or written up
 as a rejection with the reason — never handed to an agent as-is.
 
-The full bar, how to categorize before verifying, what to check before recommending a
-state, the agent-brief template, the out-of-scope knowledge base, the redirect rules, how
-to resume a triage in progress, and the five intake buckets:
+The full bar, the categories and outcomes, the checks before an outcome, the agent-brief
+template, how a rejection is recorded, the redirect rules and the five intake buckets:
 [TRIAGE-PROCEDURE.md](references/TRIAGE-PROCEDURE.md).
-
-Read [DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
 
 Turning an approved plan into dispatch briefs: [BRIEF-SETUP.md](references/BRIEF-SETUP.md).

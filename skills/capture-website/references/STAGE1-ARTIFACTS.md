@@ -1,7 +1,5 @@
 # What Stage 1 banks
 
-Moved verbatim from `skills/capture-website/SKILL.md` (DISC-351 step 8); the skill points here.
-
 What Stage 1 banks:
 
 - **Screenshots** — desktop 1440 + mobile 390, every viewport-height scroll position

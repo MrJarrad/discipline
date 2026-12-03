@@ -21,7 +21,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { discoverFiles, tableRows } from "./queue-ids.mjs";
 import { parseBacklog, parseStatus } from "../list-drift-check.mjs";
-import { isReleaseOnlyAsk } from "./release-only-ask.mjs";
 
 export const COLUMNS = ["idea", "backlog", "progress", "review", "done"];
 export const SET_STATES = { ready: { status: "review", assignee: "Jarrad" }, yours: { status: "progress", assignee: "Jarrad" }, claude: { status: "progress", assignee: "Claude" }, done: { status: "done" } };
@@ -86,7 +85,7 @@ export function vaultRows(vault, prefixes) {
       for (const r of tableRows(text)) {
         if (r.prefix !== prefix) continue;
         const c = r.line.split("|").slice(1, -1).map((x) => x.trim());
-        const open = !r.struck && !isReleaseOnlyAsk(c[1] || "", c.slice(2).join(" ")), prev = rows.get(r.id);
+        const open = !r.struck, prev = rows.get(r.id);
         /* a queue ask is the operator's: open -> review; struck -> it no longer holds the card (the backlog row, when there is one, decides) */
         if (open) rows.set(r.id, { ...(prev || {}), id: r.id, want: "review", closed: false, ask: true, inFlight: false, title: prev?.title || plainTitle(c[1] ?? ""), project, file: e.queue });
         else if (!prev) rows.set(r.id, { id: r.id, want: "done", closed: true, ask: false, inFlight: false, title: plainTitle(c[1] ?? ""), project, file: e.queue });

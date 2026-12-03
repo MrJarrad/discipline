@@ -1,9 +1,6 @@
 # reviewer — the two-axis review in full
 
-`skills/merge-review/SKILL.md` names the two axes, what each one answers, and that they are never
-merged. This file is the full procedure: every standards-axis check, every spec-axis
-check, and the structure check. Nothing here was rewritten — it is the 1.78.0
-`skills/merge-review/SKILL.md` body, moved.
+The two axes in full: every standards-axis and spec-axis check. The structure check is in `SKILL.md` § Structure check.
 
 ## Two-axis review (parallel, never merged)
 
@@ -38,24 +35,12 @@ Sources, in order:
 2. Shaped project doc / plan / issue referenced in commits or brief
 3. If no spec exists — report "no spec available"; do not invent requirements
 
-**The locked table is the spec** — not the engineer's self-narrowed slice. Whole-surface
+**The locked table is the spec** — not the builder's self-narrowed slice. Whole-surface
 locks (e.g. site-wide) mean **every instance**. A subset of a whole-surface lock is a **red
 finding — spec incomplete**, quoting the missing rows. If you **observe** a lock-row miss,
 it is red: **noted without failing is not a clear review**. If your brief is missing
-session-lock rows you can see, that is red — thread malformation; name **next: engineer**
+session-lock rows you can see, that is red — thread malformation; name **next: build**
 (`resume`) with the gaps.
-
-### Structure check
-
-**Structure check — how the value is produced.** Pixel-identical is necessary, not sufficient.
-For each locked value and each export node: grid container vs arithmetic, token vs literal,
-component instance vs inline, blend node placement, and names against the export. A right number
-by the wrong mechanism is a red finding — **"mechanism mismatch"**. Under a Source contract, walk
-the export node by node against the built page; the engineer's deviation table is input, never
-the walk.
-
-On every UI review, run `audit-build`'s "Mechanism, not lookalike" and "Names are audited too"
-sections against the touched surface.
 
 Report: (a) requirements missing or partial; (b) scope creep not in brief; (c)
 implementations that look wrong vs spec. Quote the spec line for each finding.

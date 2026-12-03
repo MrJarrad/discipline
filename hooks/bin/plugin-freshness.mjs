@@ -1,13 +1,10 @@
 #!/usr/bin/env node
-/* SessionStart + Stop — s79 (operator, doc comment 2026-11-12: "do we have a similar mechanic for using the need from you
-   doc vs inline? it's not been what the last couple of session automatically did"). The cloud container loaded plugin
-   1.181.0 while main was 1.198.0, so every newer rule and hook was missing and nothing said so. This makes staleness loud
-   and blocking instead of a line the parent may skip:
+/* SessionStart — s79: the cloud container loaded plugin 1.181.0 while main was 1.198.0, so every newer rule and hook was
+   missing and nothing said so. This makes staleness loud:
      start  compares the loaded plugin version with the newest release and, when older, writes ~/.claude/plugin-stale.json
             and prints a warning (additionalContext) with the exact update commands; current -> removes the marker.
-     stop   blocks a status reply (a `## Needed from you` heading or the `Full list:` line) once while the loaded version
-            is still older than the recorded release and the reply does not already say so. DISC-342 (operator s95): the Claude app has no
-            /reload-plugins, so nothing here asks the operator for a reload or a queue row; the next fresh session picks the release up.
+            DISC-342 (operator s95): the Claude app has no /reload-plugins, so nothing here asks the operator for a reload;
+            the next fresh session picks the release up.
    The newest release comes from DISCIPLINE_LATEST_VERSION, else a 4 s fetch of the repo's plugin.json
    (DISCIPLINE_LATEST_URL overrides), else the marketplace clone on disk: the clone can be as stale as the cache (the s79
    case), so it is only the offline fallback. Unreadable -> silent, nothing claimed.
@@ -19,7 +16,7 @@
    directory take effect the moment it reads them, and the injected text says the newer files win. The full delta is injected once
    per latest version (marker field `injected`); later wakes get the short line, which still names the path (compaction safe).
    SELF-CONTAINED (node built-ins only): a stale cache loads none of this plugin's hooks, so the vault's own
-   .claude/settings.json runs a copy of this file for SessionStart and Stop. Any error -> silent exit 0.            */
+   .claude/settings.json runs a copy of this file for SessionStart. Any error -> silent exit 0.            */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -29,7 +26,6 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MARKER = () => join(homedir(), ".claude", "plugin-stale.json");
 const DEFAULT_URL = "https://raw.githubusercontent.com/MrJarrad/discipline/main/.claude-plugin/plugin.json";
-const STATUS = /^##\s+Needed from you\b|^Full list:/m;
 const FIX = "claude plugin update discipline@discipline (puts the release on disk; the next fresh session picks it up)";
 
 const readVersion = (p) => { try { return JSON.parse(readFileSync(p, "utf8")).version || null; } catch { return null; } };
@@ -113,23 +109,6 @@ async function start() {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: ctx } }));
 }
 
-function stop() {
-  let input; try { input = JSON.parse(readFileSync(0, "utf8")); } catch { return; }
-  if (input.stop_hook_active || !input.transcript_path || !existsSync(MARKER())) return;
-  let m; try { m = JSON.parse(readFileSync(MARKER(), "utf8")); } catch { return; }
-  const loaded = loadedVersion();
-  if (!loaded || !m.latest || !older(loaded, m.latest)) return;
-  let final = null;
-  for (const line of readFileSync(input.transcript_path, "utf8").split("\n")) {
-    if (!line) continue;
-    let e; try { e = JSON.parse(line); } catch { continue; }
-    const c = e.message?.content;
-    if (e.type === "user" && !(Array.isArray(c) && c.some((b) => b?.type === "tool_result"))) final = null;
-    else if (e.type === "assistant") { const t = typeof c === "string" ? c : (Array.isArray(c) ? c : []).filter((b) => b?.type === "text").map((b) => b.text).join("\n"); if (t.trim()) final = t; }
-  }
-  if (final && STATUS.test(final) && !final.includes(loaded)) process.stdout.write(JSON.stringify({ decision: "block", reason: `Stop check: ${message(loaded, m.latest, existsSync(join(CACHE(m.latest), "CHANGED.txt")) ? CACHE(m.latest) : null)} State the gap in this status reply in one plain line (discipline ${loaded} loaded, ${m.latest} released, the next fresh session picks it up); it is not a queue row and asks nothing of the operator.` }));
-}
-
 if (process.argv[1]?.endsWith("plugin-freshness.mjs")) {
-  try { process.argv[2] === "stop" ? stop() : await start(); } catch { /* silent */ }
+  try { if (process.argv[2] === "start") await start(); } catch { /* silent */ }
 }

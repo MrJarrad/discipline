@@ -1,6 +1,6 @@
 # capture-figma — steps 1-4, the layer model and the tool-call order
 
-The operator rulings from the 2026-07-25 training sessions: the architecture read, pages/assets/variables/styles, sections and frames, frames pt2 and components, the four-layer model, the within-Step-2 tool-call order, component anatomy, reading a page layout, and the both-directions cross-check. Nothing here was rewritten — it is the 1.78.0 SKILL.md body, moved.
+The operator rulings from the 2026-07-25 training sessions: the architecture read, pages/assets/variables/styles, sections and frames, frames pt2 and components, the four-layer model, the within-Step-2 tool-call order, component anatomy, reading a page layout, and the both-directions cross-check.
 
 ## Step 1: architecture read — before any value capture
 
@@ -297,7 +297,7 @@ screenshots (after variables/styles/metadata, once real dimensions are in hand).
      same tool Step 4 already uses for composition/copy reads.
   2. **Figma REST images endpoint** when `FIGMA_TOKEN` is available (Cloud Environment
      secret) and the MCP tool isn't: `GET https://api.figma.com/v1/images/:file_key?ids=<node-id>&format=png&scale=2` —
-     equivalent to `scripts/figma-node.mjs image <fileKey> <nodeId>` (see the REST node
+     equivalent to `figma-node.mjs image <fileKey> <nodeId>` (see the REST node
      job above).
 - **Naming — same stem as the JSON, `.png` suffix.** `<frame-slug>.json` →
   `<frame-slug>.png`. A brief-named component's render appends the component slug:

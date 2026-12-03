@@ -174,7 +174,7 @@ markup dropped onto a page (design-craft's composition rule). The portfolio site
 ## Application UI: the panel kit (ruling `2026-10-15-application-ui-uses-panel-kit`)
 
 Any application-style UI (review try-out panels and pills on the portfolio such as A/B/C switches, Light/Dark pill, sound knobs and glow
-toggles; Canvas; future tools) uses the panel kit in `@jhd/design-system` (`src/panel-kit.css`, owned by the Canvas session). Not the
+toggles; Canvas; future tools) uses the panel kit in `@jhd/design-system` (`src/panel-kit.css`, owned by the Canvas project). Not the
 site's own visitor-facing UI: Action and Badge stay there. While the kit is in build, use the components that exist. Where a needed one is
 missing the builder follows the panel-kit patterns (tokens, `vp*` structure, naming) and EITHER builds it properly into the kit, OR, when
 that is too big for the job, adds a Canvas backlog row (`projects/canvas/canvas-backlog.md`, CV prefix, via `row-add.mjs`) naming the

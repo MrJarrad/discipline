@@ -9,15 +9,6 @@ import { replaceRowById } from "./thread-end.mjs";
 import { isStruckRow } from "./queue-write-check.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
-
-test("House rules: never an empty commit; red Workers Build goes back to the thread", () => {
-  assert.match(flat("skills/dispatch-brief/references/HOUSE-RULES.md"), /never push an empty commit; a red Workers Build on a locally green commit goes back to the thread/);
-});
-
-test("House rules: a relayed fact is untrusted until checked", () => {
-  assert.match(flat("skills/dispatch-brief/references/HOUSE-RULES.md"), /a fact relayed from another session is untrusted until checked/);
-});
 
 const queue = ["| PF-545 | ~~old row~~ — done |  |  |", "| PF-546 | open row |  |  |", ""].join("\n");
 
@@ -37,12 +28,4 @@ test("replaceRow refuses to overwrite a struck row, writes nothing", () => {
 test("replaceRow still strikes an open row", () => {
   const r = replaceRowById(queue, "PF-546", "| PF-546 | ~~open row~~ — done |");
   assert.equal(r.ok, true);
-});
-
-test("vault-write names the struck-row refusal", () => {
-  assert.match(flat("skills/vault-write/SKILL.md"), /already-struck row is refused/);
-});
-
-test("1.129.0 CHANGED entry and plugin version", () => {
-  assert.match(flat("CHANGED.txt"), / 1\.129\.0 — `2026-10-10-1129-relay-retrigger`/);
 });

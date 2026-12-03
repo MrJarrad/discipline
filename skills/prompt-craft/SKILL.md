@@ -76,17 +76,8 @@ is a steer to arithmetic (portfolio nav, 2026-09-10).
 - **`quality`** — the bar every prompt (and its output) is held to: best-in-class, with evidence, or returned not-done.
 - **`discover-scope` / `research-synthesis`** — when the strategy brief's answer needs real discovery, those carry the method.
 
-Full do/don't table and the research sourcing: [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md), [references/RESEARCH.md](references/RESEARCH.md).
+## References
 
-## The two altitudes
-
-- **EXECUTION work order** — the outcome is known; the brief fixes it and leaves the doer the how. Specificity high on the *what*, low on the *route*.
-- **STRATEGY brief** — the outcome is the question; the brief fixes the givens and invites the unknown, asking for sourced options and a recommendation.
-
-Shared foundations, both templates in full, the brief-to-skills guidance, the
-good-vs-bad test and the vertical-slicing rule (tracer bullets, never horizontal layers):
-[ALTITUDES.md](references/ALTITUDES.md).
-
-Read [DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill;
-[TEMPLATES.md](references/TEMPLATES.md) holds the copyable shapes and
-[RESEARCH.md](references/RESEARCH.md) the evidence behind the rules.
+Shared foundations, both altitude templates in full, brief-to-skills guidance, the
+good-vs-bad test and the vertical-slicing rule: [ALTITUDES.md](references/ALTITUDES.md).
+Copyable shapes: [TEMPLATES.md](references/TEMPLATES.md). Sourcing: [RESEARCH.md](references/RESEARCH.md).

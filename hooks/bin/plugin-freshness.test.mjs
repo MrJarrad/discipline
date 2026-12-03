@@ -11,7 +11,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const hook = fileURLToPath(new URL("./plugin-freshness.mjs", import.meta.url));
-const STATUS = "Lane landed.\n\n## Needed from you\n\nFull list: [Needed from you](https://claude.ai/artifact/x)";
 
 function env(loaded, latest) {
   const dir = mkdtempSync(join(tmpdir(), "pf-"));
@@ -22,13 +21,6 @@ function env(loaded, latest) {
   return { dir, env: { ...process.env, HOME: join(dir, "home"), CLAUDE_PLUGIN_ROOT: join(dir, "plugin"), DISCIPLINE_LATEST_VERSION: latest } };
 }
 const start = (e) => spawnSync(process.execPath, [hook, "start"], { input: JSON.stringify({ session_id: "s" }), env: e.env, encoding: "utf8" });
-function stop(e, text, stopActive = false) {
-  const t = join(e.dir, "t.jsonl");
-  writeFileSync(t, [{ type: "user", message: { content: "status?" } }, { type: "assistant", message: { content: [{ type: "text", text }] } }].map((x) => JSON.stringify(x)).join("\n"));
-  const r = spawnSync(process.execPath, [hook, "stop"], { input: JSON.stringify({ transcript_path: t, stop_hook_active: stopActive, session_id: "s" }), env: e.env, encoding: "utf8" });
-  assert.equal(r.status, 0, r.stderr);
-  return r.stdout ? JSON.parse(r.stdout) : null;
-}
 
 test("session start with a loaded plugin older than the newest release warns loudly and names the exact commands", () => {
   const e = env("1.181.0", "1.198.0");
@@ -41,6 +33,13 @@ test("session start with a loaded plugin older than the newest release warns lou
   assert.match(ctx, /next fresh session/);
 });
 
+test("any mode other than start prints nothing, so a stale Stop entry elsewhere does no harm", () => {
+  const e = env("1.181.0", "1.198.0");
+  const r = spawnSync(process.execPath, [hook, "stop"], { input: JSON.stringify({ session_id: "s" }), env: e.env, encoding: "utf8" });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+});
+
 test("session start with the plugin current prints nothing and leaves no stale marker", () => {
   const e = env("1.198.0", "1.198.0");
   const r = start(e);
@@ -48,34 +47,13 @@ test("session start with the plugin current prints nothing and leaves no stale m
   assert.equal(existsSync(join(e.env.HOME, ".claude", "plugin-stale.json")), false);
 });
 
-test("a status reply is blocked while the loaded plugin is older than the release, naming the commands; an ordinary reply and a second try pass", () => {
-  const e = env("1.181.0", "1.198.0");
-  start(e);
-  const out = stop(e, STATUS);
-  assert.equal(out?.decision, "block");
-  assert.match(out.reason, /1\.181\.0/);
-  assert.doesNotMatch(out.reason, /reload-plugins|as a queue row/); /* DISC-342: nothing is asked of the operator */
-  assert.match(out.reason, /next fresh session/);
-  assert.equal(stop(e, "Renamed the heading."), null);
-  assert.equal(stop(e, `${STATUS}\nThis session runs discipline 1.181.0; the next fresh session picks up 1.198.0.`), null); /* the gap already stated: no nag */
-  assert.equal(stop(e, STATUS, true), null);
-});
-
-test("after the plugin is updated (loaded now equals the recorded release) the status reply passes", () => {
-  const e = env("1.181.0", "1.198.0");
-  start(e);
-  writeFileSync(join(e.dir, "plugin", ".claude-plugin", "plugin.json"), JSON.stringify({ name: "discipline", version: "1.198.0" }));
-  assert.equal(stop(e, STATUS), null);
-});
-
-test("when the release cannot be read, nothing is blocked and nothing is claimed", () => {
+test("when the release cannot be read, nothing is claimed", () => {
   const e = env("1.181.0", "");
   e.env.DISCIPLINE_LATEST_VERSION = "";
   e.env.DISCIPLINE_LATEST_URL = "http://127.0.0.1:1/none";
   const r = start(e);
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
-  assert.equal(stop(e, STATUS), null);
 });
 
 // Review round 1 AMBER 2: the on-disk marketplace clone can be as stale as the cache (the s79 case), so the network is asked first.
@@ -105,7 +83,6 @@ test("outside the plugin's hooks (no CLAUDE_PLUGIN_ROOT) the loaded version come
   writeFileSync(join(e.env.HOME, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.181.0" }] } }));
   const r = start(e);
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /1\.181\.0 is loaded but 1\.199\.0 is released/);
-  assert.match(stop(e, STATUS)?.reason, /1\.181\.0/);
 });
 
 // DISC-298 (s81): the Default environment's setup script runs `plugin update`, but it ran once when the container image was
@@ -296,13 +273,6 @@ test("self-heal: no claude binary on PATH -> silent about it, the stale line pri
   const e = env("1.211.0", "1.215.0");
   e.env.PATH = join(e.dir, "empty");
   assert.match(ctxOf(start(e)), /claude plugin update discipline@discipline/);
-});
-
-test("self-heal: the status-reply hold still names the loaded and released versions once the release is on disk", () => {
-  const e = env("1.211.0", "1.215.0");
-  release(e, "1.215.0", ALL);
-  start(e);
-  assert.match(stop(e, STATUS)?.reason, /1\.211\.0/);
 });
 
 test("self-heal: hooks.json gives the SessionStart freshness hook a timeout longer than the update's", () => {

@@ -39,7 +39,7 @@ of his issues it confirms, corrects or adds to. Method and drive scripts: vault
 
 ## Link checks
 
-Run all five before a look link goes out (that it carries current main is `preview-check`, item 1) (`SKILL.md` § Before the link goes out).
+The one before-the-link list, in order: the probe above (item 1 or 2), the live walk for interactive or motion work (§ Live walk), then all five checks below.
 
 - **The `preview/*` build, not a `claude/*` badge.** A green build on a `claude/*` branch is not the preview: its log says it skips the upload (not a `preview/*` branch). Read that log line, never the "Deployment successful" badge, and name the `preview/*` build id before sending a link or releasing the next build (s46, s47).
 - **The link opens in the state to review.** Open it cold, as the operator will, before sending. A state a cold load cannot reach (a toggle hidden on that page, a mode, a panel) gets a preview-only URL flag that opens it (`?time-circuits=on`, `?mode=holding`) and the link carries the flag (s45, DISC-231).

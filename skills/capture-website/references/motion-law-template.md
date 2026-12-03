@@ -1,6 +1,6 @@
 # Motion law template — capture output
 
-Stage 2 **must** bank `motion-law.md` in the capture folder using this shape. Same shape as [`motion`](../motion/references/LAW.md) skill LAW.md — **their law**, not house law. Mark each row `observed` or `inferred`; cite evidence (`motion-samples.json`, `motion-environment.json`, `scroll.webm`, frame tape).
+Stage 2 **must** bank `motion-law.md` in the capture folder using this shape. Same shape as [`motion`](../../motion/references/LAW.md) skill LAW.md — **their law**, not house law. Mark each row `observed` or `inferred`; cite evidence (`motion-samples.json`, `motion-environment.json`, `scroll.webm`, frame tape).
 
 **Canvas/WebGL:** if `motion-environment.json` has `tapeRequired: true`, motion law **cannot** be marked complete from CSS/GSAP samples alone — cite tape; name unobserved canvas motion as a gap.
 

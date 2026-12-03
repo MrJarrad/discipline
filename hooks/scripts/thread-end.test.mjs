@@ -115,7 +115,8 @@ function makeTargetRepoWithPr(name) {
   return repo;
 }
 
-function makeFakeGhBin(binDir) {
+// head: a real commit in the target repo, because the merge reads the change at that head (repo-clean-check).
+function makeFakeGhBin(binDir, head = "a".repeat(40)) {
   const ghPath = join(binDir, "gh");
   writeFileSync(
     ghPath,
@@ -124,7 +125,7 @@ action="$1"; shift
 sub="$1"; shift
 case "$sub" in
   view)
-    echo '{"statusCheckRollup":[{"conclusion":"SUCCESS"}],"mergeable":"MERGEABLE","headRefOid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","comments":[{"body":"## Review round 1 of 2 (LIGHT), head aaaaaaa\\n\\nmerge: yes.","author":{"login":"owner"}}]}'
+    echo '${JSON.stringify({ statusCheckRollup: [{ conclusion: "SUCCESS" }], mergeable: "MERGEABLE", headRefOid: head, comments: [{ body: `## Review — round 1 of 2, tier LIGHT, head ${head}\n\n0 red, 0 amber.\n\nmerge: yes`, author: { login: "owner" } }] })}'
     ;;
   merge)
     exit 0
@@ -140,7 +141,7 @@ test("--then-merge calls merge-after-review.mjs against the named PR and repo", 
   const vault = makeVaultWithQueue();
   const repo = makeTargetRepoWithPr();
   const binDir = mkdtempSync(join(tmpdir(), "thread-end-bin-"));
-  makeFakeGhBin(binDir);
+  makeFakeGhBin(binDir, execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim());
   const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   try {
     const out = execFileSync(
@@ -194,7 +195,7 @@ test("law: --then-merge against a bare-layout repo ff-pulls main, never checking
   const vault = makeVaultWithQueue();
   const { root, mainDir } = makeBareLayoutTargetRepoWithPr();
   const binDir = mkdtempSync(join(tmpdir(), "thread-end-blbin-"));
-  makeFakeGhBin(binDir);
+  makeFakeGhBin(binDir, execFileSync("git", ["-C", mainDir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim());
   const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
   try {
     const out = execFileSync(
@@ -503,39 +504,5 @@ test("DISC-266: --backlog-add raises the queue's and backlog's Next free number 
     "--backlog", "projects/p/p-backlog.md", "--backlog-add", "a new finding", "--offline"], { encoding: "utf8" });
   assert.match(readFileSync(bpath, "utf8"), /\| TP-501 \| a new finding \|/, r.stderr);
   assert.match(readFileSync(qpath, "utf8"), /\*\*Next free number: 502\*\* \(highest used 501\)/);
-  rmSync(vault, { recursive: true, force: true });
-});
-
-test("DISC-268: --helper <session id> records the landed helper in <session-dir>/landed-helpers for the sweep", () => {
-  const vault = makeVaultWithQueue();
-  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
-  const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |", "--helper", "session_h9"], { encoding: "utf8" });
-  assert.match(readFileSync(join(sessionDir, "landed-helpers"), "utf8"), /^session_h9$/m, r.stderr);
-  assert.match(r.stdout, /session_h9/);
-  rmSync(vault, { recursive: true, force: true });
-});
-
-// DISC-325: one comma list of helper + reviewer ids; thread-end prints the ordered calls so the parent archives in the same turn.
-import { archiveSequence } from "./thread-end.mjs";
-test("DISC-325: archiveSequence orders every get_session, then every archive_session", () => {
-  const s = archiveSequence(["session_a", "session_b"], "/plug/hooks/scripts");
-  const at = (re) => s.findIndex((l) => re.test(l));
-  assert.ok(Math.max(at(/get_session session_a/), at(/get_session session_b/)) < Math.min(at(/archive_session session_a/), at(/archive_session session_b/)));
-});
-test("DISC-325: --helper takes a comma list: each id lands in landed-helpers and the sequence prints for each", () => {
-  const vault = makeVaultWithQueue();
-  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
-  const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |", "--helper", "session_h1,session_r1"], { encoding: "utf8" });
-  const landed = readFileSync(join(sessionDir, "landed-helpers"), "utf8").split("\n").filter(Boolean);
-  assert.deepEqual(landed, ["session_h1", "session_r1"], r.stderr);
-  assert.match(r.stdout, /archive_session session_h1/);
-  assert.match(r.stdout, /archive_session session_r1/);
-  rmSync(vault, { recursive: true, force: true });
-});
-test("DISC-325: no --helper prints no archive sequence", () => {
-  const vault = makeVaultWithQueue();
-  const sessionDir = mkdtempSync(join(tmpdir(), "thread-end-session-"));
-  const r = spawnSync("node", [scriptPath, "--session-dir", sessionDir, "--vault", vault, "--id", "TP-1", "--text", "| TP-1 | landed |"], { encoding: "utf8" });
-  assert.doesNotMatch(r.stdout, /archive_session/);
   rmSync(vault, { recursive: true, force: true });
 });
