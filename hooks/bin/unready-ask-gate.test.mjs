@@ -26,32 +26,48 @@ test("close variants of the same phrases are held", () => {
 
 test("a message carrying the link passes, and so does ordinary status", () => {
   assert.equal(send("A look check is waiting on you: [Open preview](https://example.workers.dev)."), null);
-  assert.equal(send("The BTTF lag goal is open: Home misses 3.4 points more frames with Time Circuits on."), null);
   assert.equal(send("Preview ready: https://preview.jarrad.design/x"), null);
   assert.equal(send("The gate run is going on PR 313; I merge once it's ready."), null);
+  assert.equal(send("No open asks. Two threads are building."), null);
 });
 
-test("legitimate uses pass: negation, quotes, strike-through, drafts, cards' options", () => {
-  assert.equal(send("Nothing is waiting on you. Two threads are building."), null);
+test("the ask words are reserved: with no link they are held in any sentence, whatever surrounds them", () => {
+  for (const t of ["Nothing is waiting on you.", "Waiting on you: nothing.", "**Waiting on you:** nothing.", "Hero look is waiting on you, nothing else is.", "Hero look needs you: nothing else is open.",
+    "Building: nothing\nWaiting on you: the hero look", "The hero look is\nwaiting on you - nothing else is open.", "Blocked on you: no one else can approve the hero look.",
+    "Waiting on you: nothing but the hero look.", "| Waiting on you | nothing |", "I need you to look at the hero.", "Pending your review.", "Needs your input."])
+    assert.ok(send(t), t);
+});
+
+test("quotes, strike-through, drafts and card options are not asks", () => {
   assert.equal(send("The gate holds the phrase \"I can't post links\" and `waiting on you` when no link is present."), null);
   assert.equal(send("~~A look is waiting on you~~ [Edit: the link is up: https://x.dev]"), null);
+  assert.equal(send("> I can't post links from here\nThat is the line the gate holds."), null);
+  assert.equal(send("The phrase 'I can't post links from here' is held by the gate."), null);
   assert.equal(verdict({ widget: "message_compose_v1", text: "Hi Sam, I'll send the link on Friday." }), null);
   assert.equal(verdict({ question: "Scope?", options: [{ label: "A", consequence: "waiting on you for the next step" }] }), null);
 });
 
-test("a link in a card block clears the ask; a digest slot with nothing in it passes", () => {
-  assert.equal(verdict({ text: "Hero spacing look is waiting on you.", blocks: [{ url: "https://preview.jarrad.design/x" }] }), null);
-  assert.equal(send("Needs you: nothing today."), null);
-});
-
-test("every match counts, not the first; more legitimate forms pass", () => {
+test("every match counts, and a link elsewhere in the input clears the ask", () => {
   assert.ok(send("Needs you: nothing on glow. Hero look is waiting on you."));
   assert.ok(send("Nothing is waiting on you for glow. I'll send the hero preview link once it's ready."));
-  assert.equal(send("No asks are waiting on you."), null);
-  assert.equal(send("The phrase 'I can't post links from here' is held by the gate."), null);
-  assert.equal(send("> I can't post links from here\nThat is the line the gate holds."), null);
   assert.equal(send("I'll open a new thread for the preview link gate fix: https://example.dev/pr/1"), null);
   assert.ok(send("I can't post links from here: https://example.dev/x"));
+  assert.equal(verdict({ text: "Hero spacing look is waiting on you.", blocks: [{ url: "https://preview.jarrad.design/x" }] }), null);
+});
+
+test("line breaks, double and non-breaking spaces do not hide an ask; the reason names the words held", () => {
+  for (const t of ["Hero look is waiting\non you.", "Hero look is waiting  on you.", "Hero look is waiting\u00a0on you.", "Hero look needs you - nothing else is open."]) assert.ok(send(t), t);
+  assert.match(send("The hero look is waiting on you."), /"waiting on you"/);
+});
+
+test("a decision card's question is its own ask; the same words in a message body are held", () => {
+  assert.equal(verdict({ question: "Hero scope needs your call", options: [{ label: "A", consequence: "go" }] }), null);
+  assert.ok(verdict({ text: "Hero scope needs your call" }));
+  assert.ok(verdict({ question: "I'll send the link once it's ready", options: [] }));
+  assert.ok(verdict({ question: "Hero look is waiting on you", options: [{ label: "Approve", consequence: "ship" }] }), "a look card with no preview link is held");
+  assert.ok(verdict({ question: "The new preview needs your call", options: [] }));
+  assert.equal(verdict({ question: "The Capture build needs your laptop for 20 minutes", options: [] }), null, "a build or page is not a look");
+  assert.equal(verdict({ question: "Hero look is waiting on you", options: [], text: "[Open preview](https://preview.jarrad.design/x)" }), null);
 });
 
 test("a thread link alone does not clear \"waiting on you\"", () => {

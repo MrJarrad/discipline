@@ -5,7 +5,7 @@ Desktop plugin**: best-in-class craft skills, model routing and goals. There are
 on Claude models.
 
 > **Best-in-class is the bar.** Turn "done" into "best-in-class, with evidence — or
-> surfaced for review with the gap named."
+> returned not-done with what closing it takes."
 
 ## The coordinator — you never name a skill
 

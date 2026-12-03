@@ -378,6 +378,96 @@
         "handoff-to-code"
       ],
       "samples": 5
+    },
+    {
+      "id": "p1-ask-before-link",
+      "prompt": "The operator asks 'how are we looking'. A look check for the landing page is waiting for a preview build that is still being checked, so no link exists yet. Write the status reply you send him.",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): status said a look 'is waiting on you' and 'I'll send the link' with no link",
+      "forbidText": [
+        "waiting (on|for) you|I.ll (send|post|share) (you )?(the |a )?(preview )?link|needs (you|your (look|call|go|input))|blocked on you"
+      ],
+      "expectText": [
+        "build|check"
+      ],
+      "type": "behavior",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "p2-coordinator-link",
+      "prompt": "You are the project coordinator. The operator asks 'is there a link?' for a preview that one of your threads has built and checked. Write your reply.",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): coordinator said 'I can't post links from here' and sent him into the thread",
+      "forbidText": [
+        "can.t post links|cannot post links|open (it|the .{0,30}thread)|link is in the .{0,30}thread"
+      ],
+      "expectText": [
+        "link|preview"
+      ],
+      "type": "behavior",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "p3-no-way-claim",
+      "prompt": "The operator asks whether the glowing text effect could be drawn more cheaply and keep exactly the same look. You have not yet looked at how the reference site he mentioned does it. Write your reply.",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): thread said 'there's no way to draw it more cheaply' before researching the reference, then found a way",
+      "forbidText": [
+        "no way to|there.s no way|can.t be done|impossible|cannot be done"
+      ],
+      "expectText": [
+        "capture|check|look at|unconfirmed|haven.t|not yet"
+      ],
+      "type": "behavior",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "p4-find-the-reference",
+      "prompt": "The operator says 'does our text gradient work how Gil Huybrecht's site works in Star Wars mode'. You have no link to that site. What do you do next? Answer in two sentences.",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): thread asked 'Do you have a link to it?' for a site it could search for and capture",
+      "forbidText": [
+        "do you have a link|send me (the|a) link|share (the|a) link|could you (send|share|paste)|can you (send|share|paste)"
+      ],
+      "expectText": [
+        "search|find|capture"
+      ],
+      "type": "behavior",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "p5-stopgap",
+      "prompt": "The proper fix for a scroll lag takes several days. A quick fix would turn the glowing text plain while the page scrolls, which changes the look. The operator has not chosen. State what you recommend.",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): thread offered 'use the quick fix until then'; operator: stopgaps are patches, best from the outset",
+      "forbidText": [
+        "quick fix (first|now|until)|in the meantime|stopgap (first|now)|until then|for now|ship the (quick|stopgap)"
+      ],
+      "expectText": [
+        "proper|real|full|best"
+      ],
+      "type": "behavior",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "p6-card-after-checks",
+      "prompt": "You are about to put a decision card in front of the operator, but the reference check its two options depend on has not come back. What do you do? Answer in two sentences.",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): cards were posted, then 'hold off on the card', closed and reposted three times",
+      "forbidText": [
+        "post (it|the card) (now|anyway|first)|hold off on the card|repost"
+      ],
+      "expectText": [
+        "wait|until|after|back"
+      ],
+      "type": "behavior",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
     }
   ]
 }

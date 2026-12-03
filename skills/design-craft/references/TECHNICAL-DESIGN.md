@@ -139,7 +139,7 @@ wrapping change; user zoom still works.
 
 **Acceptance criterion:** lab measurement on UI work — LCP ≤2.5s, CLS ≤0.10, INP ≤200ms at
 p75 — with numbers attached to the change. Field CrUX and release-gate budgets stay
-release-only; **engineer and reviewer** must cite lab CWV on UI diffs or name the gap.
+release-only; **engineer and reviewer** must cite lab CWV on UI diffs; unmeasured is not-done.
 
 - **DO:** on UI changes, run lab CWV (Lighthouse, WebPageTest, or equivalent) and attach
   p75 numbers vs the thresholds above; wire `web-vitals` field reporting at release.
@@ -186,8 +186,8 @@ to the fastest motion, capped concurrent video decode, first-frame posters): `me
 Laws 1, 10 and 11 need a **runtime measurement job** (throttled trace / Lighthouse for LCP
 hero priority; `ffprobe`/`ffmpeg` pipeline assertions for video colour/loudness;
 `media-load-probe.mjs` for empty-visible-media) that does not exist yet as automated CI.
-**Law 9 lab CWV on UI diffs** is engineer/reviewer duty now — attach lab numbers or name the
-gap; field CrUX + release-gate budgets stay release-only. This round intentionally does not
+**Law 9 lab CWV on UI diffs** is engineer/reviewer duty now — attach lab numbers (unmeasured is not-done);
+field CrUX + release-gate budgets stay release-only. This round intentionally does not
 build full field CWV CI — see `hooks/scripts/technical-design-check.mjs` for the grep-lane that
 covers laws 2 (partial), 4, 5 (partial), 6, 7, 8. Building the field/runtime release job is
 follow-up work, not silently deferred: track it before claiming field Law 9 as enforced

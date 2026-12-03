@@ -1,0 +1,275 @@
+{
+ "note": "Hits of hooks/scripts/rule-conflict-sweep.mjs that are not a permission to ship a lesser or interim version. Each entry pins ONE exact line: its file, `match` (the whole trimmed line) and why. A new hit, or an edit to a pinned line, is settled in the same commit as the edit that caused it, or recorded here with its reason; an entry whose line is gone fails the sweep.",
+ "allow": [
+  {
+   "path": "plugin:doer-rules.md",
+   "term": "*",
+   "match": "- **Work from the goal** (`2026-11-29-work-from-the-goal`, `2026-11-28-root-cause-not-patch`): one way of working for every role and any kind of work, never only workflow or tooling. (1) **Start from the goal, not the literal ask.** Restate the outcome wanted before choosing a route; judge each option by whether it gets there. (2) **Never stop at the first blocker.** Before calling a goal out of reach, list at least three routes, including native ones not yet tried, then run the cheapest test on the best one. (3) **A \"no\" comes with what would make it a yes**, and whether that is worth doing. (4) **Propose the next step toward the goal after every result**, without waiting to be asked. (5) **Look sideways.** Does the fix serve other projects, or clash with an earlier decision? Solve it once, and never break other work or leave an experience broken. (6) **Fix the cause, never patch the symptom.** A special case, override, retry or hard-coded value that hides the failure is no fix: rebuild until it works. **A stopgap or interim version is a patch**: never built or offered; build the best version first time (`2026-12-02-best-from-the-outset`). A real fix larger than the ask goes up as one recommendation with its cost, never paired with a stopgap. A real fix that conflicts with an existing ruling or decision is neither patched silently nor stalled: return the conflict, the proper fix and your recommendation for the thread to raise as one decision card; never address the operator. (7) **Goals, routes and review:** write goals, map routes before betting, done means the measure moved, and show the live link first; props/tokens and cheap rebuilds: `skills/routing/references/GOALS.md`.",
+   "reason": "line 18 forbids stopgaps and interim versions (work from the goal); line 84 is a helper never sending an interim 'still waiting' message"
+  },
+  {
+   "path": "plugin:doer-rules.md",
+   "term": "*",
+   "match": "**The `Open gaps` field is \"none\" or a list — never \"nothing blocking.\"** **A helper waiting on an event sends one message, when the event lands** (a build, a review, a merge), never an interim \"still waiting\" message.",
+   "reason": "line 18 forbids stopgaps and interim versions (work from the goal); line 84 is a helper never sending an interim 'still waiting' message"
+  },
+  {
+   "path": "plugin:output-styles/discipline.md",
+   "term": "*",
+   "match": "- **Overclaiming** — claim only what you ran and read; a named gap beats a reversal. Unchecked tool or access claims say *\"unconfirmed\"*.",
+   "reason": "reporting honesty: a gap you could not verify is named instead of reversing a claim; it never licenses shipping the gap (quality non-negotiable 1)"
+  },
+  {
+   "path": "plugin:skills/design-review/SKILL.md",
+   "term": "*",
+   "match": "sketches unless the fail point requires naming the gap.",
+   "reason": "a review sketch names the failing point; nothing ships"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "| **Interim contract (until package ships CSS)** | `~/JHD/portfolio/main/src/app/globals.css` sections 1–11 + `action-base` / `badge-base` |",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "House primitives: **Action**, **Badge**, **`cn()`** — owned in the package once extract lands. Until then, portfolio's `action-base` / `badge-base` in `globals.css` are the living contract.",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "Before hand-rolling a primitive, check the package (or portfolio interim). Compose screens from system parts; build custom only when the system genuinely lacks it and the operator agrees.",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/SKILL.md",
+   "term": "*",
+   "match": "`~/JHD/portfolio/main` is the living **composition** example: how tokens and Action look in production. Token **source of truth** moves to the package when CSS lands; until then read `src/app/globals.css` sections 1–11. Details: [references/portfolio.md](references/portfolio.md).",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/portfolio.md",
+   "term": "*",
+   "match": "ships CSS; until then, its stylesheet is the interim contract.",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/portfolio.md",
+   "term": "*",
+   "match": "app/globals.css              ← interim token contract (sections 1–11 + action-base/badge-base)",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/portfolio.md",
+   "term": "*",
+   "match": "## Interim contract (until package CSS lands)",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/design-system/references/setup.md",
+   "term": "*",
+   "match": "Until the package ships CSS, **do not vendor** — read the interim contract",
+   "reason": "the portfolio stylesheet is the current token contract until the package ships CSS: a real arrangement, not a shipped shortcut (reviewer round 2 and 3 agreed)"
+  },
+  {
+   "path": "plugin:skills/discover-scope/SKILL.md",
+   "term": "*",
+   "match": "known gaps, name the gaps and let them decide.",
+   "reason": "discovery: unknowns are put to the person deciding, nothing ships"
+  },
+  {
+   "path": "plugin:skills/discover-scope/references/DOS-AND-DONTS.md",
+   "term": "*",
+   "match": "proceed with the gaps named.",
+   "reason": "discovery: unknowns are put to the person deciding, nothing ships"
+  },
+  {
+   "path": "plugin:skills/handoff-to-code/references/export-set.md",
+   "term": "*",
+   "match": "| `LIVE_READ_STALE` (or, on a brief made before the live read, `ANNOTATION_NEWER_THAN_DS_EXPORT` / `DS_EXPORT_HAS_NO_ANNOTATIONS`) | Those annotations arrive as the label only. `validate` asks `LIVE_READ_OUT_OF_DATE`: make a fresh live read and regenerate the brief yourself. Until then build nothing beyond what the label states, one row per layer named. |",
+   "reason": "a table row describing what the export carries today, not an instruction to build a lesser version"
+  },
+  {
+   "path": "plugin:skills/handoff-to-code/references/steps.md",
+   "term": "*",
+   "match": "- **assumed-ask** — built at the exported value while its ask is open, or from an answer still waiting on the source; an open question on the ledger at the exported value, never a stopgap or a lesser version;",
+   "reason": "assumed-ask is defined as never a stopgap"
+  },
+  {
+   "path": "plugin:skills/merge-review/SKILL.md",
+   "term": "*",
+   "match": "A change that hides the symptom, or is a stopgap or interim version, is red; labelling it temporary does not clear it (`doer-rules.md` § Work from the goal). An `assumed-ask` row is an open question on the ledger, not a stopgap.",
+   "reason": "line 98 makes a stopgap or interim version a red finding"
+  },
+  {
+   "path": "plugin:skills/merge-review/references/reviewer-two-axis.md",
+   "term": "*",
+   "match": "Missing category evidence → red with the exact gap named.",
+   "reason": "a gap is reported as a block or a red finding; it is never closed over or shipped"
+  },
+  {
+   "path": "plugin:skills/motion/references/BUILD.md",
+   "term": "*",
+   "match": "- **The deployed preview is the proof surface.** A local-build pass is not device proof (stagger 51dab4b passed locally and failed on the operator's phone). When the preview cannot be driven (an Access block), the gap is stated in the operator's queue row, never left implicit.",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "plugin:skills/motion/references/REVIEW.md",
+   "term": "*",
+   "match": "15. **Computed-not-painted.** A motion claim proven by computed style, or by a local build when the brief names a deployed preview, is unreached, not met. Proof is painted frames across the whole transition, on the named preview or with the gap stated in the queue row; a stagger claim also asserts on-screen order, not just step gaps ([BUILD.md](BUILD.md) § Motion proof). A fix that changes which element animates re-checks the animation itself — **Block** when absent.",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "plugin:skills/present-for-review/SKILL.md",
+   "term": "*",
+   "match": "**Look at every disclosed gap before the operator hears it.** View a gap the doer names at zoom on the running build, then present it in his terms, so a round is not spent on a description (`lean-lane-cadence-2026-09-16`).",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "plugin:skills/qa-acceptance/SKILL.md",
+   "term": "*",
+   "match": "- **Defer** — the operator's recorded scope deferral, tracked separately; never a reviewer's call or a stopgap build.",
+   "reason": "Defer is never a stopgap build"
+  },
+  {
+   "path": "plugin:skills/qa-acceptance/SKILL.md",
+   "term": "*",
+   "match": "deferred (operator's recorded deferral), or (if the gate failed) blocked with the gap",
+   "reason": "a gap is reported as a block or a red finding; it is never closed over or shipped"
+  },
+  {
+   "path": "plugin:skills/qa-acceptance/references/DOS-AND-DONTS.md",
+   "term": "*",
+   "match": "3. **Verdict** — met / deferred (the operator's recorded scope deferral) / blocked (with gap named).",
+   "reason": "a gap is reported as a block or a red finding; it is never closed over or shipped"
+  },
+  {
+   "path": "plugin:skills/qa-acceptance/references/DOS-AND-DONTS.md",
+   "term": "*",
+   "match": "Then a summary line: all ACs met → ready to close. Any gap → gate blocks close, gap named.",
+   "reason": "a gap is reported as a block or a red finding; it is never closed over or shipped"
+  },
+  {
+   "path": "plugin:skills/routing/references/HARD-RULES.md",
+   "term": "*",
+   "match": "12. **\"pause\" and \"resume\" are a coordinator call, not a snapshot.** \"pause\", \"wind down\", \"stop for now\": the coordinator starts no new threads, tells each working thread to stop at its next commit, and sets a reminder on each (`set_thread_reminder`); a thread pauses by saying in one line what it waits on and who owns the next step. \"resume\", \"pick up where we left off\": read the Status Board and the thread list, then message or restart the threads whose cards are open. Committed, pushed branches are the state; nothing is copied into a handover.",
+   "reason": "26(e) forbids a stopgap as a blocker route; rule 12's 'stop for now' is the operator's pause phrase"
+  },
+  {
+   "path": "plugin:skills/routing/references/HARD-RULES.md",
+   "term": "*",
+   "match": "26. **Drive the goal; nothing waits for a prompt** (`2026-11-29-drive-goals-proactively`). (a) A goal with an unknown cause lists its hypotheses at the start and works up to 3 at once inside rule 15's cap, each its own thread and worktree with a probe; readings cut dead ones. (b) A Mac wait never stalls the thread: queue the job, build every cloud-doable step; one Mac job measures every arm (A, B, C) in one run and checkpoints each arm to disk, so a time cap reports partial data and never none; a no-data job re-queues smaller. (c) An agreed next step (a plan, a card answer) has a thread the turn it is agreed, with no ask; an agreed step with no owner is a defect. (d) Every coordinator sweep or wake, in every project with threads, lists every thread's state (working, blocked, review_ready, done but unresolved, failed) as it reads comments and asks. **A thread stays open only while working or waiting on something** (his answer or look, a review, a merge, a scheduled wake); the coordinator resolves every other one that turn, never asking (`2026-12-01-threads-resolve-unless-working-or-waiting`); a leftover draft PR nobody drives holds nothing open, so note it on the board card. A stalled thread is acted on; one waiting on him goes to him as one card (`OPERATOR-REPLIES.md` § Communication forms). **Automation threads** (a scheduled task's run: mirror refresh, board comments, Mac jobs) resolve themselves on a clean finish, silently; only a failure or an ask for him keeps one open, saying which (`2026-11-30-automation-threads-resolve-themselves`). The hourly idle check acts, never only nudges: it starts the named next step, splits a stalled serial run into parallel smaller jobs and re-queues them, and starts the next backlog step of a goal with no running thread. (e) **Keep moving past blockers** (`2026-12-01-keep-work-moving-past-blockers`): a thread's checklist is its live plan, each step done, running, or ending \"(blocked by X)\" naming the real thing (\"waiting to see\" is no reason); `plan-stop.mjs` holds a turn that ends otherwise. A blocker forks, never stops: take another route to the same outcome, never a stopgap, or file the fix, and carry on. Only he and real dependencies block; his ask goes on the board and the coordinator brings it to him with the link he answers from, so he never digs through threads. Another project's problem is a row in its backlog (a vault-only PR), never relayed through him. A release awaiting his go holds no other work. The coordinator reads every working thread's checklist on each wake; the hourly check is the backstop for any stall both miss. DON'T: run one arm at a time, hold an agreed step for a go, or end a turn with a step idle and nothing named.",
+   "reason": "26(e) forbids a stopgap as a blocker route; rule 12's 'stop for now' is the operator's pause phrase"
+  },
+  {
+   "path": "plugin:skills/vault-write/SKILL.md",
+   "term": "*",
+   "match": "**A vault write is banked only when `origin/main` contains it** — `git merge-base --is-ancestor <sha> origin/main` exits 0; until then it is local, whatever the push printed.",
+   "reason": "'until then it is local' describes an unmerged write"
+  },
+  {
+   "path": "plugin:skills/verify-finding/SKILL.md",
+   "term": "*",
+   "match": "| **Partial** | 40–69 | State the gaps explicitly. Loop before irreversible work, or get the user to acknowledge and proceed. |",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "vault:coordinator/dispatch-ecosystem.md",
+   "term": "*",
+   "match": "not guesswork. Until then they cost only skill-list routing noise.",
+   "reason": "'until then they cost only skill-list noise' describes a cost"
+  },
+  {
+   "path": "vault:coordinator/improvement-tasks-stay-open.md",
+   "term": "*",
+   "match": "**Second half of the rule (same conversation): don't over-specify task descriptions.** Operator: \"we had a similar conversation recently in another session about being too specific and detailed.\" A task states the gap/goal and points at context — it does NOT enumerate deliverables, name the artifacts, or prescribe the how; that's the assignee's shaping work, and pre-writing it both bloats the brief and pre-empts the fleet's thinking. Altitude: goal + context pointers, nothing else. (Distillation applied to task-writing.)",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "vault:coordinator/trial-notes-2026-07-22.md",
+   "term": "*",
+   "match": "## Known friction (accepted for now)",
+   "reason": "dated trial notes (July), history"
+  },
+  {
+   "path": "vault:coordinator/vault-mirror-refresh.md",
+   "term": "*",
+   "match": "**Open:** the discipline plugin's `vault-write` skill should end with this rule (it lives in the plugin repo, not here); until then this note is the rule.",
+   "reason": "'until then this note is the rule' names where a rule lives"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-10-01-annotations-never-restate-properties.md",
+   "term": "*",
+   "match": "| 3 | \"i would park these 2 for now. and probably add headermedia?\" (on the proposed block list) | Fresh-annotation scope: Project Overlay, Project Next, Split Content / Feature Text Block, Navigation, HeaderMedia, holding page. Gallery and Grid parked. |",
+   "reason": "an operator quote in a ruling's evidence table"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-23-disc351-s6-doer-rules-unslugged-histories.md",
+   "term": "*",
+   "match": "**The `Open gaps` field is \"none\" or a list — never \"nothing blocking.\"** **A helper waiting on an event sends one message, when the event lands** (a build, a review, a merge), never an interim \"still waiting\" message (s47).",
+   "reason": "history of doer-rules wording, kept verbatim"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-23-disc351-s6-rule-ledger.md",
+   "term": "*",
+   "match": "| Look at every disclosed gap at zoom before he hears it | [[lean-lane-cadence-2026-09-16]] (`fleet/rulings/lean-lane-cadence-2026-09-16.md`) | appended |",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-26-tools-lead-with-the-result.md",
+   "term": "*",
+   "match": "5. **Say what you did and did not check.** A claim is only what was read or run; a gap is named, not smoothed over.",
+   "reason": "a gap is disclosed to the person who decides, or stated before irreversible work; it is never closed over or shipped by the thread"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-27-layout-aspect-heights-are-figma-only.md",
+   "term": "*",
+   "match": "- When Figma can mark these variables hidden from publishing, the interim exclusion can go.",
+   "reason": "the variables are excluded from the export until Figma can hide them: a stated tool limit, not a shortcut for him"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-11-28-root-cause-not-patch.md",
+   "term": "*",
+   "match": "Means: when something is wrong, find the cause and rethink or rebuild until the solution actually works. A change that hides, suppresses or works around the symptom (a special case, an override layered on top, a retry, a hard-coded value) is not a fix. If the honest fix is larger than the ask, say so and bring the bigger option as one recommendation with its cost. **A stopgap or interim version is a patch too: never built or offered, even labelled temporary** (operator 2 Dec 2026, superseding the earlier allowance for a labelled temporary patch: [[2026-12-02-best-from-the-outset]]).",
+   "reason": "the ruling that forbids stopgaps and temporary patches"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-01-keep-work-moving-past-blockers.md",
+   "term": "*",
+   "match": "2. **Blockers fork, not stop.** Take another route to the same outcome (squash PR 771 past the gate) or file the fix, and carry on with every other step. A route never ships a stopgap ([[2026-12-02-best-from-the-outset]]).",
+   "reason": "says a route never ships a stopgap"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md",
+   "term": "*",
+   "match": "Operator, 2 Dec 2026, Discipline project chat, after four screenshots of a Portfolio chat (Time Circuits glow lag, comparing to Gil Huybrecht's site), verbatim: \"there's a few things from this conversation in portfolio i would like to address in discipline\"; \"it also pushed stopgaps (which i would say is just another way to say patch), i'm really not interested in doing anything in a way that's not just the best from outset\"; \"links to the thread and preview are helpful, as i may have a lot of threads but it didn't even give me a link to the thread\"; \"i wan to make sure we aren't just patching disicipline when we make updates, the biggest problems and issues arise if we just add vs finding the source and ensuring there's no ambiguity or potential conflicts\".",
+   "reason": "the ruling that retires stopgaps; quotes the old wording to retire it"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md",
+   "term": "*",
+   "match": "**What the chat showed.** (1) The coordinator said it could not post links and sent him into a thread for the preview. (2) A status line said a look was \"waiting on you\" and \"I'll send the link\" with no link. (3) A thread said \"no way to draw it more cheaply and keep the same look\", then found a way in the reference. (4) It asked him for a link to a site it could search for and capture. (5) It said the reference text was \"never lit\" from one page. (6) Decision cards went up before the research was back, then were closed and reposted. (7) It offered a stopgap until the real build, and \"workaround\", \"fallback\" and \"interim\" wording elsewhere (handoff `assumed-ask`, prompt-craft, plan-stop, quality's \"flag the gap\", qa-acceptance's Defer) could be read as allowing one; those were edited at their sources in plugin 1.231.0. (8) No line carried a link to its thread.",
+   "reason": "the ruling that retires stopgaps; quotes the old wording to retire it"
+  },
+  {
+   "path": "vault:fleet/rulings/2026-12-02-best-from-the-outset.md",
+   "term": "*",
+   "match": "1. **A stopgap or interim version is a patch.** It is never built or offered, even labelled temporary; the best version is built first time, however long it takes. Supersedes the \"labelled temporary patch\" allowance and the \"patch now\" option in [[2026-11-28-root-cause-not-patch]], both edited in place.",
+   "reason": "the ruling that retires stopgaps; quotes the old wording to retire it"
+  },
+  {
+   "path": "vault:fleet/rulings/fleet-rulings.md",
+   "term": "*",
+   "match": "| [[2026-12-02-best-from-the-outset]] | A stopgap is a patch and is never built or offered; asks and status carry thread and preview links; \"no way to\" needs the reference captured; a change to Discipline edits the rule at its source and sweeps for conflicts |",
+   "reason": "index row for 2026-12-02-best-from-the-outset"
+  },
+  {
+   "path": "vault:fleet/rulings/standing-backlog-not-handover-lists-2026-10-02.md",
+   "term": "*",
+   "match": "Cause (parent): `operator-queue.md` holds only operator actions. Work items (promised builds, parked ideas, interim-awaiting-handoff, ambers) lived in each wrap's \"Next session\" list in the handover. Each wrap writes a fresh list on top; items not copied forward stay in the file but drop out of what the next session reads. Nothing was deleted; it was buried.",
+   "reason": "'interim-awaiting-handoff' names a kind of backlog row"
+  }
+ ]
+}

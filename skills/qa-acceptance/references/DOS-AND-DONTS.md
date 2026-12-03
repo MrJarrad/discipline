@@ -44,9 +44,9 @@
 
 **Don't:** Mark it met on the assumption that it probably works.
 
-### Multi-increment issue, some ACs deferred to a later slice
+### Multi-increment issue, some ACs moved to a later slice by the operator's recorded scope deferral
 
-**Do:** Ship the verified ACs; list deferred ones with the reason; keep the issue open or spin a follow-up for the rest.
+**Do:** Ship the verified ACs; list the operator-deferred ones with the reason; keep the issue open or spin a follow-up for the rest.
 
 **Don't:** Close the issue as fully done while ACs are still outstanding.
 

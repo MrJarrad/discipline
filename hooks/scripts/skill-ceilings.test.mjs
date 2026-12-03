@@ -244,8 +244,7 @@ export const BUDGETS = [
   // doer-rules 4027 -> 4062 (goals standard, operator 2026-11-30): point (7) on goals, routes and review (+35 words, measured); the detail lives in routing/references/GOALS.md.
   { file: "doer-rules.md", words: 4062, lines: 334, target: 2500 },
   { file: "skills/dispatch-brief/references/HOUSE-RULES.md", words: 734, target: 400 },
-  // Intake step 1: a file with no budget row earns one at measured size. This clause earned its own file this row.
-  { file: "skills/skill-authoring/SKILL.md", words: 1011, target: 1011 },
+    { file: "skills/skill-authoring/SKILL.md", words: 1011, target: 1011 },
 ];
 
 for (const { file, words, lines } of BUDGETS) {

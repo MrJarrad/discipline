@@ -101,14 +101,14 @@ Apply on the path touched when the diff class matches:
 
 Any shipped UI change requires **lab** CWV evidence against **Law 9** in
 `design-craft/references/TECHNICAL-DESIGN.md`: LCP ≤2.5s, INP ≤200ms, CLS ≤0.1 at
-p75. "Feels fast" fails — attach numbers or name the gap. Field CrUX and full ASVS
+p75. "Feels fast" fails — attach numbers; unmeasured is not-done. Field CrUX and full ASVS
 L2/L3 stay out of every PR (release job only).
 
 ### UI diffs — clean console
 
 Any shipped UI change (HTML/JSX/components/routes/client code) requires a console check on
 the touched route(s): **uncaught errors** and **`console.error`** only (not warnings/info
-unless the brief names them). Any error → name the gap with message + route, or attach
+unless the brief names them). Any error → fix it or return not-done with message + route; otherwise attach
 clean-console evidence. Allowed evidence: the Claude browser tools, Playwright console capture, or
 Next `next-devtools-mcp` `get_errors` when the app is Next. Skip when discipline-only,
 docs-only, vault-only, or no UI/runtime surface (same skip class as lab CWV).
@@ -125,7 +125,7 @@ Any diff touching images/video on screen loads `media-loading` (whole) and requi
 `hooks/scripts/media-load-probe.mjs`'s empty-visible-media count at **0** on the deployed
 build, phone viewport, CPU+network throttled, Chromium and WebKit, for every interaction
 the surface drives — Law 11 in `design-craft/references/TECHNICAL-DESIGN.md`. "It loaded
-fine when I looked" fails — attach the counts or name the gap.
+fine when I looked" fails — attach the counts.
 
 ## Checklist before claiming done
 
