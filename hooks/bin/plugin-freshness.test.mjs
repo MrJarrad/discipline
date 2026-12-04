@@ -280,3 +280,54 @@ test("self-heal: hooks.json gives the SessionStart freshness hook a timeout long
   const fresh = h.flatMap((g) => g.hooks).find((x) => x.command.includes("plugin-freshness.mjs\" start"));
   assert.ok(fresh.timeout >= 60, `timeout ${fresh.timeout}s must exceed the 40 s update plus the 4 s fetch`);
 });
+
+// Wake (operator 2026-12-03): a coordinator is one long session; the check must repeat on every wake, not only at SessionStart.
+const wakeRun = (e, extra = {}) => spawnSync(process.execPath, [hook, "wake"], { input: JSON.stringify({ session_id: "s" }), env: { ...e.env, ...extra }, encoding: "utf8" });
+test("wake: a session that fell behind after it started is told on its next wake, under the UserPromptSubmit event", () => {
+  const e = env("1.231.0", "1.233.0");
+  const out = JSON.parse(wakeRun(e).stdout).hookSpecificOutput;
+  assert.equal(out.hookEventName, "UserPromptSubmit");
+  assert.match(out.additionalContext, /1\.231\.0 is loaded but 1\.233\.0 is released/);
+});
+test("wake: current prints nothing, and a recent check is reused for 10 minutes without asking the network again", () => {
+  const cur = env("1.233.0", "1.233.0");
+  assert.equal(wakeRun(cur).stdout, "");
+  const e = env("1.231.0", "1.233.0");
+  wakeRun(e);
+  const again = wakeRun(e, { DISCIPLINE_LATEST_VERSION: "", DISCIPLINE_LATEST_URL: "http://127.0.0.1:1/none" });
+  assert.match(JSON.parse(again.stdout).hookSpecificOutput.additionalContext, /1\.233\.0 is released/, "cached latest, no fetch");
+});
+test("wake: a newer release than the cached one is picked up once the 10 minutes pass", () => {
+  const e = env("1.231.0", "1.232.0");
+  wakeRun(e);
+  const later = wakeRun(e, { DISCIPLINE_LATEST_VERSION: "1.233.0", DISCIPLINE_NOW_MS: String(Date.now() + 11 * 6e4) });
+  assert.match(JSON.parse(later.stdout).hookSpecificOutput.additionalContext, /1\.233\.0 is released/);
+});
+test("wake: hooks.json runs the check on every UserPromptSubmit", () => {
+  const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
+  assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /plugin-freshness\.mjs\\?" wake/);
+});
+
+// Review round 1: current is the normal state, so the 10-minute throttle must hold then too (one fetch per 10 minutes, not per prompt).
+test("wake: while current, a second wake inside 10 minutes does not fetch again", async () => {
+  const e = env("1.233.0", "");
+  e.env.DISCIPLINE_LATEST_VERSION = "";
+  let hits = 0;
+  const srv = createServer((_, res) => { hits++; res.end(JSON.stringify({ version: "1.233.0" })); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const run = () => new Promise((resolve) => { const c = spawn(process.execPath, [hook, "wake"], { env: { ...e.env, DISCIPLINE_LATEST_URL: `http://127.0.0.1:${srv.address().port}/p.json` } }); c.stdin.end("{}"); c.on("close", resolve); });
+  try { await run(); await run(); await run(); assert.equal(hits, 1); } finally { srv.close(); }
+});
+// Review round 1: outside the plugin, installed_plugins.json changes under a running session when a wake updates it; the session's own loaded version stays.
+test("wake: outside the plugin a session keeps the version it started with after the install file moves on", () => {
+  const e = env("1.231.0", "1.233.0");
+  delete e.env.CLAUDE_PLUGIN_ROOT;
+  const f = join(e.env.HOME, ".claude", "plugins", "installed_plugins.json");
+  mkdirSync(join(e.env.HOME, ".claude", "plugins"), { recursive: true });
+  writeFileSync(f, JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.231.0" }] } }));
+  const w = () => spawnSync(process.execPath, [hook, "wake"], { input: JSON.stringify({ session_id: "sess-a" }), env: { ...e.env, DISCIPLINE_NOW_MS: String(Date.now() + (w.n++) * 11 * 6e4) }, encoding: "utf8" });
+  w.n = 0;
+  assert.match(w().stdout, /1\.231\.0 is loaded/);
+  writeFileSync(f, JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.233.0" }] } }));
+  assert.match(w().stdout, /1\.231\.0 is loaded but 1\.233\.0/, "still the session's own version");
+});
