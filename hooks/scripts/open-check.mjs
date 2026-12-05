@@ -23,6 +23,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
 
 /* Playwright as the machine has it: the project's own, or the global one a cloud container ships (NODE_PATH reaches only require). */
 export const loadPlaywright = () => createRequire(import.meta.url)("playwright");
@@ -72,7 +73,7 @@ export async function check(target, { widths = [390, 1440], chromium } = {}) {
   if (url.startsWith("file:") && !existsSync(resolve(target))) throw new Error(`no file at ${target}`);
   const findings = [], numbers = {};
   const add = (check, width, what) => { if (!findings.some((f) => f.check === check && f.what === what)) findings.push({ check, width, what }); };
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(chromiumLaunchOptions());
   try {
     for (const width of widths) {
       const page = await browser.newPage({ viewport: { width, height: width < 600 ? 844 : 900 } });

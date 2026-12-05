@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { chromiumLaunchOptions } from "../../../hooks/scripts/lib/browser-launch.mjs";
 
 const require = createRequire(join(process.cwd(), 'noop.js'));
 const { chromium } = require('playwright');
@@ -16,7 +17,7 @@ if (!url || !outDir) {
 }
 mkdirSync(join(outDir, 'styles'), { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(chromiumLaunchOptions());
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
 await page.waitForTimeout(1500);

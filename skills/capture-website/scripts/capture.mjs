@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { chromiumLaunchOptions } from "../../../hooks/scripts/lib/browser-launch.mjs";
 import { computeScrollSteps } from './lib/scroll-steps-lib.mjs';
 
 const require = createRequire(join(process.cwd(), 'noop.js'));
@@ -24,7 +25,7 @@ const VIEWPORTS = [
 // Elements worth a token/geometry row: headings, text, links, buttons, media, sections.
 const PICK = 'h1,h2,h3,h4,p,a,button,img,video,figure,section,header,footer,nav,li';
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(chromiumLaunchOptions());
 const shotCounts = {};
 
 for (const vp of VIEWPORTS) {
