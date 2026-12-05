@@ -141,6 +141,7 @@ import { homedir } from "node:os";
 import { createServer } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
 
 // ---- grid math -------------------------------------------------------------
 
@@ -753,7 +754,7 @@ async function main(argv) {
     if (!baseUrl) throw new Error("--base-url is required (or pass --start-server <dir> to start one)");
 
     const { chromium } = await import("playwright");
-    browser = await chromium.launch();
+    browser = await chromium.launch(chromiumLaunchOptions());
     const measureImpl = (args) => measureWithBrowser(browser, args);
 
     const result = await runTemplateCheck({ specPath, mapPath, baseUrl, measureImpl });

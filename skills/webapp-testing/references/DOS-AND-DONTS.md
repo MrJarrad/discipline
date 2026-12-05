@@ -6,6 +6,7 @@ Beyond SKILL.md: rules for device-faithful and motion proof.
 
 - **Verify an on-screen claim from pixels** (recording or screenshot at the operator's framing); after one device-vs-headless disagreement, start the next round from the operator's recording and name a device-faithful check (`jhd-device-tests` in cloud).
 - **Drive the real gesture.** Navigation, hover and page-transition work is driven with a real mouse (move, dwell, press) in headed Chrome, on the device the brief names.
+- **Launch Chromium through `chromiumLaunchOptions()`** (`hooks/scripts/lib/browser-launch.mjs`). Playwright adds `--no-sandbox` to every Chromium launch unless `chromiumSandbox: true`, so a bare `launch()` runs unsandboxed on a Mac and a headed Chrome shows the unsupported-flag banner; the helper turns the sandbox off only inside a Linux container. A Mac run or Mac job script never hard-codes `--no-sandbox`.
 - **Measure motion with the clock installed before `goto`**, pause from `page.evaluate(() => Date.now())`, report the subject's x/y travel per run, and read the known answer off a known-good build before trusting a number.
 
 ## Don't
