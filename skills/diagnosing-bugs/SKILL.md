@@ -15,7 +15,7 @@ of it: **build a feedback loop before you theorize.**
 
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before applying this skill.
 
-**A third round on one problem is a question about the structure, not a fourth fix** (`doer-rules.md` Work from the goal 6, `architect-systems`).
+**Three failed fixes on one problem make it a question about the structure, not a fourth fix** (`doer-rules.md` Work from the goal 6, `architect-systems`).
 
 **Not for:** typo fixes, obvious one-line errors, or greenfield feature work — that's normal work.
 

@@ -2,8 +2,8 @@
 name: architect-systems
 description: >-
   Use when splitting a system into services, packages or modules, placing a
-  process seam, fixing a dependency cycle or wrong-way dependency, or choosing how
-  to carve a system up, or stepping back after three rounds on one problem. One module's interface is design-modules.
+  process seam, fixing a dependency cycle or wrong-way dependency, choosing how
+  to carve a system up, stepping back after three failed fixes, or a plan or review of a whole system. One module's interface is design-modules.
 ---
 
 # Architect Systems

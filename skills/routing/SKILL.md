@@ -100,7 +100,7 @@ ruling from the rung below is in hand.
 | "release", "deploy", "ship it" (post-review) | release | quality, qa-acceptance, release-deploy (§ release gate) |
 | plan approved; "triage" | plan | issue-triage (`references/BRIEF-SETUP.md`) |
 | "quick concept", "explore the X approach" | build or design | prototype |
-| "still broken", second failed fix | build | diagnosing-bugs; at round three, plan: architect-systems |
+| "still broken", second failed fix | build | diagnosing-bugs; third failure: plan, architect-systems |
 | "should we adopt this skill/plugin" | research | skill-review, research-synthesis |
 | "pause", "resume" | Coordinator (no job) | HARD-RULES 12 |
 
