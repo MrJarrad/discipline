@@ -112,6 +112,7 @@ import {
   DEFAULT_ARRIVAL_WINDOW_MS,
 } from "./lib/media-load-lib.mjs";
 import { decodePng, cropRegionPixels } from "./lib/png-lib.mjs";
+import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
 
 const require = createRequire(join(process.cwd(), "noop.js"));
 
@@ -598,7 +599,7 @@ export async function driveFlingSession(page, { interaction, durationMs, settleM
 async function run(opts) {
   const { chromium, webkit } = require("playwright");
   const engine = opts.browser === "webkit" ? webkit : chromium;
-  const launchOpts = {};
+  const launchOpts = opts.browser === "webkit" ? {} : chromiumLaunchOptions();
   if (opts.channel) launchOpts.channel = opts.channel;
   if (opts.headed) launchOpts.headless = false;
   const browser = await engine.launch(launchOpts);
