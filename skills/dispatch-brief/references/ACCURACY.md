@@ -4,9 +4,9 @@ Operator ruling 2026-09-20, `accuracy-before-the-link`: *"We need to fix the dis
 aren't in this situation. How do we build more accurately to begin with. You also used open on
 this task and outcome was sloppy."* The model is not the lever — brief shape and coverage are.
 
-## One contract unit per job, always
+## One contract unit per build or design job, always
 
-**A brief covering more than one contract unit is malformed at any model, at any effort tier.**
+**A build or design brief covering more than one contract unit is malformed at any model, at any effort tier.**
 A contract unit is one export `COMPONENT_SET`, one captured page, one component, one motion
 source. A whole-surface brief is not an `opus` job; it is a slicing failure. The thread slices
 and dispatches one job per unit, each with its own ids, its own lock rows and its own coverage

@@ -47,7 +47,7 @@ ArtifactData set
 | `copy` (published words a user reads) | `opus` or `fable` (the DISC-235 copy cell) |
 | `research` | `sonnet` |
 | `docs` (vault and doc updates) | `sonnet` |
-| `architecture` | `sonnet` |
+| `architecture` (plan, review or step-back of a whole system; a module split against a held contract is `fix`) | hard-work tier |
 | `ops` (sweeps, mirror refreshes, card checks, board updates) | `haiku` |
 | `coordination` (a project's coordinator, logged per day; counts in the mix, never in checks) | not in the table |
 

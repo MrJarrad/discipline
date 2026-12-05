@@ -50,7 +50,7 @@ brief's `## Interrogated` block naming why this shape needs it.
 | Surface (before the model) | cloud; local only with a `Local because: (a\|b\|c)` line (`routing` HARD-RULES 9, gate-enforced) |
 | Published copy (drafting or fact-checking words a user reads) | the strongest tier (`fable`, else `opus`); `## Interrogated`: "copy job" (DISC-235) |
 | First slice of a new product or tool | `opus`, `## Interrogated`: "novel architecture, no contract to point at"; later slices return to `sonnet` (`2026-10-09-first-slice-of-a-new-product-is-opus`) |
-| Architecture | `sonnet` by default; a higher tier for **novel architecture with no contract to point at**, justified in `## Interrogated` naming this case |
+| Architecture: plan, review or step-back of a whole system | hard-work tier; `## Interrogated`: "architecture review". A module split against a contract already held stays `sonnet`; novel architecture with no contract is `opus` or above |
 | Independent merge review / refute | hard-work tier; `## Interrogated`: "merge review"; never below the builder's tier |
 | `fable` | outside published copy, only when the hard-work tier is `opus` and it got stuck |
 | Coordination / synthesis | stays on the coordinator's operator-chosen model |

@@ -15,6 +15,8 @@ of it: **build a feedback loop before you theorize.**
 
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before applying this skill.
 
+**Three failed fixes on one problem make it a question about the structure, not a fourth fix** (`doer-rules.md` Work from the goal 6, `architect-systems`).
+
 **Not for:** typo fixes, obvious one-line errors, or greenfield feature work — that's normal work.
 
 ---
@@ -44,8 +46,7 @@ brief quotes the gesture; ask where it happens before the job opens.
 
 **A fix job's done-when includes the failure reproduced red on the old build through real input** (real pointer events on the real page, not a scripted sim) before any fix; a fix proven only on a loop that was never red is unproven. Two hoverboard nose fixes passed a sim that never reproduced the fight on the old code (`sim-tested-wrong-build-shared-port-2026-10-05`). Serve the job's own build on its own port (`doer-rules.md` § Ports).
 
-Spend disproportionate effort here. Be aggressive, be creative, refuse to give up
-before trying several of the options below.
+Spend disproportionate effort here; try several of the options below before giving up.
 
 ---
 

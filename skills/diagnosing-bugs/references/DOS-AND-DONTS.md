@@ -20,7 +20,7 @@
 | Hypothesize without a loop | The exact failure mode this skill exists to prevent |
 | Fix before minimizing | Wrong bug in view means wrong fix ships |
 | "Log everything and grep" | Noise hides the signal you actually need |
-| Refactor architecture **during** diagnosis | That's a post-mortem follow-up, not part of the fix |
+| Refactor architecture **during** diagnosis | A post-mortem follow-up, not part of the fix; after three failed fixes, step back first (SKILL.md) |
 | Theorise about timing or state, or trust a DOM probe, on a visual bug before looking at the pixels | Footer 2026-10-05: ~250 headless runs and two DOM probes said "fine" while the picture showed it covered |
 | Reach for this discipline on **typos or obvious one-line errors** | Normal work — the heavy loop is overkill and slows you down |
 

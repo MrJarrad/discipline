@@ -15,7 +15,7 @@ against a fixed set. Findings fix the brief; only then does the job open.
 3. Which structural mechanisms are unnamed (`prompt-craft` § Mechanism named)?
 4. Where would the doer be forced to assume?
 5. Is done-when measurable at the operator's framing?
-6. Is there exactly one contract unit?
+6. Is there exactly one contract unit (build and design briefs; a plan or review is whole, row 8)?
 7. Which named skills are missing for the domain?
 8. Model above sonnet: is the justification written, and does it name the job-shape
    reason (`model-routing`)?

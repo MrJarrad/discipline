@@ -2,8 +2,8 @@
 name: architect-systems
 description: >-
   Use when splitting a system into services, packages or modules, placing a
-  process seam, fixing a dependency cycle or wrong-way dependency, or choosing how
-  to carve a system up. One module's interface is design-modules.
+  process seam, fixing a dependency cycle or wrong-way dependency, choosing how
+  to carve a system up, stepping back after three failed fixes, or a plan or review of a whole system. One module's interface is design-modules.
 ---
 
 # Architect Systems
@@ -14,7 +14,7 @@ This is architecture **in the large**: where the seams go across the whole syste
 
 ## When this fires vs. its neighbours
 
-- **This skill** — more than one module in play, and the question is how they split and relate.
+- **This skill** — more than one module in play, and the question is how they split and relate; also the step-back after a third round on one problem, or any plan or review of an existing system, where the question is whether the structure is the cause and the unit is everything sharing it (`dispatch-brief` row 8).
 - **`design-modules`** — exactly one module in play, and the question is its interface shape. If you're down to one module, you're done here; hand off.
 - **`shape-stress` / `discover-scope`** — the question is *what to build and why* (scope, outcomes, constraints), not the technical structure. Structure comes after shape.
 - **Trivial change** (one file, one function, a config tweak) — no decomposition decision exists. Just make the change.

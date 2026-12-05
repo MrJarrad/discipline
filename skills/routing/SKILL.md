@@ -44,8 +44,8 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 8. **A thread does its job end to end; the review is independent** — a subagent reviews (builder and reviewer never one context); `run_in_background`, act on the completion notification, never poll.
 9. **Surface — "if a task can be done in cloud, it is."** Threads run in cloud. **Mac work** (a Remote Control session) needs one of three clauses: verifying the deployed surface (egress 403s `*.workers.dev`); a machine-bound stack; this machine's state. A thread checking its own build on its own port (`doer-rules.md` § Ports) is **not** machine-bound.
 10. **`review-the-lock-not-the-slice`** — the brief copies the locked table whole; a slice AC against a whole-surface lock is **malformed**. The build and the review carry the same current locked table and live path.
-12. **"pause" and "resume" are the coordinator's call**: no new threads and reminders set; resume reads the board and thread list (HARD-RULES 12).
-13. **No GitHub Actions on private repos: the full suite/build runs once per PR, tail on the PR, never inside each step** (`doer-rules.md` § Size class, § Repo and safety). A merged thread removes its worktree.
+12. **"pause" and "resume" are the coordinator's call**: no new threads and reminders set; resume reads the board and thread list.
+13. **No GitHub Actions on private repos: the full suite/build runs once per PR, tail on the PR, never inside each step** (`doer-rules.md` § Size class, § Repo and safety).
 14. **Never relay a backlog or queue status unchecked** — run `list-drift-check.mjs` or check merged PRs and lock rows first (`lists-never-stale`). **An idea given in chat is an `idea` backlog row that turn** (DISC-168).
 15. **Heavy steps (suite, build, browser) are capped at `nproc / 2` per container**; read `df -h`, `uptime` and `nproc` first — over it, the step waits.
 16. **Threads sharing a repo:** state the live head before a push; `preview/*` pushes go one at a time per repo.
@@ -100,7 +100,7 @@ ruling from the rung below is in hand.
 | "release", "deploy", "ship it" (post-review) | release | quality, qa-acceptance, release-deploy (§ release gate) |
 | plan approved; "triage" | plan | issue-triage (`references/BRIEF-SETUP.md`) |
 | "quick concept", "explore the X approach" | build or design | prototype |
-| "still broken", second failed fix | build | diagnosing-bugs |
+| "still broken", second failed fix | build | diagnosing-bugs; third failure: plan, architect-systems |
 | "should we adopt this skill/plugin" | research | skill-review, research-synthesis |
 | "pause", "resume" | Coordinator (no job) | HARD-RULES 12 |
 
