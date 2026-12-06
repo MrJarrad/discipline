@@ -142,9 +142,14 @@ const swapped = (told, loaded, at) => `DISCIPLINE UPDATED: this conversation beg
    Streamed line by line, so any size of transcript is read once. Returns { swap, v }: swap = the plugin arrived after the conversation
    began; v = the version it last knew, or null. */
 const VERSION = /discipline (\d+\.\d+\.\d+) is loaded|(\d+\.\d+\.\d+) is now loaded|\/discipline\/(\d+\.\d+\.\d+)\/skills\//g;
+/* When the loaded plugin's files were written here. The account sync stamps every file's mtime 1980-01-01, so the change time (set by
+   the write itself; no stamp can move it) of the plugin folder and of plugin.json counts as well. */
 function arrived() {
   const root = process.env.CLAUDE_PLUGIN_ROOT;
-  try { return root ? statSync(join(root, ".claude-plugin", "plugin.json")).mtimeMs : null; } catch { return null; }
+  if (!root) return null;
+  let at = 0;
+  for (const p of [root, join(root, ".claude-plugin"), join(root, ".claude-plugin", "plugin.json")]) { try { const st = statSync(p); at = Math.max(at, st.mtimeMs, st.ctimeMs); } catch {} }
+  return at || null;
 }
 async function origin() {
   const at = arrived();

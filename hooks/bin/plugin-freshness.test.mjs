@@ -502,3 +502,15 @@ test("DISC-459: a fresh conversation, or one whose transcript names the loaded v
   const cur = transcript(e, [asked, said("DISCIPLINE UPDATED: this conversation began on discipline 1.237.0 and 1.238.0 is now loaded"), answered]);
   assert.equal(wakeWith(e, "other", cur).stdout, "");
 });
+
+// Review round 2 (#327) red: the account sync stamps every plugin file's mtime 1980-01-01 (seen on disk: plugin.json and CHANGED.txt
+// at 1980, the folders at the real time), so the arrival time must come from when the files were written, not their stamp.
+test("DISC-459: a synced plugin whose files carry the sync's 1980 stamp still counts as arriving after the conversation began", () => {
+  const e = env("1.238.0", "1.238.0");
+  const root = synced(e, "1.238.0", ["1.238.0", "1.237.0"]);
+  const y1980 = new Date("1980-01-01T00:00:00Z");
+  for (const f of [root, join(root, ".claude-plugin"), join(root, ".claude-plugin", "plugin.json"), join(root, "CHANGED.txt")]) utimesSync(f, y1980, y1980);
+  e.env.CLAUDE_PLUGIN_ROOT = root;
+  const tp = transcript(e, [asked, said("PLUGIN STALE: discipline 1.237.0 is loaded but 1.238.0 is released."), answered]);
+  assert.match(ctxOf(wakeWith(e, "coord", tp)), /began on discipline 1\.237\.0 and 1\.238\.0 is now loaded/);
+});
