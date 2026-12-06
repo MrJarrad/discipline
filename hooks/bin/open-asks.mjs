@@ -30,7 +30,7 @@ const nextId = (asks) => Math.max(state().last || 0, 0, ...asks.map((a) => Numbe
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const CLOSE = `node "${fileURLToPath(import.meta.url)}" close <ask id>`;
 const due = (a, t) => !a.raisedAt || t - a.raisedAt >= DAY;
-const line = (a) => `- ${a.id}: [${a.text.length > 220 ? `${a.text.slice(0, 217)}...` : a.text}](#${a.ts}) since ${new Date(a.at).toISOString().slice(0, 16).replace("T", " ")} UTC${a.raisedAt ? "" : ", not yet posted to him"}`;
+const line = (a, t = now()) => `- ${a.id}: [${a.text.length > 220 ? `${a.text.slice(0, 217)}...` : a.text}](#${a.ts}) since ${new Date(a.at).toISOString().slice(0, 16).replace("T", " ")} UTC${!a.raisedAt ? ", not yet posted to him" : due(a, t) ? ", posted over 24 hours ago and still open: post it again" : ""}`;
 
 function wake(prompt) {
   const asks = read(), t = now();
@@ -44,8 +44,8 @@ function wake(prompt) {
     }
   if (!asks.length) return;
   try { save(asks); } catch {}
-  const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map(line).join("\n")}\n` +
-    (asks.some((a) => !a.raisedAt) ? `Post every one marked not yet posted to him now, in one project-chat message, each as a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
+  const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map((a) => line(a, t)).join("\n")}\n` +
+    (asks.some((a) => due(a, t)) ? `Post every one marked not yet posted or to post again now, in one project-chat message, each as a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
 }
 
@@ -85,7 +85,7 @@ function stop(input) {
   const open = asks.filter((a) => due(a, t));
   if (!open.length || input.stop_hook_active) return;
   process.stdout.write(JSON.stringify({ decision: "block", reason:
-    `Stop check (DISC-458): these asks from threads are not in front of Jarrad (not yet posted, or still open 24 hours after they were):\n${open.map(line).join("\n")}\n` +
+    `Stop check (DISC-458): these asks from threads are not in front of Jarrad (not yet posted, or still open 24 hours after they were):\n${open.map((a) => line(a, t)).join("\n")}\n` +
     `Post them now in one project-chat message, each a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>), and put each on the Status Board. If one is already answered, forward his answer to its thread with his message attached, then run ${CLOSE}. This check holds the turn once.` }));
 }
 

@@ -166,3 +166,14 @@ test("hooks.json marks posts on PostToolUse for every post tool", () => {
   assert.ok(e, "registered");
   for (const t of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message"]) assert.match(`mcp__hearthbot__${t}`, new RegExp(`^(?:${e.matcher})$`));
 });
+
+// Review (#327 round 2) amber: the wake line said "nothing to post now" while Stop asked for a re-post 24 hours after the post.
+test("an ask still open 24 hours after it was posted reads as to post again on the wake, matching the Stop check", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go?"));
+  onPosted(h, "mcp__hearthbot__post_message", { text: `[t](#${T1})` });
+  assert.match(onWake(h, "<wake/>", 60), /nothing to post now/);
+  const later = onWake(h, "<wake/>", 60 * 25);
+  assert.match(later, /posted over 24 hours ago and still open: post it again/);
+  assert.doesNotMatch(later, /nothing to post now/);
+});
