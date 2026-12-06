@@ -2,7 +2,7 @@
 /* SessionStart + UserPromptSubmit: keep every session, a long-running coordinator above all, on the newest Discipline release.
    s79: a cloud container loaded 1.181.0 while main was 1.198.0 and nothing said so. 2026-12-03 (operator: "running coordinators in every
    project must stay on the latest plugin without me asking"): a coordinator is one long session that only wakes on messages, so the
-   check runs on every wake too. DISC-455 (operator 2026-12-06: "i'm not sure that the coordinators are getting the updates as we
+   check runs on every wake too. DISC-457 (operator 2026-12-06: "i'm not sure that the coordinators are getting the updates as we
    thought"): a cloud coordinator gets the plugin through the account sync (~/.claude/plugins/synced/<org>_<user>/discipline~gN), not a
    marketplace install, so `claude plugin update` cannot run there; and the sync swaps that directory under the running coordinator on a
    worker restart, so the loaded version jumps while the conversation still carries the old skill text. Both went unannounced.

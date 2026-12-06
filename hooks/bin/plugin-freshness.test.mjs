@@ -31,7 +31,7 @@ test("session start with a loaded plugin older than the newest release warns lou
   assert.match(ctx, /1\.181\.0/); assert.match(ctx, /1\.198\.0/);
   assert.match(ctx, /claude plugin update discipline@discipline/);
   assert.doesNotMatch(ctx, /reload-plugins/); /* DISC-342: the app has no /reload-plugins */
-  assert.doesNotMatch(ctx, /next fresh session/); /* DISC-455: deferring to a fresh session is what a coordinator repeated instead of catching up */
+  assert.doesNotMatch(ctx, /next fresh session/); /* DISC-457: deferring to a fresh session is what a coordinator repeated instead of catching up */
 });
 
 test("any mode other than start prints nothing, so a stale Stop entry elsewhere does no harm", () => {
@@ -332,7 +332,7 @@ test("wake: outside the plugin a session keeps the version it started with after
   assert.match(w().stdout, /1\.231\.0 is loaded but 1\.233\.0/, "still the session's own version");
 });
 
-// DISC-455 (operator 6 Dec: "i'm not sure that the coordinators are getting the updates as we thought"). A cloud coordinator gets
+// DISC-457 (operator 6 Dec: "i'm not sure that the coordinators are getting the updates as we thought"). A cloud coordinator gets
 // Discipline through the account plugin sync (~/.claude/plugins/synced/<org>_<user>/discipline~gN), never a marketplace install:
 // no installed_plugins.json, no marketplace, so `claude plugin update` cannot run there. Two failures seen on 6 Dec:
 //  (1) the sync swaps the plugin directory under a running coordinator when its worker restarts, so CLAUDE_PLUGIN_ROOT reads the new
@@ -347,7 +347,7 @@ const synced = (e, v, versions, n = 1) => {
 };
 const wakeAt = (e, sid, mins, extra = {}) => spawnSync(process.execPath, [hook, "wake"], { input: JSON.stringify({ session_id: sid }), env: { ...e.env, DISCIPLINE_NOW_MS: String(Date.now() + mins * 6e4), ...extra }, encoding: "utf8" });
 
-test("DISC-455: a plugin swapped under a running session (account sync on a worker restart) is announced once, with what changed", () => {
+test("DISC-457: a plugin swapped under a running session (account sync on a worker restart) is announced once, with what changed", () => {
   const e = env("1.236.0", "1.236.0");
   const old = synced(e, "1.236.0", ["1.236.0"], 1);
   e.env.CLAUDE_PLUGIN_ROOT = old;
@@ -363,7 +363,7 @@ test("DISC-455: a plugin swapped under a running session (account sync on a work
   assert.equal(wakeAt(e, "other", 23, { CLAUDE_PLUGIN_ROOT: next, DISCIPLINE_LATEST_VERSION: "1.237.0" }).stdout, "", "a session that started on 1.237.0 has nothing to catch up");
 });
 
-test("DISC-455: a synced plugin behind the release with no way to update reads the release from GitHub and never defers to a fresh session", async () => {
+test("DISC-457: a synced plugin behind the release with no way to update reads the release from GitHub and never defers to a fresh session", async () => {
   const e = env("1.236.0", "");
   e.env.DISCIPLINE_LATEST_VERSION = "";
   e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.236.0", ["1.236.0"]);
@@ -381,7 +381,7 @@ test("DISC-455: a synced plugin behind the release with no way to update reads t
   } finally { srv.close(); }
 });
 
-test("DISC-455: a newer synced copy already on disk is used before any update or download", () => {
+test("DISC-457: a newer synced copy already on disk is used before any update or download", () => {
   const e = env("1.236.0", "1.237.0");
   e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.236.0", ["1.236.0"], 1);
   const next = synced(e, "1.237.0", ["1.237.0", "1.236.0"], 2);
