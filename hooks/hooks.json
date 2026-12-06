@@ -70,6 +70,15 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/typecheck-marker.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/open-asks.mjs\" posted"
+          }
+        ]
       }
     ],
     "SubagentStop": [

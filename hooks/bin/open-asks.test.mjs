@@ -134,3 +134,46 @@ test("hooks.json runs it on every UserPromptSubmit and Stop", () => {
   assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /open-asks\.mjs\\?" wake/);
   assert.match(JSON.stringify(j.hooks.Stop), /open-asks\.mjs\\?" stop/);
 });
+
+// DISC-458 follow-up (coordinator field note, 6 Dec 13:53): A1 was posted with its thread link but every wake still said "not yet
+// posted". A cloud coordinator's transcript is not on its container's disk (no ~/.claude/projects, no .jsonl anywhere), so the Stop
+// hook, which looked for the post in the transcript, never saw it. The post is now recorded from the tool call itself.
+const onPosted = (h, tool_name, tool_input) => { const r = spawnSync(process.execPath, [hook, "posted"], { input: JSON.stringify({ tool_name, tool_input }), env: env(h, 1), encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+
+test("a post that carries the ask's thread link marks it posted from the tool call, with no transcript on disk", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go to release the preview scope gate?"));
+  assert.equal(onPosted(h, "mcp__hearthbot__post_message", { text: `Go? Thread: [Stop previews drifting](#${T1})`, referenced_thread_ids: [T1], notify: true }), "");
+  assert.ok(ledger(h)[0].raisedAt, "raised");
+  assert.match(onWake(h, "<wake reason=\"mention\">hi</wake>", 2), /A1: .* UTC\nEach is already posted to him; nothing to post now\./);
+  const r = spawnSync(process.execPath, [hook, "stop"], { input: JSON.stringify({ transcript_path: join(h, "missing.jsonl") }), env: env(h, 3), encoding: "utf8" });
+  assert.equal(r.stdout, "", "stop with no transcript does not hold a posted ask");
+});
+
+test("a non-post tool, or a post without the link, marks nothing; stop with no transcript still holds an unposted ask", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go?"));
+  onPosted(h, "mcp__hearthbot__message_thread", { thread_id: T1, text: `#${T1}` });
+  onPosted(h, "mcp__hearthbot__post_message", { text: "Go? (no link)" });
+  assert.equal(ledger(h)[0].raisedAt, null);
+  const r = spawnSync(process.execPath, [hook, "stop"], { input: JSON.stringify({}), env: env(h, 3), encoding: "utf8" });
+  assert.equal(JSON.parse(r.stdout).decision, "block");
+});
+
+test("hooks.json marks posts on PostToolUse for every post tool", () => {
+  const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
+  const e = j.hooks.PostToolUse.find((x) => /open-asks\.mjs\\?" posted/.test(JSON.stringify(x)));
+  assert.ok(e, "registered");
+  for (const t of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message"]) assert.match(`mcp__hearthbot__${t}`, new RegExp(`^(?:${e.matcher})$`));
+});
+
+// Review (#327 round 2) amber: the wake line said "nothing to post now" while Stop asked for a re-post 24 hours after the post.
+test("an ask still open 24 hours after it was posted reads as to post again on the wake, matching the Stop check", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go?"));
+  onPosted(h, "mcp__hearthbot__post_message", { text: `[t](#${T1})` });
+  assert.match(onWake(h, "<wake/>", 60), /nothing to post now/);
+  const later = onWake(h, "<wake/>", 60 * 25);
+  assert.match(later, /posted over 24 hours ago and still open: post it again/);
+  assert.doesNotMatch(later, /nothing to post now/);
+});
