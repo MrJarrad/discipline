@@ -42,7 +42,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/routing-log-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/routing-log-gate.mjs\"",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__start_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/thread-model-gate.mjs\""
           }
         ]
       },

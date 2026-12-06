@@ -43,7 +43,7 @@ brief's `## Interrogated` block naming why this shape needs it.
 |---|---|
 | Trivial / mechanical (vault mirror refreshes, routine checks, sweeps) | `haiku` |
 | Standard implement / fix / tests / most PR work | `sonnet`; a brief covering more than one contract unit is malformed at any model, never a reason to pick a bigger one (`dispatch-brief` § Source contract) |
-| Design/UX **implementation** against a locked Figma/spec | `sonnet` |
+| Design, UI or motion **build** (against a locked Figma/spec or not) | `opus` (Jarrad, 6 Dec: "generally with motion and more design oriented stuff i feel much more comfortable with opus vs sonnet") |
 | Design call **judged by eye** (Figma match, motion feel; no locked answer) | hard-work tier, after grilling for the lock; `## Interrogated`: "design call" |
 | **Hard debugging or perf** (cause unknown, reasoning over profiles or traces) | hard-work tier; `## Interrogated`: "hard debug". A fix with a named cause stays `sonnet` |
 | Research / competitive / cited facts | `sonnet` with tool access and a cited-retrieval evidence contract — never a "cheaper because cheaper" downgrade to haiku |
@@ -60,11 +60,13 @@ There are no per-role defaults: this tree picks the model for every dispatch (`s
 ## Thread models and the outcome log
 
 Routing binds threads, not only subagents. A coordinator starts each thread on the model this
-table gives its job (Jarrad's standing instruction in every project's instructions).
+table gives its job (Jarrad's standing instruction in every project's instructions);
+`thread-model-gate.mjs` holds a thread start that names no model.
 **Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used
-(the switch). Every thread logs its own model, job and outcome to the Model Routing
-page when it resolves; a Monday review turns that log into table changes. A coordinator
-never resolves, so it logs a `coordination` row per day and when recycled:
+(the switch). Every thread logs one row to the Model Routing page when it resolves:
+`routing-log-gate.mjs` works out its model, cost and outcome from the transcript and
+its PRs' review verdicts, and the thread adds only its job. A Monday review turns the log
+into table changes and logs the coordinators from their session records:
 [references/OUTCOME-LOG.md](references/OUTCOME-LOG.md).
 
 ## Escalation rule
