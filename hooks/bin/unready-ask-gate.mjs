@@ -7,7 +7,13 @@
    ready. Everything else, a status with nothing open included, says "no open asks". No negation, slot or sentence logic:
    a gate that guesses at prose leaks (three review rounds on 1.232.0 added phrasings and still found more). Read in
    `text` and `question` only (the "waiting on you" words in `text` alone: a decision card's question is the ask in its fixed form, except a look card, whose question names a look or preview and carries its preview link); quoted, struck-through or code text is skipped (a ruling may quote the phrases); draft
-   widgets (message_compose*) are skipped. Fail open: a wording gate never blocks on a crash. */
+   widgets (message_compose*) are skipped. Fail open: a wording gate never blocks on a crash.
+   DISC-461 (operator 6 Dec, Portfolio chat, a screenshot: the coordinator re-hosted a thread's look card "Preview ready: 404
+   board landing. Does the landing look right now?" in the project chat, alone; "just presenting me with something to make a
+   decision without the context or the link to review"; "the best context is usually already in the thread"). A thread's card
+   stays in its thread, beside the message that carries what changed, why and the link (plan-stop holds a thread turn that
+   posts a card without it). A post that re-hosts a card elsewhere (a non-empty `decision_ids`) is refused by key, not wording:
+   the coordinator posts one line per open ask instead, with what is needed, the review link and the thread link. */
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +34,9 @@ const flat = (t) => plain(t).replace(/\*\*|__/g, "").replace(/[\s\u00a0]+/g, " "
 export function verdict(input) {
   if (!input || typeof input !== "object") return null;
   if (/message_compose/i.test(String(input.widget ?? input.name ?? input.type ?? ""))) return null;
+  const rehost = [input.decision_ids, input.decision_id].flat().filter(Boolean);
+  if (rehost.length)
+    return `a thread's card stays in its thread, beside the message with what changed, why and its review link; it is never re-hosted (decision_ids ${rehost.join(", ")}). Post one line per open ask instead: what is needed, the link he reviews from, and the thread link [<thread title>](#<thread ts>); he answers on the card in the thread. A go on a release, product code or a Mac action stays a plain question here`;
   const body = typeof input.text === "string" ? input.text : "", question = typeof input.question === "string" ? input.question : "";
   const text = flat(`${body}\n${question}`);
   const link = URL.test(JSON.stringify(input));
@@ -41,7 +50,7 @@ export function verdict(input) {
   const asking = link ? null : hit(WAITING, flat(body));
   const lookCard = link ? null : (() => { const q = flat(question); return /\b(?:look|preview)\b/i.test(q) ? hit(WAITING, q) : null; })();
   if (lookCard)
-    return `"${lookCard}": a look card carries its preview link; until the link is up the look is status, not a card`;
+    return `"${lookCard}": a look card goes up beside the message that carries its preview link; until the link is up the look is status, not a card`;
   if (asking)
     return `"${asking}": an ask goes on a decision card, with its link when it has one, once it is ready; until then it is status. A status with nothing open says "no open asks"`;
   return null;

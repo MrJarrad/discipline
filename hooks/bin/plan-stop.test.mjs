@@ -150,3 +150,30 @@ test("DISC-458: a wait already on the checklist before this turn, or one on an a
 test("DISC-458: a coordinator (no spawn wake) is not asked to message itself", () => {
   assert.equal(run([user(WAKE), ...plan(MAC)]), null);
 });
+
+const card = (q = "Does the 404 landing look right now?") => [called("mcp__hearthbot__request_decision", { question: q, options: [{ label: "Looks right", consequence: "keep" }, { label: "Still jumps", consequence: "look again" }], recommended: 0 }, "c"), result("c")];
+const post = (text) => [called("mcp__hearthbot__post_message", { text }, "m"), result("m")];
+
+test("DISC-461: a thread's card with no linked message beside it holds the turn once, checklist or not, and says what to post", () => {
+  for (const t of [[user(SPAWN), ...card()], [user(SPAWN), ...plan("✓ Build", "○ Look (waiting on look from Jarrad)"), ...card(), [called("mcp__hearthbot__message_coordinator", { text: "For Jarrad: look at https://p.dev" }, "k"), result("k")]].flat()]) {
+    const out = run(t);
+    assert.equal(out?.decision, "block");
+    assert.match(out.reason, /DISC-461/);
+    assert.match(out.reason, /post_message/);
+    assert.match(out.reason, /never reposted/);
+    assert.equal(run(t, { stopActive: true }), null);
+  }
+  assert.equal(run([user(SPAWN), ...card(), ...post("404 board landing: it now rests on the board's top edge.")])?.decision, "block", "context without the link he reviews from still holds");
+});
+
+test("DISC-461: the card and a message with its link in the same turn pass, in either order", () => {
+  const msg = post("404 board landing: the hoverboard now settles on the board's top edge instead of jumping. [Open preview](https://preview.jarrad.design/404)");
+  assert.equal(run([user(SPAWN), ...card(), ...msg]), null);
+  assert.equal(run([user(SPAWN), ...msg, ...card()]), null);
+});
+
+test("DISC-461: a link posted in an earlier turn does not cover a later card; a coordinator (no spawn wake) is not checked here", () => {
+  const msg = post("[Open preview](https://preview.jarrad.design/404)");
+  assert.equal(run([user(SPAWN), ...msg, user(WAKE), ...card()])?.decision, "block");
+  assert.equal(run([user(WAKE), ...card()]), null);
+});
