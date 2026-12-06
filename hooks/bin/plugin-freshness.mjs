@@ -19,7 +19,8 @@
    marketplace clone (offline fallback; it can be as stale as the cache). The network is asked at most every 10 minutes. Unreadable ->
    nothing claimed. Self-contained (node built-ins only) so the vault's .claude/settings.json can run a copy. Any error -> silent exit 0. */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -134,25 +135,43 @@ const behind = (loaded, latest, at) => at
 const swapped = (told, loaded, at) => `DISCIPLINE UPDATED: this conversation began on ${told ? `discipline ${told}` : "an earlier discipline release"} and ${loaded} is now loaded (the plugin files were refreshed under the running session). Skill and rule text read earlier in this conversation is ${told ? `${told}'s` : "older"}: load a skill again with the Skill tool before relying on it, and ${read(at)} now. Nothing restarts and the operator does nothing.`;
 
 /* DISC-459: the first time this hook meets a conversation (no record, or one an earlier copy left without telling anything), an older
-   hook may have run in it before: the 1.237.0 hook kept no record, so 1.238.0 took the loaded version as the start and stayed silent
-   while the coordinator kept repeating 1.237.0's "next time I'm restarted". The transcript says what the conversation last knew:
-   the latest version a Discipline line named as loaded, or a skill read from a versioned path. Returns { prior, v }: prior = it had
-   turns before this one; v = that version or null. */
-function origin() {
-  let text = "";
-  try { text = TP ? readFileSync(TP, "utf8") : ""; } catch {}
-  const prior = /"type":"assistant"/.test(text);
-  let v = null;
-  for (const m of text.matchAll(/discipline (\d+\.\d+\.\d+) is loaded|(\d+\.\d+\.\d+) is now loaded|\/discipline\/(\d+\.\d+\.\d+)\/skills\//g)) v = m[1] || m[2] || m[3];
-  return { prior, v };
+   hook may have run in it: the 1.237.0 hook kept no record, so 1.238.0 took the loaded version as the start and stayed silent while
+   the coordinator kept repeating 1.237.0's "next time I'm restarted". The plugin was swapped under the conversation only if the
+   conversation's first entry is older than the loaded plugin's files; then the transcript says what it last knew: the latest version
+   a Discipline hook message named as loaded, or a skill read from a versioned path. Tool output is never read (it can quote anything).
+   Streamed line by line, so any size of transcript is read once. Returns { swap, v }: swap = the plugin arrived after the conversation
+   began; v = the version it last knew, or null. */
+const VERSION = /discipline (\d+\.\d+\.\d+) is loaded|(\d+\.\d+\.\d+) is now loaded|\/discipline\/(\d+\.\d+\.\d+)\/skills\//g;
+function arrived() {
+  const root = process.env.CLAUDE_PLUGIN_ROOT;
+  try { return root ? statSync(join(root, ".claude-plugin", "plugin.json")).mtimeMs : null; } catch { return null; }
+}
+async function origin() {
+  const at = arrived();
+  if (!TP || !at || !existsSync(TP)) return { swap: false, v: null };
+  let first = null, prior = false, v = null;
+  try {
+    for await (const line of createInterface({ input: createReadStream(TP, "utf8"), crlfDelay: Infinity })) {
+      if (!line) continue;
+      let e; try { e = JSON.parse(line); } catch { continue; }
+      if (!first && e.timestamp) first = Date.parse(e.timestamp);
+      if (e.type === "assistant") prior = true;
+      const a = e.attachment;
+      const texts = a?.type === "hook_additional_context" ? [].concat(a.content || []) : a?.type === "hook_success" ? [a.stdout || ""]
+        : e.type === "user" && Array.isArray(e.message?.content) ? e.message.content.filter((b) => b?.type === "text" && /^Base directory for this skill: /.test(b.text || "")).map((b) => b.text.split("\n")[0])
+        : e.type === "user" && /^Base directory for this skill: /.test(String(e.message?.content || "")) ? [String(e.message.content).split("\n")[0]] : [];
+      for (const t of texts) for (const m of String(t).matchAll(VERSION)) v = m[1] || m[2] || m[3];
+    }
+  } catch { return { swap: false, v: null }; }
+  return { swap: prior && !!first && first < at, v };
 }
 
 async function check(event, latest) {
   const r = rec(), loaded = loadedVersion();
   if (!loaded) return;
-  const first = !r.src && !r.known, o = first ? origin() : { prior: false, v: null };
-  const unknown = o.prior && !o.v;
-  const told = (o.v && older(o.v, loaded) ? o.v : r.told) || loaded, stale = !!latest && older(loaded, latest), target = stale ? latest : loaded;
+  const o = !r.src && !r.known ? await origin() : { swap: false, v: null };
+  const unknown = o.swap && !o.v;
+  const told = (o.swap && o.v && older(o.v, loaded) ? o.v : r.told) || loaded, stale = !!latest && older(loaded, latest), target = stale ? latest : loaded;
   if (!stale) rmSync(MARKER(), { force: true });
   else writeJson(MARKER(), { loaded, latest, checkedAt: now() });
   let ctx = "", next = { told, src: r.src, known: true };
