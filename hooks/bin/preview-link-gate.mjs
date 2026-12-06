@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* PreToolUse (messages to the operator) — DISC-429. A message carrying a link to a stamped preview
+/* PreToolUse (messages to the operator) — DISC-429, DISC-460 (scope). A message carrying a link to a stamped preview
    (`hooks/scripts/preview-check.mjs` STAMPED: portfolio workers.dev previews and preview.jarrad.design) goes
    out only when preview-check passes for that preview now: the hook runs the check itself, so a push after an
    earlier pass cannot slip an old build through. Otherwise it is denied with the check's own reason.
@@ -44,7 +44,7 @@ async function run() {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     const bad = failing(stampedOrigins(input.tool_input, stampedSlug), runCheck);
     if (!bad.length) process.exit(0);
-    deny(`preview-link-gate: not sent, the preview may show an old build or one missing fixes already on main. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the check runs on send: node ${CLI} --url <link>).`);
+    deny(`preview-link-gate: not sent, the preview may show an old build, miss fixes already on main, or differ from main beyond its declared scope. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the check runs on send: node ${CLI} --url <link>).`);
   } catch (e) {
     deny(`preview-link-gate: crashed (${e?.message}); run node ${CLI} --url <preview> by hand, then send.`);
   }

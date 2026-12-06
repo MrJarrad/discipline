@@ -51,7 +51,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 - **DO:** *Preview ready: Home. Hairline is off the pills; check the bar edges. [Open preview](https://jarrad.design) Say yes, or what's off.*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
-- **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product, which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
+- **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product (fresh, main inside, and nothing changed beyond the PR's `Preview scope:`), which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
 - **The thread confirms the link opens hydrated with no error before sending it**, loading it itself; evidence is read after the yes (`link-first-look-rounds`; checks in `doer-rules.md` § Repo and safety), and an "unverified" the doer could have checked is sent back, not relayed.
 - **Cloud portfolio previews:** a `preview/*` push publishes `https://preview-<branch>-jhd-preview-staging.jh-229.workers.dev`.
 
