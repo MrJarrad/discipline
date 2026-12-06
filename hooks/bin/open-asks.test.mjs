@@ -115,6 +115,8 @@ test("with two open asks from one thread, a post raises only the ask whose id it
   assert.equal(held?.decision, "block", "A2 still unposted");
   assert.match(held.reason, /A2:/);
   assert.doesNotMatch(held.reason, /A1:/);
+  assert.equal(onStop(h, [user("w"), called("mcp__hearthbot__post_message", { text: `Asks:\nA2: second? [t](#${T1})` })], 7), null, "an id at the start of a line counts");
+  assert.ok(ledger(h).every((a) => a.raisedAt));
 });
 
 test("an ask still open 24 hours after it was posted is due again", () => {
