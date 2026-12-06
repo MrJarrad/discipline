@@ -1,109 +1,114 @@
 #!/usr/bin/env node
-/* SessionStart + UserPromptSubmit — s79: the cloud container loaded plugin 1.181.0 while main was 1.198.0, so every newer rule and hook was
-   missing and nothing said so. This makes staleness loud:
-     start  compares the loaded plugin version with the newest release and, when older, writes ~/.claude/plugin-stale.json
-            and prints a warning (additionalContext) with the exact update commands; current -> removes the marker.
-            DISC-342 (operator s95): the Claude app has no /reload-plugins, so nothing here asks the operator for a reload;
-            the next fresh session picks the release up.
-   The newest release comes from DISCIPLINE_LATEST_VERSION, else a 4 s fetch of the repo's plugin.json
-   (DISCIPLINE_LATEST_URL overrides), else the marketplace clone on disk: the clone can be as stale as the cache (the s79
-   case), so it is only the offline fallback. Unreadable -> silent, nothing claimed.
-   SELF-HEAL (operator 2026-11-29: "we can't force coordinators to load the most up to date versions of the plugin"): when stale and
-   the newest release is not yet on disk, start runs `claude plugin update discipline@discipline` itself (child process, 40 s,
-   DISCIPLINE_FRESHNESS_UPDATING guards recursion, one attempt per latest version plus one retry after 30 min), then injects the CHANGED.txt entries newer than
-   the loaded version and the on-disk path of the release's doer-rules.md and HARD-RULES.md. No restart is needed or asked: the loaded
-   copy is only the session's default; these rules are markdown the session reads on demand, so the files it reads from the newer
-   directory take effect the moment it reads them, and the injected text says the newer files win. The full delta is injected once
-   per latest version (marker field `injected`); later wakes get the short line, which still names the path (compaction safe).
-   WAKE (operator 2026-12-03, "running coordinators in every project must stay on the latest plugin without me asking"): a
-   coordinator is one long session that only wakes on messages, so a SessionStart-only check froze it at the release current when it
-   started (Portfolio sat on 1.231.0 while 1.233.0 shipped). No tool replaces a running session, and none is needed: `wake` runs on
-   every UserPromptSubmit, re-reads the newest release at most every 10 minutes, and when the session is behind runs the same self-heal
-   and injects the delta (once per latest version) plus the short line naming the path, so the session reads the newer rules itself.
-   Silent when current. Sessions that started before this hook shipped lack it until they next start fresh.
-   SELF-CONTAINED (node built-ins only): a stale cache loads none of this plugin's hooks, so the vault's own
-   .claude/settings.json runs a copy of this file for SessionStart. Any error -> silent exit 0.            */
+/* SessionStart + UserPromptSubmit: keep every session, a long-running coordinator above all, on the newest Discipline release.
+   s79: a cloud container loaded 1.181.0 while main was 1.198.0 and nothing said so. 2026-12-03 (operator: "running coordinators in every
+   project must stay on the latest plugin without me asking"): a coordinator is one long session that only wakes on messages, so the
+   check runs on every wake too. DISC-457 (operator 2026-12-06: "i'm not sure that the coordinators are getting the updates as we
+   thought"): a cloud coordinator gets the plugin through the account sync (~/.claude/plugins/synced/<org>_<user>/discipline~gN), not a
+   marketplace install, so `claude plugin update` cannot run there; and the sync swaps that directory under the running coordinator on a
+   worker restart, so the loaded version jumps while the conversation still carries the old skill text. Both went unannounced.
+
+   What a session is told, and when (once per release it has not yet been told about; later wakes only repeat a short line while the
+   running process is itself behind, so the pointer survives compaction):
+     behind the release  -> the release's rules, found in this order: the running plugin directory, the marketplace cache, another
+                            synced copy on disk, `claude plugin update` (marketplace installs; one attempt per release plus one retry
+                            after 30 min), else GitHub raw at the release URL's base; plus what changed since the version this
+                            conversation knew. Newer files win over loaded text; nothing restarts; the operator does nothing.
+     swapped under it    -> the process is current but the conversation began on an older release: what changed, and load skills again.
+     current             -> silent.
+   Newest release: DISCIPLINE_LATEST_VERSION, else a 4 s fetch of DISCIPLINE_LATEST_URL (default: the repo's plugin.json), else the
+   marketplace clone (offline fallback; it can be as stale as the cache). The network is asked at most every 10 minutes. Unreadable ->
+   nothing claimed. Self-contained (node built-ins only) so the vault's .claude/settings.json can run a copy. Any error -> silent exit 0. */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MARKER = () => join(homedir(), ".claude", "plugin-stale.json");
-const DEFAULT_URL = "https://raw.githubusercontent.com/MrJarrad/discipline/main/.claude-plugin/plugin.json";
-const FIX = "claude plugin update discipline@discipline (puts the release on disk; the next fresh session picks it up)";
+const CL = (...p) => join(homedir(), ".claude", ...p);
+const MARKER = () => CL("plugin-stale.json");
+const CHECKED = () => CL("plugin-freshness-check.json");
+const LOADED = () => CL("plugin-loaded-by-session.json"); /* { sid: "x.y.z" }: the vault's older copy of this hook reads it too */
+const TOLD = () => CL("plugin-told-by-session.json");
+const GUARD = () => CL("plugin-update-attempt.json");
+const CACHE = (v) => CL("plugins", "cache", "discipline", "discipline", v);
+const LATEST_URL = () => process.env.DISCIPLINE_LATEST_URL || "https://raw.githubusercontent.com/MrJarrad/discipline/main/.claude-plugin/plugin.json";
+const FIX = "claude plugin update discipline@discipline";
+const WAKE_EVERY_MS = 6e5;
+const now = () => Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
 
-const readVersion = (p) => { try { return JSON.parse(readFileSync(p, "utf8")).version || null; } catch { return null; } };
-/* The loaded plugin: CLAUDE_PLUGIN_ROOT inside the plugin's own hooks; from the vault's settings.json there is none, so the
-   version installed_plugins.json records for discipline@discipline (the cache a session loads), else this file's own plugin. */
+const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return {}; } };
+const writeJson = (p, j) => { try { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(j)); } catch {} };
+const readVersion = (p) => readJson(p).version || null;
+const dirVersion = (d) => readVersion(join(d, ".claude-plugin", "plugin.json"));
+const older = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split(".").map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+
+/* Per conversation, keyed by session id: LOADED keeps, outside the plugin's hooks, the version installed_plugins.json said at first
+   sight (a wake's own update changes that file under a running session); TOLD keeps `told` (the newest release this conversation has
+   been pointed at), `src` (where its rules are) and `tried`/`triedAt` (a release whose rules could not be reached, retried after 10 min). */
 let SID = "";
-const SESSIONS = () => join(homedir(), ".claude", "plugin-loaded-by-session.json");
-/* No CLAUDE_PLUGIN_ROOT: installed_plugins.json says what is installed, which a wake's own `plugin update` changes under a running
-   session, so the first version seen for a session id is remembered and stays that session's loaded version. */
+const KEY = () => SID || "-";
+const keep = (file, v) => { const j = readJson(file); delete j[KEY()]; writeJson(file, { ...Object.fromEntries(Object.entries(j).slice(-50)), [KEY()]: v }); };
+const rec = () => readJson(TOLD())[KEY()] || {};
+
+function installedVersion() {
+  const j = readJson(CL("plugins", "installed_plugins.json"));
+  const e = j.plugins?.["discipline@discipline"] ?? Object.entries(j.plugins ?? {}).find(([k]) => k.startsWith("discipline@"))?.[1];
+  return (Array.isArray(e) ? e[0] : e)?.version || dirVersion(resolve(HERE, "..", ".."));
+}
 function loadedVersion() {
-  const v = loadedVersionRaw();
-  if (!SID || process.env.CLAUDE_PLUGIN_ROOT || !v) return v;
-  const j = readJson(SESSIONS());
-  if (j[SID]) return j[SID];
-  try { mkdirSync(dirname(SESSIONS()), { recursive: true }); writeFileSync(SESSIONS(), JSON.stringify({ ...Object.fromEntries(Object.entries(j).slice(-50)), [SID]: v })); } catch {}
+  if (process.env.CLAUDE_PLUGIN_ROOT) return dirVersion(process.env.CLAUDE_PLUGIN_ROOT);
+  const seen = readJson(LOADED())[KEY()];
+  if (typeof seen === "string") return seen;
+  const v = installedVersion();
+  if (v) keep(LOADED(), v);
   return v;
 }
-function loadedVersionRaw() {
-  if (process.env.CLAUDE_PLUGIN_ROOT) return readVersion(join(process.env.CLAUDE_PLUGIN_ROOT, ".claude-plugin", "plugin.json"));
-  try {
-    const j = JSON.parse(readFileSync(join(homedir(), ".claude", "plugins", "installed_plugins.json"), "utf8"));
-    const e = j.plugins?.["discipline@discipline"] ?? Object.entries(j.plugins ?? {}).find(([k]) => k.startsWith("discipline@"))?.[1];
-    const v = (Array.isArray(e) ? e[0] : e)?.version;
-    if (v) return v;
-  } catch { /* fall through */ }
-  return readVersion(join(resolve(HERE, "..", ".."), ".claude-plugin", "plugin.json"));
-}
-const older = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split(".").map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
 
 async function latestVersion() {
   if (process.env.DISCIPLINE_LATEST_VERSION) return process.env.DISCIPLINE_LATEST_VERSION;
   try {
-    const r = await fetch(process.env.DISCIPLINE_LATEST_URL || DEFAULT_URL, { signal: AbortSignal.timeout(4000) });
+    const r = await fetch(LATEST_URL(), { signal: AbortSignal.timeout(4000) });
     const v = r.ok ? (await r.json()).version || null : null;
     if (v) return v;
   } catch { /* offline: the clone below */ }
-  return readVersion(join(homedir(), ".claude", "plugins", "marketplaces", "discipline", ".claude-plugin", "plugin.json"));
+  return readVersion(CL("plugins", "marketplaces", "discipline", ".claude-plugin", "plugin.json"));
 }
 
-/* DISC-298 (s81): a cloud container is restored from an image whose setup script ran once, at build. Its output file's date
-   is the proof: older than a day means the script's `plugin update` did not run for this session. */
-function imageNote() {
-  try {
-    const m = statSync(join(homedir(), ".claude", "environment-manager", "setup-script-output")).mtime;
-    if (Date.now() - m.getTime() < 864e5) return "";
-    return ` The environment's setup script last ran ${m.toISOString().slice(0, 10)}: this container is a cached image, so the script's plugin update did not run this session. The parent's fix is the setup-script refresh line, proposed after each release (RELEASE-PATH § After a discipline release); if it was bumped for this release and this still appears, say so in one status line.`;
-  } catch { return ""; }
+/* A directory on disk holding release `v` with its CHANGED.txt: the running plugin, the marketplace cache, or a synced copy. */
+function onDisk(v) {
+  const root = process.env.CLAUDE_PLUGIN_ROOT;
+  const cands = [root, CACHE(v)];
+  try { for (const u of readdirSync(CL("plugins", "synced"))) for (const d of readdirSync(CL("plugins", "synced", u))) if (d.startsWith("discipline")) cands.push(CL("plugins", "synced", u, d)); } catch {}
+  return cands.find((d) => d && (d === CACHE(v) || dirVersion(d) === v) && existsSync(join(d, "CHANGED.txt"))) || null;
 }
-const message = (loaded, latest, path) => path
-  ? `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released; the update is already on disk at ${path}. Before acting, read ${path}/doer-rules.md and ${path}/skills/routing/references/HARD-RULES.md; where they differ from the loaded text, the newer files win. No restart is needed and the operator does nothing. Until then vault rulings win over the loaded style: where a ruling and this session's output style disagree, follow the ruling.${imageNote()}`
-  : `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released, so rules and hooks added since ${loaded} (the pinned-checklist status rules among them) are not running in this session. Run: ${FIX}. This session keeps the loaded rules and the operator does nothing: the next fresh session picks up ${latest}. Until then vault rulings win over the loaded style: where a ruling and this session's output style disagree, follow the ruling.${imageNote()}`;
 
-const CACHE = (v) => join(homedir(), ".claude", "plugins", "cache", "discipline", "discipline", v);
-const GUARD = () => join(homedir(), ".claude", "plugin-update-attempt.json");
-const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return {}; } };
-
-/* Put the newest release on disk once per latest version; every failure leaves the stale line to carry the fix command. */
-function ensureOnDisk(latest) {
-  if (existsSync(join(CACHE(latest), "CHANGED.txt"))) return true;
-  /* one attempt per latest version, plus one retry after 30 minutes while the dir is still absent (DISCIPLINE_NOW_MS = test clock) */
-  const g = readJson(GUARD()), now = Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
+/* `claude plugin update` (marketplace installs only): once per release, one retry after 30 minutes. */
+function update(latest) {
+  const g = readJson(GUARD()), t = now();
   const seen = g.latest === latest ? g : { attempts: 0, at: 0 };
-  if (process.env.DISCIPLINE_FRESHNESS_UPDATING || (g.latest === latest && (seen.attempts >= 2 || now - seen.at < 18e5))) return false;
-  try { mkdirSync(dirname(GUARD()), { recursive: true }); writeFileSync(GUARD(), JSON.stringify({ latest, at: now, attempts: (seen.attempts || 0) + 1 })); } catch { return false; }
+  if (process.env.DISCIPLINE_FRESHNESS_UPDATING || (g.latest === latest && (seen.attempts >= 2 || t - seen.at < 18e5))) return null;
+  writeJson(GUARD(), { latest, at: t, attempts: (seen.attempts || 0) + 1 });
   const r = spawnSync("claude", ["plugin", "update", "discipline@discipline"], { stdio: "ignore", timeout: Number(process.env.DISCIPLINE_UPDATE_TIMEOUT_MS) || 40000, env: { ...process.env, DISCIPLINE_FRESHNESS_UPDATING: "1" } });
-  return !r.error && r.status === 0 && existsSync(join(CACHE(latest), "CHANGED.txt"));
+  return !r.error && r.status === 0 ? onDisk(latest) : null;
 }
 
-/* CHANGED.txt entries newer than `loaded`, newest first, each cut to its first 3 lines (<= 600 chars), the whole under 3500. */
-function delta(loaded, latest) {
-  let text; try { text = readFileSync(join(CACHE(latest), "CHANGED.txt"), "utf8"); } catch { return ""; }
-  const entries = text.split(/\n(?=\d+\.\d+\.\d+ — )/).map((e) => ({ v: e.match(/^(\d+\.\d+\.\d+) — /)?.[1], e })).filter((x) => x.v && older(loaded, x.v) && !older(latest, x.v)).sort((a, b) => (older(a.v, b.v) ? 1 : older(b.v, a.v) ? -1 : 0));
+/* Where release `v` can be read: { at, changed } (a path or URL base, and its CHANGED.txt text), or null. */
+async function source(v) {
+  const d = onDisk(v) || update(v);
+  if (d) { try { return { at: d, changed: readFileSync(join(d, "CHANGED.txt"), "utf8") }; } catch {} }
+  const base = LATEST_URL().replace(/\/\.claude-plugin\/plugin\.json$/, "");
+  try {
+    const r = await fetch(`${base}/CHANGED.txt`, { signal: AbortSignal.timeout(4000) });
+    const t = r.ok ? await r.text() : "";
+    if (t.includes(`${v} — `)) return { at: base, changed: t };
+  } catch {}
+  return null;
+}
+
+/* CHANGED.txt entries after `from` up to `to`, newest first, each cut to its first 3 lines (<= 600 chars), the whole under 3500. */
+function delta(from, to, src) {
+  const entries = src.changed.split(/\n(?=\d+\.\d+\.\d+ — )/).map((e) => ({ v: e.match(/^(\d+\.\d+\.\d+) — /)?.[1], e })).filter((x) => x.v && older(from, x.v) && !older(to, x.v)).sort((a, b) => (older(a.v, b.v) ? 1 : older(b.v, a.v) ? -1 : 0));
   let out = "", used = 0;
   for (const { e } of entries) {
     let t = e.trim().split("\n").slice(0, 3).join("\n");
@@ -111,36 +116,51 @@ function delta(loaded, latest) {
     if (out.length + t.length > 3500) break;
     out += `${t}\n\n`; used++;
   }
-  return out ? `\nWhat changed since ${loaded} (${used} of ${entries.length} release notes, newest first; each cut to its first lines, full text: ${CACHE(latest)}/CHANGED.txt):\n${out.trim()}` : "";
+  return out ? `\nWhat changed since ${from} (${used} of ${entries.length} release notes, newest first; each cut to its first lines, full text: ${src.at}/CHANGED.txt):\n${out.trim()}` : "";
 }
 
-const WAKE_EVERY_MS = 6e5;
-const CHECKED = () => join(homedir(), ".claude", "plugin-freshness-check.json");
-async function start(event = "SessionStart") {
-  const loaded = loadedVersion(), latest = await latestVersion();
-  if (!loaded || !latest) return;
-  if (!older(loaded, latest)) { try { rmSync(MARKER(), { force: true }); mkdirSync(dirname(CHECKED()), { recursive: true }); writeFileSync(CHECKED(), JSON.stringify({ at: Number(process.env.DISCIPLINE_NOW_MS) || Date.now() })); } catch {} return; }
-  const prior = readJson(MARKER());
-  const onDisk = ensureOnDisk(latest);
-  const first = onDisk && prior.injected !== latest;
-  mkdirSync(dirname(MARKER()), { recursive: true });
-  writeFileSync(MARKER(), JSON.stringify({ loaded, latest, injected: onDisk ? latest : prior.injected, checkedAt: Date.now() }));
-  const ctx = message(loaded, latest, onDisk ? CACHE(latest) : null) + (first ? delta(loaded, latest) : "");
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: ctx } }));
+/* DISC-298 (s81): a cloud container restored from an image whose setup script ran once, at build; older than a day is the proof. */
+function imageNote() {
+  try {
+    const m = statSync(CL("environment-manager", "setup-script-output")).mtime;
+    if (Date.now() - m.getTime() < 864e5) return "";
+    return ` The environment's setup script last ran ${m.toISOString().slice(0, 10)}: this container is a cached image, so the script's plugin update did not run this session. The parent's fix is the setup-script refresh line, proposed after each release (RELEASE-PATH § After a discipline release); if it was bumped for this release and this still appears, say so in one status line.`;
+  } catch { return ""; }
+}
+const read = (at) => `read ${at}/doer-rules.md and ${at}/skills/routing/references/HARD-RULES.md${/^https?:/.test(at) ? " (fetch them: the newest files on GitHub's main branch)" : ""}, and take any skill from ${at}/skills/<name>/SKILL.md rather than an older copy`;
+const behind = (loaded, latest, at) => at
+  ? `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released. Before acting, ${read(at)}; where they differ from the loaded text, the newer files win. No restart is needed and the operator does nothing. Vault rulings win over the loaded output style.${imageNote()}`
+  : `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released, and neither \`${FIX}\` nor GitHub could be reached from here, so the ${latest} rules are not readable in this session. Vault rulings win over the loaded output style; if the operator asks about the version, say this in one line.${imageNote()}`;
+const swapped = (told, loaded, at) => `DISCIPLINE UPDATED: this conversation began on discipline ${told} and ${loaded} is now loaded (the plugin files were refreshed under the running session). Skill and rule text read earlier in this conversation is ${told}'s: load a skill again with the Skill tool before relying on it, and ${read(at)} now. Nothing restarts and the operator does nothing.`;
+
+async function check(event, latest) {
+  const r = rec(), loaded = loadedVersion();
+  if (!loaded) return;
+  const told = r.told || loaded, stale = !!latest && older(loaded, latest), target = stale ? latest : loaded;
+  if (!stale) rmSync(MARKER(), { force: true });
+  else writeJson(MARKER(), { loaded, latest, checkedAt: now() });
+  let ctx = "", next = { told, src: r.src };
+  if (older(told, target)) {
+    const recent = r.tried === target && now() - (r.triedAt || 0) < WAKE_EVERY_MS;
+    const src = recent ? null : await source(target);
+    ctx = stale ? behind(loaded, target, src?.at) : src ? swapped(told, loaded, src.at) : "";
+    if (src) { ctx += delta(told, target, src); next = { told: target, src: src.at }; }
+    else next = { ...next, tried: target, triedAt: recent ? r.triedAt : now() };
+  } else if (stale) ctx = behind(loaded, target, r.src || onDisk(target));
+  keep(TOLD(), next);
+  if (ctx) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: ctx } }));
 }
 
-/* Every wake: a stale session repeats the short line (compaction safe) and gets each new release's delta once; the network is
-   asked at most every 10 minutes, and while the last answer said "behind" the cached latest is reused in between. */
+async function start() {
+  const latest = await latestVersion();
+  writeJson(CHECKED(), { at: now(), latest });
+  await check("SessionStart", latest);
+}
 async function wake() {
-  const m = readJson(MARKER()), now = Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
-  if (!m.checkedAt && now - (readJson(CHECKED()).at || 0) < WAKE_EVERY_MS) return;
-  if (m.checkedAt && now - m.checkedAt < WAKE_EVERY_MS) {
-    const loaded = loadedVersion();
-    if (!loaded || !m.latest || !older(loaded, m.latest)) return;
-    const onDisk = existsSync(join(CACHE(m.latest), "CHANGED.txt"));
-    return process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: message(loaded, m.latest, onDisk ? CACHE(m.latest) : null) } }));
-  }
-  await start("UserPromptSubmit");
+  const c = readJson(CHECKED());
+  let latest = c.latest;
+  if (!(now() - (c.at || 0) < WAKE_EVERY_MS)) { latest = await latestVersion(); writeJson(CHECKED(), { at: now(), latest }); }
+  await check("UserPromptSubmit", latest);
 }
 
 if (process.argv[1]?.endsWith("plugin-freshness.mjs")) {
