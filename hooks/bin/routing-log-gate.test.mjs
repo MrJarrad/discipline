@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE, RUNS } from "./routing-log-gate.mjs";
-import { transcriptFacts, costOf, outcomeOf, reviewNos, projectName } from "../scripts/lib/routing-facts.mjs";
+import { transcriptFacts, costOf, outcomeOf, reviewNos, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "routing-log-gate.mjs");
@@ -106,6 +106,28 @@ test("review verdicts on the thread's PRs are read as the merge gate reads them"
   assert.deepEqual(reviewNos(prs, () => { throw new Error("offline"); }, "cmsg_T1"), { nos: 0, unread: 2, prs: 0 });
   assert.deepEqual(reviewNos(prs, withBodies, ""), { nos: 0, unread: 2, prs: 0 }, "no thread id: nothing can be claimed");
   assert.deepEqual(reviewNos([], withBodies, "cmsg_T1"), { nos: 0, unread: 0, prs: 0 });
+  const refused = (stdout) => () => { const e = new Error("gh failed"); e.stdout = stdout; throw e; };
+  assert.deepEqual(reviewNos(prs, refused('{"message":"Not Found","status":"404"}'), "cmsg_T1"), { nos: 0, unread: 0, prs: 0 }, "a missing PR is not the thread's");
+  assert.deepEqual(reviewNos(prs, refused('{"message":"GitHub access to this repository is not enabled for this session."}'), "cmsg_T1"), { nos: 0, unread: 0, prs: 0 }, "a PR out of reach is not the thread's");
+  assert.deepEqual(reviewNos(prs, refused('{"message":"Server Error","status":"502"}'), "cmsg_T1"), { nos: 0, unread: 2, prs: 0 }, "a server error is unread");
+});
+test("the latest links are read; links past the limit or the deadline are unread", () => {
+  const many = Array.from({ length: LIMIT + 5 }, (_, i) => ({ repo: "o/r", number: 100 + i }));
+  const own = (args) => args[1] === `repos/o/r/pulls/${100 + LIMIT + 4}` ? JSON.stringify({ body: "?thread=cmsg_T1" }) : args[1].includes("/pulls/1") && !args[1].includes("/reviews") ? JSON.stringify({ body: "" }) : "[]";
+  assert.deepEqual(reviewNos(many, own, "cmsg_T1"), { nos: 0, unread: 5, prs: 1 }, "the last link, the thread's own PR, is read");
+  let t = 0;
+  assert.deepEqual(reviewNos(many.slice(0, 3), own, "cmsg_T1", () => (t += 2 * DEADLINE)), { nos: 0, unread: 3, prs: 0 }, "every read starts past the deadline");
+});
+test("PR links: subagents' results count, file and web reads do not, latest last", () => {
+  const at = (o, ts) => ({ ...o, timestamp: ts });
+  const p = file([ctx, turn("claude-sonnet-5-5"),
+    at(use("Read", "rd", { file_path: "queue.md" }), "2026-12-06T10:00:00Z"), at(res("rd", "https://github.com/o/r/pull/1"), "2026-12-06T10:00:01Z"),
+    at(use("Bash", "b1", { command: "gh api repos/o/r/pulls/2" }), "2026-12-06T10:00:02Z"), at(res("b1", "https://github.com/o/r/pull/2"), "2026-12-06T10:00:03Z"),
+    at(use("Bash", "b2", { command: "x" }), "2026-12-06T10:00:09Z"), at(res("b2", "https://github.com/o/r/pull/3"), "2026-12-06T10:00:10Z")]);
+  const sub = join(dirname(p), p.split("/").pop().replace(".jsonl", ""), "subagents");
+  mkdirSync(sub, { recursive: true });
+  writeFileSync(join(sub, "b.jsonl"), [at(use("Bash", "s1", { command: "gh pr create" }), "2026-12-06T10:00:04Z"), at(res("s1", "https://github.com/o/r/pull/9"), "2026-12-06T10:00:05Z")].map((x) => JSON.stringify(x)).join("\n") + "\n");
+  assert.deepEqual(transcriptFacts(p).prLinks.map((x) => x.number), [2, 9, 3]);
 });
 test("project names are normalised to the six projects", () => {
   assert.equal(projectName("portfolio"), "Portfolio");

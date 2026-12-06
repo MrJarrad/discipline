@@ -42,7 +42,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/routing-log-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/routing-log-gate.mjs\"",
+            "timeout": 120
           }
         ]
       },

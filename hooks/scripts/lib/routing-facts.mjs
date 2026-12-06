@@ -51,6 +51,8 @@ function usage(paths) {
   return [...seen.values()];
 }
 
+const READS = /^(Read|Grep|Glob|WebFetch|WebSearch)$/;
+
 /* The facts in one transcript. `prLinks` are { repo, number } for every pull request a tool result named; reviewNos keeps
    the ones this thread opened. */
 export function transcriptFacts(path) {
@@ -76,23 +78,43 @@ export function transcriptFacts(path) {
     }
     for (const p of content) {
       if (p?.type === "tool_use" && /rename_thread$/.test(p.name || "") && p.input?.title) thread = p.input.title;
-      if (p?.type === "tool_result" && !p.is_error)
-        for (const t of texts(p.content))
-          for (const m of t.matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)) prs.set(`${m[1]}#${m[2]}`, { repo: m[1], number: Number(m[2]) });
     }
   }
+  /* PR links in tool results, the thread's and its subagents', ordered by when each was last seen. File and web reads only
+     name other work. */
+  const seen = new Map();
+  for (const f of [path, ...subs]) {
+    const reads = new Set();
+    for (const l of lines(f)) {
+      const e = parse(l);
+      for (const p of Array.isArray(e?.message?.content) ? e.message.content : []) {
+        if (p?.type === "tool_use" && READS.test(p.name || "")) reads.add(p.id);
+        if (p?.type === "tool_result" && !p.is_error && !reads.has(p.tool_use_id))
+          for (const t of texts(p.content))
+            for (const m of t.matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)) {
+              const k = `${m[1]}#${m[2]}`, at = String(e.timestamp || "");
+              if (!seen.has(k) || seen.get(k).at <= at) seen.set(k, { at, repo: m[1], number: Number(m[2]) });
+            }
+      }
+    }
+  }
+  for (const { repo, number } of [...seen.values()].sort((a, b) => a.at.localeCompare(b.at))) prs.set(`${repo}#${number}`, { repo, number });
   const costUsd = Math.round(msgs.reduce((s, m) => s + costOf(m.model, m.usage), 0) * 100) / 100;
-  return { project: projectName(project), thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prLinks: [...prs.values()].slice(0, 20) };
+  return { project: projectName(project), thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prLinks: [...prs.values()] };
 }
 
 /* merge: no rounds on the pull requests this thread opened. A PR is the thread's when its body carries the thread's own
    link (every PR a project thread opens starts with it), read from GitHub rather than guessed from the command that made
-   it. `gh(args)` returns stdout. A PR that cannot be read, or any PR when the thread's id is unknown, counts in `unread`,
-   so the outcome is not stated as a fact it could not check. */
-export function reviewNos(prLinks, gh, threadId) {
-  let nos = 0, unread = 0, prs = 0;
-  for (const { repo, number } of prLinks) {
-    if (!threadId) { unread += 1; continue; }
+   it. The latest LIMIT links are read, within DEADLINE ms. `gh(args)` returns stdout. GitHub's answer that a PR is missing
+   or out of this session's reach (403, 404, 410) means it is not the thread's; any other failure (no gh, a timeout), a link past the limit
+   or the deadline, or any link when the thread's id is unknown counts in `unread`, so the outcome is not stated as a fact
+   it could not check. */
+export const LIMIT = 30, DEADLINE = 60e3;
+export function reviewNos(prLinks, gh, threadId, now = Date.now) {
+  const recent = prLinks.slice(-LIMIT), end = now() + DEADLINE;
+  let nos = 0, unread = prLinks.length - recent.length, prs = 0;
+  for (const { repo, number } of recent) {
+    if (!threadId || now() > end) { unread += 1; continue; }
     try {
       const body = JSON.parse(gh(["api", `repos/${repo}/pulls/${number}`]))?.body || "";
       if (!new RegExp(`[?&]thread=${threadId}\\b`).test(body)) continue;
@@ -100,7 +122,11 @@ export function reviewNos(prLinks, gh, threadId) {
       const posts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`]
         .flatMap((p) => JSON.parse(gh(["api", p])) || []);
       nos += posts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
-    } catch { unread += 1; }
+    } catch (e) {
+      const answer = (() => { try { return JSON.parse(String(e?.stdout || "")); } catch { return null; } })();
+      const notOurs = ["403", "404", "410"].includes(String(answer?.status)) || /not enabled for this session/.test(answer?.message || "");
+      if (!notOurs) unread += 1;
+    }
   }
   return { nos, unread, prs };
 }

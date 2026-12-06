@@ -35,10 +35,10 @@ mcp__claude-artifacts__db_write  slug CHZxPikx482p3JehJTR2uC
 | `model` | the model the thread's own last turn ran on, never a subagent's | the transcript |
 | `models` | the thread's own models in order, e.g. `["sonnet","opus"]` | the transcript |
 | `costUsd` | the thread's tokens, its subagents' included, at API list prices (`PRICES` in routing-facts.mjs): comparable across models, not the bill | the transcript |
-| `outcome` | `escalated` if it ended on a bigger model than it started on; else `redo` if any review on a PR it opened (a PR its tool results named whose body carries this thread's link) ends `merge: no`; else `unknown` if one of its PRs could not be read; else `first-time` | transcript and GitHub |
+| `outcome` | `escalated` if it ended on a bigger model than it started on; else `redo` if any review on a PR it opened (a PR named in its or its subagents' tool results, not file or web reads, whose body carries this thread's link) ends `merge: no`; else `unknown` if one of its PRs could not be read; else `first-time` | transcript and GitHub |
 | `movedTo` | the bigger model when `escalated`, else `""` | the transcript |
 | `reviewNos` | how many `merge: no` reviews its PRs got (read by merge-after-review's `readVerdict`) | GitHub |
-| `reviewsUnread` | how many of its PRs could not be read (gh missing, offline or timed out) | GitHub |
+| `reviewsUnread` | how many PR links its tool results named that could not be checked (gh missing or timed out, past the latest 30, or past 60 seconds); a PR GitHub calls missing or out of reach is not its own | GitHub |
 | `asks` | how many messages Jarrad wrote in the thread | the transcript |
 | `session` | the cloud session id | the environment |
 | `source` | `facts` (rows before 6 Dec have none: self-reported or backfilled) | the hook |
