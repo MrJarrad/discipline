@@ -110,6 +110,9 @@ test("review verdicts on the thread's PRs are read as the merge gate reads them"
   assert.deepEqual(reviewNos(prs, refused('{"message":"Not Found","status":"404"}'), "cmsg_T1"), { nos: 0, unread: 0, prs: 0 }, "a missing PR is not the thread's");
   assert.deepEqual(reviewNos(prs, refused('{"message":"GitHub access to this repository is not enabled for this session."}'), "cmsg_T1"), { nos: 0, unread: 0, prs: 0 }, "a PR out of reach is not the thread's");
   assert.deepEqual(reviewNos(prs, refused('{"message":"Server Error","status":"502"}'), "cmsg_T1"), { nos: 0, unread: 2, prs: 0 }, "a server error is unread");
+  assert.deepEqual(reviewNos(prs, refused('{"message":"API rate limit exceeded for installation.","status":"403"}'), "cmsg_T1"), { nos: 0, unread: 2, prs: 0 }, "a rate-limit 403 is unread");
+  const bodyThenLimit = (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1" }) : refused('{"message":"Not Found","status":"404"}')();
+  assert.deepEqual(reviewNos([prs[0]], bodyThenLimit, "cmsg_T1"), { nos: 0, unread: 1, prs: 1 }, "a failure after the PR is claimed is unread");
 });
 test("the latest links are read; links past the limit or the deadline are unread", () => {
   const many = Array.from({ length: LIMIT + 5 }, (_, i) => ({ repo: "o/r", number: 100 + i }));

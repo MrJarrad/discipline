@@ -106,7 +106,7 @@ export function transcriptFacts(path) {
 /* merge: no rounds on the pull requests this thread opened. A PR is the thread's when its body carries the thread's own
    link (every PR a project thread opens starts with it), read from GitHub rather than guessed from the command that made
    it. The latest LIMIT links are read, within DEADLINE ms. `gh(args)` returns stdout. GitHub's answer that a PR is missing
-   or out of this session's reach (403, 404, 410) means it is not the thread's; any other failure (no gh, a timeout), a link past the limit
+   or out of this session's reach (403, 404, 410, not a rate limit) means it is not the thread's; any other failure (no gh, a timeout, a rate limit, or any failure once the PR is known to be the thread's), a link past the limit
    or the deadline, or any link when the thread's id is unknown counts in `unread`, so the outcome is not stated as a fact
    it could not check. */
 export const LIMIT = 30, DEADLINE = 60e3;
@@ -115,16 +115,20 @@ export function reviewNos(prLinks, gh, threadId, now = Date.now) {
   let nos = 0, unread = prLinks.length - recent.length, prs = 0;
   for (const { repo, number } of recent) {
     if (!threadId || now() > end) { unread += 1; continue; }
+    let claimed = false;
     try {
       const body = JSON.parse(gh(["api", `repos/${repo}/pulls/${number}`]))?.body || "";
       if (!new RegExp(`[?&]thread=${threadId}\\b`).test(body)) continue;
+      claimed = true;
       prs += 1;
       const posts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`]
         .flatMap((p) => JSON.parse(gh(["api", p])) || []);
       nos += posts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
     } catch (e) {
       const answer = (() => { try { return JSON.parse(String(e?.stdout || "")); } catch { return null; } })();
-      const notOurs = ["403", "404", "410"].includes(String(answer?.status)) || /not enabled for this session/.test(answer?.message || "");
+      const message = String(answer?.message || "");
+      const notOurs = !claimed && !/rate limit/i.test(message) &&
+        (["403", "404", "410"].includes(String(answer?.status)) || /not enabled for this session/.test(message));
       if (!notOurs) unread += 1;
     }
   }
