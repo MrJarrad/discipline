@@ -103,6 +103,9 @@ test("a PR counts as opened by gh pr create or a pulls POST, never by a GET list
   assert.ok(!opensPr("gh api repos/o/r/pulls --method GET -f head=o:b"));
   assert.ok(!opensPr("gh api repos/o/r/pulls/5/comments -X POST -f body=x"));
   assert.ok(!opensPr("gh api repos/o/r/pulls?head=o:b"));
+  assert.ok(opensPr("gh api repos/o/r/pulls \\\n  -X POST \\\n  -f head=b"), "line continuations");
+  assert.ok(opensPr('gh api repos/o/r/pulls -f title=x -f body="line1\nline2; -X GET" -f head=b'), "a multi-line quoted body");
+  assert.ok(opensPr("gh api repos/o/r/pulls -f title='a; b' -X POST -f head=b"), "a quoted semicolon");
 });
 test("review verdicts on the thread's PRs are read as the merge gate reads them", () => {
   const head = "a".repeat(40);

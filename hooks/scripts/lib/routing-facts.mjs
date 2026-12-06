@@ -88,9 +88,11 @@ export function transcriptFacts(path) {
 }
 
 /* A Bash command that opens a pull request: `gh pr create`, or a `gh api …/pulls` POST (an explicit POST, or a head field,
-   which gh sends as POST unless the method is set to GET). A GET listing filtered by head opens nothing. */
+   which gh sends as POST unless the method is set to GET). A GET listing filtered by head opens nothing. Quoted values are
+   blanked and line continuations joined first, so a multi-line or quoted body neither hides nor fakes a flag. */
 export function opensPr(cmd) {
-  return cmd.split(/&&|\|\||;|\n/).some((c) =>
+  const bare = cmd.replace(/\\\r?\n/g, " ").replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
+  return bare.split(/&&|\|\||;|\n/).some((c) =>
     /\bgh\s+pr\s+create\b/.test(c) ||
     (/\bgh api\b[^\n]*\brepos\/[^/\s]+\/[^/\s]+\/pulls(?![/\w])/.test(c) &&
       /(-X\s*POST|--method[\s=]+POST|-[fF]\s+head=)/.test(c) && !/(-X\s*GET|--method[\s=]+GET)\b/.test(c)));
