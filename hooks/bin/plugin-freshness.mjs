@@ -46,7 +46,7 @@ const older = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split(".").
 /* Per conversation, keyed by session id: LOADED keeps, outside the plugin's hooks, the version installed_plugins.json said at first
    sight (a wake's own update changes that file under a running session); TOLD keeps `told` (the newest release this conversation has
    been pointed at), `src` (where its rules are) and `tried`/`triedAt` (a release whose rules could not be reached, retried after 10 min). */
-let SID = "";
+let SID = "", TP = "";
 const KEY = () => SID || "-";
 const keep = (file, v) => { const j = readJson(file); delete j[KEY()]; writeJson(file, { ...Object.fromEntries(Object.entries(j).slice(-50)), [KEY()]: v }); };
 const rec = () => readJson(TOLD())[KEY()] || {};
@@ -131,20 +131,40 @@ const read = (at) => `read ${at}/doer-rules.md and ${at}/skills/routing/referenc
 const behind = (loaded, latest, at) => at
   ? `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released. Before acting, ${read(at)}; where they differ from the loaded text, the newer files win. No restart is needed and the operator does nothing. Vault rulings win over the loaded output style.${imageNote()}`
   : `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released, and neither \`${FIX}\` nor GitHub could be reached from here, so the ${latest} rules are not readable in this session. Vault rulings win over the loaded output style; if the operator asks about the version, say this in one line.${imageNote()}`;
-const swapped = (told, loaded, at) => `DISCIPLINE UPDATED: this conversation began on discipline ${told} and ${loaded} is now loaded (the plugin files were refreshed under the running session). Skill and rule text read earlier in this conversation is ${told}'s: load a skill again with the Skill tool before relying on it, and ${read(at)} now. Nothing restarts and the operator does nothing.`;
+const swapped = (told, loaded, at) => `DISCIPLINE UPDATED: this conversation began on ${told ? `discipline ${told}` : "an earlier discipline release"} and ${loaded} is now loaded (the plugin files were refreshed under the running session). Skill and rule text read earlier in this conversation is ${told ? `${told}'s` : "older"}: load a skill again with the Skill tool before relying on it, and ${read(at)} now. Nothing restarts and the operator does nothing.`;
+
+/* DISC-459: the first time this hook meets a conversation (no record, or one an earlier copy left without telling anything), an older
+   hook may have run in it before: the 1.237.0 hook kept no record, so 1.238.0 took the loaded version as the start and stayed silent
+   while the coordinator kept repeating 1.237.0's "next time I'm restarted". The transcript says what the conversation last knew:
+   the latest version a Discipline line named as loaded, or a skill read from a versioned path. Returns { prior, v }: prior = it had
+   turns before this one; v = that version or null. */
+function origin() {
+  let text = "";
+  try { text = TP ? readFileSync(TP, "utf8") : ""; } catch {}
+  const prior = /"type":"assistant"/.test(text);
+  let v = null;
+  for (const m of text.matchAll(/discipline (\d+\.\d+\.\d+) is loaded|(\d+\.\d+\.\d+) is now loaded|\/discipline\/(\d+\.\d+\.\d+)\/skills\//g)) v = m[1] || m[2] || m[3];
+  return { prior, v };
+}
 
 async function check(event, latest) {
   const r = rec(), loaded = loadedVersion();
   if (!loaded) return;
-  const told = r.told || loaded, stale = !!latest && older(loaded, latest), target = stale ? latest : loaded;
+  const first = !r.src && !r.known, o = first ? origin() : { prior: false, v: null };
+  const unknown = o.prior && !o.v;
+  const told = (o.v && older(o.v, loaded) ? o.v : r.told) || loaded, stale = !!latest && older(loaded, latest), target = stale ? latest : loaded;
   if (!stale) rmSync(MARKER(), { force: true });
   else writeJson(MARKER(), { loaded, latest, checkedAt: now() });
-  let ctx = "", next = { told, src: r.src };
-  if (older(told, target)) {
+  let ctx = "", next = { told, src: r.src, known: true };
+  if (unknown && !stale && !older(told, target)) {
+    const src = await source(loaded);
+    ctx = swapped(null, loaded, src?.at || process.env.CLAUDE_PLUGIN_ROOT || CACHE(loaded));
+    next = { told: loaded, src: src?.at, known: true };
+  } else if (older(told, target)) {
     const recent = r.tried === target && now() - (r.triedAt || 0) < WAKE_EVERY_MS;
     const src = recent ? null : await source(target);
     ctx = stale ? behind(loaded, target, src?.at) : src ? swapped(told, loaded, src.at) : "";
-    if (src) { ctx += delta(told, target, src); next = { told: target, src: src.at }; }
+    if (src) { ctx += delta(told, target, src); next = { told: target, src: src.at, known: true }; }
     else next = { ...next, tried: target, triedAt: recent ? r.triedAt : now() };
   } else if (stale) ctx = behind(loaded, target, r.src || onDisk(target));
   keep(TOLD(), next);
@@ -164,5 +184,5 @@ async function wake() {
 }
 
 if (process.argv[1]?.endsWith("plugin-freshness.mjs")) {
-  try { try { SID = String(JSON.parse(readFileSync(0, "utf8")).session_id || ""); } catch {} if (process.argv[2] === "start") await start(); else if (process.argv[2] === "wake") await wake(); } catch { /* silent */ }
+  try { try { const i = JSON.parse(readFileSync(0, "utf8")); SID = String(i.session_id || ""); TP = String(i.transcript_path || ""); } catch {} if (process.argv[2] === "start") await start(); else if (process.argv[2] === "wake") await wake(); } catch { /* silent */ }
 }

@@ -420,3 +420,67 @@ test("DISC-457: an unreachable release is not fetched again on every wake", asyn
     assert.equal(hits, 2, "tried again after 10 minutes");
   } finally { srv.close(); }
 });
+
+// DISC-459 (operator 6 Dec, a screenshot at 13:24 after 1.238.0 shipped: the Portfolio coordinator still said "I have 1.237.0 loaded
+// ... I'll pick it up the next time I'm restarted"). The sync put 1.238.0 under it within a minute, but the 1.238.0 hook met the
+// conversation with no record (the 1.237.0 hook never wrote one), took the loaded version as where the conversation began, and said
+// nothing. A conversation already under way when this hook first sees it reads its own transcript for the version it last knew.
+const transcript = (e, lines) => {
+  const p = join(e.dir, `t-${Math.random().toString(36).slice(2)}.jsonl`);
+  writeFileSync(p, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  return p;
+};
+const said = (text) => ({ type: "attachment", attachment: { type: "hook_additional_context", content: [text] } });
+const asked = { type: "user", message: { role: "user", content: "a wake" } };
+const answered = { type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "done" }] } };
+const wakeWith = (e, sid, tp, mins = 0, extra = {}) => spawnSync(process.execPath, [hook, "wake"], { input: JSON.stringify({ session_id: sid, transcript_path: tp }), env: { ...e.env, DISCIPLINE_NOW_MS: String(Date.now() + mins * 6e4), ...extra }, encoding: "utf8" });
+
+test("DISC-459: a conversation an older hook ran in (no record) is told once that the plugin changed under it, from the version its transcript last named", () => {
+  const e = env("1.238.0", "1.238.0");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.0", ["1.238.0", "1.237.0"]);
+  const tp = transcript(e, [asked, said("PLUGIN STALE: discipline 1.237.0 is loaded but 1.238.0 is released ... the next fresh session picks up 1.238.0."), answered, asked]);
+  const ctx = ctxOf(wakeWith(e, "coord", tp));
+  assert.match(ctx, /began on discipline 1\.237\.0 and 1\.238\.0 is now loaded/);
+  assert.ok(ctx.includes("entry for 1.238.0") && !ctx.includes("entry for 1.237.0"), "what changed since the version it knew");
+  assert.match(ctx, /Skill tool/);
+  assert.equal(wakeWith(e, "coord", tp, 1).stdout, "", "told once");
+});
+
+test("DISC-459: a record left by the 1.238.0 hook that never told anything is read the same way, once", () => {
+  const e = env("1.238.1", "1.238.1");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.1", ["1.238.1", "1.238.0", "1.237.0"]);
+  mkdirSync(join(e.env.HOME, ".claude"), { recursive: true });
+  writeFileSync(join(e.env.HOME, ".claude", "plugin-told-by-session.json"), JSON.stringify({ coord: { told: "1.238.0" } }));
+  const tp = transcript(e, [asked, said("PLUGIN STALE: discipline 1.237.0 is loaded but 1.238.0 is released."), answered]);
+  const ctx = ctxOf(wakeWith(e, "coord", tp));
+  assert.match(ctx, /began on discipline 1\.237\.0 and 1\.238\.1 is now loaded/);
+  assert.ok(ctx.includes("entry for 1.238.0") && ctx.includes("entry for 1.238.1"));
+  assert.equal(wakeWith(e, "coord", tp, 1).stdout, "");
+});
+
+test("DISC-459: a skill loaded from a versioned cache path names the version too, and the latest named wins", () => {
+  const e = env("1.238.0", "1.238.0");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.0", ["1.238.0", "1.237.0", "1.236.0"]);
+  const tp = transcript(e, [asked, said("PLUGIN STALE: discipline 1.236.0 is loaded but 1.237.0 is released."), answered,
+    { type: "user", message: { role: "user", content: [{ type: "text", text: "Base directory for this skill: /root/.claude/plugins/cache/discipline/discipline/1.237.0/skills/routing" }] } }, answered]);
+  assert.match(ctxOf(wakeWith(e, "coord", tp)), /began on discipline 1\.237\.0 and 1\.238\.0/);
+});
+
+test("DISC-459: a conversation under way that names no version is still told once, without a guessed version", () => {
+  const e = env("1.238.0", "1.238.0");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.0", ["1.238.0"]);
+  const ctx = ctxOf(wakeWith(e, "coord", transcript(e, [asked, answered, asked])));
+  assert.match(ctx, /DISCIPLINE UPDATED: this conversation began on an earlier discipline release and 1\.238\.0 is now loaded/);
+  assert.match(ctx, /Skill tool/);
+});
+
+test("DISC-459: a fresh conversation, or one whose transcript names the loaded version, stays silent and is not read again", () => {
+  const e = env("1.238.0", "1.238.0");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.0", ["1.238.0"]);
+  const fresh = transcript(e, [asked]);
+  assert.equal(spawnSync(process.execPath, [hook, "start"], { input: JSON.stringify({ session_id: "new", transcript_path: fresh }), env: e.env, encoding: "utf8" }).stdout, "");
+  writeFileSync(fresh, [asked, answered, asked].map((l) => JSON.stringify(l)).join("\n"));
+  assert.equal(wakeWith(e, "new", fresh, 1).stdout, "", "its own later turns are not an older hook's");
+  const cur = transcript(e, [asked, said("DISCIPLINE UPDATED: this conversation began on discipline 1.237.0 and 1.238.0 is now loaded"), answered]);
+  assert.equal(wakeWith(e, "other", cur).stdout, "");
+});
