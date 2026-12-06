@@ -1,61 +1,104 @@
 #!/usr/bin/env node
-/* PreToolUse (mcp__hearthbot__set_thread_resolved) — DISC-439 (operator 2026-12-01: model routing should show "if we're
-   actually using the right models for the right work"; "a weekly update, we'd likely have 100s of threads over a week").
-   A thread resolving (resolved: true) first logs one row to the Model Routing page: an ArtifactData set, update or batch
-   on the page below whose collection is `data/routing/runs`, that did not come back as an error. With no such write in
-   the thread, the first resolve is held with the row's shape (skills/model-routing/references/OUTCOME-LOG.md). A second
-   resolve goes through, so a thread that cannot reach the page is never stuck; unresolving, and a read or parse error,
-   pass silently (fail open: holding a resolve costs more than a missing row, and the weekly review counts the gaps). */
+/* PreToolUse (mcp__hearthbot__set_thread_resolved) — DISC-439, rebuilt by DISC-462 (operator 2026-12-06: his "yes" to recording
+   each run's cost automatically and working out each outcome from facts; the first 398 rows were self-reported, 390 said
+   first-time, a reviewer's merge: no never counted, and none since 1 Dec carried a cost).
+   A thread resolving (resolved: true) first writes one row to the Model Routing page. This hook works out every fact in that
+   row itself (hooks/scripts/lib/routing-facts.mjs: project, thread, model and its path, cost, outcome from model moves and
+   review verdicts, the operator's message count, the session) and holds the resolve with the exact row to write; the thread
+   adds only its job and a note. A row is accepted only when its facts match what the hook works out; a row of the thread's own
+   making is held with the right values. Never stuck: after two holds the resolve goes through, and unresolving, a missing
+   transcript or any error pass silently (fail open: the weekly review counts the gaps). */
+import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { transcriptFacts, reviewNos, outcomeOf } from "../scripts/lib/routing-facts.mjs";
 
 export const PAGE = "https://claude.ai/artifact/CHZxPikx482p3JehJTR2uC";
 export const RUNS = "data/routing/runs";
+export const JOBS = ["build", "design-build", "fix", "debug", "review", "design-call", "copy", "research", "docs", "architecture", "ops"];
 const PAGE_ID = PAGE.split("/").pop();
+const PAGE_UUID = "5b64bc1e-60f0-42c9-b499-a4750fb0c777";
 const TAG = "routing-log-gate:";
+const FACTS = ["project", "model", "outcome", "movedTo"];
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
-const isLogWrite = (name, input) => {
-  if (!/(^|__)ArtifactData$/.test(name || "") || !String(input?.url || "").includes(PAGE_ID)) return false;
-  if (["set", "update"].includes(input.action)) return input.collection === RUNS;
-  if (input.action === "batch") return (input.writes || []).some((w) => w?.collection === RUNS && w.op !== "delete");
-  return false;
-};
+const onPage = (s) => [PAGE_ID, PAGE_UUID].some((id) => String(s || "").includes(id));
+/* The runs rows a write sets: ArtifactData (set, update, batch) or the artifacts db_write tool (ops with paths). */
+export function logRows(name, input) {
+  if (/(^|__)ArtifactData$/.test(name || "") && onPage(input?.url)) {
+    if (["set", "update"].includes(input.action) && input.collection === RUNS) return [input.data || {}];
+    if (input.action === "batch") return (input.writes || []).filter((w) => w?.collection === RUNS && w.op !== "delete").map((w) => w.data || {});
+  }
+  if (/db_write$/.test(name || "") && onPage(input?.slug))
+    return (input.ops || []).filter((o) => String(o?.path || "").startsWith(`${RUNS}/`) && o.op !== "delete").map((o) => o.data || {});
+  return [];
+}
 const text = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => x?.text || "").join("\n") : "");
 
-/** { logged, heldBefore } from the thread's transcript lines. */
+/* { row, holds } from the thread's transcript lines: the last runs row written without an error, and how many resolves were held. */
 export function scan(lines) {
-  const writes = new Set(), resolves = new Set();
-  let logged = false, heldBefore = false;
+  const writes = new Map(), resolves = new Set();
+  let row = null, holds = 0;
   for (const line of lines) {
     let e;
     try { e = JSON.parse(line); } catch { continue; }
     for (const p of parts(e)) {
-      if (p?.type === "tool_use" && isLogWrite(p.name, p.input)) writes.add(p.id);
-      if (p?.type === "tool_use" && /set_thread_resolved$/.test(p.name || "")) resolves.add(p.id);
+      if (p?.type === "tool_use") {
+        const rows = logRows(p.name, p.input);
+        if (rows.length) writes.set(p.id, rows.at(-1));
+        if (/set_thread_resolved$/.test(p.name || "")) resolves.add(p.id);
+      }
       if (p?.type === "tool_result") {
-        if (writes.has(p.tool_use_id) && !p.is_error) logged = true;
-        if (resolves.has(p.tool_use_id) && text(p.content).includes(TAG)) heldBefore = true;
+        if (writes.has(p.tool_use_id) && !p.is_error) row = writes.get(p.tool_use_id);
+        if (resolves.has(p.tool_use_id) && text(p.content).includes(TAG)) holds++;
       }
     }
   }
-  return { logged, heldBefore };
+  return { row, holds };
 }
 
-export const reason = () =>
-  `${TAG} log this thread on the Model Routing page before it resolves (one row; skills/model-routing/references/OUTCOME-LOG.md). ` +
-  `ArtifactData set, url ${PAGE}, collection ${RUNS}, doc_id <YYYY-MM-DD>-<thread id>, data {date, project, thread, job, model, outcome, movedTo, note}: ` +
-  `job is build|fix|debug|review|design-call|copy|research|docs|architecture|ops; model is haiku|sonnet|opus|fable (the one this thread ran on); ` +
-  `outcome is first-time|redo|escalated; movedTo the bigger model when escalated, else ""; note one plain sentence or "". ` +
-  `Then resolve again. If the page cannot be reached, resolve again and the thread closes without a row.`;
+/* The row's facts as this hook works them out. */
+export function expected(facts, nos, date, session) {
+  const { outcome, movedTo } = outcomeOf(facts, nos);
+  return { date, project: facts.project, thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
+    costUsd: facts.costUsd, reviewNos: nos, asks: facts.asks, session, source: "facts" };
+}
+
+/* What is wrong with a written row, or "" when its facts match. Cost may have grown a little since the hold. */
+export function mismatch(row, want) {
+  if (!row) return "no row was written";
+  const off = FACTS.filter((k) => String(row[k] ?? "") !== String(want[k] ?? ""));
+  if (!JOBS.includes(row.job)) off.push("job");
+  const c = Number(row.costUsd);
+  if (!(c >= want.costUsd * 0.8 - 0.05 && c <= want.costUsd + 0.01)) off.push("costUsd");
+  return off.length ? `the written row's ${off.join(", ")} differ from the facts` : "";
+}
+
+export const reason = (want, docId, why) => {
+  const data = JSON.stringify({ ...want, job: "<job>", note: "<note>" });
+  return `${TAG} ${why}. Log this thread on the Model Routing page, then resolve again (skills/model-routing/references/OUTCOME-LOG.md). ` +
+    `Write exactly this row, changing only job and note: mcp__claude-artifacts__db_write slug CHZxPikx482p3JehJTR2uC, ops [{op: "set", path: "${RUNS}/${docId}", data: ${data}}] ` +
+    `(or ArtifactData set, url ${PAGE}, collection ${RUNS}, doc_id ${docId}, the same data). ` +
+    `job is one of ${JOBS.join("|")}: what this thread mainly did; note is one plain sentence on anything the facts do not show, or "". ` +
+    `Every other field is worked out from this thread's transcript and its pull requests' review verdicts: copy them as given. If the page cannot be reached, resolve again.`;
+};
+
+const gh = (args) => execFileSync("gh", args, { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"] });
 
 function run() {
   try {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     if (input.tool_input?.resolved !== true || !input.transcript_path) process.exit(0);
-    const { logged, heldBefore } = scan(readFileSync(input.transcript_path, "utf8").split("\n"));
-    if (logged || heldBefore) process.exit(0);
-    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason() } }));
+    const { row, holds } = scan(readFileSync(input.transcript_path, "utf8").split("\n"));
+    if (holds >= 2) process.exit(0);
+    const facts = transcriptFacts(input.transcript_path);
+    if (!facts.model) process.exit(0);
+    const date = new Date(Number(process.env.DISCIPLINE_NOW_MS) || Date.now()).toISOString().slice(0, 10);
+    const want = expected(facts, reviewNos(facts.prs, gh), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
+    const why = mismatch(row, want);
+    if (!why) process.exit(0);
+    const docId = `${date}-${facts.threadId || input.session_id || "thread"}`;
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason(want, docId, why) } }));
   } catch {
     /* fail open */
   }

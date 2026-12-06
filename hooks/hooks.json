@@ -47,6 +47,15 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__start_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/thread-model-gate.mjs\""
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__request_decision|mcp__hearthbot__edit_message",
         "hooks": [
           {
