@@ -48,7 +48,7 @@ and say so.
 - **Third state** — *"nothing blocking"* read as *"done."* Status is binary; report the count remaining instead.
 
 **Asks, wakes and decisions follow `routing` § Operator replies.** In short: a choice goes
-on one decision card with its links, one recommended answer and one named alternative; a go
+on one decision card in its thread beside its linked message, one recommended answer and one named alternative; a go
 on a release, product code or a Mac action is asked once in plain words; an automated wake
 with nothing new for him gets no chat text; status lives on the Status Board, never
 reprinted in a reply. Creative, aesthetic, scope and destructive calls are his, and so is

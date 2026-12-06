@@ -79,3 +79,23 @@ test("hook output is a deny; a crash or odd input passes", () => {
   assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, "deny");
   for (const input of ["not json", "{}", "null", "[]", '{"tool_input":5}']) assert.equal(execFileSync(process.execPath, [gate], { input, encoding: "utf8" }), "", input);
 });
+
+test("DISC-461: a post that re-hosts a thread's card (decision_ids) is refused, however well it is worded; a linked line is not", () => {
+  const rehost = { text: "Preview ready in [Rebuild the portfolio](#cmsg_01HPX): [Open preview](https://preview.jarrad.design/404)", decision_ids: ["cmsg_01HPCARD"] };
+  const why = verdict(rehost);
+  assert.ok(why, "the screenshot's case: a thread's look card shown in the project chat");
+  assert.match(why, /stays in its thread/);
+  assert.match(why, /cmsg_01HPCARD/);
+  assert.ok(verdict({ text: "", decision_id: "cmsg_01HPCARD" }), "the singular key too");
+  assert.equal(verdict({ text: "404 board landing needs your look: [Open preview](https://preview.jarrad.design/404), in [Rebuild the portfolio](#cmsg_01HPX)", decision_ids: [] }), null, "an empty list re-hosts nothing");
+  assert.equal(verdict({ text: "Release 1.240.0? [PR 330](https://github.com/MrJarrad/discipline/pull/330) Say yes to release." }), null, "a go stays a plain question");
+  const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__hearthbot__post_message", tool_input: rehost }), encoding: "utf8" });
+  assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, "deny");
+});
+
+test("DISC-461 review: hooks.json runs the gate on every post and card tool", async () => {
+  const { readFileSync } = await import("node:fs");
+  const pre = JSON.parse(readFileSync(new URL("../hooks.json", import.meta.url), "utf8")).hooks.PreToolUse;
+  for (const n of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message"])
+    assert.ok(pre.some((h) => new RegExp(`^(?:${h.matcher})$`).test(`mcp__hearthbot__${n}`) && h.hooks.some((x) => x.command.includes("unready-ask-gate.mjs"))), n);
+});
