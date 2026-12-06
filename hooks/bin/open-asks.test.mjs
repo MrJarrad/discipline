@@ -107,6 +107,16 @@ test("an isMeta entry after the post (a skill load) does not hide the post", () 
   assert.ok(ledger(h)[0].raisedAt);
 });
 
+test("with two open asks from one thread, a post raises only the ask whose id it names", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: first?"));
+  onWake(h, wake(T1, "For Jarrad: second?").replace('sent-at="2026-12-06T10:00:00Z"', 'sent-at="2026-12-06T10:05:00Z"'), 5);
+  const held = onStop(h, [user("w"), called("mcp__hearthbot__post_message", { text: `A1: first? [t](#${T1})` })], 6);
+  assert.equal(held?.decision, "block", "A2 still unposted");
+  assert.match(held.reason, /A2:/);
+  assert.doesNotMatch(held.reason, /A1:/);
+});
+
 test("an ask still open 24 hours after it was posted is due again", () => {
   const h = home();
   onWake(h, wake(T1, "For Jarrad: go?"));

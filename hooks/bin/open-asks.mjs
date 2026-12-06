@@ -44,7 +44,7 @@ function wake(prompt) {
   if (!asks.length) return;
   try { save(asks); } catch {}
   const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map(line).join("\n")}\n` +
-    `Post every one marked not yet posted to him now, in one project-chat message, each as a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>); keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
+    `Post every one marked not yet posted to him now, in one project-chat message, each as a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
 }
 
@@ -62,7 +62,7 @@ function stop(input) {
   }
   for (const b of turn) {
     const inp = JSON.stringify(b.input || {});
-    if (POSTS.test(b.name)) for (const a of asks) if (inp.includes(`#${a.ts}`)) a.raisedAt = t;
+    if (POSTS.test(b.name)) for (const a of asks) if (inp.includes(`#${a.ts}`) && (asks.filter((x) => x.ts === a.ts).length === 1 || new RegExp(`\\b${a.id}\\b`).test(inp))) a.raisedAt = t;
   }
   try { save(asks); } catch {}
   const open = asks.filter((a) => due(a, t));
