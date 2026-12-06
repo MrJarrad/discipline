@@ -48,6 +48,7 @@ function wake(prompt) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
 }
 
+const strings = (v) => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
 const POSTS = /^mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message)$/;
 function stop(input) {
   let asks = read();
@@ -61,8 +62,8 @@ function stop(input) {
     else if (e.type === "assistant") for (const b of c) if (b?.type === "tool_use") turn.push(b);
   }
   for (const b of turn) {
-    const inp = JSON.stringify(b.input || {});
-    if (POSTS.test(b.name)) for (const a of asks) if (inp.includes(`#${a.ts}`) && (asks.filter((x) => x.ts === a.ts).length === 1 || new RegExp(`\\b${a.id}\\b`).test(inp))) a.raisedAt = t;
+    const inp = strings(b.input).join("\n");
+    if (POSTS.test(b.name)) for (const a of asks) if (inp.includes(`#${a.ts}`) && (asks.filter((x) => x.ts === a.ts).length === 1 || new RegExp(`(?<![A-Za-z0-9])${a.id}(?!\\d)`).test(inp))) a.raisedAt = t;
   }
   try { save(asks); } catch {}
   const open = asks.filter((a) => due(a, t));
