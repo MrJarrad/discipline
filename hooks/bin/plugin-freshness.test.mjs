@@ -390,3 +390,33 @@ test("DISC-457: a newer synced copy already on disk is used before any update or
   assert.ok(ctx.includes(`${next}/doer-rules.md`));
   assert.deepEqual(calls(), []);
 });
+
+// Review round 1 (#325) red: the vault runs an older copy of this hook that reads plugin-loaded-by-session.json as version strings.
+test("DISC-457: the session record file the vault's older copy reads keeps plain version strings", () => {
+  const e = env("1.236.0", "1.237.0");
+  delete e.env.CLAUDE_PLUGIN_ROOT;
+  mkdirSync(join(e.env.HOME, ".claude", "plugins"), { recursive: true });
+  writeFileSync(join(e.env.HOME, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.236.0" }] } }));
+  release(e, "1.237.0", ["1.237.0"]);
+  wakeAt(e, "coord", 0);
+  const j = JSON.parse(readFileSync(join(e.env.HOME, ".claude", "plugin-loaded-by-session.json"), "utf8"));
+  assert.equal(j.coord, "1.236.0");
+});
+
+// Review round 1 (#325) amber: a release that cannot be reached is tried at most every 10 minutes, not on every prompt.
+test("DISC-457: an unreachable release is not fetched again on every wake", async () => {
+  const e = env("1.236.0", "1.237.0");
+  shim(e, { exit: 1 });
+  let hits = 0;
+  const srv = createServer((_, res) => { hits++; res.statusCode = 404; res.end(""); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${srv.address().port}/MrJarrad/discipline/main/.claude-plugin/plugin.json`;
+  const run = (mins) => new Promise((resolve) => { const c = spawn(process.execPath, [hook, "wake"], { env: { ...e.env, DISCIPLINE_LATEST_URL: url, DISCIPLINE_NOW_MS: String(Date.now() + mins * 6e4) } }); let o = ""; c.stdout.on("data", (d) => (o += d)); c.stdin.end(JSON.stringify({ session_id: "coord" })); c.on("close", () => resolve(o)); });
+  try {
+    assert.match(await run(0), /not readable in this session/);
+    assert.match(await run(1), /1\.237\.0 is released/, "the short line still prints");
+    assert.equal(hits, 1, "one try inside 10 minutes");
+    await run(11);
+    assert.equal(hits, 2, "tried again after 10 minutes");
+  } finally { srv.close(); }
+});

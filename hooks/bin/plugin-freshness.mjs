@@ -28,7 +28,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CL = (...p) => join(homedir(), ".claude", ...p);
 const MARKER = () => CL("plugin-stale.json");
 const CHECKED = () => CL("plugin-freshness-check.json");
-const SESSIONS = () => CL("plugin-loaded-by-session.json");
+const LOADED = () => CL("plugin-loaded-by-session.json"); /* { sid: "x.y.z" }: the vault's older copy of this hook reads it too */
+const TOLD = () => CL("plugin-told-by-session.json");
 const GUARD = () => CL("plugin-update-attempt.json");
 const CACHE = (v) => CL("plugins", "cache", "discipline", "discipline", v);
 const LATEST_URL = () => process.env.DISCIPLINE_LATEST_URL || "https://raw.githubusercontent.com/MrJarrad/discipline/main/.claude-plugin/plugin.json";
@@ -42,21 +43,26 @@ const readVersion = (p) => readJson(p).version || null;
 const dirVersion = (d) => readVersion(join(d, ".claude-plugin", "plugin.json"));
 const older = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split(".").map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
 
-/* This conversation's record: `loaded` (outside the plugin's hooks, the version installed_plugins.json said at first sight, since a
-   wake's own update changes that file under a running session), `told` (the newest release this conversation has been pointed at),
-   `src` (where that release's rules are). */
+/* Per conversation, keyed by session id: LOADED keeps, outside the plugin's hooks, the version installed_plugins.json said at first
+   sight (a wake's own update changes that file under a running session); TOLD keeps `told` (the newest release this conversation has
+   been pointed at), `src` (where its rules are) and `tried`/`triedAt` (a release whose rules could not be reached, retried after 10 min). */
 let SID = "";
-const rec = () => { const r = readJson(SESSIONS())[SID || "-"]; return typeof r === "string" ? { loaded: r } : r || {}; };
-const saveRec = (r) => { const j = readJson(SESSIONS()); delete j[SID || "-"]; writeJson(SESSIONS(), { ...Object.fromEntries(Object.entries(j).slice(-50)), [SID || "-"]: r }); };
+const KEY = () => SID || "-";
+const keep = (file, v) => { const j = readJson(file); delete j[KEY()]; writeJson(file, { ...Object.fromEntries(Object.entries(j).slice(-50)), [KEY()]: v }); };
+const rec = () => readJson(TOLD())[KEY()] || {};
 
 function installedVersion() {
   const j = readJson(CL("plugins", "installed_plugins.json"));
   const e = j.plugins?.["discipline@discipline"] ?? Object.entries(j.plugins ?? {}).find(([k]) => k.startsWith("discipline@"))?.[1];
   return (Array.isArray(e) ? e[0] : e)?.version || dirVersion(resolve(HERE, "..", ".."));
 }
-function loadedVersion(r) {
+function loadedVersion() {
   if (process.env.CLAUDE_PLUGIN_ROOT) return dirVersion(process.env.CLAUDE_PLUGIN_ROOT);
-  return r.loaded || installedVersion();
+  const seen = readJson(LOADED())[KEY()];
+  if (typeof seen === "string") return seen;
+  const v = installedVersion();
+  if (v) keep(LOADED(), v);
+  return v;
 }
 
 async function latestVersion() {
@@ -121,25 +127,27 @@ function imageNote() {
     return ` The environment's setup script last ran ${m.toISOString().slice(0, 10)}: this container is a cached image, so the script's plugin update did not run this session. The parent's fix is the setup-script refresh line, proposed after each release (RELEASE-PATH § After a discipline release); if it was bumped for this release and this still appears, say so in one status line.`;
   } catch { return ""; }
 }
-const read = (at) => `read ${at}/doer-rules.md and ${at}/skills/routing/references/HARD-RULES.md${/^https?:/.test(at) ? " (fetch them; they are the released files on GitHub)" : ""}, and take any skill from ${at}/skills/<name>/SKILL.md rather than an older copy`;
+const read = (at) => `read ${at}/doer-rules.md and ${at}/skills/routing/references/HARD-RULES.md${/^https?:/.test(at) ? " (fetch them: the newest files on GitHub's main branch)" : ""}, and take any skill from ${at}/skills/<name>/SKILL.md rather than an older copy`;
 const behind = (loaded, latest, at) => at
   ? `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released. Before acting, ${read(at)}; where they differ from the loaded text, the newer files win. No restart is needed and the operator does nothing. Vault rulings win over the loaded output style.${imageNote()}`
   : `PLUGIN STALE: discipline ${loaded} is loaded but ${latest} is released, and neither \`${FIX}\` nor GitHub could be reached from here, so the ${latest} rules are not readable in this session. Vault rulings win over the loaded output style; if the operator asks about the version, say this in one line.${imageNote()}`;
 const swapped = (told, loaded, at) => `DISCIPLINE UPDATED: this conversation began on discipline ${told} and ${loaded} is now loaded (the plugin files were refreshed under the running session). Skill and rule text read earlier in this conversation is ${told}'s: load a skill again with the Skill tool before relying on it, and ${read(at)} now. Nothing restarts and the operator does nothing.`;
 
 async function check(event, latest) {
-  const r = rec(), loaded = loadedVersion(r);
+  const r = rec(), loaded = loadedVersion();
   if (!loaded) return;
   const told = r.told || loaded, stale = !!latest && older(loaded, latest), target = stale ? latest : loaded;
   if (!stale) rmSync(MARKER(), { force: true });
   else writeJson(MARKER(), { loaded, latest, checkedAt: now() });
-  let ctx = "", next = { loaded: r.loaded || loaded, told, src: r.src };
+  let ctx = "", next = { told, src: r.src };
   if (older(told, target)) {
-    const src = await source(target);
+    const recent = r.tried === target && now() - (r.triedAt || 0) < WAKE_EVERY_MS;
+    const src = recent ? null : await source(target);
     ctx = stale ? behind(loaded, target, src?.at) : src ? swapped(told, loaded, src.at) : "";
-    if (src) { ctx += delta(told, target, src); next = { ...next, told: target, src: src.at }; }
+    if (src) { ctx += delta(told, target, src); next = { told: target, src: src.at }; }
+    else next = { ...next, tried: target, triedAt: recent ? r.triedAt : now() };
   } else if (stale) ctx = behind(loaded, target, r.src || onDisk(target));
-  saveRec(next);
+  keep(TOLD(), next);
   if (ctx) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: ctx } }));
 }
 
