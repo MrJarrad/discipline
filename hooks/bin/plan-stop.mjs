@@ -42,7 +42,7 @@ export function steps(text) {
 /* Walk the transcript: the latest checklist (and where it was posted), this turn's start, background launches by position,
    a resolve this turn. */
 export function readTranscript(text) {
-  let pos = 0, turnStart = 0, checklist = null, checklistAt = -1, resolved = false;
+  let pos = 0, turnStart = 0, checklist = null, checklistAt = -1, resolved = false, prior = null, asked = false;
   const launches = [], jobs = new Set();
   for (const raw of text.split("\n")) {
     if (!raw) continue;
@@ -51,23 +51,31 @@ export function readTranscript(text) {
     const c = e.message?.content;
     if (e.type !== "assistant" && raw.includes("<task-notification>") && FINISHED.test(raw)) for (const m of raw.matchAll(TOOL_USE_ID)) jobs.delete(m[1]);
     if (e.type === "user" && !e.isMeta && !blocks(c).some((b) => b?.type === "tool_result")) {
-      turnStart = pos; resolved = false;
+      turnStart = pos; resolved = false; prior = checklist; asked = false;
     } else if (e.type === "assistant") {
       for (const b of blocks(c)) {
         if (b?.type !== "tool_use") continue;
         const n = b.name || "", inp = b.input || {};
         if (n === CHECKLIST && typeof inp.text === "string") { checklist = inp.text; checklistAt = pos; }
         else if (n === "mcp__hearthbot__set_thread_resolved" && inp.resolved === true) resolved = true;
+        else if ((n === "mcp__hearthbot__message_coordinator" && /^\s*For Jarrad:/.test(inp.text || "")) || n === "mcp__hearthbot__request_decision") asked = true;
         else if (WAIT.test(n)) launches.push(pos);
         else if (n === "Workflow" || (n === "Agent" && inp.run_in_background !== false) || (n === "Bash" && inp.run_in_background === true)) jobs.add(b.id);
       }
     }
   }
-  return { checklist, checklistAt, turnStart, launches, jobs: jobs.size, resolved };
+  return { checklist, checklistAt, turnStart, launches, jobs: jobs.size, resolved, prior, asked };
 }
 
-export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved }) {
+/* DISC-458: a wait on him is a go, an answer or a look; review, merge, wake, build and thread are agents' or machines'. */
+const HIS = /\(waiting on (go|answer|look)(?=[\s),:;.])/i;
+export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false }) {
   if (!checklist || resolved) return null;
+  const had = new Set(steps(prior).map((s) => s.line));
+  const unsent = asked || checklistAt < turnStart ? [] : steps(checklist).filter((s) => s.mark !== "✓" && HIS.test(s.line) && !had.has(s.line));
+  if (unsent.length) return "Stop check (DISC-458): these steps now wait on the operator, and nothing sent the ask to the coordinator's open-asks list this turn:\n" +
+    unsent.map((s) => `  ${s.line}`).join("\n") +
+    "\nSend it now with message_coordinator, its text starting \"For Jarrad:\" and then the ask in one plain question with the link he acts on, or put a choice on this thread's own decision card. The coordinator's open-asks hook records it, posts it to him linked to this thread, and keeps it listed until he answers. This check holds the turn once.";
   const since = Math.min(turnStart, checklistAt);
   const running = jobs > 0 || launches.some((p) => p >= since);
   const bad = steps(checklist).filter((s) => s.mark !== "✓" && !waitsOn(s.line) && !(s.mark === "✱" && running));
@@ -76,7 +84,7 @@ export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, r
     "nor running, nor waiting on a named thing:\n" + bad.map((s) => `  ${s.line}`).join("\n") +
     `\nStart each one now (or fork around what stops it: another route to the same outcome, never a stopgap, or a backlog row in the project that owns the problem, then carry on). ` +
     `If it is already running or cannot start yet, end the line "(waiting on <word> …)" where <word> is one of: ${WAITS.join(", ")}; say which one after the word, e.g. "(waiting on review of PR 12)", "(waiting on answer from Jarrad)", "(waiting on build by the reviewer agent)". ` +
-    "No other ending counts. A step that needs him goes on the board and to the coordinator with the link he answers from. Then update the checklist. This check holds the turn once.";
+    "No other ending counts. A step that needs him goes to the coordinator as a message starting \"For Jarrad:\" with the link he answers from. Then update the checklist. This check holds the turn once.";
 }
 
 function main() {

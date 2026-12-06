@@ -40,7 +40,7 @@ test("an unstarted step with no wait holds the turn once, with no vault present,
 
 test("every step done, or an open step ending (waiting on <wait word> …), lets the turn end", () => {
   assert.equal(run([user(WAKE), ...plan("✓ Read", "✓ Build"), said("ok")]), null);
-  assert.equal(run([user(WAKE), ...plan("✓ Read", "○ Release (waiting on go from Jarrad)"), said("ok")]), null);
+  assert.equal(run([user(WAKE), ...plan("✓ Read", "○ Release (waiting on go from Jarrad)"), called("mcp__hearthbot__message_coordinator", { text: "For Jarrad: go to release 1.2.0? PR: https://x" }, "m"), result("m"), said("ok")]), null);
   assert.equal(run([user(WAKE), ...plan("✱ Merge (waiting on merge of PR 771)"), said("ok")]), null);
 });
 
@@ -122,4 +122,29 @@ test("hooks.json runs plan-stop on Stop", async () => {
   const { readFileSync } = await import("node:fs");
   const h = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
   assert.ok(h.hooks.Stop.some((g) => g.hooks.some((x) => x.command.includes("plan-stop.mjs"))));
+});
+
+// DISC-458 (operator 6 Dec: "there's also things needed from me in threads that the coordinator is not making me aware of"):
+// a step newly waiting on him (go, answer, look) must reach the coordinator's open-asks list the same turn, by a
+// message_coordinator whose text starts "For Jarrad:", or as the thread's own decision card.
+const before = (...lines) => [called("mcp__hearthbot__update_progress_checklist", { text: ["Work", "", ...lines].join("\n") }, "p0"), result("p0")];
+const toCoord = (text) => [called("mcp__hearthbot__message_coordinator", { text }, "m"), result("m")];
+test("DISC-458: a step newly waiting on his go with no ask sent holds the turn and says how to send it", () => {
+  const t = [user(WAKE), ...before("✱ Measure"), user(WAKE), ...plan("✓ Measure", "○ Frame rate on the Mac (waiting on go from Jarrad for Mac time)"), said("sent")];
+  const out = run(t);
+  assert.equal(out?.decision, "block");
+  assert.match(out.reason, /Frame rate on the Mac/);
+  assert.match(out.reason, /For Jarrad:/);
+});
+test("DISC-458: the same wait with a For Jarrad message to the coordinator this turn passes", () => {
+  const t = [user(WAKE), ...plan("○ Frame rate on the Mac (waiting on go from Jarrad for Mac time)"), ...toCoord("For Jarrad: go for 20 minutes of Mac time to measure frame rate. Preview: https://x")];
+  assert.equal(run(t), null);
+});
+test("DISC-458: the thread's own decision card this turn passes", () => {
+  const t = [user(WAKE), ...plan("○ Pick the wave (waiting on answer from Jarrad on the card)"), called("mcp__hearthbot__request_decision", { question: "q", options: [] }, "d"), result("d")];
+  assert.equal(run(t), null);
+});
+test("DISC-458: a wait on him already on the checklist before this turn is not asked again, and a review wait is not his", () => {
+  const t = [user(WAKE), ...before("○ Frame rate on the Mac (waiting on go from Jarrad for Mac time)"), user(WAKE), ...plan("○ Frame rate on the Mac (waiting on go from Jarrad for Mac time)", "○ Merge (waiting on review of PR 3)")];
+  assert.equal(run(t), null);
 });
