@@ -177,3 +177,10 @@ test("DISC-461: a link posted in an earlier turn does not cover a later card; a 
   assert.equal(run([user(SPAWN), ...msg, user(WAKE), ...card()])?.decision, "block");
   assert.equal(run([user(WAKE), ...card()]), null);
 });
+
+test("DISC-461 review: ask_decision and post_thread_card count as cards; a missed link and a missed For Jarrad ask are held together", () => {
+  for (const n of ["mcp__hearthbot__ask_decision", "mcp__hearthbot__post_thread_card"]) assert.equal(run([user(SPAWN), called(n, { question: "Look right?" }, "c"), result("c")])?.decision, "block", n);
+  const out = run([user(SPAWN), ...plan("✓ Build", "○ Look (waiting on look from Jarrad)"), ...card()]);
+  assert.match(out.reason, /DISC-461/);
+  assert.match(out.reason, /DISC-458/);
+});

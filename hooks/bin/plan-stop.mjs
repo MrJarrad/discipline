@@ -66,7 +66,7 @@ export function readTranscript(text) {
         if (n === CHECKLIST && typeof inp.text === "string") { checklist = inp.text; checklistAt = pos; }
         else if (n === "mcp__hearthbot__set_thread_resolved" && inp.resolved === true) resolved = true;
         else if (n === "mcp__hearthbot__message_coordinator" && /^\s*For Jarrad:/.test(inp.text || "")) asked = true;
-        else if (n === "mcp__hearthbot__request_decision") cards++;
+        else if (/^mcp__hearthbot__(request_decision|ask_decision|post_thread_card)$/.test(n)) cards++;
         else if (n === "mcp__hearthbot__post_message" && LINK.test(inp.text || "")) linked = true;
         else if (WAIT.test(n)) launches.push(pos);
         else if (n === "Workflow" || (n === "Agent" && inp.run_in_background !== false) || (n === "Bash" && inp.run_in_background === true)) jobs.add(b.id);
@@ -80,9 +80,14 @@ export function readTranscript(text) {
    thread (its transcript opens with a spawn wake) sends asks; a coordinator posts its own. */
 const HIS = /\(waiting on (go\b|(answer|look)\b[^()]*\b(from|by) (Jarrad|him)\b)/i;
 export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false, thread = false, cards = 0, linked = false }) {
-  if (thread && cards && !linked) return "Stop check (DISC-461): this turn put a decision card in front of Jarrad with no message beside it carrying the link he reviews from. " +
+  const card = thread && cards && !linked ? "Stop check (DISC-461): this turn put a decision card in front of Jarrad with no message beside it carrying the link he reviews from. " +
     "Post it now in this thread with post_message: one or two lines saying what changed and why, then the preview, PR or doc link ([Open preview](https://…)). " +
-    "The card stays where it is, never reposted; he reads the two together here, and the coordinator's line in the project chat links to this thread. This check holds the turn once.";
+    "The card stays where it is, never reposted; he reads the two together here, and the coordinator's line in the project chat links to this thread. This check holds the turn once." : null;
+  const rest = checkPlan({ checklist, checklistAt, turnStart, launches, jobs, resolved, prior, asked, thread });
+  return card && rest ? `${card}\n\n${rest}` : card ?? rest;
+}
+
+function checkPlan({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false, thread = false }) {
   if (!checklist || resolved) return null;
   const had = new Set(steps(prior).map((s) => s.line));
   const unsent = !thread || asked || checklistAt < turnStart ? [] : steps(checklist).filter((s) => s.mark !== "✓" && HIS.test(s.line) && !had.has(s.line));

@@ -47,7 +47,7 @@
         ]
       },
       {
-        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__post_widget|mcp__hearthbot__request_decision|mcp__hearthbot__edit_message",
+        "matcher": "mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message)",
         "hooks": [
           {
             "type": "command",

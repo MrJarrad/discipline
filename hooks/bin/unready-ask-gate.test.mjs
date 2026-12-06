@@ -92,3 +92,10 @@ test("DISC-461: a post that re-hosts a thread's card (decision_ids) is refused, 
   const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__hearthbot__post_message", tool_input: rehost }), encoding: "utf8" });
   assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, "deny");
 });
+
+test("DISC-461 review: hooks.json runs the gate on every post and card tool", async () => {
+  const { readFileSync } = await import("node:fs");
+  const pre = JSON.parse(readFileSync(new URL("../hooks.json", import.meta.url), "utf8")).hooks.PreToolUse;
+  for (const n of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message"])
+    assert.ok(pre.some((h) => new RegExp(`^(?:${h.matcher})$`).test(`mcp__hearthbot__${n}`) && h.hooks.some((x) => x.command.includes("unready-ask-gate.mjs"))), n);
+});
