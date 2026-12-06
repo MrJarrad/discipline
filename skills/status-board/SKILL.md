@@ -19,7 +19,7 @@ One master artifact ("Board Template") holds `board.js` and `board.css`. Each pr
 
 ## Create a board (a thread in that project, so its task's threads land there)
 
-Every project has one. A new product gets it in `new-product` step 4; any other project (a split-out, a renamed one) gets it from its coordinator: `board-missing.mjs` tells the coordinator on each wake while the registry shows none, and the coordinator starts a "Create Status Board" thread in its own project without asking Jarrad.
+Every project has one. A new product gets it in `new-product` step 4; any other project (a split-out, a renamed one) gets it from its coordinator: `board-missing.mjs` tells the coordinator (once per 12 hours) while the registry shows none, and the coordinator starts a "Create Status Board" thread in its own project without asking Jarrad.
 
 1. Read the registry (in the vault; ask the operator for the master URL if the thread has no vault). Do not create a second board for a project already listed.
 2. Publish the shell ([shell template](references/shell.html); leave the task id as `PENDING` until step 5) with the two files copied from the master and the standard capabilities (`db` rules: cards and meta admin-write, comments interact-write; `mcp`: Claude Code Remote, tool `fire_trigger`). Keep the returned URL.

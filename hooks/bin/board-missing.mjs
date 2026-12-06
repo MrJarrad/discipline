@@ -2,7 +2,7 @@
 /* UserPromptSubmit — a project with no Status Board gets one (operator 6 Dec 2026: "canvas project for example doesn't seem to have
    one", "I don't think capture has one either"; his question before it: should every project create a board on setup). Canvas and Capture
    were split out of JHD, not made by `new-product`, so step 4 never ran for them and the registry's "create from inside the project"
-   had no owner. The owner is now the coordinator, by this hook: on each wake it reads the vault registry (the clone, or the shared-files
+   had no owner. The owner is now the coordinator, by this hook: on a wake it reads the vault registry (the shared-files
    mirror a coordinator has) and, when this project's row has no board link or the project has no row, tells the coordinator to start
    the creation thread. Only a coordinator is told: it has no vault clone, only the mirror, so any session that has a clone (every thread)
    stays silent. Told once per project per 12 hours (~/.claude/board-missing.json), so a creation thread already running is never
