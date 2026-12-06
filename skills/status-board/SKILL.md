@@ -17,7 +17,9 @@ description: >-
 
 One master artifact ("Board Template") holds `board.js` and `board.css`. Each project's board is a small shell page that copies those two files from the master with a publish (`files: {"board.js": {artifact: <master url>, path: "board.js"}, ...}`) and sets `window.BOARD_CONFIG = {title, project, tasks}`. Every board therefore runs identical code; only its config and its own database differ. The copy is a snapshot: a master change reaches a board when that board is re-published. The registry (`fleet/status-board-registry.md`) lists the master URL, the board source repo, every board's URL and its task id. The board source carries licensed code: it lives in a private repo, never in the vault, never in this plugin.
 
-## Create a board (run from a thread in that project, so its task's threads land there)
+## Create a board (a thread in that project, so its task's threads land there)
+
+Every project has one. A new product gets it in `new-product` step 4; any other project (a split-out, a renamed one) gets it from its coordinator: `board-missing.mjs` tells the coordinator (once per 12 hours) while the registry shows none, and the coordinator starts a "Create Status Board" thread in its own project without asking Jarrad.
 
 1. Read the registry (in the vault; ask the operator for the master URL if the thread has no vault). Do not create a second board for a project already listed.
 2. Publish the shell ([shell template](references/shell.html); leave the task id as `PENDING` until step 5) with the two files copied from the master and the standard capabilities (`db` rules: cards and meta admin-write, comments interact-write; `mcp`: Claude Code Remote, tool `fire_trigger`). Keep the returned URL.
