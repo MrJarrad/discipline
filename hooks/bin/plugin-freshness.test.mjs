@@ -18,7 +18,8 @@ function env(loaded, latest) {
   mkdirSync(root, { recursive: true });
   writeFileSync(join(root, "plugin.json"), JSON.stringify({ name: "discipline", version: loaded }));
   mkdirSync(join(dir, "home"), { recursive: true });
-  return { dir, env: { ...process.env, HOME: join(dir, "home"), CLAUDE_PLUGIN_ROOT: join(dir, "plugin"), DISCIPLINE_LATEST_VERSION: latest } };
+  /* a dead release URL: no test reaches GitHub; tests that need a release server set their own */
+  return { dir, env: { ...process.env, HOME: join(dir, "home"), CLAUDE_PLUGIN_ROOT: join(dir, "plugin"), DISCIPLINE_LATEST_VERSION: latest, DISCIPLINE_LATEST_URL: "http://127.0.0.1:1/MrJarrad/discipline/main/.claude-plugin/plugin.json" } };
 }
 const start = (e) => spawnSync(process.execPath, [hook, "start"], { input: JSON.stringify({ session_id: "s" }), env: e.env, encoding: "utf8" });
 
@@ -30,7 +31,7 @@ test("session start with a loaded plugin older than the newest release warns lou
   assert.match(ctx, /1\.181\.0/); assert.match(ctx, /1\.198\.0/);
   assert.match(ctx, /claude plugin update discipline@discipline/);
   assert.doesNotMatch(ctx, /reload-plugins/); /* DISC-342: the app has no /reload-plugins */
-  assert.match(ctx, /next fresh session/);
+  assert.doesNotMatch(ctx, /next fresh session/); /* DISC-455: deferring to a fresh session is what a coordinator repeated instead of catching up */
 });
 
 test("any mode other than start prints nothing, so a stale Stop entry elsewhere does no harm", () => {
@@ -161,7 +162,6 @@ test("self-heal: stale and the newest release absent from disk -> runs the updat
   assert.deepEqual(calls().map((c) => c.split(" guard")[0]), ["plugin update discipline@discipline"]);
   const ctx = ctxOf(r), path = cacheOf(e, "1.215.0");
   assert.match(ctx, /1\.211\.0 is loaded but 1\.215\.0 is released/);
-  assert.match(ctx, /already on disk/i);
   assert.ok(ctx.includes(`${path}/doer-rules.md`) && ctx.includes(`${path}/skills/routing/references/HARD-RULES.md`));
   assert.match(ctx, /newer (files|text) win/i);
   assert.match(ctx, /no restart/i);
@@ -218,8 +218,8 @@ test("self-heal: the update fails -> still the stale line with the fix command, 
   const ctx = ctxOf(start(e));
   assert.match(ctx, /1\.211\.0 is loaded but 1\.215\.0 is released/);
   assert.match(ctx, /claude plugin update discipline@discipline/);
-  assert.match(ctx, /next fresh session/);
-  assert.doesNotMatch(ctx, /already on disk/i);
+  assert.doesNotMatch(ctx, /next fresh session/);
+  assert.match(ctx, /not readable in this session/);
   ctxOf(start(e));
   assert.equal(calls().length, 1, "no retry for the same latest version within 30 minutes");
   e.env.DISCIPLINE_NOW_MS = String(Date.now() + 31 * 60000);
@@ -330,4 +330,63 @@ test("wake: outside the plugin a session keeps the version it started with after
   assert.match(w().stdout, /1\.231\.0 is loaded/);
   writeFileSync(f, JSON.stringify({ plugins: { "discipline@discipline": [{ version: "1.233.0" }] } }));
   assert.match(w().stdout, /1\.231\.0 is loaded but 1\.233\.0/, "still the session's own version");
+});
+
+// DISC-455 (operator 6 Dec: "i'm not sure that the coordinators are getting the updates as we thought"). A cloud coordinator gets
+// Discipline through the account plugin sync (~/.claude/plugins/synced/<org>_<user>/discipline~gN), never a marketplace install:
+// no installed_plugins.json, no marketplace, so `claude plugin update` cannot run there. Two failures seen on 6 Dec:
+//  (1) the sync swaps the plugin directory under a running coordinator when its worker restarts, so CLAUDE_PLUGIN_ROOT reads the new
+//      version, the check calls it current and stays silent, and the coordinator keeps acting on the skill text it read before;
+//  (2) where the swap has not happened, the update fails, and the line told it "the next fresh session picks it up", which it repeated.
+const synced = (e, v, versions, n = 1) => {
+  const d = join(e.env.HOME, ".claude", "plugins", "synced", "org_user", `discipline~g${n}`);
+  mkdirSync(join(d, ".claude-plugin"), { recursive: true });
+  writeFileSync(join(d, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "discipline", version: v }));
+  if (versions) writeFileSync(join(d, "CHANGED.txt"), CHANGED(versions));
+  return d;
+};
+const wakeAt = (e, sid, mins, extra = {}) => spawnSync(process.execPath, [hook, "wake"], { input: JSON.stringify({ session_id: sid }), env: { ...e.env, DISCIPLINE_NOW_MS: String(Date.now() + mins * 6e4), ...extra }, encoding: "utf8" });
+
+test("DISC-455: a plugin swapped under a running session (account sync on a worker restart) is announced once, with what changed", () => {
+  const e = env("1.236.0", "1.236.0");
+  const old = synced(e, "1.236.0", ["1.236.0"], 1);
+  e.env.CLAUDE_PLUGIN_ROOT = old;
+  assert.equal(wakeAt(e, "coord", 0).stdout, "", "current at start: silent");
+  const next = synced(e, "1.237.0", ["1.237.0", "1.236.0"], 2);
+  const r = wakeAt(e, "coord", 11, { CLAUDE_PLUGIN_ROOT: next, DISCIPLINE_LATEST_VERSION: "1.237.0" });
+  const ctx = ctxOf(r);
+  assert.match(ctx, /1\.236\.0/); assert.match(ctx, /1\.237\.0/);
+  assert.ok(ctx.includes("entry for 1.237.0") && !ctx.includes("entry for 1.236.0"), "the delta since what this conversation knew");
+  assert.ok(ctx.includes(`${next}/skills/routing/references/HARD-RULES.md`), "names the new rules on disk");
+  assert.match(ctx, /Skill tool/, "says to load skills again: text read earlier in the conversation is the old release");
+  assert.equal(wakeAt(e, "coord", 22, { CLAUDE_PLUGIN_ROOT: next, DISCIPLINE_LATEST_VERSION: "1.237.0" }).stdout, "", "told once; the process is current, so silent after");
+  assert.equal(wakeAt(e, "other", 23, { CLAUDE_PLUGIN_ROOT: next, DISCIPLINE_LATEST_VERSION: "1.237.0" }).stdout, "", "a session that started on 1.237.0 has nothing to catch up");
+});
+
+test("DISC-455: a synced plugin behind the release with no way to update reads the release from GitHub and never defers to a fresh session", async () => {
+  const e = env("1.236.0", "");
+  e.env.DISCIPLINE_LATEST_VERSION = "";
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.236.0", ["1.236.0"]);
+  shim(e, { exit: 1 });
+  const srv = createServer((req, res) => res.end(req.url.endsWith("plugin.json") ? JSON.stringify({ version: "1.237.0" }) : req.url.endsWith("CHANGED.txt") ? CHANGED(["1.237.0", "1.236.0"]) : ""));
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${srv.address().port}/MrJarrad/discipline/main`;
+  const run = () => new Promise((resolve) => { const c = spawn(process.execPath, [hook, "wake"], { env: { ...e.env, DISCIPLINE_LATEST_URL: `${base}/.claude-plugin/plugin.json` } }); let o = ""; c.stdout.on("data", (d) => (o += d)); c.stdin.end(JSON.stringify({ session_id: "coord" })); c.on("close", () => resolve(o)); });
+  try {
+    const ctx = JSON.parse(await run()).hookSpecificOutput.additionalContext;
+    assert.match(ctx, /1\.236\.0 is loaded but 1\.237\.0 is released/);
+    assert.ok(ctx.includes(`${base}/skills/routing/references/HARD-RULES.md`) && ctx.includes(`${base}/doer-rules.md`), "names the release's rules where they can be read");
+    assert.ok(ctx.includes("entry for 1.237.0"), "the delta, fetched with the release");
+    assert.doesNotMatch(ctx, /next fresh session|keeps the loaded rules/i);
+  } finally { srv.close(); }
+});
+
+test("DISC-455: a newer synced copy already on disk is used before any update or download", () => {
+  const e = env("1.236.0", "1.237.0");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.236.0", ["1.236.0"], 1);
+  const next = synced(e, "1.237.0", ["1.237.0", "1.236.0"], 2);
+  const calls = shim(e, { exit: 1 });
+  const ctx = ctxOf(wakeAt(e, "coord", 0));
+  assert.ok(ctx.includes(`${next}/doer-rules.md`));
+  assert.deepEqual(calls(), []);
 });
