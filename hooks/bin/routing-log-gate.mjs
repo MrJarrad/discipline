@@ -58,10 +58,10 @@ export function scan(lines) {
 }
 
 /* The row's facts as this hook works them out. */
-export function expected(facts, nos, date, session) {
-  const { outcome, movedTo } = outcomeOf(facts, nos);
+export function expected(facts, reviews, date, session) {
+  const { outcome, movedTo } = outcomeOf(facts, reviews);
   return { date, project: facts.project, thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
-    costUsd: facts.costUsd, reviewNos: nos, asks: facts.asks, session, source: "facts" };
+    costUsd: facts.costUsd, reviewNos: reviews.nos, reviewsUnread: reviews.unread, asks: facts.asks, session, source: "facts" };
 }
 
 /* What is wrong with a written row, or "" when its facts match. Cost may have grown a little since the hold. */

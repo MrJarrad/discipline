@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE, RUNS } from "./routing-log-gate.mjs";
-import { transcriptFacts, costOf, outcomeOf, reviewNos, projectName } from "../scripts/lib/routing-facts.mjs";
+import { transcriptFacts, costOf, outcomeOf, reviewNos, projectName, opensPr } from "../scripts/lib/routing-facts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "routing-log-gate.mjs");
@@ -88,17 +88,28 @@ test("cost: cache writes by duration and reads at each model's rate", () => {
   assert.equal(costOf("claude-opus-5-5", u), 5 + 8 + 0.2);
   assert.equal(costOf("<synthetic>", u), 0);
 });
-test("outcome: a move up is escalated, a merge: no is a redo, else first time", () => {
-  assert.deepEqual(outcomeOf({ models: ["sonnet", "opus"] }, 1), { outcome: "escalated", movedTo: "opus" });
-  assert.deepEqual(outcomeOf({ models: ["opus", "sonnet"] }, 1), { outcome: "redo", movedTo: "" });
-  assert.deepEqual(outcomeOf({ models: ["sonnet"] }, 0), { outcome: "first-time", movedTo: "" });
+test("outcome: a move up is escalated, a merge: no is a redo, an unread PR is unknown, else first time", () => {
+  assert.deepEqual(outcomeOf({ models: ["sonnet", "opus"] }, { nos: 1, unread: 0 }), { outcome: "escalated", movedTo: "opus" });
+  assert.deepEqual(outcomeOf({ models: ["opus", "sonnet"] }, { nos: 1, unread: 1 }), { outcome: "redo", movedTo: "" });
+  assert.deepEqual(outcomeOf({ models: ["sonnet"] }, { nos: 0, unread: 1 }), { outcome: "unknown", movedTo: "" });
+  assert.deepEqual(outcomeOf({ models: ["sonnet"] }, { nos: 0, unread: 0 }), { outcome: "first-time", movedTo: "" });
+});
+test("a PR counts as opened by gh pr create or a pulls POST, never by a GET listing", () => {
+  assert.ok(opensPr("gh pr create --draft --title x --body y"));
+  assert.ok(opensPr("gh api repos/o/r/pulls -X POST -f title=x"));
+  assert.ok(opensPr("gh api repos/o/r/pulls -f head=b -f base=main"));
+  assert.ok(opensPr("cd x && gh api repos/o/r/pulls --method=POST -f title=x"));
+  assert.ok(!opensPr("gh api repos/o/r/pulls -X GET -f head=o:b"));
+  assert.ok(!opensPr("gh api repos/o/r/pulls --method GET -f head=o:b"));
+  assert.ok(!opensPr("gh api repos/o/r/pulls/5/comments -X POST -f body=x"));
+  assert.ok(!opensPr("gh api repos/o/r/pulls?head=o:b"));
 });
 test("review verdicts on the thread's PRs are read as the merge gate reads them", () => {
   const head = "a".repeat(40);
   const post = (v) => ({ body: `## Review — round 1 of 2, tier FULL, head ${head}\n\n1 red.\n\nmerge: ${v}` });
   const gh = (args) => JSON.stringify(args[1].includes("/issues/") ? [post("no"), { body: "merge: no" }] : [post("yes"), { body: "> merge: no" }]);
-  assert.equal(reviewNos([{ repo: "o/r", number: 1 }], gh), 1);
-  assert.equal(reviewNos([{ repo: "o/r", number: 1 }], () => { throw new Error("offline"); }), 0);
+  assert.deepEqual(reviewNos([{ repo: "o/r", number: 1 }], gh), { nos: 1, unread: 0 });
+  assert.deepEqual(reviewNos([{ repo: "o/r", number: 1 }], () => { throw new Error("offline"); }), { nos: 0, unread: 1 });
 });
 test("project names are normalised to the six projects", () => {
   assert.equal(projectName("portfolio"), "Portfolio");

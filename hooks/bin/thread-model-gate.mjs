@@ -20,7 +20,7 @@ export const TABLE =
   "independent merge reviews, design calls judged by eye and architecture; opus or fable for published copy";
 
 /* A cloud coordinator keeps no transcript on disk, so a hold is remembered in a small file: the same title held in the last
-   hour goes through. */
+   hour goes through. A hold that cannot be remembered is not made, so an unwritable file never holds every start. */
 const FILE = () => join(homedir(), ".claude", "thread-model-gate.json");
 const HOUR = 36e5;
 export function heldBefore(title, now, file = FILE()) {
@@ -29,14 +29,14 @@ export function heldBefore(title, now, file = FILE()) {
   const fresh = Object.fromEntries(Object.entries(held).filter(([, t]) => now - t < HOUR));
   const seen = title in fresh;
   if (!seen) fresh[title] = now;
-  try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(fresh)); } catch {}
+  try { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(fresh)); } catch { return true; }
   return seen;
 }
 
 export const reason = (model) =>
   `${TAG} ${model ? `"${model}" is not a model word` : "this thread has no model, so it would run on the project default"}. ` +
   `Start it again with model set from the routing table (Jarrad's standing instruction in this project's instructions): ${TABLE}. ` +
-  `If the model you pick is refused, start it on the next one up and say so in one line.`;
+  `If fable is refused, start it on opus; if another model is refused, start it on the next one up; say so in one line.`;
 
 function run() {
   try {

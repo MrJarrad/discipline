@@ -27,6 +27,13 @@ test("a start with no model is held once with the table, then the same start goe
   assert.equal(run({ title: "Refresh mirror", instructions: "x" }, 1e12 + 60e3).permissionDecision, "allow");
   assert.equal(run({ title: "Refresh mirror", instructions: "x" }, 1e12 + 2 * 36e5).permissionDecision, "deny", "an hour later it is a new start");
 });
+test("a hold that cannot be remembered is not made", () => {
+  const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__hearthbot__start_thread", tool_input: { title: "c", instructions: "x" } }), encoding: "utf8", env: { ...process.env, HOME: "/dev/null" } });
+  assert.equal(out.trim(), "");
+});
+test("the hold says a refused fable starts on opus", () => {
+  assert.match(run({ title: "d", instructions: "x" }).permissionDecisionReason, /If fable is refused, start it on opus/);
+});
 test("a word that is not a model is held", () => {
   assert.match(run({ title: "b", instructions: "x", model: "big" }).permissionDecisionReason, /"big" is not a model word/);
 });

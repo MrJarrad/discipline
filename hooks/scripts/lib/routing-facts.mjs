@@ -75,8 +75,7 @@ export function transcriptFacts(path) {
     }
     for (const p of content) {
       if (p?.type === "tool_use" && /rename_thread$/.test(p.name || "") && p.input?.title) thread = p.input.title;
-      if (p?.type === "tool_use" && p.name === "Bash" && /\bgh api\b[^\n]*\brepos\/[^/\s]+\/[^/\s]+\/pulls(?![/\w])/.test(p.input?.command || "") && /(-X\s*POST|--method\s+POST|-f\s+head=|-F\s+head=)/.test(p.input.command))
-        creates.set(p.id, true);
+      if (p?.type === "tool_use" && p.name === "Bash" && opensPr(p.input?.command || "")) creates.set(p.id, true);
       if (p?.type === "tool_result" && creates.has(p.tool_use_id) && !p.is_error)
         for (const t of texts(p.content)) {
           const m = t.match(/"html_url"\s*:\s*"https:\/\/github\.com\/([^/"]+\/[^/"]+)\/pull\/(\d+)"/) || t.match(/https:\/\/github\.com\/([^/\s"]+\/[^/\s"]+)\/pull\/(\d+)/);
@@ -88,23 +87,34 @@ export function transcriptFacts(path) {
   return { project: projectName(project), thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prs: [...prs.values()] };
 }
 
-/* merge: no rounds on the thread's pull requests. `gh(args)` returns stdout; any failure counts nothing for that PR. */
+/* A Bash command that opens a pull request: `gh pr create`, or a `gh api …/pulls` POST (an explicit POST, or a head field,
+   which gh sends as POST unless the method is set to GET). A GET listing filtered by head opens nothing. */
+export function opensPr(cmd) {
+  return cmd.split(/&&|\|\||;|\n/).some((c) =>
+    /\bgh\s+pr\s+create\b/.test(c) ||
+    (/\bgh api\b[^\n]*\brepos\/[^/\s]+\/[^/\s]+\/pulls(?![/\w])/.test(c) &&
+      /(-X\s*POST|--method[\s=]+POST|-[fF]\s+head=)/.test(c) && !/(-X\s*GET|--method[\s=]+GET)\b/.test(c)));
+}
+
+/* merge: no rounds on the thread's pull requests. `gh(args)` returns stdout. A PR whose posts cannot be read is counted in
+   `unread`, so the outcome is not stated as a fact it could not check. */
 export function reviewNos(prs, gh) {
-  let nos = 0;
+  let nos = 0, unread = 0;
   for (const { repo, number } of prs) {
     try {
       const posts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`]
         .flatMap((p) => JSON.parse(gh(["api", p])) || []);
       nos += posts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
-    } catch { /* unreadable PR: no count */ }
+    } catch { unread += 1; }
   }
-  return nos;
+  return { nos, unread };
 }
 
 /* Outcome from the facts: escalated when the thread ended on a bigger model than it started on, redo when a reviewer said
-   merge: no on any of its pull requests, else first-time. */
-export function outcomeOf({ models = [] }, nos = 0) {
+   merge: no on any of its pull requests, unknown when no merge: no was found but a pull request could not be read, else
+   first-time. */
+export function outcomeOf({ models = [] }, { nos = 0, unread = 0 } = {}) {
   const r = (f) => LADDER.indexOf(f);
   const up = models.length > 1 && r(models.at(-1)) > r(models[0]);
-  return { outcome: up ? "escalated" : nos > 0 ? "redo" : "first-time", movedTo: up ? models.at(-1) : "" };
+  return { outcome: up ? "escalated" : nos > 0 ? "redo" : unread > 0 ? "unknown" : "first-time", movedTo: up ? models.at(-1) : "" };
 }
