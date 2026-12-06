@@ -7,6 +7,7 @@
      wake   a thread's message to the coordinator whose text starts "For Jarrad:" is recorded in ~/.claude/open-asks.json (every
             ask kept, each with an id A<n>); every wake while any is open lists them all, each with its thread link, so
             compaction or a long history cannot bury one.
+     posted (PostToolUse on the post tools) a post carrying an ask's thread link marks it raised, from the call itself.
      stop   an ask not yet posted to him, or still open 24 hours after it was, holds the turn once until a post carries its
             thread link (#<thread ts>). When he answers, the coordinator forwards
             his answer to the thread and closes the ask.
@@ -44,27 +45,42 @@ function wake(prompt) {
   if (!asks.length) return;
   try { save(asks); } catch {}
   const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map(line).join("\n")}\n` +
-    `Post every one marked not yet posted to him now, in one project-chat message, each as a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
+    (asks.some((a) => !a.raisedAt) ? `Post every one marked not yet posted to him now, in one project-chat message, each as a plain question with the link he acts on and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
 }
 
 const strings = (v) => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
 const POSTS = /^mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message)$/;
+/* Marks each open ask a post names as raised: its thread link #<ts>, and its id where its thread has more than one open. */
+function mark(asks, name, input, t) {
+  if (!POSTS.test(name || "")) return false;
+  const inp = strings(input).join("\n");
+  let hit = false;
+  for (const a of asks) if (inp.includes(`#${a.ts}`) && (asks.filter((x) => x.ts === a.ts).length === 1 || new RegExp(`(?<![A-Za-z0-9])${a.id}(?!\\d)`).test(inp))) { a.raisedAt = t; hit = true; }
+  return hit;
+}
+
+/* PostToolUse on the post tools (DISC-458 follow-up, 6 Dec): a cloud coordinator's transcript is not on its container's disk, so the
+   post is recorded from the tool call itself, when it succeeds. */
+function posted(input) {
+  const asks = read();
+  if (asks.length && mark(asks, input.tool_name, input.tool_input, now())) try { save(asks); } catch {}
+}
+
 function stop(input) {
-  let asks = read();
-  if (!asks.length || !input.transcript_path) return;
+  const asks = read();
+  if (!asks.length) return;
   const t = now(), turn = [];
-  for (const raw of readFileSync(input.transcript_path, "utf8").split("\n")) {
-    if (!raw) continue;
-    let e; try { e = JSON.parse(raw); } catch { continue; }
+  let raw = "";
+  try { raw = input.transcript_path ? readFileSync(input.transcript_path, "utf8") : ""; } catch {}
+  for (const line of raw.split("\n")) {
+    if (!line) continue;
+    let e; try { e = JSON.parse(line); } catch { continue; }
     const c = Array.isArray(e.message?.content) ? e.message.content : [];
     if (e.type === "user" && !e.isMeta && !c.some((b) => b?.type === "tool_result")) turn.length = 0;
     else if (e.type === "assistant") for (const b of c) if (b?.type === "tool_use") turn.push(b);
   }
-  for (const b of turn) {
-    const inp = strings(b.input).join("\n");
-    if (POSTS.test(b.name)) for (const a of asks) if (inp.includes(`#${a.ts}`) && (asks.filter((x) => x.ts === a.ts).length === 1 || new RegExp(`(?<![A-Za-z0-9])${a.id}(?!\\d)`).test(inp))) a.raisedAt = t;
-  }
+  for (const b of turn) mark(asks, b.name, b.input, t);
   try { save(asks); } catch {}
   const open = asks.filter((a) => due(a, t));
   if (!open.length || input.stop_hook_active) return;
@@ -79,7 +95,7 @@ if (process.argv[1]?.endsWith("open-asks.mjs")) {
     if (mode === "close") { const all = read(), gone = all.filter((a) => a.id === process.argv[3]); save(all.filter((a) => a.id !== process.argv[3]), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`)]); }
     else {
       const input = JSON.parse(readFileSync(0, "utf8"));
-      if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input);
+      if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input); else if (mode === "posted") posted(input);
     }
   } catch { /* silent */ }
 }

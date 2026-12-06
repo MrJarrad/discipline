@@ -514,3 +514,26 @@ test("DISC-459: a synced plugin whose files carry the sync's 1980 stamp still co
   const tp = transcript(e, [asked, said("PLUGIN STALE: discipline 1.237.0 is loaded but 1.238.0 is released."), answered]);
   assert.match(ctxOf(wakeWith(e, "coord", tp)), /began on discipline 1\.237\.0 and 1\.238\.0 is now loaded/);
 });
+
+// Coordinator facts (6 Dec 13:54): a cloud coordinator's transcript is not on its container's disk (no ~/.claude/projects, no .jsonl
+// anywhere), so the transcript cannot say where its conversation began. The record and the SessionStart source must.
+test("DISC-459: with no transcript on disk, a record an earlier copy left without telling anything is told once, from that release or earlier", () => {
+  const e = env("1.238.1", "1.238.1");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.1", ["1.238.1", "1.238.0", "1.237.0"]);
+  mkdirSync(join(e.env.HOME, ".claude"), { recursive: true });
+  writeFileSync(join(e.env.HOME, ".claude", "plugin-told-by-session.json"), JSON.stringify({ coord: { told: "1.238.0" } }));
+  const ctx = ctxOf(wakeWith(e, "coord", join(e.dir, "not-on-disk.jsonl")));
+  assert.match(ctx, /began on discipline 1\.238\.0 or earlier and 1\.238\.1 is now loaded/);
+  assert.ok(ctx.includes("entry for 1.238.0") && ctx.includes("entry for 1.238.1") && !ctx.includes("entry for 1.237.0"), "its own release's notes too");
+  assert.equal(wakeWith(e, "coord", join(e.dir, "not-on-disk.jsonl"), 1).stdout, "", "told once");
+});
+
+test("DISC-459: with no transcript on disk, a resumed conversation this copy has never seen is told once; a fresh one is not", () => {
+  const e = env("1.238.1", "1.238.1");
+  e.env.CLAUDE_PLUGIN_ROOT = synced(e, "1.238.1", ["1.238.1"]);
+  const startAs = (sid, source) => spawnSync(process.execPath, [hook, "start"], { input: JSON.stringify({ session_id: sid, source, transcript_path: join(e.dir, "none.jsonl") }), env: e.env, encoding: "utf8" });
+  assert.match(ctxOf(startAs("coord", "resume")), /began on an earlier discipline release and 1\.238\.1 is now loaded/);
+  assert.equal(startAs("coord", "resume").stdout, "", "told once");
+  assert.equal(startAs("fresh", "startup").stdout, "");
+  assert.equal(startAs("fresh", "resume").stdout, "", "a conversation this copy started is not told on its own resume");
+});
