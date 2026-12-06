@@ -94,7 +94,7 @@ function run() {
     const facts = transcriptFacts(input.transcript_path);
     if (!facts.model) process.exit(0);
     const date = new Date(Number(process.env.DISCIPLINE_NOW_MS) || Date.now()).toISOString().slice(0, 10);
-    const want = expected(facts, reviewNos(facts.prs, gh), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
+    const want = expected(facts, reviewNos(facts.prLinks, gh, facts.threadId), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
     const why = mismatch(row, want);
     if (!why) process.exit(0);
     const docId = `${date}-${facts.threadId || input.session_id || "thread"}`;

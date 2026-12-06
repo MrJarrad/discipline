@@ -35,7 +35,7 @@ mcp__claude-artifacts__db_write  slug CHZxPikx482p3JehJTR2uC
 | `model` | the model the thread's own last turn ran on, never a subagent's | the transcript |
 | `models` | the thread's own models in order, e.g. `["sonnet","opus"]` | the transcript |
 | `costUsd` | the thread's tokens, its subagents' included, at API list prices (`PRICES` in routing-facts.mjs): comparable across models, not the bill | the transcript |
-| `outcome` | `escalated` if it ended on a bigger model than it started on; else `redo` if any review on a PR it opened ends `merge: no`; else `unknown` if one of its PRs could not be read; else `first-time` | transcript and GitHub |
+| `outcome` | `escalated` if it ended on a bigger model than it started on; else `redo` if any review on a PR it opened (a PR its tool results named whose body carries this thread's link) ends `merge: no`; else `unknown` if one of its PRs could not be read; else `first-time` | transcript and GitHub |
 | `movedTo` | the bigger model when `escalated`, else `""` | the transcript |
 | `reviewNos` | how many `merge: no` reviews its PRs got (read by merge-after-review's `readVerdict`) | GitHub |
 | `reviewsUnread` | how many of its PRs could not be read (gh missing, offline or timed out) | GitHub |

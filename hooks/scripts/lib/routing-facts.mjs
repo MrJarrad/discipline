@@ -51,7 +51,8 @@ function usage(paths) {
   return [...seen.values()];
 }
 
-/* The facts in one transcript. `prs` are { repo, number } for pull requests this thread created. */
+/* The facts in one transcript. `prLinks` are { repo, number } for every pull request a tool result named; reviewNos keeps
+   the ones this thread opened. */
 export function transcriptFacts(path) {
   const sub = join(dirname(path), basename(path, ".jsonl"), "subagents");
   const subs = existsSync(sub) ? readdirSync(sub).filter((f) => f.endsWith(".jsonl")).map((f) => join(sub, f)) : [];
@@ -59,7 +60,7 @@ export function transcriptFacts(path) {
   const main = msgs.filter((m) => !m.sidechain).map((m) => family(m.model));
   const models = main.filter((f, i) => f !== main[i - 1]);
   let project = "", thread = "", threadId = "";
-  const asks = new Set(), prs = new Map(), creates = new Map();
+  const asks = new Set(), prs = new Map();
   for (const l of lines(path)) {
     const e = parse(l);
     if (!e) continue;
@@ -75,41 +76,33 @@ export function transcriptFacts(path) {
     }
     for (const p of content) {
       if (p?.type === "tool_use" && /rename_thread$/.test(p.name || "") && p.input?.title) thread = p.input.title;
-      if (p?.type === "tool_use" && p.name === "Bash" && opensPr(p.input?.command || "")) creates.set(p.id, true);
-      if (p?.type === "tool_result" && creates.has(p.tool_use_id) && !p.is_error)
-        for (const t of texts(p.content)) {
-          const m = t.match(/"html_url"\s*:\s*"https:\/\/github\.com\/([^/"]+\/[^/"]+)\/pull\/(\d+)"/) || t.match(/https:\/\/github\.com\/([^/\s"]+\/[^/\s"]+)\/pull\/(\d+)/);
-          if (m) prs.set(`${m[1]}#${m[2]}`, { repo: m[1], number: Number(m[2]) });
-        }
+      if (p?.type === "tool_result" && !p.is_error)
+        for (const t of texts(p.content))
+          for (const m of t.matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)) prs.set(`${m[1]}#${m[2]}`, { repo: m[1], number: Number(m[2]) });
     }
   }
   const costUsd = Math.round(msgs.reduce((s, m) => s + costOf(m.model, m.usage), 0) * 100) / 100;
-  return { project: projectName(project), thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prs: [...prs.values()] };
+  return { project: projectName(project), thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prLinks: [...prs.values()].slice(0, 20) };
 }
 
-/* A Bash command that opens a pull request: `gh pr create`, or a `gh api …/pulls` POST (an explicit POST, or a head field,
-   which gh sends as POST unless the method is set to GET). A GET listing filtered by head opens nothing. Quoted values are
-   blanked and line continuations joined first, so a multi-line or quoted body neither hides nor fakes a flag. */
-export function opensPr(cmd) {
-  const bare = cmd.replace(/\\\r?\n/g, " ").replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
-  return bare.split(/&&|\|\||;|\n/).some((c) =>
-    /\bgh\s+pr\s+create\b/.test(c) ||
-    (/\bgh api\b[^\n]*\brepos\/[^/\s]+\/[^/\s]+\/pulls(?![/\w])/.test(c) &&
-      /(-X\s*POST|--method[\s=]+POST|-[fF]\s+head=)/.test(c) && !/(-X\s*GET|--method[\s=]+GET)\b/.test(c)));
-}
-
-/* merge: no rounds on the thread's pull requests. `gh(args)` returns stdout. A PR whose posts cannot be read is counted in
-   `unread`, so the outcome is not stated as a fact it could not check. */
-export function reviewNos(prs, gh) {
-  let nos = 0, unread = 0;
-  for (const { repo, number } of prs) {
+/* merge: no rounds on the pull requests this thread opened. A PR is the thread's when its body carries the thread's own
+   link (every PR a project thread opens starts with it), read from GitHub rather than guessed from the command that made
+   it. `gh(args)` returns stdout. A PR that cannot be read, or any PR when the thread's id is unknown, counts in `unread`,
+   so the outcome is not stated as a fact it could not check. */
+export function reviewNos(prLinks, gh, threadId) {
+  let nos = 0, unread = 0, prs = 0;
+  for (const { repo, number } of prLinks) {
+    if (!threadId) { unread += 1; continue; }
     try {
+      const body = JSON.parse(gh(["api", `repos/${repo}/pulls/${number}`]))?.body || "";
+      if (!new RegExp(`[?&]thread=${threadId}\\b`).test(body)) continue;
+      prs += 1;
       const posts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`]
         .flatMap((p) => JSON.parse(gh(["api", p])) || []);
       nos += posts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
     } catch { unread += 1; }
   }
-  return { nos, unread };
+  return { nos, unread, prs };
 }
 
 /* Outcome from the facts: escalated when the thread ended on a bigger model than it started on, redo when a reviewer said
