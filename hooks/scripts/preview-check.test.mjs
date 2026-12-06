@@ -39,7 +39,7 @@ test("no build stamp, or GitHub unreadable: exit 3, never a pass", () => {
   assert.equal(judgePreview({ served: served(HEAD), branchHead: headIs(HEAD), compare: behind(0), pullsFor: () => ({ ok: false, error: "403" }) }).code, EXIT.UNREADABLE);
 });
 
-// DISC-459: fresh and main inside is not enough; the branch must change only what its PR says it is for.
+// DISC-460: fresh and main inside is not enough; the branch must change only what its PR says it is for.
 test("Time Circuits case: fresh, main inside, but the branch carries leftover trials: exit 4, lists them", () => {
   const files = ["src/lib/time-circuits-light.ts", "src/lib/bttf-glow.ts", "src/components/render-later.tsx", "src/components/media.tsx", "src/lib/smooth-scroll.ts"];
   const r = judgePreview({ served: served(HEAD), branchHead: headIs(HEAD), compare: behind(0, files), pullsFor: pulls(pr({ body: "Rebuild.\n\nPreview scope: src/lib/time-circuits-*.ts, src/lib/bttf-glow.ts" })) });
@@ -76,7 +76,15 @@ test("the PR is found by its head branch, else by its head commit; closed PRs ne
 
 test("a branch too large to list whole cannot pass", () => {
   const files = Array.from({ length: 300 }, (_, i) => `f${i}.ts`);
-  assert.equal(judgePreview({ served: served(HEAD), branchHead: headIs(HEAD), compare: behind(0, files), pullsFor: pulls(pr({ body: "Preview scope: **" })) }).code, EXIT.OUT_OF_SCOPE);
+  assert.equal(judgePreview({ served: served(HEAD), branchHead: headIs(HEAD), compare: behind(0, files), pullsFor: pulls(pr({ body: "Preview scope: rebuild/**" })) }).code, EXIT.OUT_OF_SCOPE);
+});
+
+test("a scope glob that starts with a wildcard covers anything: exit 4", () => {
+  for (const body of ["Preview scope: **", "Preview scope: src/lib/x.ts, *.ts"]) {
+    const r = judgePreview({ served: served(HEAD), branchHead: headIs(HEAD), compare: behind(0), pullsFor: pulls(pr({ body })) });
+    assert.equal(r.code, EXIT.OUT_OF_SCOPE);
+    assert.match(r.message, /starts with a wildcard/);
+  }
 });
 
 test("scope lines and globs", () => {
@@ -87,6 +95,7 @@ test("scope lines and globs", () => {
   assert.ok(!globRe("src/lib/*.ts").test("src/lib/deep/a.ts"));
   assert.ok(!globRe("src/lib/a.ts").test("src/lib/aXts"));
   assert.deepEqual(outOfScope(["a.ts", "b/c.ts"], ["b/**"]), ["a.ts"]);
+  assert.deepEqual(scopeGlobs("Preview scope: `src/a.ts`, rebuild/** (the glow), src/b.ts."), ["src/a.ts", "rebuild/**", "src/b.ts"]);
 });
 
 test("stamped hosts: portfolio previews and preview.jarrad.design only", () => {

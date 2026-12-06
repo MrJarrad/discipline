@@ -1,7 +1,7 @@
 # Probe the served preview before relaying
 
 Lessons `preview-served-probe-and-block-ruling-first-2026-10-11`, `served-preview-is-the-proof-2026-10-17`,
-DISC-429, DISC-459. A green Workers Builds check run, a 200 or a pushed sha proves nothing about the build a preview
+DISC-429, DISC-460. A green Workers Builds check run, a 200 or a pushed sha proves nothing about the build a preview
 serves: the check run is a push-time placeholder, the real build lands 5 to 15 minutes later, builds can land
 out of order, and a branch cut before a merged fix shows the fix missing (19 of 80 preview builds, 24 to 30
 Nov). The operator then reports already-fixed issues and cannot review the change on its own.
@@ -9,13 +9,13 @@ Nov). The operator then reports already-fixed issues and cannot review the chang
 1. **A stamped product: run `preview-check.mjs --url <link>`** (`hooks/scripts/`, `NODE_USE_ENV_PROXY=1` in a
    cloud session) and send the link only on exit 0. It reads the build the preview serves from its own
    `/api/build` and passes only when that is the branch head with all of main inside it AND the branch changes
-   nothing from main beyond its declared scope (DISC-459: a fresh Time Circuits preview passed the older check
+   nothing from main beyond its declared scope (DISC-460: a fresh Time Circuits preview passed the older check
    while its trial branch also carried four unrelated preview-only trials, so its glow burst did not match
    preview.jarrad.design and he caught it). The scope is the `Preview scope:` line in the body of the open PR
    whose head the preview is (globs, e.g. `Preview scope: src/lib/time-circuits-*.ts, rebuild/**`); push every
    preview from that PR's head. Exit 1 the build has not landed (or the link is old), exit 2 merge main in and
    push, exit 4 a file outside the scope, no scope line, or no open PR whose head it is: take the leftovers out
-   or cut a fresh branch from main with only this change, never widen the scope to fit them. The pass names the
+   or cut a fresh branch from main with only this change, never widen the scope to fit them (a glob may not start with a wildcard). The pass names the
    scope; the link message names those differences from preview.jarrad.design, and nothing else differs. The
    `preview-link-gate` hook runs the same check on every message
    carrying a stamped preview link and blocks it on any failure. `/api/build` sits behind Cloudflare Access:

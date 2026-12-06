@@ -4,7 +4,7 @@
 // only when that commit is the branch's head on GitHub AND main is fully inside it. A green check run or a
 // 200 proves nothing about the served build (lessons 2026-10-05, -10-11, -10-14, -10-17); a preview cut
 // before a merged fix shows the fix missing (19 of 80 preview builds, 24-30 Nov).
-// Scope (DISC-459, 6 Dec): a fresh build can still carry a branch's leftover trials. A Time Circuits preview
+// Scope (DISC-460, 6 Dec): a fresh build can still carry a branch's leftover trials. A Time Circuits preview
 // passed the freshness check while its branch also carried four unrelated preview-only trials and an older light
 // build, so its glow burst did not match preview.jarrad.design. So a branch preview passes only when it is the
 // head of an open PR and every file it changes from main matches a glob on that PR's "Preview scope:" line.
@@ -29,13 +29,17 @@ export const stampedSlug = (url) => {
   try { const h = new URL(url).hostname; return STAMPED.find((s) => s.host.test(h))?.slug ?? null; } catch { return null; }
 };
 
-/** The globs on every "Preview scope:" line of a PR body (comma or space separated, backticks allowed). */
+/** The globs on every "Preview scope:" line of a PR body (comma or space separated, backticks allowed). A token
+    that is not a path (prose after the globs) is dropped; a trailing full stop or semicolon is trimmed. */
 export function scopeGlobs(body) {
   return [...String(body ?? "").matchAll(/^\s*[-*]?\s*\**preview scope\**:\**\s*(.+)$/gim)]
     .flatMap((m) => m[1].split(/[\s,]+/))
-    .map((g) => g.replace(/^`|`$/g, "").trim())
-    .filter(Boolean);
+    .map((g) => g.replace(/^`|`$/g, "").replace(/[.;:]+$/, "").trim())
+    .filter((g) => /^[\w*?.\/@-]+$/.test(g) && /[/.*]/.test(g));
 }
+
+/** A glob that starts with a wildcard names no folder or file, so it could cover anything: never a scope. */
+export const tooBroad = (glob) => /^[*?]/.test(glob);
 
 /** A path glob as a RegExp: `**` any depth, `*` and `?` within one path segment. */
 export function globRe(glob) {
@@ -92,6 +96,8 @@ function judgeScope({ served, base, files, pullsFor }) {
   if (!pr) return { code: EXIT.OUT_OF_SCOPE, message: `${short(served.commit)} is not the head of any open PR, so nothing says what this preview is meant to change. Push the preview from the head of the work's open PR (its body carries the "Preview scope:" line), or open one` };
   const globs = scopeGlobs(pr.body);
   if (!globs.length) return { code: EXIT.OUT_OF_SCOPE, message: `PR #${pr.number} has no "Preview scope:" line, so the preview's differences from ${base} cannot be checked. Add one to its body naming the files this change is for (globs, e.g. Preview scope: src/lib/time-circuits-*.ts), then check again` };
+  const broad = globs.filter(tooBroad);
+  if (broad.length) return { code: EXIT.OUT_OF_SCOPE, message: `PR #${pr.number}'s Preview scope has ${broad.join(" ")}, which starts with a wildcard and so covers anything. Name the folders or files this change is for (e.g. src/lib/time-circuits-*.ts, rebuild/**)` };
   const extra = outOfScope(files, globs);
   if (extra.length) {
     const list = extra.slice(0, 8).join(", ") + (extra.length > 8 ? ` and ${extra.length - 8} more` : "");
