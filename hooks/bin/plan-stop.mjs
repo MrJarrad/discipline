@@ -42,7 +42,7 @@ export function steps(text) {
 /* Walk the transcript: the latest checklist (and where it was posted), this turn's start, background launches by position,
    a resolve this turn. */
 export function readTranscript(text) {
-  let pos = 0, turnStart = 0, checklist = null, checklistAt = -1, resolved = false, prior = null, asked = false;
+  let pos = 0, turnStart = 0, checklist = null, checklistAt = -1, resolved = false, prior = null, asked = false, thread = false;
   const launches = [], jobs = new Set();
   for (const raw of text.split("\n")) {
     if (!raw) continue;
@@ -50,6 +50,7 @@ export function readTranscript(text) {
     pos++;
     const c = e.message?.content;
     if (e.type !== "assistant" && raw.includes("<task-notification>") && FINISHED.test(raw)) for (const m of raw.matchAll(TOOL_USE_ID)) jobs.delete(m[1]);
+    if (e.type === "user" && typeof c === "string" && c.includes('<wake reason="spawn"')) thread = true;
     if (e.type === "user" && !e.isMeta && !blocks(c).some((b) => b?.type === "tool_result")) {
       turnStart = pos; resolved = false; prior = checklist; asked = false;
     } else if (e.type === "assistant") {
@@ -58,24 +59,25 @@ export function readTranscript(text) {
         const n = b.name || "", inp = b.input || {};
         if (n === CHECKLIST && typeof inp.text === "string") { checklist = inp.text; checklistAt = pos; }
         else if (n === "mcp__hearthbot__set_thread_resolved" && inp.resolved === true) resolved = true;
-        else if ((n === "mcp__hearthbot__message_coordinator" && /^\s*For Jarrad:/.test(inp.text || "")) || n === "mcp__hearthbot__request_decision") asked = true;
+        else if (n === "mcp__hearthbot__message_coordinator" && /^\s*For Jarrad:/.test(inp.text || "")) asked = true;
         else if (WAIT.test(n)) launches.push(pos);
         else if (n === "Workflow" || (n === "Agent" && inp.run_in_background !== false) || (n === "Bash" && inp.run_in_background === true)) jobs.add(b.id);
       }
     }
   }
-  return { checklist, checklistAt, turnStart, launches, jobs: jobs.size, resolved, prior, asked };
+  return { checklist, checklistAt, turnStart, launches, jobs: jobs.size, resolved, prior, asked, thread };
 }
 
-/* DISC-458: a wait on him is a go, an answer or a look; review, merge, wake, build and thread are agents' or machines'. */
-const HIS = /\(waiting on (go|answer|look)(?=[\s),:;.])/i;
-export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false }) {
+/* DISC-458: a wait on him is a go (only ever his), or an answer or look from him; the rest are agents' or machines'. Only a
+   thread (its transcript opens with a spawn wake) sends asks; a coordinator posts its own. */
+const HIS = /\(waiting on (go\b|(answer|look)\b[^()]*\b(from|by) (Jarrad|him)\b)/i;
+export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false, thread = false }) {
   if (!checklist || resolved) return null;
   const had = new Set(steps(prior).map((s) => s.line));
-  const unsent = asked || checklistAt < turnStart ? [] : steps(checklist).filter((s) => s.mark !== "✓" && HIS.test(s.line) && !had.has(s.line));
+  const unsent = !thread || asked || checklistAt < turnStart ? [] : steps(checklist).filter((s) => s.mark !== "✓" && HIS.test(s.line) && !had.has(s.line));
   if (unsent.length) return "Stop check (DISC-458): these steps now wait on the operator, and nothing sent the ask to the coordinator's open-asks list this turn:\n" +
     unsent.map((s) => `  ${s.line}`).join("\n") +
-    "\nSend it now with message_coordinator, its text starting \"For Jarrad:\" and then the ask in one plain question with the link he acts on, or put a choice on this thread's own decision card. The coordinator's open-asks hook records it, posts it to him linked to this thread, and keeps it listed until he answers. This check holds the turn once.";
+    "\nSend it now with message_coordinator, its text starting \"For Jarrad:\" and then the ask in one plain question with the link he acts on (a choice on this thread's own decision card is sent this way too). The coordinator's open-asks hook records it, posts it to him linked to this thread, and keeps it listed until he answers. This check holds the turn once.";
   const since = Math.min(turnStart, checklistAt);
   const running = jobs > 0 || launches.some((p) => p >= since);
   const bad = steps(checklist).filter((s) => s.mark !== "✓" && !waitsOn(s.line) && !(s.mark === "✱" && running));

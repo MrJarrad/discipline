@@ -62,30 +62,54 @@ test("the turn cannot end until the ask is posted to him with its thread link; p
   assert.equal(onStop(h, quiet, 3), null, "raised asks do not hold later turns");
 });
 
-test("every wake keeps listing the open ask until his answer is forwarded to the thread, which closes it", () => {
+const close = (h, id) => { const r = spawnSync(process.execPath, [hook, "close", id], { env: env(h), encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); };
+
+test("every wake keeps listing the open ask until it is closed by id; forwarding alone does not close it", () => {
   const h = home();
   onWake(h, wake(T1, "For Jarrad: go for Mac time?"));
   onStop(h, [user("w"), called("mcp__hearthbot__post_message", { text: `[t](#${T1})` })], 1);
   assert.ok(onWake(h, "<wake reason=\"mention\">hi</wake>", 30).includes(T1), "still listed (compaction safe)");
-  onStop(h, [user("w"), called("mcp__hearthbot__message_thread", { thread_id: T1, text: "His answer.", context_message_ids: ["cmsg_his"] })], 31);
+  onStop(h, [user("w"), called("mcp__hearthbot__message_thread", { thread_id: T1, text: "A status note.", context_message_ids: [] })], 31);
+  assert.equal(ledger(h).length, 1, "a forward is not an answer");
+  close(h, "A1");
   assert.equal(ledger(h).length, 0);
   assert.equal(onWake(h, "<wake reason=\"mention\">hi</wake>", 32), "");
 });
 
-test("the close command removes an ask answered some other way", () => {
-  const h = home();
-  onWake(h, wake(T1, "For Jarrad: a?"));
-  onWake(h, wake(T2, "For Jarrad: b?"));
-  const r = spawnSync(process.execPath, [hook, "close", T1], { env: env(h), encoding: "utf8" });
-  assert.equal(r.status, 0);
-  assert.deepEqual(ledger(h).map((a) => a.ts), [T2]);
-});
-
-test("a newer ask from the same thread replaces its older one; an ask still open after 24 hours is due again", () => {
+test("two asks from one thread are both kept, and closing one by id leaves the other", () => {
   const h = home();
   onWake(h, wake(T1, "For Jarrad: first?"));
-  onWake(h, wake(T1, "For Jarrad: second?"), 5);
-  assert.deepEqual(ledger(h).map((a) => a.text), ["second?"]);
+  onWake(h, wake(T1, "For Jarrad: second?").replace('sent-at="2026-12-06T10:00:00Z"', 'sent-at="2026-12-06T10:05:00Z"'), 5);
+  onWake(h, wake(T2, "For Jarrad: third?"), 6);
+  assert.deepEqual(ledger(h).map((a) => [a.id, a.text]), [["A1", "first?"], ["A2", "second?"], ["A3", "third?"]]);
+  close(h, "A1");
+  assert.deepEqual(ledger(h).map((a) => a.id), ["A2", "A3"]);
+  onWake(h, wake(T1, "For Jarrad: fourth?").replace('sent-at="2026-12-06T10:00:00Z"', 'sent-at="2026-12-06T11:00:00Z"'), 60);
+  assert.equal(ledger(h).at(-1).id, "A4", "ids are never reused");
+});
+
+test("a repeated delivery of a closed or open ask, or a non-trigger copy, neither reopens nor adds", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: a?"));
+  onWake(h, wake(T1, "For Jarrad: a?"), 1);
+  assert.equal(ledger(h).length, 1, "same delivery twice");
+  close(h, "A1");
+  assert.equal(onWake(h, wake(T1, "For Jarrad: a?"), 2), "", "closed stays closed");
+  onWake(h, wake(T2, "For Jarrad: context only?").replace('trigger="true"', 'trigger="false"'), 3);
+  assert.equal(ledger(h).length, 0);
+});
+
+test("an isMeta entry after the post (a skill load) does not hide the post", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go?"));
+  const turn = [user("<wake/>"), called("mcp__hearthbot__post_message", { text: `[t](#${T1})` }), { type: "user", isMeta: true, message: { content: "Base directory for this skill" } }];
+  assert.equal(onStop(h, turn, 1), null);
+  assert.ok(ledger(h)[0].raisedAt);
+});
+
+test("an ask still open 24 hours after it was posted is due again", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go?"));
   onStop(h, [user("w"), called("mcp__hearthbot__post_message", { text: `[t](#${T1})` })], 6);
   assert.equal(onStop(h, [user("w")], 60 * 20), null);
   const due = onStop(h, [user("w")], 60 * 25);
