@@ -177,3 +177,61 @@ test("an ask still open 24 hours after it was posted reads as to post again on t
   assert.match(later, /posted over 24 hours ago and still open: post it again/);
   assert.doesNotMatch(later, /nothing to post now/);
 });
+
+// DISC-464 (coordinator field note, 7 Dec; asks A1, A4, A5, A6): a thread's reply wakes the coordinator, it posts the ask, then the
+// thread's "For Jarrad:" message arrives seconds later and was registered "not yet posted", so the Stop hook nagged and a duplicate went out.
+const at = (mins) => `sent-at="2026-12-06T${String(10 + Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}:00Z"`;
+const wakeAt = (ts, text, mins) => wake(ts, text).replace('sent-at="2026-12-06T10:00:00Z"', at(mins));
+const onPostedAt = (h, mins, tool_name, tool_input) => { const r = spawnSync(process.execPath, [hook, "posted"], { input: JSON.stringify({ tool_name, tool_input }), env: env(h, mins), encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); };
+
+test("an ask that arrives after the coordinator already posted its thread link is registered as posted, and nothing holds the turn", () => {
+  const h = home();
+  onPostedAt(h, 0, "mcp__hearthbot__post_message", { text: `Go? [Stop duplicate ask reminders](#${T1})` });
+  const ctx = onWake(h, wakeAt(T1, "For Jarrad: go?", 1), 1);
+  assert.ok(ledger(h)[0].raisedAt, "raised on arrival");
+  assert.match(ctx, /Each is already posted to him; nothing to post now\./);
+  assert.equal(onStop(h, [user("w"), called("mcp__hearthbot__no_reply_needed", {})], 2), null);
+});
+
+test("a post about another thread, or one over ten minutes before the message, does not cover a new ask", () => {
+  const h = home();
+  onPostedAt(h, 0, "mcp__hearthbot__post_message", { text: `[other](#${T2})` });
+  onPostedAt(h, 0, "mcp__hearthbot__post_message", { text: `[old](#${T1})` });
+  onWake(h, wakeAt(T1, "For Jarrad: later?", 30), 30);
+  assert.equal(ledger(h)[0].raisedAt, null, "an old post does not count");
+  onWake(h, wakeAt(T2, "For Jarrad: other?", 1), 1);
+  assert.ok(ledger(h).find((a) => a.ts === T2).raisedAt, "the matching thread inside the window does");
+});
+
+test("a recent post does not cover a second ask from a thread that already has one open", () => {
+  const h = home();
+  onWake(h, wakeAt(T1, "For Jarrad: first?", 0), 0);
+  onPostedAt(h, 1, "mcp__hearthbot__post_message", { text: `A1: first? [t](#${T1})` });
+  onWake(h, wakeAt(T1, "For Jarrad: second?", 2), 2);
+  assert.equal(ledger(h)[1].raisedAt, null, "the id decides, not the thread link");
+});
+
+test("a thread message is not a post, so its link is not remembered", () => {
+  const h = home();
+  onPostedAt(h, 0, "mcp__hearthbot__message_thread", { text: `#${T1}` });
+  onWake(h, wakeAt(T1, "For Jarrad: a?", 1), 1);
+  assert.equal(ledger(h)[0].raisedAt, null);
+});
+
+test("one post covers one ask: after it is closed, a follow-up ask from the same thread is not called posted", () => {
+  const h = home();
+  onWake(h, wakeAt(T1, "For Jarrad: first?", 0), 0);
+  onPostedAt(h, 1, "mcp__hearthbot__post_message", { text: `[t](#${T1})` });
+  close(h, "A1");
+  onWake(h, wakeAt(T1, "For Jarrad: follow-up?", 5), 5);
+  assert.equal(ledger(h)[0].raisedAt, null, "the earlier post is not the follow-up's");
+});
+
+test("a post covers a single arriving ask, not a second one that arrives in the next wake", () => {
+  const h = home();
+  onPostedAt(h, 0, "mcp__hearthbot__post_message", { text: `[t](#${T1})` });
+  onWake(h, wakeAt(T1, "For Jarrad: a?", 1), 1);
+  close(h, "A1");
+  onWake(h, wakeAt(T1, "For Jarrad: b?", 2), 2);
+  assert.equal(ledger(h)[0].raisedAt, null);
+});

@@ -25,25 +25,33 @@ const now = () => Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
 const state = () => { try { return JSON.parse(readFileSync(FILE(), "utf8")); } catch { return {}; } };
 const read = () => state().asks || [];
 const closed = () => state().closed || [];
-const save = (asks, done = closed()) => { mkdirSync(dirname(FILE()), { recursive: true }); writeFileSync(FILE(), JSON.stringify({ asks, closed: done.slice(-200), last: Math.max(state().last || 0, ...asks.map((a) => Number(a.id.slice(1)))) }, null, 1)); };
+const posts = () => state().posts || {};
+const save = (asks, done = closed(), seen = posts()) => { mkdirSync(dirname(FILE()), { recursive: true }); writeFileSync(FILE(), JSON.stringify({ asks, closed: done.slice(-200), posts: seen, last: Math.max(state().last || 0, ...asks.map((a) => Number(a.id.slice(1)))) }, null, 1)); };
 const nextId = (asks) => Math.max(state().last || 0, 0, ...asks.map((a) => Number(a.id.slice(1)))) + 1;
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const CLOSE = `node "${fileURLToPath(import.meta.url)}" close <ask id>`;
+const RECENT = 10 * 6e4;
 const due = (a, t) => !a.raisedAt || t - a.raisedAt >= DAY;
 const line = (a, t = now()) => `- ${a.id}: [${a.text.length > 220 ? `${a.text.slice(0, 217)}...` : a.text}](#${a.ts}) since ${new Date(a.at).toISOString().slice(0, 16).replace("T", " ")} UTC${!a.raisedAt ? ", not yet posted to him" : due(a, t) ? ", posted over 24 hours ago and still open: post it again" : ""}`;
 
 function wake(prompt) {
-  const asks = read(), t = now();
+  const asks = read(), t = now(), seen = { ...posts() };
   for (const th of String(prompt).matchAll(/<thread ts="([^"]+)"[^>]*>([\s\S]*?)<\/thread>/g))
     for (const m of th[2].matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g)) {
       if (!/\bfrom="sibling"/.test(m[1]) || !/\btrigger="true"/.test(m[1])) continue;
       const text = decode(m[2]).trim().match(/^For Jarrad:\s*([\s\S]+)/)?.[1]?.trim();
       const sent = m[1].match(/\bsent-at="([^"]+)"/)?.[1] || String(t);
       if (!text || asks.some((a) => a.ts === th[1] && a.sent === sent) || closed().includes(`${th[1]}@${sent}`)) continue;
-      asks.push({ id: `A${nextId(asks)}`, ts: th[1], sent, text, at: t, raisedAt: null });
+      /* DISC-464: the coordinator posts a thread's ask on its reply wake, seconds before the thread's "For Jarrad:" message arrives. A post
+         that linked this thread within RECENT before the message was sent already raised it, unless the thread has another open ask (then
+         the post may be that one's repeat, and the id decides). */
+      const sentMs = Date.parse(sent) || t, at = seen[th[1]];
+      const covered = at && at >= sentMs - RECENT && at <= t && !asks.some((a) => a.ts === th[1]);
+      if (covered) delete seen[th[1]]; /* one post covers at most one ask */
+      asks.push({ id: `A${nextId(asks)}`, ts: th[1], sent, text, at: t, raisedAt: covered ? at : null });
     }
   if (!asks.length) return;
-  try { save(asks); } catch {}
+  try { save(asks, closed(), seen); } catch {}
   const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map((a) => line(a, t)).join("\n")}\n` +
     (asks.some((a) => due(a, t)) ? `Post every one marked not yet posted or to post again now, in one project-chat message, one line each: the thread's own ask quoted as it wrote it (never reworded, widened or narrowed), the link he reviews from, and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); a choice stays on the card in its thread, never re-hosted here (decision_ids), and a go is a plain question he answers here; keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
@@ -63,8 +71,12 @@ function mark(asks, name, input, t) {
 /* PostToolUse on the post tools (DISC-458 follow-up, 6 Dec): a cloud coordinator's transcript is not on its container's disk, so the
    post is recorded from the tool call itself, when it succeeds. */
 function posted(input) {
-  const asks = read();
-  if (asks.length && mark(asks, input.tool_name, input.tool_input, now())) try { save(asks); } catch {}
+  const asks = read(), t = now();
+  if (asks.length) mark(asks, input.tool_name, input.tool_input, t);
+  /* Every post's thread links are remembered for an hour, so an ask that arrives after its post is not called unposted (DISC-464). */
+  const seen = Object.fromEntries(Object.entries(posts()).filter(([, at]) => t - at < 6e4 * 60));
+  if (POSTS.test(input.tool_name || "")) for (const m of strings(input.tool_input).join("\n").matchAll(/#(cmsg_[A-Za-z0-9]+)/g)) seen[m[1]] = t;
+  try { save(asks, closed(), seen); } catch {}
 }
 
 function stop(input) {
@@ -92,7 +104,7 @@ function stop(input) {
 if (process.argv[1]?.endsWith("open-asks.mjs")) {
   try {
     const mode = process.argv[2];
-    if (mode === "close") { const all = read(), gone = all.filter((a) => a.id === process.argv[3]); save(all.filter((a) => a.id !== process.argv[3]), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`)]); }
+    if (mode === "close") { const all = read(), gone = all.filter((a) => a.id === process.argv[3]); save(all.filter((a) => a.id !== process.argv[3]), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`)], Object.fromEntries(Object.entries(posts()).filter(([ts]) => !gone.some((a) => a.ts === ts)))); }
     else {
       const input = JSON.parse(readFileSync(0, "utf8"));
       if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input); else if (mode === "posted") posted(input);
