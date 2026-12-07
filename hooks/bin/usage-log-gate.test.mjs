@@ -134,3 +134,49 @@ test("a row that disagrees is named; two holds let the resolve through; unresolv
   const un = spawnSync(process.execPath, [gate], { input: JSON.stringify({ tool_input: { resolved: false }, transcript_path: path }), encoding: "utf8" });
   assert.equal(un.stdout, "");
 });
+
+// Review round 1 (#333), R1: calls that could not reach a hook are not misses.
+test("the call in flight, a call refused at input validation, PostToolUse after a failed call and calls before the wrapper are not misses", () => {
+  const early = { ...use("t0", "Bash", { command: "ls" }), timestamp: "2026-12-07T07:00:00Z" };
+  const { path } = transcript([
+    use("t8", "Edit", { file_path: "/x" }), result("t8", "String to replace not found", true),
+    use("t9", "Bash", { command: "" }), result("t9", "<tool_use_error>InputValidationError: command is required</tool_use_error>", true),
+    use("t10", "mcp__hearthbot__set_thread_resolved", { resolved: true }),
+  ]);
+  const withEarly = readFileSync(path, "utf8").split("\n");
+  withEarly.splice(3, 0, JSON.stringify(early), JSON.stringify(result("t0", "ok")));
+  writeFileSync(path, withEarly.join("\n"));
+  const f = usageFacts(path, { hooksJson, hookLog: [...fullLog(), run("preview-link-gate", "t8", "pass")] });
+  assert.equal(f.hooks["typecheck-marker"].missed, 0, "no PostToolUse after a failed Edit");
+  assert.equal(f.hooks["commit-gate"].missed, 0, "neither the refused call nor the call before the wrapper");
+  assert.equal(f.hooks["usage-log-gate"].missed, 0, "the resolve in flight");
+});
+
+// Review round 1 (#333), R2: the gate's own hold is not a block, so the row written after one hold passes at once.
+test("through the real wrapper: one hold, the row written as given, then the resolve passes", () => {
+  const { d, path } = transcript();
+  const log = join(d, "runs.jsonl");
+  writeFileSync(log, fullLog().map((r) => JSON.stringify(r)).join("\n") + "\n");
+  const wrapper = fileURLToPath(new URL("./run-hook.mjs", import.meta.url));
+  const env = { ...process.env, DISCIPLINE_HOOK_LOG: log, DISCIPLINE_NOW_MS: String(Date.parse("2026-12-07T09:00:00Z")) };
+  const resolve = (id) => spawnSync(process.execPath, [wrapper, "usage-log-gate.mjs"], { input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "mcp__hearthbot__set_thread_resolved", tool_use_id: id, session_id: SESSION, tool_input: { resolved: true }, transcript_path: path }), encoding: "utf8", env });
+  const first = resolve("r1");
+  const why = JSON.parse(first.stdout).hookSpecificOutput.permissionDecisionReason;
+  const data = JSON.parse(why.match(/data: (\{.*\})\}\]/)[1]);
+  const more = [
+    { type: "assistant", message: { content: [{ type: "tool_use", id: "r1", name: "mcp__hearthbot__set_thread_resolved", input: { resolved: true } }] } },
+    result("r1", why, true),
+    { type: "assistant", message: { content: [{ type: "tool_use", id: "w1", name: "mcp__claude-artifacts__db_write", input: { slug: PAGE_UUID, ops: [{ op: "set", path: `${ROWS}/x`, data }] } }] } },
+    result("w1", "ok"),
+  ];
+  writeFileSync(path, readFileSync(path, "utf8") + more.map((e) => JSON.stringify(e)).join("\n") + "\n");
+  assert.equal(resolve("r2").stdout, "", "passes on the first resolve after the write, not on the hold cap");
+});
+
+// Review round 1 (#333), A4: a value set on the command line never reaches the row.
+test("a NAME=value prefix is dropped from the commands", () => {
+  const { path } = transcript([use("t11", "Bash", { command: "GH_TOKEN=secret123 FOO=1 gh api user" }), result("t11", "ok")]);
+  const f = usageFacts(path, { hooksJson, hookLog: [] });
+  assert.equal(f.work.commands["gh api"], 1);
+  assert.ok(!JSON.stringify(f).includes("secret123"));
+});

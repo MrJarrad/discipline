@@ -24,6 +24,9 @@ const top = (m, n) => Object.fromEntries([...m.entries()].sort((a, b) => b[1] - 
 const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
 
 export const ASK_CHARS = 280, ASKS = 20, FILES = 25;
+/* The resolve gates hold the resolve to have the rows written: bookkeeping, not a catch, and counting them would change the
+   row between the hold and the write. */
+const BOOKKEEPING = ["usage-log-gate", "routing-log-gate"];
 
 /* Hooks as hooks.json registers them: { name, event, matcher }. */
 export function registeredHooks(hooksJson) {
@@ -47,7 +50,8 @@ function workOf(uses) {
     const p = u.input?.file_path || u.input?.notebook_path;
     if (p && /^(Write|Edit|NotebookEdit)$/.test(u.name) && files.size < FILES) files.add(String(p).replace(/^\/home\/user\/(wt\/[^/]+\/)?/, ""));
     if (u.name === "Bash") {
-      const c = String(u.input?.command || "").replace(/^(cd \S+ *(&&|;) *)+/, "").trim().split(/\s+/).slice(0, 2).join(" ");
+      /* First two words, after any cd and any NAME=value prefix: a value set on the command line can be a secret. */
+      const c = String(u.input?.command || "").replace(/^(cd \S+ *(&&|;) *)+/, "").trim().split(/\s+/).filter((w, i, a) => !a.slice(0, i + 1).every((x) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(x))).slice(0, 2).join(" ");
       if (c) bump(cmds, c);
     }
   }
@@ -101,18 +105,27 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   const skillChars = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
     .reduce((s, u) => s + (results.get(u.id)?.text.length || 0), 0);
 
-  /* Hooks: runs logged for this session, set against the calls each hook should have seen. */
+  /* Hooks: runs logged for this session, set against the calls each hook could have seen. A call counts only once the
+     wrapper was live in this thread (its first line here), and only when it reached the hooks: a call refused at input
+     validation runs none, the call still in flight (the resolve being judged) has no result yet, and a PostToolUse hook runs
+     only after a call that succeeded. A run is its start line (lines from before start lines existed count as runs). */
   const runs = hookLog.filter((r) => r.session === session);
   const logged = runs.length > 0;
+  const first = logged ? runs.reduce((m, r) => (r.t < m.t ? r : m), runs[0]) : null;
+  const liveFrom = !first ? "" : uses.find((u) => u.id === first.toolUseId)?.at || first.t;
+  const reached = (u) => results.has(u.id) && !/InputValidationError/.test(results.get(u.id).text) && (!u.at || u.at >= liveFrom);
   const hooks = {};
   for (const h of registeredHooks(hooksJson)) {
     const base = h.name.split(" ")[0];
     const mine = runs.filter((r) => r.hook === base && r.event === h.event);
-    const row = { event: h.event, ran: mine.length, blocked: mine.filter((r) => r.outcome === "block").length,
-      spoke: mine.filter((r) => r.outcome === "spoke").length, errored: mine.filter((r) => r.outcome === "error").length, expected: 0, missed: 0 };
+    const starts = mine.filter((r) => r.phase !== "end"), ends = mine.filter((r) => r.phase !== "start");
+    const killed = mine.some((r) => r.phase) ? Math.max(0, starts.length - ends.length) : 0;
+    const row = { event: h.event, ran: starts.length, blocked: ends.filter((r) => r.outcome === "block").length,
+      spoke: ends.filter((r) => r.outcome === "spoke").length, errored: ends.filter((r) => ["error", "timeout"].includes(r.outcome)).length + killed,
+      expected: 0, missed: 0 };
     if (/ToolUse$/.test(h.event)) {
-      const due = uses.filter((u) => fires(h.matcher, u.name));
-      const ranFor = new Set(mine.map((r) => r.toolUseId));
+      const due = uses.filter((u) => fires(h.matcher, u.name) && reached(u) && (h.event !== "PostToolUse" || !results.get(u.id).error));
+      const ranFor = new Set(starts.map((r) => r.toolUseId));
       row.expected = due.length;
       row.missed = logged ? due.filter((u) => !ranFor.has(u.id)).length : 0;
     } else {
@@ -125,7 +138,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   /* Blocks, each marked by what the thread did next: the same call again at once, with nothing done in between (a false alarm,
      or a hold it pushed through), or something else first (it acted on the block: a real catch, even when the same call
      then went through). A block on a turn (Stop, a prompt) has no call to compare: "turn". */
-  const blocks = runs.filter((r) => r.outcome === "block").map((r) => {
+  const blocks = runs.filter((r) => r.outcome === "block" && !BOOKKEEPING.includes(r.hook)).map((r) => {
     const i = uses.findIndex((u) => u.id === r.toolUseId);
     const u = uses[i];
     const next = u ? uses.slice(i + 1).find((x) => x.main === u.main) : null;

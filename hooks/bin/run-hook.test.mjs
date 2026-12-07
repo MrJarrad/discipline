@@ -15,6 +15,7 @@ const FAKES = {
   "exit2.mjs": `process.stderr.write("held"); process.exit(2);`,
   "talk.mjs": `console.log("context for the model");`,
   "crash.mjs": `throw new Error("boom");`,
+  "sleep.mjs": `setTimeout(() => {}, 60000);`,
   "echo.mjs": `import { readFileSync } from "node:fs"; process.stdout.write(process.argv.slice(2).join(",") + "|" + readFileSync(0, "utf8"));`,
 };
 function dir() {
@@ -25,7 +26,8 @@ function dir() {
 }
 const go = (d, hook, input = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_use_id: "toolu_1", session_id: "s1" }, args = []) =>
   spawnSync(process.execPath, [join(d, "run-hook.mjs"), hook, ...args], { input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, DISCIPLINE_HOOK_LOG: join(d, "log.jsonl") } });
-const log = (d) => readFileSync(join(d, "log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const lines = (d) => readFileSync(join(d, "log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const log = (d) => lines(d).filter((r) => r.phase === "end");
 
 test("each outcome is logged once, with the tool call it ran for", () => {
   const d = dir();
@@ -65,4 +67,31 @@ test("hooks.json runs every Discipline hook through run-hook", () => {
   const cmds = Object.values(j.hooks).flat().flatMap((g) => g.hooks).map((h) => h.command);
   assert.ok(cmds.length >= 17);
   for (const c of cmds) assert.match(c, /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/bin\/run-hook\.mjs" [a-z-]+\.mjs( [a-z]+)?$/);
+});
+
+test("every run writes a start line before the hook and an end line after it", () => {
+  const d = dir();
+  go(d, "silent.mjs");
+  assert.deepEqual(lines(d).map((r) => r.phase), ["start", "end"]);
+});
+
+test("a wrapper stopped by Claude Code (a hook timeout) stops the hook and logs a timeout", async () => {
+  const d = dir();
+  const { spawn } = await import("node:child_process");
+  const p = spawn(process.execPath, [join(d, "run-hook.mjs"), "sleep.mjs"], { env: { ...process.env, DISCIPLINE_HOOK_LOG: join(d, "log.jsonl") } });
+  p.stdin.end("{}");
+  await new Promise((r) => setTimeout(r, 400));
+  p.kill("SIGTERM");
+  await new Promise((r) => p.on("close", r));
+  assert.deepEqual(log(d).map((r) => r.outcome), ["timeout"]);
+  const alive = spawnSync("pgrep", ["-f", join(d, "sleep.mjs")], { encoding: "utf8" }).stdout.trim();
+  assert.equal(alive, "", "the hook was stopped with the wrapper");
+});
+
+test("a log past its cap moves to the .1 file, so a resolve never reads an endless log", () => {
+  const d = dir();
+  writeFileSync(join(d, "log.jsonl"), "x".repeat(8 * 1024 * 1024 + 1));
+  go(d, "silent.mjs");
+  assert.equal(lines(d).length, 2);
+  assert.ok(readFileSync(join(d, "log.1.jsonl"), "utf8").startsWith("xxx"));
 });

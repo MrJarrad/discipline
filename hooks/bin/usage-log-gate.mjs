@@ -7,17 +7,18 @@
    when its session and skill and block counts match. Never stuck: after two holds the resolve goes through, and unresolving, a
    missing transcript or any error pass silently (fail open: the weekly review counts threads with no row). */
 import { readFileSync, realpathSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { usageFacts } from "../scripts/lib/usage-facts.mjs";
 import { transcriptFacts } from "../scripts/lib/routing-facts.mjs";
-import { LOG } from "./run-hook.mjs";
+import { LOG, OLD } from "./run-hook.mjs";
 
 export const PAGE = "https://claude.ai/artifact/M8JsYagtUrnFr2x15fKLes";
 export const PAGE_UUID = "a2fbfe46-b4b5-43e5-9da9-6a2b5eb9ec70";
 export const ROWS = "data/usage/threads";
 const PAGE_ID = PAGE.split("/").pop();
 const TAG = "usage-log-gate:";
+const sessionOf = (p) => basename(p, ".jsonl");
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
@@ -78,8 +79,9 @@ export const reason = (want, docId, why) =>
   `(or ArtifactData set, url ${PAGE}, collection ${ROWS}, doc_id ${docId}, the same data). ` +
   `Every field is worked out from this thread's transcript and the hook run log. If the page cannot be reached, resolve again.`;
 
-export function readLog(path) {
-  try { return readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
+/* Only this session's lines are parsed; the log is capped by run-hook's rotation. */
+export function readLog(path, session = "") {
+  try { return readFileSync(path, "utf8").split("\n").filter((l) => l && (!session || l.includes(session))).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
 }
 
 /* Where the thread sits, from the routing facts' own reading of the session context. */
@@ -95,7 +97,7 @@ function run() {
     const { row, holds } = scan(readFileSync(input.transcript_path, "utf8").split("\n"));
     if (holds >= 2) return;
     const facts = usageFacts(input.transcript_path, {
-      hooksJson: JSON.parse(readFileSync(join(ROOT, "hooks", "hooks.json"), "utf8")), hookLog: readLog(LOG()), pluginRoot: ROOT,
+      hooksJson: JSON.parse(readFileSync(join(ROOT, "hooks", "hooks.json"), "utf8")), hookLog: [...readLog(OLD(LOG()), sessionOf(input.transcript_path)), ...readLog(LOG(), sessionOf(input.transcript_path))], pluginRoot: ROOT,
       now: Number(process.env.DISCIPLINE_NOW_MS) || Date.now(),
     });
     const date = facts.at.slice(0, 10);
