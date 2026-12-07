@@ -37,7 +37,7 @@ function transcript(extra = []) {
   writeFileSync(path, events.map((e) => JSON.stringify(e)).join("\n") + "\n");
   return { d, path };
 }
-const run = (hook, toolUseId, outcome, event = "PreToolUse") => ({ t: "2026-12-07T08:01:00Z", hook, event, tool: "", toolUseId, session: SESSION, outcome, ms: 5 });
+const run = (hook, toolUseId, outcome, event = "PreToolUse") => ({ t: /ToolUse$/.test(event) ? "2026-12-07T08:01:00Z" : "2026-12-07T07:59:59Z", hook, event, tool: "", toolUseId, session: SESSION, outcome, ms: 5 });
 const fullLog = () => [
   ...["t2", "t3"].flatMap((id) => ["commit-gate", "stash-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"].map((h) => run(h, id, h === "commit-gate" && id === "t2" ? "block" : "pass"))),
   run("typecheck-marker", "t4", "pass", "PostToolUse"),
@@ -179,4 +179,38 @@ test("a NAME=value prefix is dropped from the commands", () => {
   const f = usageFacts(path, { hooksJson, hookLog: [] });
   assert.equal(f.work.commands["gh api"], 1);
   assert.ok(!JSON.stringify(f).includes("secret123"));
+});
+
+// Review round 2 (#333), N1: the gate's own run, still going when it works out the row, is not a killed run.
+test("a start with no end is killed only when its call has finished", () => {
+  const { path } = transcript([use("t10", "mcp__hearthbot__set_thread_resolved", { resolved: true })]);
+  const start = (hook, id) => ({ ...run(hook, id, undefined), phase: "start" });
+  const log = [...fullLog(), start("usage-log-gate", "t10"), start("routing-log-gate", "t10"), start("commit-gate", "t3")];
+  const f = usageFacts(path, { hooksJson, hookLog: log });
+  assert.equal(f.hooks["usage-log-gate"].errored, 0, "the resolve in flight");
+  assert.equal(f.hooks["routing-log-gate"].errored, 0, "its partner in flight");
+  assert.equal(f.hooks["commit-gate"].errored, 1, "a finished call whose run never ended was killed");
+});
+
+// Review round 2 (#333), N2: turn hooks are due only on prompts after the log began.
+test("a log that begins mid-thread leaves no false turn-hook miss, and a silent turn hook is still missed", () => {
+  const late = { type: "user", timestamp: "2026-12-07T08:05:00Z", message: { content: "next ask" } };
+  const { path } = transcript([late]);
+  const toolsOnly = fullLog().filter((r) => /ToolUse$/.test(r.event));
+  const f = usageFacts(path, { hooksJson, hookLog: toolsOnly });
+  assert.equal(f.hooks["plugin-freshness start"].missed, 0, "the log began after the thread started");
+  assert.equal(f.hooks["plan-stop"].expected, 1, "only the prompt after the log began");
+  assert.equal(f.hooks["plan-stop"].missed, 1, "and that turn's Stop never ran");
+  const all = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.equal(all.hooks["plugin-freshness start"].missed, 0);
+  assert.equal(all.hooks["plan-stop"].expected, 2);
+});
+
+// Review round 2 (#333), N3: no value set, exported, quoted or echoed on the command line reaches the row.
+test("only the program and a tool's subcommand are stored", () => {
+  const cmds = ["export K1=sek1 && gh api user", "env K2=sek2 npm test", 'K3="sek3 with space" git push', "echo sek4 | wrangler secret put X", "cd /a && K5='sek5' node x.mjs sek6"];
+  const { path } = transcript(cmds.map((command, i) => use(`c${i}`, "Bash", { command })));
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.ok(!/sek\d/.test(JSON.stringify(f)), JSON.stringify(f.work.commands));
+  for (const n of ["gh api", "npm test", "git push", "echo", "node"]) assert.ok(JSON.stringify(f.work.commands).includes(`"${n}"`), n);
 });
