@@ -81,7 +81,7 @@ export function readTranscript(text) {
 const HIS = /\(waiting on (go\b|(answer|look)\b[^()]*\b(from|by) (Jarrad|him)\b)/i;
 export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false, thread = false, cards = 0, linked = false }) {
   const card = thread && cards && !linked ? "Stop check (DISC-461): this turn put a decision card in front of Jarrad with no message beside it carrying the link he reviews from. " +
-    "Post it now in this thread with post_message: one or two lines saying what changed and why, then the preview, PR or doc link ([Open preview](https://…)). " +
+    "Post it now in this thread with post_message: the review link ([Open preview](https://…)) first, then a numbered Check list (where to look, what to try, what right looks like), then one background line on what changed and why. " +
     "The card stays where it is, never reposted; he reads the two together here, and the coordinator's line in the project chat links to this thread. This check holds the turn once." : null;
   const rest = checkPlan({ checklist, checklistAt, turnStart, launches, jobs, resolved, prior, asked, thread });
   return card && rest ? `${card}\n\n${rest}` : card ?? rest;
