@@ -45,7 +45,7 @@ function wake(prompt) {
   if (!asks.length) return;
   try { save(asks); } catch {}
   const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map((a) => line(a, t)).join("\n")}\n` +
-    (asks.some((a) => due(a, t)) ? `Post every one marked not yet posted or to post again now, in one project-chat message, one line each: what is needed, the link he reviews from, and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); a choice stays on the card in its thread, never re-hosted here (decision_ids), and a go is a plain question he answers here; keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
+    (asks.some((a) => due(a, t)) ? `Post every one marked not yet posted or to post again now, in one project-chat message, one line each: the thread's own ask quoted as it wrote it (never reworded, widened or narrowed), the link he reviews from, and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); a choice stays on the card in its thread, never re-hosted here (decision_ids), and a go is a plain question he answers here; keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
 }
 
@@ -86,7 +86,7 @@ function stop(input) {
   if (!open.length || input.stop_hook_active) return;
   process.stdout.write(JSON.stringify({ decision: "block", reason:
     `Stop check (DISC-458): these asks from threads are not in front of Jarrad (not yet posted, or still open 24 hours after they were):\n${open.map((a) => line(a, t)).join("\n")}\n` +
-    `Post them now in one project-chat message, one line each: what is needed, the link he reviews from, and its thread link [<thread title>](#<thread ts>) (a choice stays on the card in its thread, never re-hosted here), and put each on the Status Board. If one is already answered, forward his answer to its thread with his message attached, then run ${CLOSE}. This check holds the turn once.` }));
+    `Post them now in one project-chat message, one line each, quoting the thread's own ask (its first Check line, never reworded, widened or narrowed), the link he reviews from, and its thread link [<thread title>](#<thread ts>) (a choice stays on the card in its thread, never re-hosted here), and put each on the Status Board. If one is already answered, forward his answer to its thread with his message attached, then run ${CLOSE}. This check holds the turn once.` }));
 }
 
 if (process.argv[1]?.endsWith("open-asks.mjs")) {

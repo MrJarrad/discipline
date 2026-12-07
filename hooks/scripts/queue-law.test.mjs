@@ -996,7 +996,7 @@ test("media-load-probe.mjs drives both Chromium and WebKit", () => {
 //
 // Rule: when a **fix** is ready for the operator's look, its message carries a
 // one-line **Problem:** (what caused it, plain words) and a one-line **Solution:**
-// (what fixed it), before the link; a new feature needs no Problem line.
+// (what fixed it), below the Check list (2026-12-07-asks-lead-with-what-to-review); a new feature needs no Problem line.
 //
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
