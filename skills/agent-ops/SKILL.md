@@ -26,7 +26,7 @@ is a doer skill, not this.
 
 ## The change loop
 
-Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before shipping a change.
+Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before shipping a change. Whether skills and hooks fire in real threads: [references/DEPENDABILITY.md](references/DEPENDABILITY.md).
 
 **Diagnose → Change one lever → Eval-gate → Ship.**
 

@@ -1,0 +1,318 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.dp { display: grid; gap: var(--cds-gap-xl); }
+.dp-head h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+.dp-take { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 72ch; }
+.dp-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--cds-gap-md); }
+.dp-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.dp-card h2, .dp-sec h2 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.dp-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.dp-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.dp-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--cds-gap-lg); }
+.dp-wrap { overflow-x: auto; }
+.dp table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.dp th, .dp td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.dp th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.dp td.num, .dp th.num { text-align: right; }
+.dp-pill { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 999px; font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); }
+.dp-over { color: var(--color-warn); border-color: var(--color-warn); }
+.dp-under { color: var(--color-bad); border-color: var(--color-bad); }
+.dp-ok { color: var(--color-ok); }
+.dp-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.dp details { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 72ch; }
+.dp details p, .dp details li { margin: var(--cds-gap-xs) 0; }
+</style>
+
+<div class="dp">
+  <header class="dp-head" id="overview">
+    <h1>Discipline Dependability</h1>
+    <p class="dp-take" data-draw="takeaway">—</p>
+  </header>
+
+  <div class="dp-figs" id="last-30-days">
+    <div class="dp-card">
+      <h2>Threads logged</h2>
+      <p class="dp-sub">Last 30 days, every project, one row per resolved thread</p>
+      <div class="dp-big dash-skeleton" data-draw="fig-n" data-source="summary" data-field="threads" data-row="0">—</div>
+    </div>
+    <div class="dp-card">
+      <h2>Plugin loaded</h2>
+      <p class="dp-sub">Threads whose Discipline skills were offered at the start</p>
+      <div class="dp-big dash-skeleton" data-draw="fig-loaded" data-source="summary" data-field="loadedShare" data-row="0">—</div>
+    </div>
+    <div class="dp-card">
+      <h2>Hook runs missed</h2>
+      <p class="dp-sub">Calls a hook should have checked with no run on record</p>
+      <div class="dp-big dash-skeleton" data-draw="fig-hook" data-source="summary" data-field="hookMisses" data-row="0">—</div>
+    </div>
+    <div class="dp-card">
+      <h2>Skills missed</h2>
+      <p class="dp-sub">Work that matched a skill that never loaded, judged weekly</p>
+      <div class="dp-big dash-skeleton" data-draw="fig-skill" data-source="summary" data-field="skillMisses" data-row="0">—</div>
+    </div>
+  </div>
+
+  <section class="dp-card dp-sec" id="skills">
+    <h2>Skills</h2>
+    <p class="dp-sub">Last 30 days. Fires when needed: it loaded every time the work called for it. Missed: the work called for it and it never loaded. Never needed: no thread's work called for it, so leaving it is a choice, not a fault. Not judged yet: the weekly review has not read these threads.</p>
+    <div class="dp-wrap" data-source="skill_table">
+      <table>
+        <thead><tr><th>Skill</th><th>Status</th><th class="num">Loaded</th><th class="num">Needed</th><th class="num">Missed</th><th class="num">Loaded, not needed</th></tr></thead>
+        <tbody data-draw="skill-table"></tbody>
+      </table>
+    </div>
+    <p class="dp-empty" data-draw="skill-empty" hidden></p>
+  </section>
+
+  <section class="dp-card dp-sec" id="hooks">
+    <h2>Hooks</h2>
+    <p class="dp-sub">Last 30 days, threads whose hook runs were logged. Should have run: calls or turns the hook's trigger covers. Acted on: after a block the thread did something else first. Retried at once: the same call again with nothing in between, a sign of a false alarm.</p>
+    <div class="dp-wrap" data-source="hook_table">
+      <table>
+        <thead><tr><th>Hook</th><th>Status</th><th class="num">Should have run</th><th class="num">Ran</th><th class="num">Missed</th><th class="num">Blocked</th><th class="num">Acted on</th><th class="num">Retried at once</th><th class="num">Errors</th></tr></thead>
+        <tbody data-draw="hook-table"></tbody>
+      </table>
+    </div>
+    <p class="dp-empty" data-draw="hook-empty" hidden></p>
+  </section>
+
+  <section class="dp-card dp-sec" id="corrections">
+    <h2>Mistakes caught twice</h2>
+    <p class="dp-sub">Last 30 days. Your messages that corrected a thread, each matched to the rule that should have caught it. A rule named more than once is not working.</p>
+    <div class="dp-wrap" data-source="corrections">
+      <table>
+        <thead><tr><th>Rule that should have caught it</th><th class="num">Times</th><th class="num">Threads</th><th>Latest, in your words</th></tr></thead>
+        <tbody data-draw="correction-table"></tbody>
+      </table>
+    </div>
+    <p class="dp-empty" data-draw="correction-empty" hidden></p>
+  </section>
+
+  <div class="dp-grid2">
+    <section class="dp-card dp-sec" id="context-cost">
+      <h2>What the plugin costs each thread</h2>
+      <p class="dp-sub">Median over the last 30 days, in tokens (about four characters each)</p>
+      <div class="dp-wrap" data-source="context">
+        <table>
+          <tbody data-draw="context-table"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="dp-card dp-sec" id="versions">
+      <h2>Plugin versions in use</h2>
+      <p class="dp-sub">Last 30 days, the version that resolved each thread</p>
+      <div class="dp-wrap" data-source="versions">
+        <table>
+          <thead><tr><th>Version</th><th class="num">Threads</th><th class="num">Plugin not loaded</th></tr></thead>
+          <tbody data-draw="version-table"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="dp-card dp-sec" id="recent">
+    <h2>Latest threads</h2>
+    <p class="dp-sub">The 30 most recent rows</p>
+    <div class="dp-wrap" data-source="recent">
+      <table>
+        <thead><tr><th>Date</th><th>Project</th><th>Thread</th><th>Skills loaded</th><th class="num">Blocks</th><th class="num">Hook misses</th><th>Skills missed</th></tr></thead>
+        <tbody data-draw="recent-table"></tbody>
+      </table>
+    </div>
+    <p class="dp-empty" data-draw="recent-empty" hidden></p>
+  </section>
+
+  <section class="dp-card dp-sec" id="reviews">
+    <h2>Weekly reviews</h2>
+    <div class="dp-wrap" data-source="reviews">
+      <table>
+        <thead><tr><th>Week</th><th class="num">Threads</th><th>Finding</th><th>Status</th></tr></thead>
+        <tbody data-draw="review-table"></tbody>
+      </table>
+    </div>
+    <p class="dp-empty" data-draw="review-empty" hidden></p>
+  </section>
+
+  <details id="method">
+    <summary>How this is worked out</summary>
+    <p>Every number comes from records, never from what a thread says about itself. When a thread resolves, Discipline reads its transcript and writes one row: whether the plugin's skills were offered, which skills it loaded, what the work was (tools, files, commands), your messages, and how much of its starting context the plugin took.</p>
+    <p>Every hook runs through one wrapper that writes a line each time it runs, passes or blocks. Each call is checked against the hooks whose trigger covers it, so a hook that should have run and left no line shows as missed. Threads from before the wrapper show no hook figures rather than false misses.</p>
+    <p>Whether a skill was needed, and which rule a correction points to, is a judgement. The Monday review makes it by reading each thread's work and your words against each skill's own description, and writes it on the row.</p>
+  </details>
+</div>
+
+<script>
+window.DP = (() => {
+  const obj = (v) => { if (v && typeof v === 'object') return v; try { return JSON.parse(v); } catch { return null; } };
+  const list = (v) => { const o = obj(v); return Array.isArray(o) ? o : []; };
+  const fmtDay = d3.utcFormat('%Y-%m-%d');
+  const since = (days) => fmtDay(d3.utcDay.offset(d3.utcDay.floor(new Date()), -(days - 1)));
+  const norm = (r) => ({ ...r, plugin: obj(r.plugin) || {}, skills: list(r.skills), hooks: obj(r.hooks) || {}, blocks: list(r.blocks), context: obj(r.context) || {}, judged: obj(r.judged), asks: list(r.asks) });
+  const recent = (threads, days = 30) => threads.map(norm).filter((r) => r.date && r.date >= since(days));
+  const latest = (catalog) => (catalog || []).slice().sort((a, b) => d3.descending(a.at || '', b.at || ''))[0] || null;
+  const pct = (x) => (x == null || isNaN(x) ? '—' : d3.format('.0%')(x));
+  const num = (x) => (x == null || isNaN(x) ? '—' : d3.format(',')(Math.round(x)));
+  const missedSkills = (r) => list(r.judged?.missed).map((m) => m.skill);
+  return { obj, list, norm, recent, latest, pct, num, since, missedSkills };
+})();
+
+dash.calc('summary', {
+  inputs: ['threads'], title: 'Last 30 days in numbers', description: 'Threads logged, the share whose Discipline skills were offered, hook runs missed in threads whose hooks were logged, and skill misses the weekly review found.',
+  fn: (threads) => {
+    const rows = DP.recent(threads);
+    const logged = rows.filter((r) => r.hooksLogged);
+    return [{
+      threads: rows.length,
+      loadedShare: rows.length ? rows.filter((r) => r.plugin.loaded).length / rows.length : null,
+      hookMisses: d3.sum(logged, (r) => d3.sum(Object.values(r.hooks), (h) => Number(h.missed) || 0)),
+      hookThreads: logged.length,
+      skillMisses: d3.sum(rows, (r) => DP.missedSkills(r).length),
+      judged: rows.filter((r) => r.judged).length,
+    }];
+  },
+});
+
+dash.calc('skill_table', {
+  inputs: ['threads', 'catalog'], title: 'Skills: fired, missed or never needed', description: 'Per skill in the latest catalog, last 30 days: threads that loaded it, threads the weekly review judged needed it, the ones that needed it and never loaded it, and loads it judged not needed.',
+  fn: (threads, catalog) => {
+    const rows = DP.recent(threads);
+    const judged = rows.filter((r) => r.judged);
+    const cat = DP.latest(catalog);
+    const names = DP.list(cat?.skills).map((s) => s.name);
+    for (const r of rows) for (const s of r.skills) if (!names.includes(s.skill)) names.push(s.skill);
+    return names.map((name) => {
+      const loaded = rows.filter((r) => r.skills.some((s) => s.skill === name && s.loaded)).length;
+      const missed = judged.filter((r) => DP.missedSkills(r).includes(name)).length;
+      const extra = judged.filter((r) => DP.list(r.judged.extra).some((m) => m.skill === name)).length;
+      const loadedJudged = judged.filter((r) => r.skills.some((s) => s.skill === name && s.loaded)).length;
+      const needed = loadedJudged - extra + missed;
+      const status = !judged.length ? 'not judged yet' : missed ? 'missed' : needed > 0 ? 'fires when needed' : 'never needed';
+      return { skill: name, status, loaded, needed, missed, extra };
+    }).sort((a, b) => d3.descending(a.missed, b.missed) || d3.descending(a.loaded, b.loaded) || d3.ascending(a.skill, b.skill));
+  },
+});
+
+dash.calc('hook_table', {
+  inputs: ['threads', 'catalog'], title: 'Hooks: ran when they should', description: 'Per hook, last 30 days, threads whose hook runs were logged: calls or turns its trigger covers, runs, misses, blocks, blocks acted on, blocks retried at once and errors.',
+  fn: (threads, catalog) => {
+    const rows = DP.recent(threads).filter((r) => r.hooksLogged);
+    const names = DP.list(DP.latest(catalog)?.hooks).map((h) => h.name);
+    for (const r of rows) for (const n of Object.keys(r.hooks)) if (!names.includes(n)) names.push(n);
+    return names.map((name) => {
+      const hs = rows.map((r) => r.hooks[name]).filter(Boolean);
+      const base = name.split(' ')[0];
+      const bl = rows.flatMap((r) => r.blocks.filter((b) => b.hook === base));
+      const o = { hook: name, expected: d3.sum(hs, (h) => +h.expected || 0), ran: d3.sum(hs, (h) => +h.ran || 0), missed: d3.sum(hs, (h) => +h.missed || 0),
+        blocked: d3.sum(hs, (h) => +h.blocked || 0), actedOn: bl.filter((b) => b.next === 'changed').length, retried: bl.filter((b) => b.next === 'retried-at-once').length,
+        errored: d3.sum(hs, (h) => +h.errored || 0) };
+      o.status = !rows.length ? 'not logged yet' : o.missed ? 'missed runs' : o.errored ? 'errors' : o.retried > o.actedOn && o.retried > 0 ? 'mostly false alarms' : o.expected ? 'dependable' : 'not triggered';
+      return o;
+    }).sort((a, b) => d3.descending(a.missed + a.errored, b.missed + b.errored) || d3.descending(a.expected, b.expected));
+  },
+});
+
+dash.calc('corrections', {
+  inputs: ['threads'], title: 'Mistakes caught twice', description: 'Last 30 days: your corrections the weekly review matched to the rule that should have caught them, by rule.',
+  fn: (threads) => {
+    const all = DP.recent(threads).flatMap((r) => DP.list(r.judged?.corrections).map((c) => ({ ...c, thread: r.thread, date: r.date, id: r.id })));
+    return [...d3.group(all, (c) => c.rule || 'No rule covers it')].map(([rule, v]) => {
+      const last = v.slice().sort((a, b) => d3.descending(a.date, b.date))[0];
+      return { rule, times: v.length, threads: new Set(v.map((c) => c.id)).size, latest: last.words || '' };
+    }).sort((a, b) => d3.descending(a.times, b.times));
+  },
+});
+
+dash.calc('context', {
+  inputs: ['threads'], title: 'What the plugin costs each thread', description: 'Medians over the last 30 days, in tokens: the thread\'s starting context, the plugin\'s part of it (its skill list and output style), and the skills it loaded while working.',
+  fn: (threads) => {
+    const rows = DP.recent(threads).filter((r) => +r.context.startTokens > 0);
+    const med = (f) => (rows.length ? d3.median(rows, f) : null);
+    const start = med((r) => +r.context.startTokens), plugin = med((r) => +r.context.pluginTokens);
+    return [
+      { part: 'Starting context', tokens: start },
+      { part: 'Plugin at the start', tokens: plugin },
+      { part: 'Plugin share of the start', tokens: start ? plugin / start : null },
+      { part: 'Skills loaded while working', tokens: med((r) => +r.context.skillsLoaded || 0) },
+    ];
+  },
+});
+
+dash.calc('versions', {
+  inputs: ['threads'], title: 'Plugin versions in use', description: 'Last 30 days: threads per plugin version that resolved them, and how many of those had no Discipline skills offered.',
+  fn: (threads) => [...d3.group(DP.recent(threads), (r) => r.plugin.version || 'unknown')]
+    .map(([version, v]) => ({ version, threads: v.length, notLoaded: v.filter((r) => !r.plugin.loaded).length }))
+    .sort((a, b) => d3.descending(a.version, b.version)),
+});
+
+dash.calc('recent', {
+  inputs: ['threads'], title: 'Latest threads', description: 'The 30 most recent rows: skills loaded, blocks, hook runs missed and skills the weekly review judged missed.',
+  fn: (threads) => threads.map(DP.norm).sort((a, b) => d3.descending(a.at || a.date, b.at || b.date)).slice(0, 30).map((r) => ({
+    date: r.date, project: r.project || '', thread: r.thread || r.session || '', skills: r.skills.filter((s) => s.loaded).map((s) => s.skill).join(', ') || 'none',
+    blocks: r.blocks.length, hookMisses: r.hooksLogged ? d3.sum(Object.values(r.hooks), (h) => +h.missed || 0) : null,
+    missed: r.judged ? DP.missedSkills(r).join(', ') || 'none' : 'not judged yet',
+  })),
+});
+
+const dpDone = (el, id) => { if (dash.data(id).status !== 'loading') el.classList.remove('dash-skeleton'); };
+const dpCell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+const BAD = ['missed', 'missed runs', 'errors'], WARN = ['mostly false alarms', 'not judged yet', 'not logged yet'];
+const dpPill = (status) => { const td = document.createElement('td'); const s = document.createElement('span'); s.className = 'dp-pill ' + (BAD.includes(status) ? 'dp-under' : WARN.includes(status) ? 'dp-over' : 'dp-ok'); s.textContent = status[0].toUpperCase() + status.slice(1); td.append(s); return td; };
+const dpEmpty = (id, empty, fail) => (p) => { const d = dash.data(id); p.hidden = !(d.status === 'ok' && !d.data.length) && d.status !== 'error'; p.textContent = d.status === 'error' ? fail : empty; };
+const dpRows = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : []; };
+
+dash.draw('takeaway', (el) => {
+  const s = dash.data('summary');
+  if (s.status !== 'ok' || !s.data?.length) { el.textContent = '—'; return; }
+  const r = s.data[0];
+  if (!r.threads) { el.textContent = 'No thread has logged a row yet. Each thread adds one when it resolves, from the next plugin release.'; return; }
+  const parts = [`${r.threads} thread${r.threads === 1 ? '' : 's'} logged in the last 30 days, and Discipline loaded in ${DP.pct(r.loadedShare)} of them.`];
+  parts.push(r.hookThreads ? (r.hookMisses ? ` Hooks missed ${r.hookMisses} run${r.hookMisses === 1 ? '' : 's'} they should have made.` : ' Every hook ran every time it should have.') : ' Hook runs are not logged yet.');
+  parts.push(r.judged ? (r.skillMisses ? ` Skills failed to load ${r.skillMisses} time${r.skillMisses === 1 ? '' : 's'} when the work called for them.` : ' No skill failed to load when the work called for it.') : ' Skills have not been judged yet; the Monday review does that.');
+  el.textContent = parts.join('');
+});
+dash.draw('fig-n', (el) => { const s = dash.data('summary'); dpDone(el, 'summary'); el.textContent = s.status === 'ok' && s.data?.length ? String(s.data[0].threads) : '—'; });
+dash.draw('fig-loaded', (el) => { const s = dash.data('summary'); dpDone(el, 'summary'); el.textContent = s.status === 'ok' && s.data?.length ? DP.pct(s.data[0].loadedShare) : '—'; });
+dash.draw('fig-hook', (el) => { const s = dash.data('summary'); dpDone(el, 'summary'); el.textContent = s.status === 'ok' && s.data?.length && s.data[0].hookThreads ? String(s.data[0].hookMisses) : '—'; });
+dash.draw('fig-skill', (el) => { const s = dash.data('summary'); dpDone(el, 'summary'); el.textContent = s.status === 'ok' && s.data?.length && s.data[0].judged ? String(s.data[0].skillMisses) : '—'; });
+
+dash.draw('skill-table', (tb) => {
+  tb.replaceChildren(...dpRows('skill_table').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.skill), dpPill(r.status), dpCell(String(r.loaded), 'num'), dpCell(String(r.needed), 'num'), dpCell(String(r.missed), 'num'), dpCell(String(r.extra), 'num')); return tr; }));
+});
+dash.draw('skill-empty', dpEmpty('skill_table', 'No skills are listed yet.', 'The skills could not load.'));
+
+dash.draw('hook-table', (tb) => {
+  tb.replaceChildren(...dpRows('hook_table').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.hook), dpPill(r.status), ...['expected', 'ran', 'missed', 'blocked', 'actedOn', 'retried', 'errored'].map((k) => dpCell(String(r[k]), 'num'))); return tr; }));
+});
+dash.draw('hook-empty', dpEmpty('hook_table', 'No hooks are listed yet.', 'The hooks could not load.'));
+
+dash.draw('correction-table', (tb) => {
+  tb.replaceChildren(...dpRows('corrections').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.rule), dpCell(String(r.times), 'num'), dpCell(String(r.threads), 'num'), dpCell(r.latest)); return tr; }));
+});
+dash.draw('correction-empty', dpEmpty('corrections', 'No corrections matched to a rule yet. The Monday review reads your messages and fills this in.', 'The corrections could not load.'));
+
+dash.draw('context-table', (tb) => {
+  tb.replaceChildren(...dpRows('context').map((r) => { const tr = document.createElement('tr'); const th = document.createElement('th'); th.textContent = r.part; tr.append(th, dpCell(r.part.includes('share') ? DP.pct(r.tokens) : DP.num(r.tokens), 'num')); return tr; }));
+});
+
+dash.draw('version-table', (tb) => {
+  tb.replaceChildren(...dpRows('versions').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.version), dpCell(String(r.threads), 'num'), dpCell(String(r.notLoaded), 'num')); return tr; }));
+});
+
+dash.draw('recent-table', (tb) => {
+  tb.replaceChildren(...dpRows('recent').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.date), dpCell(r.project), dpCell(r.thread), dpCell(r.skills), dpCell(String(r.blocks), 'num'), dpCell(r.hookMisses == null ? '—' : String(r.hookMisses), 'num'), dpCell(r.missed)); return tr; }));
+});
+dash.draw('recent-empty', dpEmpty('recent', 'No thread has logged a row yet. Each thread adds one when it resolves, from the next plugin release.', 'The threads could not load.'));
+
+dash.draw('review-table', (tb) => {
+  const rows = dpRows('reviews').slice().sort((a, b) => d3.descending(a.week, b.week));
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    const f = document.createElement('td'); f.textContent = r.finding || '';
+    if (typeof r.pr === 'string' && /^https:\/\//.test(r.pr)) { const a = document.createElement('a'); a.href = r.pr; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' Pull request'; f.append(a); }
+    tr.append(dpCell(r.week), dpCell(String(r.threads ?? ''), 'num'), f, dpCell(r.status || ''));
+    return tr;
+  }));
+});
+dash.draw('review-empty', dpEmpty('reviews', 'The first review runs on Monday.', 'The reviews could not load.'));
+</script>

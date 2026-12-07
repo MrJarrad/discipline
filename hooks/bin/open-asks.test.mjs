@@ -131,8 +131,8 @@ test("an ask still open 24 hours after it was posted is due again", () => {
 
 test("hooks.json runs it on every UserPromptSubmit and Stop", () => {
   const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
-  assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /open-asks\.mjs\\?" wake/);
-  assert.match(JSON.stringify(j.hooks.Stop), /open-asks\.mjs\\?" stop/);
+  assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /open-asks\.mjs\\?"? wake/);
+  assert.match(JSON.stringify(j.hooks.Stop), /open-asks\.mjs\\?"? stop/);
 });
 
 // DISC-458 follow-up (coordinator field note, 6 Dec 13:53): A1 was posted with its thread link but every wake still said "not yet
@@ -162,7 +162,7 @@ test("a non-post tool, or a post without the link, marks nothing; stop with no t
 
 test("hooks.json marks posts on PostToolUse for every post tool", () => {
   const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
-  const e = j.hooks.PostToolUse.find((x) => /open-asks\.mjs\\?" posted/.test(JSON.stringify(x)));
+  const e = j.hooks.PostToolUse.find((x) => /open-asks\.mjs\\?"? posted/.test(JSON.stringify(x)));
   assert.ok(e, "registered");
   for (const t of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message"]) assert.match(`mcp__hearthbot__${t}`, new RegExp(`^(?:${e.matcher})$`));
 });
