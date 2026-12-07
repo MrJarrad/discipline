@@ -13,7 +13,7 @@
    decision without the context or the link to review"; "the best context is usually already in the thread"). A thread's card
    stays in its thread, beside the message that carries what changed, why and the link (plan-stop holds a thread turn that
    posts a card without it). A post that re-hosts a card elsewhere (a non-empty `decision_ids`) is refused by key, not wording:
-   the coordinator posts one line per open ask instead, with what is needed, the review link and the thread link. */
+   the coordinator posts one line per open ask instead, with the thread's ask quoted, the review link and the thread link. */
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -36,7 +36,7 @@ export function verdict(input) {
   if (/message_compose/i.test(String(input.widget ?? input.name ?? input.type ?? ""))) return null;
   const rehost = [input.decision_ids, input.decision_id].flat().filter(Boolean);
   if (rehost.length)
-    return `a thread's card stays in its thread, beside the message with what changed, why and its review link; it is never re-hosted (decision_ids ${rehost.join(", ")}). Post one line per open ask instead: what is needed, the link he reviews from, and the thread link [<thread title>](#<thread ts>); he answers on the card in the thread. A go on a release, product code or a Mac action stays a plain question here`;
+    return `a thread's card stays in its thread, beside the message that opens with its review link and Check list; it is never re-hosted (decision_ids ${rehost.join(", ")}). Post one line per open ask instead: the thread's own ask quoted as written, the link he reviews from, and the thread link [<thread title>](#<thread ts>); he answers on the card in the thread. A go on a release, product code or a Mac action stays a plain question here`;
   const body = typeof input.text === "string" ? input.text : "", question = typeof input.question === "string" ? input.question : "";
   const text = flat(`${body}\n${question}`);
   const link = URL.test(JSON.stringify(input));
