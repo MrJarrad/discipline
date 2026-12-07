@@ -1,7 +1,7 @@
 1.245.0 — an ask that arrives after its post is not called unposted, so the Stop hook stops nagging and no duplicate goes out (DISC-464; coordinator field note 7 Dec, asks A1, A4, A5, A6):
 Why. A thread's reply wakes the coordinator, which posts the ask; the thread's "For Jarrad:" message arrives seconds later and open-asks registered it "not yet posted", so the Stop hook held the turn and a second post followed.
 Fix. open-asks.mjs: the post hook remembers each post's thread links for an hour (no transcript needed, so it works in cloud coordinators); a new ask whose thread was linked within 10 minutes before its message was sent starts as posted. One post covers one ask, closing an ask drops its thread's posts, and a thread that already has an open ask is still matched by id.
-Rule budget: no numbered rule added. Tests: open-asks 22 (6 new), plan-stop green.
+Rule budget: no numbered rule added. Tests: open-asks 20 (6 new), plan-stop green.
 encoded: 1.245.0 — vault backlog DISC-464.
 
 1.244.0 — the plugin shows whether it fires dependably: every hook logs each run, each resolving thread writes a usage row, and a page shows it (operator 7 Dec: "does the plugin, it's skills and hooks work dependably, just because something's never used doesn't necessarily mean it should be removed, it may mean it's not being fired or triggered dependably"; "Yes, full plan"; "go" to the release):
