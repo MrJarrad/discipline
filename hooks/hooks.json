@@ -6,11 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/commit-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" commit-gate.mjs"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/stash-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" stash-gate.mjs"
           }
         ]
       },
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/agent-dispatch-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" agent-dispatch-gate.mjs"
           }
         ]
       },
@@ -28,12 +28,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/merge-review-gate.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" merge-review-gate.mjs",
             "timeout": 90
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/card-gate-merge.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" card-gate-merge.mjs"
           }
         ]
       },
@@ -42,8 +42,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/routing-log-gate.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" routing-log-gate.mjs",
             "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" usage-log-gate.mjs",
+            "timeout": 60
           }
         ]
       },
@@ -52,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/thread-model-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" thread-model-gate.mjs"
           }
         ]
       },
@@ -61,12 +66,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/preview-link-gate.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" preview-link-gate.mjs",
             "timeout": 90
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/unready-ask-gate.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" unready-ask-gate.mjs"
           }
         ]
       }
@@ -77,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/typecheck-marker.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" typecheck-marker.mjs"
           }
         ]
       },
@@ -86,7 +91,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/open-asks.mjs\" posted"
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" open-asks.mjs posted"
           }
         ]
       }
@@ -96,7 +101,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/progress-registry-cleanup.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" progress-registry-cleanup.mjs"
           }
         ]
       }
@@ -107,7 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/plugin-freshness.mjs\" start",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" plugin-freshness.mjs start",
             "timeout": 60
           }
         ]
@@ -118,16 +123,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/plugin-freshness.mjs\" wake",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" plugin-freshness.mjs wake",
             "timeout": 60
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/open-asks.mjs\" wake"
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" open-asks.mjs wake"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/board-missing.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" board-missing.mjs"
           }
         ]
       }
@@ -137,11 +142,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/plan-stop.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" plan-stop.mjs"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/open-asks.mjs\" stop"
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" open-asks.mjs stop"
           }
         ]
       }

@@ -1,0 +1,176 @@
+/* usage-facts — how a thread used Discipline and whether the plugin, its skills and its hooks fired when they should, worked
+   out from the thread's own records at resolve time, never from its account of itself (operator 2026-12-07: "does the plugin,
+   it's skills and hooks work dependably, just because something's never used doesn't necessarily mean it should be removed, it
+   may mean it's not being fired or triggered dependably"; his pick on the plan card: "Yes, full plan").
+   Sources:
+     transcript  the thread's JSONL and its subagents': the plugin's skill listing and output style (did it load, what it costs),
+                 every Skill call, every tool call (what the work was), every hook block Claude Code recorded, the operator's
+                 messages, and the first turn's context size.
+     hook log    ~/.claude/hook-runs.jsonl, one line per hook run (run-hook.mjs). Set against the tool calls each hook's matcher
+                 in hooks.json should have seen: a call with no run line is a miss.
+   What this cannot judge (a skill that should have loaded for the work, a correction that a rule should have caught) is
+   judged weekly from these rows: skills/agent-ops/references/DEPENDABILITY.md. */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
+const lines = (path) => { try { return readFileSync(path, "utf8").split("\n"); } catch { return []; } };
+const parse = (l) => { try { return JSON.parse(l); } catch { return null; } };
+const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
+const text = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => (typeof x === "string" ? x : x?.text || "")).join("\n") : "");
+const tokens = (chars) => Math.round(chars / 4);
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+const unescape = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ENTITIES[k]);
+const top = (m, n) => Object.fromEntries([...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n));
+const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+
+export const ASK_CHARS = 280, ASKS = 20, FILES = 25;
+/* The resolve gates hold the resolve to have the rows written: bookkeeping, not a catch, and counting them would change the
+   row between the hold and the write. */
+const BOOKKEEPING = ["usage-log-gate", "routing-log-gate"];
+
+/* Hooks as hooks.json registers them: { name, event, matcher }. */
+export function registeredHooks(hooksJson) {
+  const out = [];
+  for (const [event, groups] of Object.entries(hooksJson?.hooks || {}))
+    for (const g of groups)
+      for (const h of g.hooks || []) {
+        const name = String(h.command || "").match(/([a-z-]+)\.mjs"? ?([a-z]*)$/);
+        if (name) out.push({ name: name[1] + (name[2] ? ` ${name[2]}` : ""), event, matcher: g.matcher || "" });
+      }
+  return out;
+}
+const fires = (matcher, tool) => !matcher || new RegExp(`^(?:${matcher})$`).test(tool);
+
+/* The work, in a form the weekly judge can read against each skill's description: tool counts, the files written, and the
+   commands run (first two words). */
+const SUBCOMMANDS = /^(git|gh|npm|npx|pnpm|yarn|bun|docker|claude|cargo|go|wrangler)$/;
+function workOf(uses) {
+  const tools = new Map(), cmds = new Map(), files = new Set();
+  for (const u of uses) {
+    bump(tools, u.name.replace(/^mcp__([^_]+(?:_[^_]+)*)__/, "$1:"));
+    const p = u.input?.file_path || u.input?.notebook_path;
+    if (p && /^(Write|Edit|NotebookEdit)$/.test(u.name) && files.size < FILES) files.add(String(p).replace(/^\/home\/user\/(wt\/[^/]+\/)?/, ""));
+    if (u.name === "Bash") {
+      /* The program, and its subcommand for tools that have them: never a value, since one set or echoed on the command
+         line can be a secret. Assignments (quoted or not, after export or env) go first. */
+      const w = String(u.input?.command || "").replace(/^(cd \S+ *(&&|;) *)+/, "")
+        .replace(/(^|\s)(?:export\s+|env\s+)?[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\])*/g, " ").trim().split(/\s+/)
+        .filter((x) => !/^(env|export)$/.test(x));
+      while (/^(&&|\|\||;)$/.test(w[0] || "")) w.shift();
+      const prog = (w[0] || "").replace(/^.*\//, ""), sub = w[1] || "";
+      const c = /^[\w.+-]+$/.test(prog) ? prog + (SUBCOMMANDS.test(prog) && /^[a-z][a-z-]{0,19}$/.test(sub) ? ` ${sub}` : "") : "";
+      if (c) bump(cmds, c);
+    }
+  }
+  return { tools: top(tools, 20), commands: top(cmds, 15), files: [...files] };
+}
+
+export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = "", now = Date.now() } = {}) {
+  const sub = join(dirname(path), basename(path, ".jsonl"), "subagents");
+  const subs = existsSync(sub) ? readdirSync(sub).filter((f) => f.endsWith(".jsonl")).map((f) => join(sub, f)) : [];
+  const session = basename(path, ".jsonl");
+  const uses = [], results = new Map(), asks = [], seenAsk = new Set();
+  let listing = null, style = "", startContext = 0;
+  const prompts = [];
+  const transcriptBlocks = [];
+  for (const f of [path, ...subs])
+    for (const l of lines(f)) {
+      const e = parse(l);
+      if (!e) continue;
+      const a = e.type === "attachment" ? e.attachment || {} : null;
+      if (a?.type === "skill_listing" && f === path && !listing) listing = a;
+      if (a?.type === "output_style_instructions" && f === path) style = String(a.style?.name || "").startsWith("discipline:") ? String(a.style?.prompt || "") : style;
+      if (a?.type === "hook_blocking_error" && f === path) transcriptBlocks.push({ hook: a.hookName || a.hookEvent || "", at: e.timestamp || "" });
+      if (e.type === "assistant" && f === path && !startContext) {
+        const u = e.message?.usage || {};
+        startContext = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+      }
+      /* A turn starts on his message or a wake (a plain user entry) or on a subagent's hand-back (a meta entry); a compaction
+         summary, a skill body or a reminder starts none. */
+      if (e.type === "user" && f === path && !e.isCompactSummary && !parts(e).some((p) => p?.type === "tool_result")
+        && (!e.isMeta || /^Another Claude session sent a message/.test(text(e.message?.content).trimStart()))) prompts.push(e.timestamp || "");
+      for (const p of parts(e)) {
+        if (p?.type === "tool_use") uses.push({ id: p.id, name: p.name || "", input: p.input || {}, at: e.timestamp || "", main: f === path });
+        if (p?.type === "tool_result") results.set(p.tool_use_id, { error: Boolean(p.is_error), text: text(p.content).slice(0, 400) });
+      }
+      const strings = e.type === "user" && f === path ? [text(e.message?.content)] : [];
+      for (const s of strings)
+        for (const m of s.matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g))
+          if (/\bfrom="human"/.test(m[1]) && /\btrust="principal"/.test(m[1])) {
+            const id = m[1].match(/\bid="([^"]+)"/)?.[1] || `n${asks.length}`;
+            if (seenAsk.has(id) || asks.length >= ASKS) continue;
+            seenAsk.add(id);
+            asks.push({ id, at: m[1].match(/\bsent-at="([^"]+)"/)?.[1] || e.timestamp || "", text: unescape(m[2]).replace(/\s+/g, " ").trim().slice(0, ASK_CHARS) });
+          }
+    }
+
+  /* Plugin: loaded when its skills were offered; its version from the copy resolving the thread. */
+  const names = (listing?.names || []).filter((n) => String(n).startsWith("discipline:"));
+  const listingChars = String(listing?.content || "").split("\n").filter((l) => l.startsWith("- discipline:")).join("\n").length;
+  let version = "";
+  if (pluginRoot) try { version = JSON.parse(readFileSync(join(pluginRoot, ".claude-plugin", "plugin.json"), "utf8")).version || ""; } catch { /* unknown */ }
+
+  /* Skills: every Skill call, with whether it loaded. */
+  const skills = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
+    .map((u) => ({ skill: String(u.input.skill).slice("discipline:".length), loaded: !(results.get(u.id)?.error), by: u.main ? "thread" : "subagent" }));
+  const skillChars = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
+    .reduce((s, u) => s + (results.get(u.id)?.text.length || 0), 0);
+
+  /* Hooks: runs logged for this session, set against the calls each hook could have seen. A call counts only once the
+     wrapper was live in this thread (its first line here), and only when it reached the hooks: a call refused at input
+     validation runs none, the call still in flight (the resolve being judged) has no result yet, and a PostToolUse hook runs
+     only after a call that succeeded. A prompt hook is due on each prompt from then; a Stop hook on each of those turns but
+     the one still going (the resolve ends it); SessionStart when the wrapper was live by the thread's first call, since
+     hooks load together at session start. A run is its start line (lines from before start lines existed count as runs); a start
+     with no end is a killed run, unless its call has no result yet (the call in flight: the gate working out this row). */
+  const runs = hookLog.filter((r) => r.session === session);
+  const logged = runs.length > 0;
+  const first = logged ? runs.reduce((m, r) => (r.t < m.t ? r : m), runs[0]) : null;
+  const liveFrom = !first ? "" : uses.find((u) => u.id === first.toolUseId)?.at || first.t;
+  const reached = (u) => results.has(u.id) && !/InputValidationError/.test(results.get(u.id).text) && (!u.at || u.at >= liveFrom);
+  const hooks = {};
+  for (const h of registeredHooks(hooksJson)) {
+    const base = h.name.split(" ")[0];
+    const mine = runs.filter((r) => r.hook === base && r.event === h.event);
+    const starts = mine.filter((r) => r.phase !== "end"), ends = mine.filter((r) => r.phase !== "start");
+    const ended = new Set(ends.map((r) => r.toolUseId));
+    const inFlight = starts.filter((r) => r.toolUseId && !ended.has(r.toolUseId) && !results.has(r.toolUseId)).length;
+    const killed = mine.some((r) => r.phase) ? Math.max(0, starts.length - ends.length - inFlight) : 0;
+    const row = { event: h.event, ran: starts.length, blocked: ends.filter((r) => r.outcome === "block").length,
+      spoke: ends.filter((r) => r.outcome === "spoke").length, errored: ends.filter((r) => ["error", "timeout"].includes(r.outcome)).length + killed,
+      expected: 0, missed: 0 };
+    if (/ToolUse$/.test(h.event)) {
+      const due = uses.filter((u) => fires(h.matcher, u.name) && reached(u) && (h.event !== "PostToolUse" || !results.get(u.id).error));
+      const ranFor = new Set(starts.map((r) => r.toolUseId));
+      row.expected = due.length;
+      row.missed = logged ? due.filter((u) => !ranFor.has(u.id)).length : 0;
+    } else {
+      const after = prompts.filter((t) => !t || !liveFrom || t >= liveFrom).length;
+      const firstCall = uses.find((u) => u.main && u.at)?.at || "";
+      row.expected = h.event === "UserPromptSubmit" ? after : h.event === "Stop" ? Math.max(0, after - 1)
+        : h.event === "SessionStart" ? (liveFrom && firstCall && liveFrom <= firstCall ? 1 : 0) : 0;
+      row.missed = logged && row.expected > 0 && row.ran === 0 ? 1 : 0;
+    }
+    hooks[h.name] = row;
+  }
+
+  /* Blocks, each marked by what the thread did next: the same call again at once, with nothing done in between (a false alarm,
+     or a hold it pushed through), or something else first (it acted on the block: a real catch, even when the same call
+     then went through). A block on a turn (Stop, a prompt) has no call to compare: "turn". */
+  const blocks = runs.filter((r) => r.outcome === "block" && !BOOKKEEPING.includes(r.hook)).map((r) => {
+    const i = uses.findIndex((u) => u.id === r.toolUseId);
+    const u = uses[i];
+    const next = u ? uses.slice(i + 1).find((x) => x.main === u.main) : null;
+    const same = Boolean(next && next.name === u.name && JSON.stringify(next.input) === JSON.stringify(u.input));
+    return { hook: r.hook, tool: r.tool || r.event, at: r.t, next: !u ? "turn" : same ? "retried-at-once" : next ? "changed" : "stopped" };
+  });
+
+  return {
+    session, plugin: { loaded: names.length > 0, version, skillsOffered: names.length },
+    skills, hooksLogged: logged, hooks, blocks, blocksSeen: transcriptBlocks.length,
+    asks, work: workOf(uses),
+    context: { startTokens: startContext, pluginTokens: tokens(listingChars + style.length), listing: tokens(listingChars), style: tokens(style.length),
+      skillsLoaded: tokens(skillChars) },
+    at: new Date(now).toISOString(),
+  };
+}

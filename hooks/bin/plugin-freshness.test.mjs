@@ -277,7 +277,7 @@ test("self-heal: no claude binary on PATH -> silent about it, the stale line pri
 
 test("self-heal: hooks.json gives the SessionStart freshness hook a timeout longer than the update's", () => {
   const h = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8")).hooks.SessionStart;
-  const fresh = h.flatMap((g) => g.hooks).find((x) => x.command.includes("plugin-freshness.mjs\" start"));
+  const fresh = h.flatMap((g) => g.hooks).find((x) => x.command.includes("plugin-freshness.mjs start"));
   assert.ok(fresh.timeout >= 60, `timeout ${fresh.timeout}s must exceed the 40 s update plus the 4 s fetch`);
 });
 
@@ -305,7 +305,7 @@ test("wake: a newer release than the cached one is picked up once the 10 minutes
 });
 test("wake: hooks.json runs the check on every UserPromptSubmit", () => {
   const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
-  assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /plugin-freshness\.mjs\\?" wake/);
+  assert.match(JSON.stringify(j.hooks.UserPromptSubmit), /plugin-freshness\.mjs\\?"? wake/);
 });
 
 // Review round 1: current is the normal state, so the 10-minute throttle must hold then too (one fetch per 10 minutes, not per prompt).
