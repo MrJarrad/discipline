@@ -217,3 +217,21 @@ test("a thread message is not a post, so its link is not remembered", () => {
   onWake(h, wakeAt(T1, "For Jarrad: a?", 1), 1);
   assert.equal(ledger(h)[0].raisedAt, null);
 });
+
+test("one post covers one ask: after it is closed, a follow-up ask from the same thread is not called posted", () => {
+  const h = home();
+  onWake(h, wakeAt(T1, "For Jarrad: first?", 0), 0);
+  onPostedAt(h, 1, "mcp__hearthbot__post_message", { text: `[t](#${T1})` });
+  close(h, "A1");
+  onWake(h, wakeAt(T1, "For Jarrad: follow-up?", 5), 5);
+  assert.equal(ledger(h)[0].raisedAt, null, "the earlier post is not the follow-up's");
+});
+
+test("a post covers a single arriving ask, not a second one that arrives in the next wake", () => {
+  const h = home();
+  onPostedAt(h, 0, "mcp__hearthbot__post_message", { text: `[t](#${T1})` });
+  onWake(h, wakeAt(T1, "For Jarrad: a?", 1), 1);
+  close(h, "A1");
+  onWake(h, wakeAt(T1, "For Jarrad: b?", 2), 2);
+  assert.equal(ledger(h)[0].raisedAt, null);
+});

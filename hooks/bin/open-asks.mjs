@@ -35,7 +35,7 @@ const due = (a, t) => !a.raisedAt || t - a.raisedAt >= DAY;
 const line = (a, t = now()) => `- ${a.id}: [${a.text.length > 220 ? `${a.text.slice(0, 217)}...` : a.text}](#${a.ts}) since ${new Date(a.at).toISOString().slice(0, 16).replace("T", " ")} UTC${!a.raisedAt ? ", not yet posted to him" : due(a, t) ? ", posted over 24 hours ago and still open: post it again" : ""}`;
 
 function wake(prompt) {
-  const asks = read(), t = now();
+  const asks = read(), t = now(), seen = { ...posts() };
   for (const th of String(prompt).matchAll(/<thread ts="([^"]+)"[^>]*>([\s\S]*?)<\/thread>/g))
     for (const m of th[2].matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g)) {
       if (!/\bfrom="sibling"/.test(m[1]) || !/\btrigger="true"/.test(m[1])) continue;
@@ -45,12 +45,13 @@ function wake(prompt) {
       /* DISC-464: the coordinator posts a thread's ask on its reply wake, seconds before the thread's "For Jarrad:" message arrives. A post
          that linked this thread within RECENT before the message was sent already raised it, unless the thread has another open ask (then
          the post may be that one's repeat, and the id decides). */
-      const sentMs = Date.parse(sent) || t, at = posts()[th[1]];
+      const sentMs = Date.parse(sent) || t, at = seen[th[1]];
       const covered = at && at >= sentMs - RECENT && at <= t && !asks.some((a) => a.ts === th[1]);
+      if (covered) delete seen[th[1]]; /* one post covers at most one ask */
       asks.push({ id: `A${nextId(asks)}`, ts: th[1], sent, text, at: t, raisedAt: covered ? at : null });
     }
   if (!asks.length) return;
-  try { save(asks); } catch {}
+  try { save(asks, closed(), seen); } catch {}
   const ctx = `OPEN ASKS FOR JARRAD (${asks.length}), from threads, oldest first; each stays here until he answers:\n${asks.map((a) => line(a, t)).join("\n")}\n` +
     (asks.some((a) => due(a, t)) ? `Post every one marked not yet posted or to post again now, in one project-chat message, one line each: the thread's own ask quoted as it wrote it (never reworded, widened or narrowed), the link he reviews from, and its thread link [<thread title>](#<thread ts>) (and its ask id where a thread has more than one open); a choice stays on the card in its thread, never re-hosted here (decision_ids), and a go is a plain question he answers here; keep each on the Status Board's review column with that link (OPERATOR-REPLIES § Asks). ` : `Each is already posted to him; nothing to post now. `) + `When he answers one, forward his answer to its thread with message_thread and his message attached, then close that ask: ${CLOSE}.`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: ctx } }));
@@ -103,7 +104,7 @@ function stop(input) {
 if (process.argv[1]?.endsWith("open-asks.mjs")) {
   try {
     const mode = process.argv[2];
-    if (mode === "close") { const all = read(), gone = all.filter((a) => a.id === process.argv[3]); save(all.filter((a) => a.id !== process.argv[3]), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`)]); }
+    if (mode === "close") { const all = read(), gone = all.filter((a) => a.id === process.argv[3]); save(all.filter((a) => a.id !== process.argv[3]), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`)], Object.fromEntries(Object.entries(posts()).filter(([ts]) => !gone.some((a) => a.ts === ts)))); }
     else {
       const input = JSON.parse(readFileSync(0, "utf8"));
       if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input); else if (mode === "posted") posted(input);
