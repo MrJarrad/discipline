@@ -46,9 +46,9 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 ### 4. Web — one preview-ready message
 
-**Completion criterion:** one preview-ready message in the form `skills/routing/references/OPERATOR-REPLIES.md` § Communication forms gives, carrying what changed, what to check and the **one** preview link, plus the thread link `[title](#cmsg_…)` when posted in the project chat; no Browser tab or window spawned as the present step.
+**Completion criterion:** one preview-ready message in the form `skills/routing/references/OPERATOR-REPLIES.md` § Communication forms gives, opening with the **one** preview link and a **Check** list (where to look, what to try, what right looks like), with what changed as one line below, plus the thread link `[title](#cmsg_…)` when posted in the project chat; no Browser tab or window spawned as the present step.
 
-- **DO:** *Preview ready: Home. Hairline is off the pills; check the bar edges. [Open preview](https://jarrad.design) Say yes, or what's off.*
+- **DO:** *Preview ready: Home. [Open preview](https://jarrad.design) Check: 1. The pills' edges have no outline, as before. 2. Hover a pill: the fill is unchanged. Say yes, or what's off. Background: the hairline now uses the design system's 1-pixel line.*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product (fresh, main inside, and nothing changed beyond the PR's `Preview scope:`), which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
@@ -63,13 +63,13 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Who may merge what is `routing` rule 6.** His typed yes on a look is the go for exactly that work, cited in the merge message; the operator never gets a standalone technical question. Scope and Destructive changes stay his (`skills/merge-review/references/reviewer-two-axis.md`). Never route around the guard (no auto-merge toggles, no settings writes).
 
-**Completion criterion:** the message says what changed and what to check, in step 4's form for web and one short ready line for native. No file paths, diffs, PR links, or "go look."
+**Completion criterion:** the message leads with what to check, in step 4's form for web and one short ready line for native. No file paths, diffs, measurements above the link, PR links, or "go look."
 
-**A fix carries Problem/Solution; a feature doesn't.** A fix message leads with one-line **Problem:** (cause, plain words) and **Solution:** (what fixed it), before the link, so he isn't re-deriving cause (`2026-09-25-fix-asks-problem-solution`).
+**A fix carries Problem/Solution; a feature doesn't.** A fix message carries one-line **Problem:** (cause, plain words) and **Solution:** (what fixed it) in the background line below the Check list, so he isn't re-deriving cause (`2026-09-25-fix-asks-problem-solution`).
 
-Example (fix, native): *Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. Ready to look. Check the bar edges.*
-Example (fix, web): *Preview ready: Home. Problem: the thin line around the pills was using the wrong line thickness from the design system. Solution: pointed it at the design system's 1-pixel line so it matches everywhere. [Open preview](https://jarrad.design) Say yes, or what's off.*
-Example (feature, web): *Preview ready: Pricing. The pricing table now sorts by plan tier. [Open preview](https://jarrad.design) Say yes, or what's off.*
+Example (fix, native): *Ready to look. Check the bar edges: no outline around the pills. Problem: the thin line used the wrong thickness. Solution: it now uses the design system's 1-pixel line.*
+Example (fix, web): *Preview ready: Home. [Open preview](https://jarrad.design) Check: 1. The pills have no outline at the bar edges. 2. Hover a pill: same fill as before. Say yes, or what's off. Problem: the thin line used the wrong thickness. Solution: it now uses the design system's 1-pixel line.*
+Example (feature, web): *Preview ready: Pricing. [Open preview](https://jarrad.design) Check: 1. Click a plan-tier heading: the table sorts by tier. 2. Click again: it reverses. Say yes, or what's off.*
 
 The work's card on the Status Board moves to review the same turn.
 

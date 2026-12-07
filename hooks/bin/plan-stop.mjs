@@ -93,7 +93,7 @@ function checkPlan({ checklist, checklistAt, turnStart, launches, jobs = 0, reso
   const unsent = !thread || asked || checklistAt < turnStart ? [] : steps(checklist).filter((s) => s.mark !== "✓" && HIS.test(s.line) && !had.has(s.line));
   if (unsent.length) return "Stop check (DISC-458): these steps now wait on the operator, and nothing sent the ask to the coordinator's open-asks list this turn:\n" +
     unsent.map((s) => `  ${s.line}`).join("\n") +
-    "\nSend it now with message_coordinator, its text starting \"For Jarrad:\" and then the ask in one plain line with the link he acts on (for a choice on this thread's decision card: what is needed, and the review link; the card itself stays here). The coordinator's open-asks hook records it, posts it to him linked to this thread, and keeps it listed until he answers. This check holds the turn once.";
+    "\nSend it now with message_coordinator, its text starting \"For Jarrad:\" and then the ask in one plain line (what to look at first, as the Check list opens it, so the coordinator quotes it) with the link he acts on, sent only after checking the real state now and how the same step was done before (for a choice on this thread's decision card: what is needed, and the review link; the card itself stays here). The coordinator's open-asks hook records it, posts it to him linked to this thread, and keeps it listed until he answers. This check holds the turn once.";
   const since = Math.min(turnStart, checklistAt);
   const running = jobs > 0 || launches.some((p) => p >= since);
   const bad = steps(checklist).filter((s) => s.mark !== "✓" && !waitsOn(s.line) && !(s.mark === "✱" && running));

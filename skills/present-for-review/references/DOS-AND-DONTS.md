@@ -8,10 +8,10 @@
 |----|-----|
 | Quit Capture fully, relaunch `/Applications/Capture.app`, then: *Ready to look. Hairline is off the pills; same fill. Check the bar edges.* | The running signed app is the review surface |
 | Wait until the process is gone before relaunch | A stale process is a lying review |
-| Web: *Preview ready: Home. Hairline is off the pills. [Open preview](https://jarrad.design) Say yes, or what's off.* One message, one link (plus the thread link in the project chat) | Operator opens the link themselves — no extra windows |
+| Web: *Preview ready: Home. [Open preview](https://jarrad.design) Check: 1. The pills have no outline. Say yes, or what's off.* One message, one link (plus the thread link in the project chat), the Check list first, background below | Operator opens the link themselves and sees at once what to judge |
 | Block present when Capture is mid-recording | Do not destroy an in-flight recording |
 | From a cloud thread, run the native quit and relaunch as a Remote Control session | Cloud cannot quit the operator's app |
-| Keep the ready note to what changed + what to check | Operator is a designer — outcomes, not machinery |
+| Lead with what to check (where, what to try, what right looks like); one background line below | He is a designer — outcomes, not machinery, and the ask is never buried in explanation |
 | Give the design-system token beside every look or motion value an ask, status line or decision quotes: "1.6 s (`--duration-1600`)"; a value with no token says so: "160 ms, no token" (`2026-11-24-s111-values-name-their-token`) | A raw value is a defect under the design-system law, and he asked to see which token it is |
 | Add each preview link sent to `coordinator/preview-log.md` the same turn: plain title of what it shows, link, item ID, newest first per project; a link found broken is marked in its title, never dropped (`2026-11-24-s111-preview-log`) | He looks links up again from the preview log and the card's Look link |
 
@@ -41,9 +41,9 @@
 
 ## Contrast pair (web — operator packet)
 
-**DO:** *Preview ready: Home. Hairline is off the pills. [Open preview](https://jarrad.design) Say yes, or what's off.*
+**DO:** *Preview ready: Home. [Open preview](https://jarrad.design) Check: 1. The pills have no outline. Say yes, or what's off.*
 
-**DON'T:** Open a new Browser tab/window they have to close.
+**DON'T:** Open a new Browser tab/window they have to close, or open with paragraphs of numbers and caveats before the link.
 
 **DO:** Interactive or motion round: walk the deployed preview with trackpad momentum, mouse notches and close/reopen, then send the link naming what the walk found.
 
