@@ -54,7 +54,7 @@ function workOf(uses) {
       /* The program, and its subcommand for tools that have them: never a value, since one set or echoed on the command
          line can be a secret. Assignments (quoted or not, after export or env) go first. */
       const w = String(u.input?.command || "").replace(/^(cd \S+ *(&&|;) *)+/, "")
-        .replace(/(^|\s)(?:export\s+|env\s+)?[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)/g, " ").trim().split(/\s+/)
+        .replace(/(^|\s)(?:export\s+|env\s+)?[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\])*/g, " ").trim().split(/\s+/)
         .filter((x) => !/^(env|export)$/.test(x));
       while (/^(&&|\|\||;)$/.test(w[0] || "")) w.shift();
       const prog = (w[0] || "").replace(/^.*\//, ""), sub = w[1] || "";
@@ -116,8 +116,9 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   /* Hooks: runs logged for this session, set against the calls each hook could have seen. A call counts only once the
      wrapper was live in this thread (its first line here), and only when it reached the hooks: a call refused at input
      validation runs none, the call still in flight (the resolve being judged) has no result yet, and a PostToolUse hook runs
-     only after a call that succeeded. A turn hook is due on each prompt from then, and SessionStart only when the log began
-     before the thread's first prompt. A run is its start line (lines from before start lines existed count as runs); a start
+     only after a call that succeeded. A prompt hook is due on each prompt from then; a Stop hook on each of those turns but
+     the one still going (the resolve ends it); SessionStart when the wrapper was live by the thread's first call, since
+     hooks load together at session start. A run is its start line (lines from before start lines existed count as runs); a start
      with no end is a killed run, unless its call has no result yet (the call in flight: the gate working out this row). */
   const runs = hookLog.filter((r) => r.session === session);
   const logged = runs.length > 0;
@@ -142,7 +143,9 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
       row.missed = logged ? due.filter((u) => !ranFor.has(u.id)).length : 0;
     } else {
       const after = prompts.filter((t) => !t || !liveFrom || t >= liveFrom).length;
-      row.expected = /^(UserPromptSubmit|Stop)$/.test(h.event) ? after : h.event === "SessionStart" ? (after === prompts.length ? 1 : 0) : 0;
+      const firstCall = uses.find((u) => u.main && u.at)?.at || "";
+      row.expected = h.event === "UserPromptSubmit" ? after : h.event === "Stop" ? Math.max(0, after - 1)
+        : h.event === "SessionStart" ? (liveFrom && firstCall && liveFrom <= firstCall ? 1 : 0) : 0;
       row.missed = logged && row.expected > 0 && row.ran === 0 ? 1 : 0;
     }
     hooks[h.name] = row;

@@ -74,7 +74,10 @@ test("a hook that ran for every call it should have seen has no misses; a call w
   assert.deepEqual([full.hooks["commit-gate"].expected, full.hooks["commit-gate"].ran, full.hooks["commit-gate"].blocked], [2, 2, 1]);
   const gap = usageFacts(path, { hooksJson, hookLog: fullLog().filter((r) => !(r.hook === "unready-ask-gate") && !(r.hook === "plan-stop")) });
   assert.equal(gap.hooks["unready-ask-gate"].missed, 1);
-  assert.equal(gap.hooks["plan-stop"].missed, 1);
+  assert.equal(gap.hooks["plan-stop"].missed, 0, "a one-prompt thread: its only turn is still going");
+  const late = { type: "user", timestamp: "2026-12-07T08:05:00Z", message: { content: "next ask" } };
+  const two = transcript([late]).path;
+  assert.equal(usageFacts(two, { hooksJson, hookLog: fullLog().filter((r) => r.hook !== "plan-stop") }).hooks["plan-stop"].missed, 1, "the first turn ended with no Stop run");
 });
 
 test("with no run lines at all, nothing is called a miss: the thread predates the log", () => {
@@ -192,23 +195,25 @@ test("a start with no end is killed only when its call has finished", () => {
   assert.equal(f.hooks["commit-gate"].errored, 1, "a finished call whose run never ended was killed");
 });
 
-// Review round 2 (#333), N2: turn hooks are due only on prompts after the log began.
-test("a log that begins mid-thread leaves no false turn-hook miss, and a silent turn hook is still missed", () => {
+// Review round 2 (#333), N2, and the extra check's N4 and N5: turn hooks are judged on whole turns since the log began.
+test("turn hooks: no false miss for a log begun mid-thread or the turn still going; real misses still show", () => {
   const late = { type: "user", timestamp: "2026-12-07T08:05:00Z", message: { content: "next ask" } };
-  const { path } = transcript([late]);
-  const toolsOnly = fullLog().filter((r) => /ToolUse$/.test(r.event));
-  const f = usageFacts(path, { hooksJson, hookLog: toolsOnly });
-  assert.equal(f.hooks["plugin-freshness start"].missed, 0, "the log began after the thread started");
-  assert.equal(f.hooks["plan-stop"].expected, 1, "only the prompt after the log began");
-  assert.equal(f.hooks["plan-stop"].missed, 1, "and that turn's Stop never ran");
+  const later = { ...use("t20", "Bash", { command: "ls" }), timestamp: "2026-12-07T08:06:00Z" };
+  const { path } = transcript([late, later, { ...result("t20", "ok"), timestamp: "2026-12-07T08:06:01Z" }]);
+  const midThread = usageFacts(path, { hooksJson, hookLog: [{ ...run("commit-gate", "t20", "pass"), t: "2026-12-07T08:06:00Z" }] });
+  assert.equal(midThread.hooks["plugin-freshness start"].expected, 0, "the log began after the thread's first call");
+  assert.equal(midThread.hooks["plan-stop"].expected, 0, "the only prompt since is the turn still going");
+  assert.equal(midThread.hooks["open-asks wake"].missed, 0, "the prompt came before the log began");
+  const silentStart = usageFacts(path, { hooksJson, hookLog: fullLog().filter((r) => r.event !== "SessionStart") });
+  assert.equal(silentStart.hooks["plugin-freshness start"].missed, 1, "wrapper live by the first call, yet no SessionStart run");
   const all = usageFacts(path, { hooksJson, hookLog: fullLog() });
-  assert.equal(all.hooks["plugin-freshness start"].missed, 0);
-  assert.equal(all.hooks["plan-stop"].expected, 2);
+  for (const [name, h] of Object.entries(all.hooks)) if (!/ToolUse$/.test(h.event)) assert.equal(h.missed, 0, name);
+  assert.equal(all.hooks["plan-stop"].expected, 1, "two prompts, one turn ended");
 });
 
 // Review round 2 (#333), N3: no value set, exported, quoted or echoed on the command line reaches the row.
 test("only the program and a tool's subcommand are stored", () => {
-  const cmds = ["export K1=sek1 && gh api user", "env K2=sek2 npm test", 'K3="sek3 with space" git push', "echo sek4 | wrangler secret put X", "cd /a && K5='sek5' node x.mjs sek6"];
+  const cmds = ["export K1=sek1 && gh api user", "env K2=sek2 npm test", 'K3="sek3 with space" git push', "echo sek4 | wrangler secret put X", "cd /a && K5='sek5' node x.mjs sek6", "A1=Bearer\\ sek7 curl x", 'A2="Bearer "sek8 curl x'];
   const { path } = transcript(cmds.map((command, i) => use(`c${i}`, "Bash", { command })));
   const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
   assert.ok(!/sek\d/.test(JSON.stringify(f)), JSON.stringify(f.work.commands));
