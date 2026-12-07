@@ -83,4 +83,5 @@ A scheduled task, "Weekly model routing review" (`trig_012PGqa8aUHvFD63miR4dMT9`
 4. For each candidate: a pull request on `MrJarrad/discipline` that edits the cell in `skills/model-routing/SKILL.md` and this table, with the numbers in its body, reviewed by an independent reviewer. It stops at the reviewed PR: a plugin release needs Jarrad's typed go. The review asks him once, on a card, through the coordinator.
 5. Files a snapshot to the vault: `projects/jhd-discipline/routing-reviews/<YYYY-MM-DD>.md` with the week's table, through `vault-write`.
 6. Rows older than eight weeks: copies them into that week's snapshot as a table, then deletes them from the page, so the page stays under its 1,000-row read.
-7. Logs its own row with job `research` (reading the week is analysis, not mechanical work), then resolves its thread.
+7. Runs the week's dependability judgement: `skills/agent-ops/references/DEPENDABILITY.md` § The weekly judgement.
+8. Logs its own row with job `research` (reading the week is analysis, not mechanical work), then resolves its thread.

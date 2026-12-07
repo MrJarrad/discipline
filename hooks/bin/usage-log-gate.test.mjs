@@ -1,0 +1,136 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { usageFacts, registeredHooks } from "../scripts/lib/usage-facts.mjs";
+import { mismatch, scan, PAGE_UUID, ROWS } from "./usage-log-gate.mjs";
+
+const gate = fileURLToPath(new URL("./usage-log-gate.mjs", import.meta.url));
+const hooksJson = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
+const SESSION = "11111111-2222-3333-4444-555555555555";
+const THREAD = "cmsg_01TESTTHREAD";
+
+const ctx = `Project: "Portfolio" (id: \`chan_x\`)\nThread title: "Fix Safari export button"\n<thread ts="${THREAD}">` +
+  `<message trigger="true" from="human" trust="principal" author="J" id="cmsg_A" sent-at="2026-12-07T08:00:00Z">the export button does nothing on Safari, can&#39;t you look?</message>` +
+  `<message from="human" trust="peer" id="cmsg_P">not him</message></thread>`;
+const use = (id, name, input) => ({ type: "assistant", timestamp: "2026-12-07T08:01:00Z", message: { id: `m_${id}`, model: "claude-sonnet-5-5", usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: "tool_use", id, name, input }] } });
+const result = (id, content, is_error = false) => ({ type: "user", timestamp: "2026-12-07T08:01:01Z", message: { content: [{ type: "tool_result", tool_use_id: id, content, is_error }] } });
+
+function transcript(extra = []) {
+  const d = mkdtempSync(join(tmpdir(), "usage-"));
+  const events = [
+    { type: "attachment", attachment: { type: "skill_listing", names: ["discipline:routing", "discipline:diagnosing-bugs", "design:x"], content: "- discipline:routing: who handles it\n- discipline:diagnosing-bugs: bugs\n- design:x: y" } },
+    { type: "attachment", attachment: { type: "output_style_instructions", style: { name: "discipline:Discipline", prompt: "x".repeat(400) } } },
+    { type: "user", timestamp: "2026-12-07T08:00:00Z", message: { content: ctx } },
+    { type: "assistant", message: { id: "m0", model: "claude-sonnet-5-5", usage: { input_tokens: 2, cache_creation_input_tokens: 40000, cache_read_input_tokens: 0, output_tokens: 1 }, content: [{ type: "text", text: "ok" }] } },
+    use("t1", "Skill", { skill: "discipline:routing" }), result("t1", "routing skill body ".repeat(20)),
+    use("t2", "Bash", { command: "cd /home/user/wt/x && git commit -m wip" }), result("t2", "PreToolUse:Bash hook error: commit-gate: typecheck first", true),
+    use("t3", "Bash", { command: "npm run typecheck" }), result("t3", "ok"),
+    use("t4", "Edit", { file_path: "/home/user/wt/x-1/app/export/page.tsx" }), result("t4", "ok"),
+    use("t5", "mcp__hearthbot__post_message", { text: "done" }), result("t5", "ok"),
+    ...extra,
+  ];
+  const path = join(d, `${SESSION}.jsonl`);
+  writeFileSync(path, events.map((e) => JSON.stringify(e)).join("\n") + "\n");
+  return { d, path };
+}
+const run = (hook, toolUseId, outcome, event = "PreToolUse") => ({ t: "2026-12-07T08:01:00Z", hook, event, tool: "", toolUseId, session: SESSION, outcome, ms: 5 });
+const fullLog = () => [
+  ...["t2", "t3"].flatMap((id) => ["commit-gate", "stash-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"].map((h) => run(h, id, h === "commit-gate" && id === "t2" ? "block" : "pass"))),
+  run("typecheck-marker", "t4", "pass", "PostToolUse"),
+  run("preview-link-gate", "t5", "pass"), run("unready-ask-gate", "t5", "pass"), run("open-asks", "t5", "pass", "PostToolUse"),
+  run("plugin-freshness", "", "pass", "SessionStart"), run("plugin-freshness", "", "pass", "UserPromptSubmit"), run("open-asks", "", "pass", "UserPromptSubmit"),
+  run("board-missing", "", "pass", "UserPromptSubmit"), run("plan-stop", "", "pass", "Stop"), run("open-asks", "", "pass", "Stop"),
+];
+
+test("hooks.json's hooks are all read, with their event and matcher", () => {
+  const names = registeredHooks(hooksJson).map((h) => h.name);
+  for (const n of ["commit-gate", "usage-log-gate", "open-asks wake", "open-asks stop", "open-asks posted", "plugin-freshness start", "plan-stop"]) assert.ok(names.includes(n), n);
+});
+
+test("plugin load, skills, his words, the work and the context cost come from the transcript", () => {
+  const { path } = transcript();
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.equal(f.session, SESSION);
+  assert.deepEqual(f.plugin, { loaded: true, version: "", skillsOffered: 2 });
+  assert.deepEqual(f.skills, [{ skill: "routing", loaded: true, by: "thread" }]);
+  assert.deepEqual(f.asks.map((a) => [a.id, a.text]), [["cmsg_A", "the export button does nothing on Safari, can't you look?"]]);
+  assert.equal(f.work.tools.Bash, 2);
+  assert.deepEqual(f.work.files, ["app/export/page.tsx"]);
+  assert.equal(f.work.commands["git commit"], 1);
+  assert.equal(f.context.startTokens, 40002);
+  assert.equal(f.context.style, 100);
+  assert.ok(f.context.listing > 0 && f.context.skillsLoaded > 0);
+});
+
+test("a hook that ran for every call it should have seen has no misses; a call with no run line is a miss", () => {
+  const { path } = transcript();
+  const full = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.equal(full.hooksLogged, true);
+  for (const [name, h] of Object.entries(full.hooks)) assert.equal(h.missed, 0, name);
+  assert.deepEqual([full.hooks["commit-gate"].expected, full.hooks["commit-gate"].ran, full.hooks["commit-gate"].blocked], [2, 2, 1]);
+  const gap = usageFacts(path, { hooksJson, hookLog: fullLog().filter((r) => !(r.hook === "unready-ask-gate") && !(r.hook === "plan-stop")) });
+  assert.equal(gap.hooks["unready-ask-gate"].missed, 1);
+  assert.equal(gap.hooks["plan-stop"].missed, 1);
+});
+
+test("with no run lines at all, nothing is called a miss: the thread predates the log", () => {
+  const { path } = transcript();
+  const f = usageFacts(path, { hooksJson, hookLog: [] });
+  assert.equal(f.hooksLogged, false);
+  assert.ok(Object.values(f.hooks).every((h) => h.missed === 0));
+});
+
+test("a block is acted on when the thread did something else first, even if the same call then went through", () => {
+  const { path } = transcript([use("t6", "Bash", { command: "cd /home/user/wt/x && git commit -m wip" }), result("t6", "ok")]);
+  assert.equal(usageFacts(path, { hooksJson, hookLog: fullLog() }).blocks[0].next, "changed");
+});
+
+test("a block followed at once by the same call is a retry with nothing done in between", () => {
+  const { path } = transcript([use("t7", "mcp__hearthbot__post_message", { text: "done" }), result("t7", "ok")]);
+  const log = [...fullLog().filter((r) => !(r.hook === "unready-ask-gate")), run("unready-ask-gate", "t5", "block"), run("unready-ask-gate", "t7", "pass")];
+  const b = usageFacts(path, { hooksJson, hookLog: log }).blocks.find((x) => x.hook === "unready-ask-gate");
+  assert.equal(b.next, "retried-at-once");
+});
+
+const resolveInput = (path) => JSON.stringify({ tool_name: "mcp__hearthbot__set_thread_resolved", tool_input: { resolved: true }, transcript_path: path, session_id: SESSION });
+const hold = (path, log) => spawnSync(process.execPath, [gate], { input: resolveInput(path), encoding: "utf8", env: { ...process.env, DISCIPLINE_HOOK_LOG: log, DISCIPLINE_NOW_MS: String(Date.parse("2026-12-07T09:00:00Z")) } });
+
+test("a resolve with no row is held with the exact row to write, then passes once that row is written", () => {
+  const { d, path } = transcript();
+  const log = join(d, "runs.jsonl");
+  writeFileSync(log, fullLog().map((r) => JSON.stringify(r)).join("\n"));
+  const r = hold(path, log);
+  const why = JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason;
+  assert.match(why, /usage-log-gate: no row was written/);
+  assert.match(why, new RegExp(`${ROWS}/2026-12-07-${THREAD}`));
+  const data = JSON.parse(why.match(/data: (\{.*\})\}\]/)[1]);
+  assert.equal(data.project, "Portfolio");
+  assert.equal(data.thread, "Fix Safari export button");
+  assert.equal(data.blocks.length, 1);
+  const written = [
+    { type: "assistant", message: { content: [{ type: "tool_use", id: "w1", name: "mcp__claude-artifacts__db_write", input: { slug: PAGE_UUID, ops: [{ op: "set", path: `${ROWS}/2026-12-07-${THREAD}`, data }] } }] } },
+    result("w1", "ok"),
+  ];
+  writeFileSync(path, readFileSync(path, "utf8") + written.map((e) => JSON.stringify(e)).join("\n") + "\n");
+  assert.equal(hold(path, log).stdout, "");
+});
+
+test("a row that disagrees is named; two holds let the resolve through; unresolving passes", () => {
+  const want = { session: "s", skills: [1], blocks: [], plugin: { loaded: true } };
+  assert.match(mismatch({ ...want, skills: [] }, want), /skills/);
+  assert.equal(mismatch(want, want), "");
+  const held = (n) => Array.from({ length: n }, (_, i) => [
+    JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: `r${i}`, name: "mcp__hearthbot__set_thread_resolved", input: { resolved: true } }] } }),
+    JSON.stringify(result(`r${i}`, "usage-log-gate: no row was written", true)),
+  ]).flat();
+  assert.equal(scan(held(2)).holds, 2);
+  const { path } = transcript();
+  writeFileSync(path, readFileSync(path, "utf8") + held(2).join("\n") + "\n");
+  assert.equal(hold(path, "/nonexistent").stdout, "");
+  const un = spawnSync(process.execPath, [gate], { input: JSON.stringify({ tool_input: { resolved: false }, transcript_path: path }), encoding: "utf8" });
+  assert.equal(un.stdout, "");
+});
