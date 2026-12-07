@@ -219,3 +219,17 @@ test("only the program and a tool's subcommand are stored", () => {
   assert.ok(!/sek\d/.test(JSON.stringify(f)), JSON.stringify(f.work.commands));
   for (const n of ["gh api", "npm test", "git push", "echo", "node"]) assert.ok(JSON.stringify(f.work.commands).includes(`"${n}"`), n);
 });
+
+// Last check (#333), A1 and A2: turns are counted from the entries that start one.
+test("a compaction starts no turn and a subagent's hand-back does", () => {
+  const compact = { type: "user", isCompactSummary: true, timestamp: "2026-12-07T08:02:00Z", message: { content: "This session is being continued..." } };
+  const skillBody = { type: "user", isMeta: true, timestamp: "2026-12-07T08:02:00Z", message: { content: "Base directory for this skill: /x" } };
+  const one = transcript([compact, skillBody]).path;
+  const f1 = usageFacts(one, { hooksJson, hookLog: fullLog().filter((r) => r.event !== "Stop") });
+  assert.equal(f1.hooks["plan-stop"].expected, 0, "still one turn, and it is going");
+  const handBack = { type: "user", isMeta: true, timestamp: "2026-12-07T08:03:00Z", message: { content: [{ type: "text", text: "Another Claude session sent a message:\n<agent-message>done</agent-message>" }] } };
+  const two = transcript([handBack]).path;
+  const f2 = usageFacts(two, { hooksJson, hookLog: fullLog().filter((r) => r.event !== "Stop") });
+  assert.equal(f2.hooks["plan-stop"].expected, 1, "the first turn ended before the hand-back");
+  assert.equal(f2.hooks["plan-stop"].missed, 1, "and no Stop ran");
+});

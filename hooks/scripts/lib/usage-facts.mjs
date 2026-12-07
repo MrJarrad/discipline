@@ -85,7 +85,10 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
         const u = e.message?.usage || {};
         startContext = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
       }
-      if (e.type === "user" && f === path && !e.isMeta && !parts(e).some((p) => p?.type === "tool_result")) prompts.push(e.timestamp || "");
+      /* A turn starts on his message or a wake (a plain user entry) or on a subagent's hand-back (a meta entry); a compaction
+         summary, a skill body or a reminder starts none. */
+      if (e.type === "user" && f === path && !e.isCompactSummary && !parts(e).some((p) => p?.type === "tool_result")
+        && (!e.isMeta || /^Another Claude session sent a message/.test(text(e.message?.content).trimStart()))) prompts.push(e.timestamp || "");
       for (const p of parts(e)) {
         if (p?.type === "tool_use") uses.push({ id: p.id, name: p.name || "", input: p.input || {}, at: e.timestamp || "", main: f === path });
         if (p?.type === "tool_result") results.set(p.tool_use_id, { error: Boolean(p.is_error), text: text(p.content).slice(0, 400) });
