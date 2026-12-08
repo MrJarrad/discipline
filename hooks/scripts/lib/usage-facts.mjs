@@ -18,8 +18,8 @@ const parse = (l) => { try { return JSON.parse(l); } catch { return null; } };
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
 const text = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => (typeof x === "string" ? x : x?.text || "")).join("\n") : "");
 const tokens = (chars) => Math.round(chars / 4);
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
-const unescape = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ENTITIES[k]);
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#34": '"' };
+const unescape = (s) => s.replace(/&(amp|lt|gt|quot|#39|#34);/g, (_, k) => ENTITIES[k]);
 const top = (m, n) => Object.fromEntries([...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n));
 const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
 
@@ -65,6 +65,31 @@ function workOf(uses) {
   return { tools: top(tools, 20), commands: top(cmds, 15), files: [...files] };
 }
 
+/* How a skill came to load (operator 8 Dec: "if a skill/rule or whatever required direct prompting from myself to run vs executed
+   naturally/automatically from the organic ask/task"; "Yes, build it"). Read from what came before the Skill call in the same turn:
+     asked  his own words in that turn name it: his message, his words a coordinator relays, or a slash command he typed;
+     rule   a hook's output, or the brief that started the thread or the helper, names it;
+     own    nothing named it: the thread chose it from the task.
+   "Review this" that leads to merge-review is own: only naming the skill counts as asking. A one-word name ("quality") counts
+   only as /name, discipline:name, `name`, or on a line that says "skill", so ordinary words are not read as asks. */
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function names(text, skill) {
+  const t = unescape(String(text || "")), n = esc(skill);
+  if (new RegExp(`(?:discipline:|/)${n}(?![\\w-])|\`${n}\``, "i").test(t)) return true;
+  if (skill.includes("-")) return new RegExp(`(?<![\\w-])${n}(?![\\w-])`, "i").test(t);
+  return t.split("\n").some((l) => /skill/i.test(l) && new RegExp(`(?<![\\w-])${n}(?![\\w-])`, "i").test(l));
+}
+/* His words in one prompt entry, and the rest of it (a relay note, a brief, the session context). */
+export function splitPrompt(text) {
+  const his = [];
+  const rest = String(text || "")
+    .replace(/<message\b([^>]*)>([\s\S]*?)<\/message>/g, (m, a, body) => (/\bfrom="human"/.test(a) && /\btrust="principal"/.test(a) ? (his.push(body), " ") : m))
+    .replace(/<cited\b([^>]*)>([\s\S]*?)<\/cited>/g, (m, a, body) => (/\bauthor="user"/.test(a) ? (his.push(body), " ") : m))
+    .replace(/<command-name>([\s\S]*?)<\/command-name>/g, (m, body) => (his.push(body), " "));
+  return { his: his.join("\n"), rest };
+}
+const howOf = (skill, { his = "", rule = "" }) => (names(his, skill) ? "asked" : names(rule, skill) ? "rule" : "own");
+
 export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = "", now = Date.now() } = {}) {
   const sub = join(dirname(path), basename(path, ".jsonl"), "subagents");
   const subs = existsSync(sub) ? readdirSync(sub).filter((f) => f.endsWith(".jsonl")).map((f) => join(sub, f)) : [];
@@ -73,6 +98,9 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   let listing = null, style = "", startContext = 0;
   const prompts = [];
   const transcriptBlocks = [];
+  /* The turn so far, per file: his words, and what a rule or brief said (hook output, the brief). A helper's brief is its
+     first prompt; his words reach it through the thread turn that dispatched it. */
+  const turns = new Map(), how = new Map(), dispatched = new Map();
   for (const f of [path, ...subs])
     for (const l of lines(f)) {
       const e = parse(l);
@@ -85,22 +113,37 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
         const u = e.message?.usage || {};
         startContext = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
       }
-      /* A turn starts on his message or a wake (a plain user entry) or on a subagent's hand-back (a meta entry); a compaction
-         summary, a skill body or a reminder starts none. */
-      if (e.type === "user" && f === path && !e.isCompactSummary && !parts(e).some((p) => p?.type === "tool_result")
-        && (!e.isMeta || /^Another Claude session sent a message/.test(text(e.message?.content).trimStart()))) prompts.push(e.timestamp || "");
-      for (const p of parts(e)) {
-        if (p?.type === "tool_use") uses.push({ id: p.id, name: p.name || "", input: p.input || {}, at: e.timestamp || "", main: f === path });
-        if (p?.type === "tool_result") results.set(p.tool_use_id, { error: Boolean(p.is_error), text: text(p.content).slice(0, 400) });
+      /* A turn starts on his message or a wake (a plain user entry), or on a meta entry that is a subagent's hand-back or a
+         coordinator relay (which carries his relayed words); a compaction summary, a skill body or a reminder starts none. */
+      const isPrompt = e.type === "user" && !e.isCompactSummary && !parts(e).some((p) => p?.type === "tool_result")
+        && (!e.isMeta || /^(Another Claude session sent a message|<relay\b)/.test(text(e.message?.content).trimStart()));
+      if (isPrompt && f === path) prompts.push(e.timestamp || "");
+      if (isPrompt && (f === path || !turns.has(f))) {
+        const body = text(e.message?.content), { his, rest } = splitPrompt(body);
+        turns.set(f, f === path ? { his, rule: rest } : { his: dispatched.get(body.trim()) || "", rule: body });
       }
+      const turn = turns.get(f) || { his: "", rule: "" };
+      if (a && /^hook/.test(String(a.type || ""))) turn.rule += "\n" + JSON.stringify(a);
+      for (const p of parts(e)) {
+        if (p?.type === "tool_use") {
+          uses.push({ id: p.id, name: p.name || "", input: p.input || {}, at: e.timestamp || "", main: f === path });
+          if (p.name === "Skill") how.set(p.id, howOf(String(p.input?.skill || "").replace(/^discipline:/, ""), turn));
+          if (/^(Agent|Task)$/.test(p.name || "") && p.input?.prompt) dispatched.set(String(p.input.prompt).trim(), turn.his);
+        }
+        if (p?.type === "tool_result") {
+          results.set(p.tool_use_id, { error: Boolean(p.is_error), text: text(p.content).slice(0, 400) });
+          if (p.is_error && /hook/i.test(text(p.content))) turn.rule += "\n" + text(p.content);
+        }
+      }
+      turns.set(f, turn);
       const strings = e.type === "user" && f === path ? [text(e.message?.content)] : [];
       for (const s of strings)
-        for (const m of s.matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g))
-          if (/\bfrom="human"/.test(m[1]) && /\btrust="principal"/.test(m[1])) {
-            const id = m[1].match(/\bid="([^"]+)"/)?.[1] || `n${asks.length}`;
+        for (const [, tag, attrs, body] of s.matchAll(/<(message|cited)\b([^>]*)>([\s\S]*?)<\/\1>/g))
+          if (tag === "message" ? /\bfrom="human"/.test(attrs) && /\btrust="principal"/.test(attrs) : /\bauthor="user"/.test(attrs)) {
+            const id = attrs.match(/(?:^|\s)id="([^"]+)"/)?.[1] || `n${asks.length}`;
             if (seenAsk.has(id) || asks.length >= ASKS) continue;
             seenAsk.add(id);
-            asks.push({ id, at: m[1].match(/\bsent-at="([^"]+)"/)?.[1] || e.timestamp || "", text: unescape(m[2]).replace(/\s+/g, " ").trim().slice(0, ASK_CHARS) });
+            asks.push({ id, at: attrs.match(/\b(?:sent-)?at="([^"]+)"/)?.[1] || e.timestamp || "", text: unescape(body).replace(/\s+/g, " ").trim().slice(0, ASK_CHARS) });
           }
     }
 
@@ -112,7 +155,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
 
   /* Skills: every Skill call, with whether it loaded. */
   const skills = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
-    .map((u) => ({ skill: String(u.input.skill).slice("discipline:".length), loaded: !(results.get(u.id)?.error), by: u.main ? "thread" : "subagent" }));
+    .map((u) => ({ skill: String(u.input.skill).slice("discipline:".length), loaded: !(results.get(u.id)?.error), by: u.main ? "thread" : "subagent", how: how.get(u.id) || "own" }));
   const skillChars = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
     .reduce((s, u) => s + (results.get(u.id)?.text.length || 0), 0);
 
