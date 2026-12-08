@@ -9,7 +9,10 @@
                              --prefix, `thread-end.mjs` --id); a Bash write to one of those files (sed -i, a redirect, tee, a script);
      its board               the registry row (fleet/status-board-registry.md) whose Holds column names the row's prefix;
      the read-back           a db_list / db_query (or ArtifactData list/query) of that board's `cards` after the turn's last row change,
-                             inline or saved to a file (as_file), judged by boardLayoutIssue for the changed prefixes.
+                             inline or saved to a file (as_file), judged by boardLayoutIssue for the changed prefixes;
+     misplaced cards         a card on that board whose prefix another registry board holds (operator 8 Dec: cards "being moved to
+                             different boards from the portfolio board, I'm not sure if they're going to the best board"): the row's
+                             prefix decides the board, so a card moved by hand is named until it goes back or its row moves.
    No read-back, or one the plan still wants writes for, holds the turn once with the exact steps. Silent when nothing changed rows, when the
    prefix has no board (board-missing.mjs owns that), when no vault can be found, or on any read or parse error. Held at most once
    (stop_hook_active -> allow). Blocks in the cloud too, like plan-stop: every thread runs there. */
@@ -88,8 +91,16 @@ export function check({ changes, reads }, { fallbackVault = resolveVault()?.root
     const read = reads.filter((r) => r.pos > last && r.slug.includes(board.id)).at(-1);
     const steps = `list the board's cards (db_list, slug ${board.url}, collection cards, limit 1000), run \`node <plugin>/hooks/scripts/status-layout.mjs --vault ${vault} --projects ${px} --board-json <that read>\`, send each of its \`batches\` as one db_write call, then list the cards again`;
     if (!read) { reasons.push(`this turn changed ${px} rows and did not read the ${board.project} board back after it (${board.url}). Before ending: ${steps}.`); continue; }
-    const issue = boardLayoutIssue({ vault, cards: cardsOf(read.text), prefixes: [...prefixes] });
+    const cards = cardsOf(read.text);
+    const issue = boardLayoutIssue({ vault, cards, prefixes: [...prefixes] });
     if (issue) reasons.push(`the ${board.project} board (${board.url}) is not in step with this turn's ${px} rows: ${issue.replace(/^Stop check \(DISC-426\): /, "")}`);
+    /* A card whose prefix another board holds is misplaced: the row's prefix decides the board, so a card moved by hand is moved back, or its row moves to the owning project's backlog (a new id there) first. */
+    const boards = registryBoards(vault), stray = [];
+    for (const c of cards) {
+      const p = /^([A-Z]{2,4})-/.exec(c.id)?.[1], home = p && !board.prefixes.includes(p) && boards.find((b) => b.id !== board.id && b.prefixes.includes(p));
+      if (home) stray.push(`${c.id} belongs on the ${home.project} board (${home.url})`);
+    }
+    if (stray.length) reasons.push(`the ${board.project} board shows cards whose rows another board holds (registry Holds column): ${stray.join("; ")}. Move each card to its board (db_write set there, delete here, keeping its body and comments), or, if it really is this project's work, move its row to this project's backlog first; the row, not the card, decides the board.`);
   }
   return reasons.length ? `Stop check (DISC-465, Status Board same turn): ${reasons.join(" ")} The card is the status Jarrad reads; this check holds the turn once.` : null;
 }

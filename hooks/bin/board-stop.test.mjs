@@ -112,3 +112,13 @@ test("hooks.json runs board-stop on Stop", async () => {
   const h = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
   assert.ok(h.hooks.Stop.some((g) => g.hooks.some((x) => x.command.includes("board-stop.mjs"))));
 });
+
+test("a card on a board that does not hold its prefix is named, with the board that does", () => {
+  const reg = `| Project | Board | Comment task | Holds | State |\n|---|---|---|---|---|\n| Discipline | ${BOARD} | t | DISC | ok |\n| Portfolio | https://claude.ai/artifact/BoardPf1 | t | PF | ok |\n`;
+  const v = vault({ registry: reg });
+  const out = run([user(WAKE), ...edit(v), ...readBack([...inStep, doc("PF-7", { status: "backlog", project: "Portfolio" })]), said("done")]);
+  assert.equal(out?.decision, "block");
+  assert.match(out.reason, /PF-7[^]*Portfolio board/);
+  assert.match(out.reason, /row/i, "says the row, not the card, decides the board");
+  assert.equal(run([user(WAKE), ...edit(v), ...readBack([...inStep, doc("ZZ-1", { status: "backlog" })]), said("done")]), null, "a prefix no board holds is left alone");
+});
