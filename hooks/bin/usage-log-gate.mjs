@@ -59,14 +59,15 @@ export function scan(lines) {
 }
 
 /* The row as written to the page: the facts plus where the thread sits. */
-export function expected(facts, { project, thread, threadId, date, remote }) {
-  return { date, project, thread, threadId, remoteSession: remote, ...facts, source: "facts" };
+export function expected(facts, { project, projectId = "", thread, threadId, date, remote }) {
+  return { date, project, projectId, thread, threadId, remoteSession: remote, ...facts, source: "facts" };
 }
 
 export function mismatch(row, want) {
   if (!row) return "no row was written";
   const off = [];
   if (row.session !== want.session) off.push("session");
+  if ((row.projectId || "") !== (want.projectId || "")) off.push("projectId");
   if ((row.skills || []).length !== want.skills.length) off.push("skills");
   if ((row.blocks || []).length !== want.blocks.length) off.push("blocks");
   if (Boolean(row.plugin?.loaded) !== want.plugin.loaded) off.push("plugin");
@@ -84,10 +85,11 @@ export function readLog(path, session = "") {
   try { return readFileSync(path, "utf8").split("\n").filter((l) => l && (!session || l.includes(session))).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
 }
 
-/* Where the thread sits, from the routing facts' own reading of the session context. */
+/* Where the thread sits, from the routing facts' own reading of the session context. The name is the one the project had
+   when the thread started; the id stays when a project is renamed, so the page shows each id under its newest name. */
 function placeOf(path) {
   const f = transcriptFacts(path);
-  return { project: f.project, thread: f.thread, threadId: f.threadId };
+  return { project: f.project, projectId: f.projectId, thread: f.thread, threadId: f.threadId };
 }
 
 function run() {

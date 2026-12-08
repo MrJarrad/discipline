@@ -22,18 +22,41 @@
 .dp-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
 .dp details { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 72ch; }
 .dp details p, .dp details li { margin: var(--cds-gap-xs) 0; }
+.dp-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+.dp-scope-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.dp-seg { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); }
+.dp-seg button, .dp-pick { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: transparent; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.dp-seg button:hover, .dp-pick:hover { border-color: var(--color-fg-muted); }
+.dp-seg button[aria-pressed="true"], .dp-pick[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.dp-seg button:focus-visible, .dp-pick:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.dp-seg .dp-n { opacity: .65; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.dp-mute { color: var(--color-fg-muted); }
+.dp-bad { color: var(--color-bad); }
+.dp-good { color: var(--color-ok); }
+.dp-silent:empty { display: none; }
+.dp-silent { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; flex-basis: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .dp-seg button { transition: background-color var(--cds-dur-slow) var(--cds-ease-out), color var(--cds-dur-slow) var(--cds-ease-out), border-color var(--cds-dur-slow) var(--cds-ease-out); }
+}
 </style>
 
 <div class="dp">
   <header class="dp-head" id="overview">
-    <h1>Discipline Dependability</h1>
+    <h1>Discipline Usage</h1>
     <p class="dp-take" data-draw="takeaway">—</p>
   </header>
+
+  <div class="dp-scope" id="scope">
+    <span class="dp-scope-label">Showing</span>
+    <div class="dp-seg" role="group" aria-label="Project" data-draw="project-seg" data-source="by_project"></div>
+    <p class="dp-silent" data-draw="project-silent"></p>
+  </div>
+
 
   <div class="dp-figs" id="last-30-days">
     <div class="dp-card">
       <h2>Threads logged</h2>
-      <p class="dp-sub">Last 30 days, every project, one row per resolved thread</p>
+      <p class="dp-sub">Last 30 days, one row per resolved thread</p>
       <div class="dp-big dash-skeleton" data-draw="fig-n" data-source="summary" data-field="threads" data-row="0">—</div>
     </div>
     <div class="dp-card">
@@ -55,14 +78,14 @@
 
   <section class="dp-card dp-sec" id="skills">
     <h2>Skills</h2>
-    <p class="dp-sub">Last 30 days. Fires when needed: it loaded every time the work called for it. Missed: the work called for it and it never loaded. Never needed: no thread's work called for it, so leaving it is a choice, not a fault. Not judged yet: the weekly review has not read these threads.</p>
+    <p class="dp-sub">Last 30 days. Fires when needed: it loaded every time the work called for it. Missed: the work called for it and it never loaded. Never needed: no thread's work called for it, so leaving it is a choice, not a fault. Not judged yet: the weekly review has not read these threads. You asked, a rule sent it, on its own: how each load started, from 1.246.0, counted per load (Loaded counts threads). You asked means your own words named the skill since your last message; a rule means a hook, the brief or another skill named it; on its own means nothing named it and the thread picked it from the task. A skill with loads but none on its own (in red) only runs when told.</p>
     <div class="dp-wrap" data-source="skill_table">
       <table>
-        <thead><tr><th>Skill</th><th>Status</th><th class="num">Loaded</th><th class="num">Needed</th><th class="num">Missed</th><th class="num">Loaded, not needed</th></tr></thead>
+        <thead><tr><th>Skill</th><th>Status</th><th class="num">Loaded</th><th>In projects</th><th class="num">You asked</th><th class="num">A rule sent it</th><th class="num">On its own</th><th class="num">Needed</th><th class="num">Missed</th><th class="num">Loaded, not needed</th></tr></thead>
         <tbody data-draw="skill-table"></tbody>
       </table>
     </div>
-    <p class="dp-empty" data-draw="skill-empty" hidden></p>
+    <p class="dp-empty" data-draw="skill-empty" hidden=""></p>
   </section>
 
   <section class="dp-card dp-sec" id="hooks">
@@ -74,7 +97,7 @@
         <tbody data-draw="hook-table"></tbody>
       </table>
     </div>
-    <p class="dp-empty" data-draw="hook-empty" hidden></p>
+    <p class="dp-empty" data-draw="hook-empty" hidden=""></p>
   </section>
 
   <section class="dp-card dp-sec" id="corrections">
@@ -86,7 +109,7 @@
         <tbody data-draw="correction-table"></tbody>
       </table>
     </div>
-    <p class="dp-empty" data-draw="correction-empty" hidden></p>
+    <p class="dp-empty" data-draw="correction-empty" hidden=""></p>
   </section>
 
   <div class="dp-grid2">
@@ -101,10 +124,10 @@
     </section>
     <section class="dp-card dp-sec" id="versions">
       <h2>Plugin versions in use</h2>
-      <p class="dp-sub">Last 30 days, the version that resolved each thread</p>
+      <p class="dp-sub">Last 30 days, the version that resolved each thread, by project</p>
       <div class="dp-wrap" data-source="versions">
         <table>
-          <thead><tr><th>Version</th><th class="num">Threads</th><th class="num">Plugin not loaded</th></tr></thead>
+          <thead><tr><th>Version</th><th>Project</th><th class="num">Threads</th><th class="num">Plugin not loaded</th></tr></thead>
           <tbody data-draw="version-table"></tbody>
         </table>
       </div>
@@ -120,7 +143,7 @@
         <tbody data-draw="recent-table"></tbody>
       </table>
     </div>
-    <p class="dp-empty" data-draw="recent-empty" hidden></p>
+    <p class="dp-empty" data-draw="recent-empty" hidden=""></p>
   </section>
 
   <section class="dp-card dp-sec" id="reviews">
@@ -131,7 +154,7 @@
         <tbody data-draw="review-table"></tbody>
       </table>
     </div>
-    <p class="dp-empty" data-draw="review-empty" hidden></p>
+    <p class="dp-empty" data-draw="review-empty" hidden=""></p>
   </section>
 
   <details id="method">
@@ -149,18 +172,36 @@ window.DP = (() => {
   const fmtDay = d3.utcFormat('%Y-%m-%d');
   const since = (days) => fmtDay(d3.utcDay.offset(d3.utcDay.floor(new Date()), -(days - 1)));
   const norm = (r) => ({ ...r, plugin: obj(r.plugin) || {}, skills: list(r.skills), hooks: obj(r.hooks) || {}, blocks: list(r.blocks), context: obj(r.context) || {}, judged: obj(r.judged), asks: list(r.asks) });
-  const recent = (threads, days = 30) => threads.map(norm).filter((r) => r.date && r.date >= since(days));
+  /* The vault's project list (CLAUDE.md, Projects); a project seen in the rows but not here is added after them. */
+  const PROJECTS = ['Discipline', 'Portfolio', 'Canvas', 'Squish', 'Capture', 'Ideas'];
+  const inScope = (project) => (r) => !project || (r.project || 'Unknown') === project;
+  /* A row keeps the project name its thread started under; its id stays when a project is renamed (JHD became Portfolio on 30 Nov),
+     so each id is shown under the newest name that is still a current project, or under its newest name when none is. A thread
+     begun before a rename resolves later than threads begun after it, so newest alone would bring the old name back.
+     Rows from before ids were logged keep their own name. */
+  const named = (threads) => {
+    const rows = threads.map(norm), now = new Map();
+    for (const r of rows.slice().sort((a, b) => d3.ascending(a.at || a.date || '', b.at || b.date || ''))) {
+      if (!r.projectId || !r.project) continue;
+      const was = now.get(r.projectId);
+      if (!was || PROJECTS.includes(r.project) || !PROJECTS.includes(was)) now.set(r.projectId, r.project);
+    }
+    return rows.map((r) => (now.has(r.projectId) ? { ...r, project: now.get(r.projectId) } : r));
+  };
+  const recent = (threads, project = '', days = 30) => named(threads).filter((r) => r.date && r.date >= since(days)).filter(inScope(project));
+  const vparts = (v) => String(v || '').split('.').map((x) => parseInt(x, 10) || 0);
+  const byVersion = (a, b) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
   const latest = (catalog) => (catalog || []).slice().sort((a, b) => d3.descending(a.at || '', b.at || ''))[0] || null;
   const pct = (x) => (x == null || isNaN(x) ? '—' : d3.format('.0%')(x));
   const num = (x) => (x == null || isNaN(x) ? '—' : d3.format(',')(Math.round(x)));
   const missedSkills = (r) => list(r.judged?.missed).map((m) => m.skill);
-  return { obj, list, norm, recent, latest, pct, num, since, missedSkills };
+  return { obj, list, norm, named, recent, latest, pct, num, since, missedSkills, PROJECTS, inScope, byVersion };
 })();
 
 dash.calc('summary', {
-  inputs: ['threads'], title: 'Last 30 days in numbers', description: 'Threads logged, the share whose Discipline skills were offered, hook runs missed in threads whose hooks were logged, and skill misses the weekly review found.',
+  inputs: ['threads'], title: 'Last 30 days in numbers', description: 'For the project picked at the top, or every project: threads logged, the share whose Discipline skills were offered, hook runs missed in threads whose hooks were logged, and skill misses the weekly review found.',
   fn: (threads) => {
-    const rows = DP.recent(threads);
+    const rows = DP.recent(threads, dash.params().project || '');
     const logged = rows.filter((r) => r.hooksLogged);
     return [{
       threads: rows.length,
@@ -174,9 +215,9 @@ dash.calc('summary', {
 });
 
 dash.calc('skill_table', {
-  inputs: ['threads', 'catalog'], title: 'Skills: fired, missed or never needed', description: 'Per skill in the latest catalog, last 30 days: threads that loaded it, threads the weekly review judged needed it, the ones that needed it and never loaded it, and loads it judged not needed.',
+  inputs: ['threads', 'catalog'], title: 'Skills: fired, missed or never needed', description: 'Per skill in the latest catalog, last 30 days, for the project picked at the top or every project: threads that loaded it and in which projects, its loads by how they started (named in your own words, named by a hook or brief, or chosen by the thread from the task; loads from before 1.246.0 carry no tag and are left out of these three), threads the weekly review judged needed it, the ones that needed it and never loaded it, and loads it judged not needed.',
   fn: (threads, catalog) => {
-    const rows = DP.recent(threads);
+    const rows = DP.recent(threads, dash.params().project || '');
     const judged = rows.filter((r) => r.judged);
     const cat = DP.latest(catalog);
     const names = DP.list(cat?.skills).map((s) => s.name);
@@ -188,7 +229,12 @@ dash.calc('skill_table', {
       const loadedJudged = judged.filter((r) => r.skills.some((s) => s.skill === name && s.loaded)).length;
       const needed = loadedJudged - extra + missed;
       const status = !judged.length ? 'not judged yet' : missed ? 'missed' : needed > 0 ? 'fires when needed' : 'never needed';
-      return { skill: name, status, loaded, needed, missed, extra };
+      const byProject = [...d3.rollup(rows.filter((r) => r.skills.some((s) => s.skill === name && s.loaded)), (v) => v.length, (r) => r.project || 'Unknown')]
+        .sort((a, b) => d3.descending(a[1], b[1])).map(([p, n]) => `${p} ${n}`).join(' · ');
+      const loads = rows.flatMap((r) => r.skills.filter((s) => s.skill === name && s.loaded));
+      const asked = loads.filter((s) => s.how === 'asked').length, rule = loads.filter((s) => s.how === 'rule').length, own = loads.filter((s) => s.how === 'own').length;
+      const started = !(asked + rule + own) ? '' : !own ? 'only when told' : own === asked + rule + own ? 'on its own' : 'mixed';
+      return { skill: name, status, loaded, projects: byProject, asked, rule, own, started, needed, missed, extra };
     }).sort((a, b) => d3.descending(a.missed, b.missed) || d3.descending(a.loaded, b.loaded) || d3.ascending(a.skill, b.skill));
   },
 });
@@ -196,7 +242,7 @@ dash.calc('skill_table', {
 dash.calc('hook_table', {
   inputs: ['threads', 'catalog'], title: 'Hooks: ran when they should', description: 'Per hook, last 30 days, threads whose hook runs were logged: calls or turns its trigger covers, runs, misses, blocks, blocks acted on, blocks retried at once and errors.',
   fn: (threads, catalog) => {
-    const rows = DP.recent(threads).filter((r) => r.hooksLogged);
+    const rows = DP.recent(threads, dash.params().project || '').filter((r) => r.hooksLogged);
     const names = DP.list(DP.latest(catalog)?.hooks).map((h) => h.name);
     for (const r of rows) for (const n of Object.keys(r.hooks)) if (!names.includes(n)) names.push(n);
     return names.map((name) => {
@@ -215,7 +261,7 @@ dash.calc('hook_table', {
 dash.calc('corrections', {
   inputs: ['threads'], title: 'Mistakes caught twice', description: 'Last 30 days: your corrections the weekly review matched to the rule that should have caught them, by rule.',
   fn: (threads) => {
-    const all = DP.recent(threads).flatMap((r) => DP.list(r.judged?.corrections).map((c) => ({ ...c, thread: r.thread, date: r.date, id: r.id })));
+    const all = DP.recent(threads, dash.params().project || '').flatMap((r) => DP.list(r.judged?.corrections).map((c) => ({ ...c, thread: r.thread, date: r.date, id: r.id })));
     return [...d3.group(all, (c) => c.rule || 'No rule covers it')].map(([rule, v]) => {
       const last = v.slice().sort((a, b) => d3.descending(a.date, b.date))[0];
       return { rule, times: v.length, threads: new Set(v.map((c) => c.id)).size, latest: last.words || '' };
@@ -226,7 +272,7 @@ dash.calc('corrections', {
 dash.calc('context', {
   inputs: ['threads'], title: 'What the plugin costs each thread', description: 'Medians over the last 30 days, in tokens: the thread\'s starting context, the plugin\'s part of it (its skill list and output style), and the skills it loaded while working.',
   fn: (threads) => {
-    const rows = DP.recent(threads).filter((r) => +r.context.startTokens > 0);
+    const rows = DP.recent(threads, dash.params().project || '').filter((r) => +r.context.startTokens > 0);
     const med = (f) => (rows.length ? d3.median(rows, f) : null);
     const start = med((r) => +r.context.startTokens), plugin = med((r) => +r.context.pluginTokens);
     return [
@@ -239,16 +285,52 @@ dash.calc('context', {
 });
 
 dash.calc('versions', {
-  inputs: ['threads'], title: 'Plugin versions in use', description: 'Last 30 days: threads per plugin version that resolved them, and how many of those had no Discipline skills offered.',
-  fn: (threads) => [...d3.group(DP.recent(threads), (r) => r.plugin.version || 'unknown')]
-    .map(([version, v]) => ({ version, threads: v.length, notLoaded: v.filter((r) => !r.plugin.loaded).length }))
-    .sort((a, b) => d3.descending(a.version, b.version)),
+  inputs: ['threads'], title: 'Plugin versions in use', description: 'Last 30 days: threads per plugin version and project, and how many of those had no Discipline skills offered.',
+  fn: (threads) => [...d3.group(DP.recent(threads, dash.params().project || ''), (r) => r.plugin.version || 'unknown', (r) => r.project || 'Unknown')]
+    .flatMap(([version, byP]) => [...byP].map(([project, v]) => ({ version, project, threads: v.length, notLoaded: v.filter((r) => !r.plugin.loaded).length })))
+    .sort((a, b) => DP.byVersion(b.version, a.version) || d3.descending(a.threads, b.threads)),
+});
+
+dash.calc('by_project', {
+  inputs: ['threads'], title: 'Discipline by project', description: 'Per project, last 30 days, whatever project is picked: threads that logged a row, how many had Discipline loaded, the versions they ran, the skills they loaded (threads per skill), and hook runs against what they should have seen, blocks and misses, in threads whose hook runs were logged.',
+  fn: (threads) => {
+    const rows = DP.recent(threads);
+    const newest = rows.map((r) => r.plugin.version).filter(Boolean).sort(DP.byVersion).pop() || '';
+    const names = DP.PROJECTS.slice();
+    for (const r of rows) { const n = r.project || 'Unknown'; if (!names.includes(n)) names.push(n); }
+    const tally = (items) => [...d3.rollup(items, (v) => v.length, (x) => x)].sort((a, b) => d3.descending(a[1], b[1]) || d3.ascending(a[0], b[0]));
+    return names.map((project) => {
+      const v = rows.filter(DP.inScope(project));
+      const logged = v.filter((r) => r.hooksLogged);
+      const hooks = logged.flatMap((r) => Object.values(r.hooks));
+      const versions = tally(v.map((r) => r.plugin.version || 'unknown')).sort((a, b) => DP.byVersion(b[0], a[0]));
+      const skills = tally(v.flatMap((r) => [...new Set(r.skills.filter((s) => s.loaded).map((s) => s.skill))]));
+      const blockers = tally(logged.flatMap((r) => r.blocks.map((b) => b.hook)));
+      const last = v.map((r) => r.at || r.date).sort().pop() || '';
+      return {
+        project, threads: v.length, loaded: v.filter((r) => r.plugin.loaded).length,
+        notNewest: newest ? v.filter((r) => r.plugin.version !== newest).length : 0, newest,
+        versions: versions.map(([k, n]) => `${k} ×${n}`).join(', '),
+        skills: skills.map(([k, n]) => `${k} ×${n}`).join(', '),
+        skillLoads: d3.sum(skills, (x) => x[1]),
+        hookThreads: logged.length,
+        hookExpected: d3.sum(hooks, (h) => +h.expected || 0), hookRan: d3.sum(hooks, (h) => +h.ran || 0),
+        hookMissed: d3.sum(hooks, (h) => +h.missed || 0), hookBlocked: d3.sum(hooks, (h) => +h.blocked || 0), hookErrored: d3.sum(hooks, (h) => +h.errored || 0),
+        blockers: blockers.map(([k, n]) => `${k} ×${n}`).join(', '),
+        last: last.slice(0, 10),
+        latest: versions[0] ? versions[0][0] : '',
+        loadedLabel: !v.length ? '' : v.every((r) => r.plugin.loaded) ? 'Every thread' : `${v.filter((r) => r.plugin.loaded).length} of ${v.length}`,
+        skillsTop: skills.slice(0, 2).map(([k, n]) => `${k} ${n}`).join(' · '), skillsMore: Math.max(0, skills.length - 2),
+        blockerTop: blockers[0] ? `${blockers[0][0]} ${blockers[0][1]}` : '',
+      };
+    });
+  },
 });
 
 dash.calc('recent', {
   inputs: ['threads'], title: 'Latest threads', description: 'The 30 most recent rows: skills loaded, blocks, hook runs missed and skills the weekly review judged missed.',
-  fn: (threads) => threads.map(DP.norm).sort((a, b) => d3.descending(a.at || a.date, b.at || b.date)).slice(0, 30).map((r) => ({
-    date: r.date, project: r.project || '', thread: r.thread || r.session || '', skills: r.skills.filter((s) => s.loaded).map((s) => s.skill).join(', ') || 'none',
+  fn: (threads) => DP.named(threads).filter(DP.inScope(dash.params().project || '')).sort((a, b) => d3.descending(a.at || a.date, b.at || b.date)).slice(0, 30).map((r) => ({
+    date: r.date, project: r.project || '', thread: r.thread || r.session || '', skills: [...new Set(r.skills.filter((s) => s.loaded).map((s) => s.skill))].join(', ') || 'none',
     blocks: r.blocks.length, hookMisses: r.hooksLogged ? d3.sum(Object.values(r.hooks), (h) => +h.missed || 0) : null,
     missed: r.judged ? DP.missedSkills(r).join(', ') || 'none' : 'not judged yet',
   })),
@@ -265,8 +347,13 @@ dash.draw('takeaway', (el) => {
   const s = dash.data('summary');
   if (s.status !== 'ok' || !s.data?.length) { el.textContent = '—'; return; }
   const r = s.data[0];
-  if (!r.threads) { el.textContent = 'No thread has logged a row yet. Each thread adds one when it resolves, from the next plugin release.'; return; }
-  const parts = [`${r.threads} thread${r.threads === 1 ? '' : 's'} logged in the last 30 days, and Discipline loaded in ${DP.pct(r.loadedShare)} of them.`];
+  const picked = dash.params().project || '';
+  const bp = dash.data('by_project');
+  const projs = bp.status === 'ok' ? bp.data : [];
+  if (!r.threads) { el.textContent = picked ? `${picked} has logged no thread in the last 30 days. Either none resolved, or Discipline is not loading there.` : 'No thread has logged a row yet. Each thread adds one when it resolves.'; return; }
+  const parts = [picked
+    ? `${picked}: ${r.threads} thread${r.threads === 1 ? '' : 's'} logged in the last 30 days, and Discipline loaded in ${DP.pct(r.loadedShare)} of them.`
+    : `${r.threads} thread${r.threads === 1 ? '' : 's'} logged in the last 30 days${projs.length ? ` from ${projs.filter((p) => p.threads).length} of ${projs.length} projects` : ''}, and Discipline loaded in ${DP.pct(r.loadedShare)} of them.`];
   parts.push(r.hookThreads ? (r.hookMisses ? ` Hooks missed ${r.hookMisses} run${r.hookMisses === 1 ? '' : 's'} they should have made.` : ' Every hook ran every time it should have.') : ' Hook runs are not logged yet.');
   parts.push(r.judged ? (r.skillMisses ? ` Skills failed to load ${r.skillMisses} time${r.skillMisses === 1 ? '' : 's'} when the work called for them.` : ' No skill failed to load when the work called for it.') : ' Skills have not been judged yet; the Monday review does that.');
   el.textContent = parts.join('');
@@ -276,8 +363,30 @@ dash.draw('fig-loaded', (el) => { const s = dash.data('summary'); dpDone(el, 'su
 dash.draw('fig-hook', (el) => { const s = dash.data('summary'); dpDone(el, 'summary'); el.textContent = s.status === 'ok' && s.data?.length && s.data[0].hookThreads ? String(s.data[0].hookMisses) : '—'; });
 dash.draw('fig-skill', (el) => { const s = dash.data('summary'); dpDone(el, 'summary'); el.textContent = s.status === 'ok' && s.data?.length && s.data[0].judged ? String(s.data[0].skillMisses) : '—'; });
 
+const dpPick = (project) => dash.setParams({ project: project || null });
+
+dash.draw('project-seg', (el) => {
+  const d = dash.data('by_project');
+  const picked = dash.params().project || '';
+  const rows = d.status === 'ok' ? d.data.filter((p) => p.threads || p.project === picked) : [];
+  const total = d3.sum(rows, (p) => p.threads);
+  const btn = (label, value, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    if (n != null) { const c = document.createElement('span'); c.className = 'dp-n'; c.textContent = String(n); b.append(c); }
+    b.setAttribute('aria-pressed', String(value === picked)); b.onclick = () => dpPick(value); return b;
+  };
+  el.replaceChildren(btn('All projects', '', d.status === 'ok' ? total : null), ...rows.map((p) => btn(p.project, p.project, p.threads)));
+});
+
+dash.draw('project-silent', (el) => {
+  const d = dash.data('by_project');
+  const silent = d.status === 'ok' ? d.data.filter((p) => !p.threads).map((p) => p.project) : [];
+  const list = silent.length < 2 ? silent.join('') : silent.slice(0, -1).join(', ') + ' and ' + silent.slice(-1);
+  el.textContent = d.status === 'error' ? 'The projects could not load.' : silent.length ? `Nothing logged yet from ${list}: either no thread there has resolved since 1.244.0, or Discipline isn't loading there.` : '';
+});
+
 dash.draw('skill-table', (tb) => {
-  tb.replaceChildren(...dpRows('skill_table').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.skill), dpPill(r.status), dpCell(String(r.loaded), 'num'), dpCell(String(r.needed), 'num'), dpCell(String(r.missed), 'num'), dpCell(String(r.extra), 'num')); return tr; }));
+  tb.replaceChildren(...dpRows('skill_table').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.skill), dpPill(r.status), dpCell(String(r.loaded), 'num'), dpCell(r.projects || '—', r.projects ? null : 'dp-mute'), ...['asked', 'rule', 'own'].map((k) => dpCell(String(r[k]), 'num' + (k === 'own' && r.started === 'only when told' ? ' dp-bad' : ''))), dpCell(String(r.needed), 'num'), dpCell(String(r.missed), 'num'), dpCell(String(r.extra), 'num')); return tr; }));
 });
 dash.draw('skill-empty', dpEmpty('skill_table', 'No skills are listed yet.', 'The skills could not load.'));
 
@@ -296,7 +405,7 @@ dash.draw('context-table', (tb) => {
 });
 
 dash.draw('version-table', (tb) => {
-  tb.replaceChildren(...dpRows('versions').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.version), dpCell(String(r.threads), 'num'), dpCell(String(r.notLoaded), 'num')); return tr; }));
+  tb.replaceChildren(...dpRows('versions').map((r) => { const tr = document.createElement('tr'); tr.append(dpCell(r.version), dpCell(r.project), dpCell(String(r.threads), 'num'), dpCell(String(r.notLoaded), 'num')); return tr; }));
 });
 
 dash.draw('recent-table', (tb) => {

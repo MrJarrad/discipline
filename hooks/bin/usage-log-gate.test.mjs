@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { usageFacts, registeredHooks } from "../scripts/lib/usage-facts.mjs";
+import { usageFacts, registeredHooks, names } from "../scripts/lib/usage-facts.mjs";
 import { mismatch, scan, PAGE_UUID, ROWS } from "./usage-log-gate.mjs";
 
 const gate = fileURLToPath(new URL("./usage-log-gate.mjs", import.meta.url));
@@ -56,7 +56,7 @@ test("plugin load, skills, his words, the work and the context cost come from th
   const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
   assert.equal(f.session, SESSION);
   assert.deepEqual(f.plugin, { loaded: true, version: "", skillsOffered: 2 });
-  assert.deepEqual(f.skills, [{ skill: "routing", loaded: true, by: "thread" }]);
+  assert.deepEqual(f.skills, [{ skill: "routing", loaded: true, by: "thread", how: "own" }]);
   assert.deepEqual(f.asks.map((a) => [a.id, a.text]), [["cmsg_A", "the export button does nothing on Safari, can't you look?"]]);
   assert.equal(f.work.tools.Bash, 2);
   assert.deepEqual(f.work.files, ["app/export/page.tsx"]);
@@ -112,6 +112,7 @@ test("a resolve with no row is held with the exact row to write, then passes onc
   assert.match(why, new RegExp(`${ROWS}/2026-12-07-${THREAD}`));
   const data = JSON.parse(why.match(/data: (\{.*\})\}\]/)[1]);
   assert.equal(data.project, "Portfolio");
+  assert.equal(data.projectId, "chan_x", "the id stays when the project is renamed; the page names each id by its newest row");
   assert.equal(data.thread, "Fix Safari export button");
   assert.equal(data.blocks.length, 1);
   const written = [
@@ -126,6 +127,7 @@ test("a row that disagrees is named; two holds let the resolve through; unresolv
   const want = { session: "s", skills: [1], blocks: [], plugin: { loaded: true } };
   assert.match(mismatch({ ...want, skills: [] }, want), /skills/);
   assert.equal(mismatch(want, want), "");
+  assert.match(mismatch({ ...want, projectId: "" }, { ...want, projectId: "chan_x" }), /projectId/, "a row without the project id would fall back to the name the thread started with");
   const held = (n) => Array.from({ length: n }, (_, i) => [
     JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: `r${i}`, name: "mcp__hearthbot__set_thread_resolved", input: { resolved: true } }] } }),
     JSON.stringify(result(`r${i}`, "usage-log-gate: no row was written", true)),
@@ -232,4 +234,92 @@ test("a compaction starts no turn and a subagent's hand-back does", () => {
   const f2 = usageFacts(two, { hooksJson, hookLog: fullLog().filter((r) => r.event !== "Stop") });
   assert.equal(f2.hooks["plan-stop"].expected, 1, "the first turn ended before the hand-back");
   assert.equal(f2.hooks["plan-stop"].missed, 1, "and no Stop ran");
+});
+
+test("a skill he named is asked; one a brief, relay note or hook named is rule; one nobody named is own", () => {
+  const prompt = (ts, content) => ({ type: "user", timestamp: ts, message: { content } });
+  const { path } = transcript([
+    prompt("2026-12-07T09:00:00Z", `<wake><message from="human" trust="principal" id="cmsg_B">use the grilling skill on this first</message></wake>`),
+    use("s1", "Skill", { skill: "discipline:grilling" }), result("s1", "body"),
+    use("s2", "Skill", { skill: "discipline:quality" }), result("s2", "body"),
+    prompt("2026-12-07T09:10:00Z", `<coordinator-relay><cited author="user" name="J">can you run /merge-review on it</cited><note>Load design-craft and check the hover.</note></coordinator-relay>`),
+    use("s3", "Skill", { skill: "discipline:merge-review" }), result("s3", "body"),
+    use("s4", "Skill", { skill: "discipline:design-craft" }), result("s4", "body"),
+    prompt("2026-12-07T09:20:00Z", `<message from="human" trust="principal" id="cmsg_C">the quality of this matters, ship it</message>`),
+    use("s5", "Bash", { command: "gh pr merge" }), result("s5", "PreToolUse:Bash hook error: merge-review-gate: run the merge-review skill first", true),
+    use("s6", "Skill", { skill: "discipline:merge-review" }), result("s6", "body"),
+    use("s7", "Skill", { skill: "discipline:quality" }), result("s7", "body"),
+  ]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.deepEqual(f.skills.map((s) => [s.skill, s.how]), [["routing", "own"], ["grilling", "asked"], ["quality", "own"], ["merge-review", "asked"],
+    ["design-craft", "rule"], ["merge-review", "rule"], ["quality", "own"]]);
+});
+
+test("a helper's skill is asked when the turn that dispatched it named it, rule when only its brief did", () => {
+  const brief1 = "Review PR 12. Mandatory skills: merge-review, verify-finding.";
+  const brief2 = "Check the copy.";
+  const { d, path } = transcript([
+    { type: "user", timestamp: "2026-12-07T09:00:00Z", message: { content: `<message from="human" trust="principal" id="cmsg_D">get a fresh agent to check the copy with brand-voice</message>` } },
+    use("a1", "Agent", { prompt: brief1 }), result("a1", "done"),
+    use("a2", "Agent", { prompt: brief2 }), result("a2", "done"),
+  ]);
+  const sub = join(d, SESSION, "subagents");
+  mkdirSync(sub, { recursive: true });
+  const helper = (name, brief, skills) => writeFileSync(join(sub, name), [{ type: "user", timestamp: "2026-12-07T09:00:01Z", message: { content: brief } },
+    ...skills.flatMap((s, i) => [use(`${name}${i}`, "Skill", { skill: `discipline:${s}` }), result(`${name}${i}`, "body")])].map((e) => JSON.stringify(e)).join("\n") + "\n");
+  helper("agent-1.jsonl", brief1, ["merge-review", "qa-acceptance"]);
+  helper("agent-2.jsonl", brief2, ["brand-voice"]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.deepEqual(f.skills.filter((s) => s.by === "subagent").map((s) => [s.skill, s.how]).sort(), [["brand-voice", "asked"], ["merge-review", "rule"], ["qa-acceptance", "own"]]);
+});
+
+test("a one-word skill name counts only when it is plainly the skill", () => {
+  assert.equal(names("the motion feels off", "motion"), false);
+  assert.equal(names("use the motion skill", "motion"), true);
+  assert.equal(names("run /motion", "motion"), true);
+  assert.equal(names("load `quality` first", "quality"), true);
+  assert.equal(names("premerge-reviewer", "merge-review"), false);
+  assert.equal(names("can&#39;t skip merge-review", "merge-review"), true);
+});
+
+test("a coordinator relay starts a turn: prompt and Stop hooks are due on it, and his relayed words are asks", () => {
+  const relay = (ts, id, words) => ({ type: "user", isMeta: true, timestamp: ts, message: { content: `<relay from="coordinator" session="s" current-time="${ts}">\n<coordinator-relay><cited id="${id}" author="user" name="J" at="${ts}">${words}</cited><note>see above</note></coordinator-relay></relay>` } });
+  const { path } = transcript([relay("2026-12-07T09:00:00Z", "cmsg_R1", "this is a bit of a mess"), use("r1", "Skill", { skill: "discipline:design-craft" }), result("r1", "body"),
+    relay("2026-12-07T09:10:00Z", "cmsg_R2", "use the motion skill on it"), use("r2", "Skill", { skill: "discipline:motion" }), result("r2", "body")]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.equal(f.hooks["plugin-freshness wake"].expected, 3, "his first message and two relays");
+  assert.equal(f.hooks["plan-stop"].expected, 2, "every turn but the one still going");
+  assert.deepEqual(f.asks.map((a) => a.id), ["cmsg_A", "cmsg_R1", "cmsg_R2"]);
+  assert.deepEqual(f.skills.slice(1).map((s) => [s.skill, s.how]), [["design-craft", "own"], ["motion", "asked"]]);
+});
+
+test("his words hold until his next message: a wake or hand-back between his ask and the load keeps it asked", () => {
+  const { path } = transcript([
+    { type: "user", timestamp: "2026-12-07T09:00:00Z", message: { content: `<message from="human" trust="principal" id="cmsg_E">grill me on this with the grilling skill</message>` } },
+    { type: "user", isMeta: true, timestamp: "2026-12-07T09:01:00Z", message: { content: [{ type: "text", text: "Another Claude session sent a message:\n<agent-message>done</agent-message>" }] } },
+    use("g1", "Skill", { skill: "discipline:grilling" }), result("g1", "body"),
+    { type: "user", timestamp: "2026-12-07T09:05:00Z", message: { content: `<message from="human" trust="principal" id="cmsg_F">thanks, next</message>` } },
+    use("g2", "Skill", { skill: "discipline:grilling" }), result("g2", "body"),
+  ]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.deepEqual(f.skills.slice(1).map((s) => [s.skill, s.how]), [["grilling", "asked"], ["grilling", "own"]]);
+});
+
+test("a skill another skill's text names is rule", () => {
+  const { path } = transcript([
+    use("k1", "Skill", { skill: "discipline:merge-review" }), result("k1", "Launching skill: merge-review"),
+    { type: "user", isMeta: true, sourceToolUseID: "k1", timestamp: "2026-12-07T08:02:00Z", message: { content: [{ type: "text", text: "Base directory for this skill: /x\nLoad verify-finding for each finding." }] } },
+    use("k2", "Skill", { skill: "discipline:verify-finding" }), result("k2", "body"),
+  ]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.deepEqual(f.skills.slice(1).map((s) => [s.skill, s.how]), [["merge-review", "own"], ["verify-finding", "rule"]]);
+});
+
+test("a name inside a path, URL or package is not a name", () => {
+  assert.equal(names("see https://example.com/docs/prototype", "prototype"), false);
+  assert.equal(names("install @jhd/design-system", "design-system"), false);
+  assert.equal(names("skills/design-system/SKILL.md", "design-system"), false);
+  assert.equal(names("run /prototype", "prototype"), true);
+  assert.equal(names("(/grilling) please", "grilling"), true);
+  assert.equal(names("use discipline:design-system", "design-system"), true);
 });
