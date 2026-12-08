@@ -2,8 +2,9 @@
    this is the same layout plan for a project's Status Board, whose state is two collections in the board artifact's database:
      cards  one document per row, doc id = row id: { id, title, line, project, status, assignee, order, body, moved?, goal?, look?, lookUrl? }
      goals  one document per goal: { order, title, short, now, target, start, kind, note, result? }
-   A script cannot call ArtifactData, so, like the retired doc scripts, it reads a board read the session made and prints the WRITES that bring the
-   board to the vault's truth; the session sends each of `batches` (at most 50 writes each) as one ArtifactData `batch`, then lists the cards back (the Stop hook judges that read-back).
+   A script cannot call the artifact database, so it reads a board read the session made and prints the WRITES that bring the board to the vault's
+   truth, each already in db_write's op shape ({ op, path, data, ifVersion }); the session sends each of `batches` (at most 50 ops) as one db_write
+   call, then lists the cards back (board-stop.mjs judges that read-back, DISC-465).
    Columns (status): idea, backlog, progress, review, done. The doc's sections map onto them: Ready for you = review (assignee Jarrad), You're on it = progress
    (assignee Jarrad), Claude's on it = progress (assignee Claude), Up next and the rest of the backlog = backlog, Done this session = done.
    What the plan enforces, from the vault's queue and backlog files (the source of truth):
@@ -16,7 +17,7 @@
      goals     a brief goal with no goal row gets one in neutral wording ("needs a goal" when the brief has none written); nobody invents a target
    Listed, never written: `answered` (a card in done whose queue ask is still open: the operator moved it, bank it as an answer), `unknown` (a card whose
    row is in no file this checkout has: pull the vault, never call it landed), `stale` (a card in review that is no ask and carries no look).
-   Every update and delete is pinned with the version the read showed (`if_version`), so a board edited since the read refuses the batch instead of losing the edit. */
+   Every update and delete is pinned with the version the read showed (`ifVersion`), so a board edited since the read refuses the batch instead of losing the edit. */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { discoverFiles, tableRows } from "./queue-ids.mjs";
@@ -27,15 +28,18 @@ export const SET_STATES = { ready: { status: "review", assignee: "Jarrad" }, you
 const OPERATOR = "Jarrad";
 const ARTIFACT = /https:\/\/claude\.ai\/artifact\/([A-Za-z0-9_-]+)/;
 
-/* The boards the vault lists: one per row of fleet/status-board-registry.md's table whose Board cell is an artifact link. Empty when the vault has none. */
+/* The boards the vault lists: one per row of fleet/status-board-registry.md's table whose Board cell is an artifact link. Empty when the vault has none.
+   DISC-465: the table's Holds column names the row prefixes each board shows (comma or space separated), so a row change finds its board. */
 export function registryBoards(vault) {
   let text;
   try { text = readFileSync(join(vault, "fleet", "status-board-registry.md"), "utf8"); } catch { return []; }
   const out = [];
+  let holds = -1;
   for (const line of text.split(/\r?\n/)) {
     const c = line.split("|").slice(1, -1).map((x) => x.trim());
-    const m = c.length >= 2 && c[0] !== "Project" ? ARTIFACT.exec(c[1]) : null;
-    if (m) out.push({ project: c[0], url: m[0], id: m[1] });
+    if (c[0] === "Project") { holds = c.findIndex((x) => /^holds$/i.test(x)); continue; }
+    const m = c.length >= 2 ? ARTIFACT.exec(c[1]) : null;
+    if (m) out.push({ project: c[0], url: m[0], id: m[1], prefixes: holds >= 0 ? (c[holds] || "").match(/[A-Z]{2,4}/g) ?? [] : [] });
   }
   return out;
 }
@@ -117,15 +121,15 @@ const words = (t) => new Set(squash(t).split(" ").map((w) => w.replace(/(?:ed|s)
 const overlap = (a, b) => { const x = words(a), y = words(b), n = Math.min(x.size, y.size); return n ? [...x].filter((w) => y.has(w)).length / n : 0; };
 const goalOnBoard = (g, goals) => goals.some(({ data }) => { const have = [data.title, data.short].map(squash).filter(Boolean), name = squash(g.name); return have.some((h) => h.includes(name) || name.includes(h)) || overlap(g.name, data.title) >= 0.6; });
 
-export const BATCH_MAX = 50; /* ArtifactData takes at most 50 writes in one batch */
+export const BATCH_MAX = 50; /* db_write takes at most 50 ops in one call */
 export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoalList = [], set = {}, now = new Date().toISOString(), requireVersions = true }) {
   const { rows } = vaultRows(vault, prefixes);
   const mine = new Set(prefixes);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const writes = [], added = [], toDone = [], toReview = [], toProgress = [], lookPending = [], answered = [], unknown = [], stale = [], setRows = [];
   /* review A2: an update to an existing card without its version would be refused by the server; a read with no versions (out_dir files, plain objects) cannot plan writes */
-  const pin = (c) => { if (c.version != null) return { if_version: c.version }; if (requireVersions) throw new Error(`${c.id} has no version in the read: list the cards without out_dir so every update can be pinned`); return {}; };
-  const update = (c, data) => writes.push({ op: "update", collection: "cards", doc_id: c.id, data, ...pin(c) });
+  const pin = (c) => { if (c.version != null) return { ifVersion: c.version }; if (requireVersions) throw new Error(`${c.id} has no version in the read: list the cards without out_dir so every update can be pinned`); return {}; };
+  const update = (c, data) => writes.push({ op: "update", path: `cards/${c.id}`, data, ...pin(c) });
   const maxOrder = Math.max(0, ...cards.map((c) => Number(c.data.order) || 0));
   /* --set first: the session's own call on a row wins over every rule below for that row */
   for (const [id, { state, line }] of Object.entries(set)) {
@@ -135,7 +139,7 @@ export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoal
     const c = byId.get(id), r = rows.get(id);
     const data = { status: to.status, ...(to.assignee ? { assignee: to.assignee } : {}), ...(line != null ? { line } : {}), moved: now };
     if (c) update(c, data);
-    else if (r) writes.push({ op: "set", collection: "cards", doc_id: id, data: { id, title: r.title, line: line ?? "", project: r.project, assignee: to.assignee ?? "Claude", order: maxOrder + 1, body: `Source: vault \`${r.file}\``, ...data } });
+    else if (r) writes.push({ op: "set", path: `cards/${id}`, data: { id, title: r.title, line: line ?? "", project: r.project, assignee: to.assignee ?? "Claude", order: maxOrder + 1, body: `Source: vault \`${r.file}\``, ...data } });
     else throw new Error(`--set ${id}: no card on the board and no row in this vault checkout (pull the vault first)`);
     setRows.push(id);
   }
@@ -159,7 +163,7 @@ export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoal
   let order = maxOrder;
   for (const r of rows.values()) {
     if (byId.has(r.id) || setRows.includes(r.id) || r.closed || !r.want) continue;
-    writes.push({ op: "set", collection: "cards", doc_id: r.id, data: { id: r.id, title: r.title, line: "", project: r.project, status: r.want, assignee: r.ask ? OPERATOR : "Claude", order: ++order, body: `Source: vault \`${r.file}\``, moved: now } });
+    writes.push({ op: "set", path: `cards/${r.id}`, data: { id: r.id, title: r.title, line: "", project: r.project, status: r.want, assignee: r.ask ? OPERATOR : "Claude", order: ++order, body: `Source: vault \`${r.file}\``, moved: now } });
     added.push(r.id);
   }
   const goalsAdded = [];
@@ -171,7 +175,7 @@ export function boardPlan({ vault, prefixes, cards = [], goals = null, briefGoal
       let n = goals.length + goalsAdded.length + 1; while (taken.has(`g${n}`)) n++; taken.add(`g${n}`);
       const none = /needs a goal|none written/i.test(`${g.name} ${g.target}`) || !g.target;
       const title = g.name.replace(/^\s*outcome:\s*/i, "");
-      writes.push({ op: "set", collection: "goals", doc_id: `g${n}`, data: { order: ++gOrder, title, short: title.split(/[:,.]/)[0].slice(0, 40), kind: none ? "unset" : "unmeasured", note: none ? "Jarrad sets the outcome line." : `Target: ${g.target}.${g.now ? ` Now: ${g.now}.` : ""}`, now: 0, start: 0, target: 0 } });
+      writes.push({ op: "set", path: `goals/g${n}`, data: { order: ++gOrder, title, short: title.split(/[:,.]/)[0].slice(0, 40), kind: none ? "unset" : "unmeasured", note: none ? "Jarrad sets the outcome line." : `Target: ${g.target}.${g.now ? ` Now: ${g.now}.` : ""}`, now: 0, start: 0, target: 0 } });
       goalsAdded.push(g.name);
     }
   }
@@ -191,6 +195,6 @@ export function boardLayoutIssue({ vault, cards, goals = null, prefixes, parseGo
     const plan = boardPlan({ vault, prefixes: wanted, cards, goals, briefGoalList: goals && parseGoals ? briefGoals(vault, wanted, parseGoals) : [], requireVersions: false });
     if (!plan.writes.length) return null;
     const named = [...plan.toDone.map((x) => `${x} to done`), ...plan.toReview.map((x) => `${x} to review`), ...plan.toProgress.map((x) => `${x} to progress`), ...plan.added.map((x) => `add ${x}`), ...plan.goalsAdded.map((x) => `goal "${x}"`)];
-    return `Stop check (DISC-426): the Status Board is out of step with the vault: ${plan.writes.length} write(s) still wanted (${named.slice(0, 4).join("; ")}${named.length > 4 ? "; …" : ""}). Run \`status-layout.mjs --vault <vault> --projects ${wanted.join(",")} --board-json -\` on a fresh read of the board's cards (ArtifactData list, no out_dir), send each of its \`batches\` as one ArtifactData batch, read the cards back, then end the turn.`;
+    return `Stop check (DISC-426): the Status Board is out of step with the vault: ${plan.writes.length} write(s) still wanted (${named.slice(0, 4).join("; ")}${named.length > 4 ? "; …" : ""}). Run \`status-layout.mjs --vault <vault> --projects ${wanted.join(",")} --board-json <the read>\` on a fresh read of the board's cards (db_list, collection cards, limit 1000), send each of its \`batches\` as one db_write call (its ops are ready to send), list the cards back, then end the turn.`;
   } catch { return null; }
 }

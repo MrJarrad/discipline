@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* status-layout — the Status Board's layout plan (DISC-310, DISC-426). Reads a project's queue, backlog and brief goals from the vault plus an
-   ArtifactData read of its board's `cards` (and `goals` with --goals-json) and prints lib/status-board.mjs's writes that bring the board in step.
+   read of its board's `cards` (db_list; `goals` with --goals-json) and prints lib/status-board.mjs's writes, as db_write ops, that bring the board in step.
    --set ROW=ready|yours|claude|done (repeatable, with --line ROW="<one plain line>" for done, claude and any row that is not an open ask) moves a card
    and writes its line. Status Docs retired 1 Dec 2026 (1.229.0): this script is board-only. Also exports parseGoLive (go-live file) and parseGoals
    (a brief's **Goals.** block) for go-live-tick and status-board.
@@ -53,7 +53,7 @@ export function setFlags(a) {
 }
 function main() {
   const a = process.argv.slice(2), get = (k) => { const i = a.indexOf(k); return i !== -1 ? a[i + 1] : undefined; };
-  /* DISC-426: a project on a Status Board passes a read of the board (ArtifactData list of `cards`, and of `goals` with --goals-json) instead of the doc; the plan is ArtifactData writes */
+  /* DISC-426: a project on a Status Board passes a read of the board (db_list of `cards`, and of `goals` with --goals-json); the plan is db_write ops */
   if (get("--vault") && get("--board-json")) {
     try {
       const vault = resolveVaultRoot(get("--vault")), prefixes = String(get("--projects") || "").split(",").filter(Boolean);
@@ -65,6 +65,6 @@ function main() {
     } catch (e) { console.error(`status-layout: ${e.message}`); process.exit(1); }
     return;
   }
-  console.error("usage: status-layout --vault <root> --projects PF,DISC --board-json <ArtifactData cards read|-> [--goals-json <goals read>] [--set ROW=state --line ROW=text]"); process.exit(1);
+  console.error("usage: status-layout --vault <root> --projects PF,DISC --board-json <db_list cards read|-> [--goals-json <goals read>] [--set ROW=state --line ROW=text]"); process.exit(1);
 }
 if (process.argv[1]?.endsWith("status-layout.mjs")) main();

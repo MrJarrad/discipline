@@ -1,0 +1,114 @@
+// DISC-465: a thread turn that changes a project's rows ends with that project's Status Board read back in step.
+// Run: node --test hooks/bin/board-stop.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const hook = fileURLToPath(new URL("./board-stop.mjs", import.meta.url));
+const FM = (px, kind) => `---\nname: x\nkind: ${kind}\nprefix: ${px}\n---\n`;
+const HEAD = "| # | Item | Raised | Status |\n| - | --- | --- | --- |\n";
+const BOARD = "https://claude.ai/artifact/BoardDisc1";
+const REGISTRY = `# r\n\n| Project | Board | Comment task | Holds | State |\n|---|---|---|---|---|\n| Discipline | ${BOARD} | t | DISC | ok |\n| Canvas | not created | none | CV | x |\n`;
+
+function vault({ backlog = "| DISC-10 | Open thing | d | open |\n", registry = REGISTRY } = {}) {
+  const v = mkdtempSync(join(tmpdir(), "bs-"));
+  const put = (p, t) => { mkdirSync(dirname(join(v, p)), { recursive: true }); writeFileSync(join(v, p), t); };
+  put("projects/jhd-discipline/jhd-discipline-backlog.md", `${FM("DISC", "backlog")}## Open\n\n${HEAD}${backlog}\n## Done\n\n${HEAD}| DISC-1 | Old thing | d | done (#1 abc1234) |\n`);
+  put("projects/jhd-discipline/jhd-discipline-queue.md", `${FM("DISC", "queue")}| # | Needed | Where | Why | Recommended |\n| - | - | - | - | - |\n`);
+  put("projects/canvas/canvas-backlog.md", `${FM("CV", "backlog")}## Open\n\n${HEAD}| CV-1 | Canvas thing | d | open |\n`);
+  if (registry) put("fleet/status-board-registry.md", registry);
+  return v;
+}
+
+const WAKE = '<wake reason="mention"><message>go</message></wake>';
+const user = (text) => ({ type: "user", message: { content: text } });
+const said = (text) => ({ type: "assistant", message: { content: [{ type: "text", text }] } });
+let n = 0;
+const call = (name, input, out = "ok") => { const id = `t${++n}`; return [
+  { type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] } },
+  { type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: out }] } },
+]; };
+const edit = (v, file = "projects/jhd-discipline/jhd-discipline-backlog.md") => call("Edit", { file_path: join(v, file), old_string: "a", new_string: "b" });
+const doc = (id, data, version = 1) => JSON.stringify({ id, version, updatedAt: "2026-12-08T00:00:00Z", data: { id, title: id, project: "Discipline", assignee: "Claude", order: 1, ...data } });
+const listed = (lines) => `{"notice":"x","count":${lines.length},"nextCursor":"","slug":"u"}\n<untrusted-document-ab>\n${lines.join("\n")}\n</untrusted-document-ab>\nIMPORTANT: end`;
+const readBack = (cards, slug = "BoardDisc1") => call("mcp__claude-artifacts__db_list", { slug, collection: "cards", limit: 1000 }, listed(cards));
+const inStep = [doc("DISC-10", { status: "backlog" }), doc("DISC-1", { status: "done" })];
+
+function run(entries, { stopActive = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "bst-"));
+  const transcript = join(dir, "t.jsonl");
+  writeFileSync(transcript, entries.map((e) => JSON.stringify(e)).join("\n") + "\n");
+  const env = { ...process.env, HOME: dir, DISCIPLINE_VAULT_ROOT: "none" };
+  const r = spawnSync(process.execPath, [hook], { input: JSON.stringify({ transcript_path: transcript, stop_hook_active: stopActive }), env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout ? JSON.parse(r.stdout) : null;
+}
+
+test("a turn that edits a backlog and never reads its board back is held once, naming the board and the prefix", () => {
+  const v = vault();
+  const t = [user(WAKE), ...edit(v), said("done")];
+  const out = run(t);
+  assert.equal(out?.decision, "block");
+  assert.match(out.reason, /DISC/);
+  assert.ok(out.reason.includes(BOARD), "names the board to read");
+  assert.match(out.reason, /status-layout\.mjs/);
+  assert.equal(run(t, { stopActive: true }), null, "held at most once");
+});
+
+test("a read-back after the edit that the plan finds in step lets the turn end", () => {
+  const v = vault();
+  assert.equal(run([user(WAKE), ...edit(v), ...readBack(inStep), said("done")]), null);
+});
+
+test("a read-back the plan still wants writes for is held, naming what is out of step", () => {
+  const v = vault();
+  const out = run([user(WAKE), ...edit(v), ...readBack([doc("DISC-1", { status: "progress" })]), said("done")]);
+  assert.equal(out?.decision, "block");
+  assert.match(out.reason, /DISC-1 to done/);
+  assert.match(out.reason, /add DISC-10/);
+});
+
+test("a read made before the last edit does not count, nor a read of another board", () => {
+  const v = vault();
+  assert.equal(run([user(WAKE), ...readBack(inStep), ...edit(v), said("done")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...edit(v), ...readBack(inStep, "SomeOtherBoard"), said("done")])?.decision, "block");
+});
+
+test("a read saved to a file (as_file) is read from that file", () => {
+  const v = vault();
+  const f = join(mkdtempSync(join(tmpdir(), "bsf-")), "list.txt");
+  writeFileSync(f, inStep.join("\n") + "\n");
+  const t = [user(WAKE), ...edit(v), ...call("mcp__claude-artifacts__db_list", { slug: BOARD, collection: "cards", as_file: true }, `{"count":2}\n[Resource] Binary content (text/plain, 1KB) saved to ${f}`), said("done")];
+  assert.equal(run(t), null);
+});
+
+test("row scripts count as a row change: row-add by --prefix, thread-end by --id", () => {
+  const v = vault();
+  assert.equal(run([user(WAKE), ...call("Bash", { command: `node hooks/scripts/row-add.mjs --vault ${v} --prefix DISC --to backlog --text x` }), said("ok")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...call("Bash", { command: `node thread-end.mjs --vault ${v} --id DISC-10` }), said("ok")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...call("Bash", { command: `node thread-end.mjs --vault ${v} --id DISC-10` }), ...readBack(inStep), said("ok")]), null);
+});
+
+test("silent when nothing changed rows, when only another file changed, when the project has no board yet, and in an earlier turn", () => {
+  const v = vault();
+  assert.equal(run([user(WAKE), said("hi")]), null);
+  assert.equal(run([user(WAKE), ...edit(v, "projects/jhd-discipline/jhd-discipline-brief.md"), said("ok")]), null);
+  assert.equal(run([user(WAKE), ...call("Bash", { command: `grep -n DISC ${v}/projects/jhd-discipline/jhd-discipline-backlog.md 2>/dev/null` }), said("ok")]), null, "a read of a backlog is not a change");
+  assert.equal(run([user(WAKE), ...edit(v, "projects/canvas/canvas-backlog.md"), said("ok")]), null, "no board for CV: board-missing owns that");
+  assert.equal(run([user(WAKE), ...edit(v), said("x"), user(WAKE), said("later")]), null, "only this turn's changes are judged");
+});
+
+test("a shell write to a backlog counts as a change", () => {
+  const v = vault();
+  assert.equal(run([user(WAKE), ...call("Bash", { command: `cd ${v} && sed -i 's/open/done/' projects/jhd-discipline/jhd-discipline-backlog.md` }), said("ok")])?.decision, "block");
+});
+
+test("hooks.json runs board-stop on Stop", async () => {
+  const { readFileSync } = await import("node:fs");
+  const h = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
+  assert.ok(h.hooks.Stop.some((g) => g.hooks.some((x) => x.command.includes("board-stop.mjs"))));
+});
