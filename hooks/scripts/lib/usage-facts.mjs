@@ -67,17 +67,20 @@ function workOf(uses) {
 
 /* How a skill came to load (operator 8 Dec: "if a skill/rule or whatever required direct prompting from myself to run vs executed
    naturally/automatically from the organic ask/task"; "Yes, build it"). Read from what came before the Skill call in the same turn:
-     asked  his own words in that turn name it: his message, his words a coordinator relays, or a slash command he typed;
-     rule   a hook's output, or the brief that started the thread or the helper, names it;
+     asked  his own words name it, from his last message on (a wake, a hand-back or a relay that cites nothing keeps them):
+            his message, his words a coordinator relays, or a slash command he typed;
+     rule   in that turn, a hook's output, another skill's text, or the brief that started the thread or the helper names it;
      own    nothing named it: the thread chose it from the task.
    "Review this" that leads to merge-review is own: only naming the skill counts as asking. A one-word name ("quality") counts
-   only as /name, discipline:name, `name`, or on a line that says "skill", so ordinary words are not read as asks. */
+   only as /name, discipline:name, `name`, or on a line that says "skill", so ordinary words are not read as asks. A name inside
+   a path, URL or package ("docs/prototype", "@jhd/design-system") is not a name. */
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function names(text, skill) {
   const t = unescape(String(text || "")), n = esc(skill);
-  if (new RegExp(`(?:discipline:|/)${n}(?![\\w-])|\`${n}\``, "i").test(t)) return true;
-  if (skill.includes("-")) return new RegExp(`(?<![\\w-])${n}(?![\\w-])`, "i").test(t);
-  return t.split("\n").some((l) => /skill/i.test(l) && new RegExp(`(?<![\\w-])${n}(?![\\w-])`, "i").test(l));
+  const word = `(?<![\\w./@:-])${n}(?![\\w/-])`;
+  if (new RegExp(`(?<![\\w.@-])discipline:${n}(?![\\w/-])|(?<![\\w./@:-])/${n}(?![\\w/-])|\`${n}\``, "i").test(t)) return true;
+  if (skill.includes("-")) return new RegExp(word, "i").test(t);
+  return t.split("\n").some((l) => /skill/i.test(l) && new RegExp(word, "i").test(l));
 }
 /* His words in one prompt entry, and the rest of it (a relay note, a brief, the session context). */
 export function splitPrompt(text) {
@@ -120,10 +123,11 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
       if (isPrompt && f === path) prompts.push(e.timestamp || "");
       if (isPrompt && (f === path || !turns.has(f))) {
         const body = text(e.message?.content), { his, rest } = splitPrompt(body);
-        turns.set(f, f === path ? { his, rule: rest } : { his: dispatched.get(body.trim()) || "", rule: body });
+        turns.set(f, f === path ? { his: his || turns.get(f)?.his || "", rule: rest } : { his: dispatched.get(body.trim()) || "", rule: body });
       }
       const turn = turns.get(f) || { his: "", rule: "" };
       if (a && /^hook/.test(String(a.type || ""))) turn.rule += "\n" + JSON.stringify(a);
+      if (e.isMeta && e.sourceToolUseID && /^Base directory for this skill/.test(text(e.message?.content).trimStart())) turn.rule += "\n" + text(e.message?.content);
       for (const p of parts(e)) {
         if (p?.type === "tool_use") {
           uses.push({ id: p.id, name: p.name || "", input: p.input || {}, at: e.timestamp || "", main: f === path });
@@ -148,7 +152,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
     }
 
   /* Plugin: loaded when its skills were offered; its version from the copy resolving the thread. */
-  const names = (listing?.names || []).filter((n) => String(n).startsWith("discipline:"));
+  const listed = (listing?.names || []).filter((n) => String(n).startsWith("discipline:"));
   const listingChars = String(listing?.content || "").split("\n").filter((l) => l.startsWith("- discipline:")).join("\n").length;
   let version = "";
   if (pluginRoot) try { version = JSON.parse(readFileSync(join(pluginRoot, ".claude-plugin", "plugin.json"), "utf8")).version || ""; } catch { /* unknown */ }
@@ -209,7 +213,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   });
 
   return {
-    session, plugin: { loaded: names.length > 0, version, skillsOffered: names.length },
+    session, plugin: { loaded: listed.length > 0, version, skillsOffered: listed.length },
     skills, hooksLogged: logged, hooks, blocks, blocksSeen: transcriptBlocks.length,
     asks, work: workOf(uses),
     context: { startTokens: startContext, pluginTokens: tokens(listingChars + style.length), listing: tokens(listingChars), style: tokens(style.length),

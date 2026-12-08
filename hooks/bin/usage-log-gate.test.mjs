@@ -290,3 +290,34 @@ test("a coordinator relay starts a turn: prompt and Stop hooks are due on it, an
   assert.deepEqual(f.asks.map((a) => a.id), ["cmsg_A", "cmsg_R1", "cmsg_R2"]);
   assert.deepEqual(f.skills.slice(1).map((s) => [s.skill, s.how]), [["design-craft", "own"], ["motion", "asked"]]);
 });
+
+test("his words hold until his next message: a wake or hand-back between his ask and the load keeps it asked", () => {
+  const { path } = transcript([
+    { type: "user", timestamp: "2026-12-07T09:00:00Z", message: { content: `<message from="human" trust="principal" id="cmsg_E">grill me on this with the grilling skill</message>` } },
+    { type: "user", isMeta: true, timestamp: "2026-12-07T09:01:00Z", message: { content: [{ type: "text", text: "Another Claude session sent a message:\n<agent-message>done</agent-message>" }] } },
+    use("g1", "Skill", { skill: "discipline:grilling" }), result("g1", "body"),
+    { type: "user", timestamp: "2026-12-07T09:05:00Z", message: { content: `<message from="human" trust="principal" id="cmsg_F">thanks, next</message>` } },
+    use("g2", "Skill", { skill: "discipline:grilling" }), result("g2", "body"),
+  ]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.deepEqual(f.skills.slice(1).map((s) => [s.skill, s.how]), [["grilling", "asked"], ["grilling", "own"]]);
+});
+
+test("a skill another skill's text names is rule", () => {
+  const { path } = transcript([
+    use("k1", "Skill", { skill: "discipline:merge-review" }), result("k1", "Launching skill: merge-review"),
+    { type: "user", isMeta: true, sourceToolUseID: "k1", timestamp: "2026-12-07T08:02:00Z", message: { content: [{ type: "text", text: "Base directory for this skill: /x\nLoad verify-finding for each finding." }] } },
+    use("k2", "Skill", { skill: "discipline:verify-finding" }), result("k2", "body"),
+  ]);
+  const f = usageFacts(path, { hooksJson, hookLog: fullLog() });
+  assert.deepEqual(f.skills.slice(1).map((s) => [s.skill, s.how]), [["merge-review", "own"], ["verify-finding", "rule"]]);
+});
+
+test("a name inside a path, URL or package is not a name", () => {
+  assert.equal(names("see https://example.com/docs/prototype", "prototype"), false);
+  assert.equal(names("install @jhd/design-system", "design-system"), false);
+  assert.equal(names("skills/design-system/SKILL.md", "design-system"), false);
+  assert.equal(names("run /prototype", "prototype"), true);
+  assert.equal(names("(/grilling) please", "grilling"), true);
+  assert.equal(names("use discipline:design-system", "design-system"), true);
+});
