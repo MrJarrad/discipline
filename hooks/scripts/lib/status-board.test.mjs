@@ -30,26 +30,26 @@ test("an open row with no card gets one, in the column its status names", () => 
   const v = vault({ backlog: "| DISC-10 | Open thing. More words | d | open |\n| DISC-11 | Waiting one | d | waiting on operator |\n| DISC-12 | Flying | d | in flight (discipline #9) |\n| DISC-13 | An idea | d | idea |\n" });
   const p = boardPlan({ vault: v, prefixes: ["DISC"], cards: [], now: "T" });
   assert.deepEqual(p.added, ["DISC-10", "DISC-11", "DISC-12", "DISC-13"]);
-  const by = Object.fromEntries(p.writes.map((w) => [w.doc_id, w]));
+  const by = Object.fromEntries(p.writes.map((w) => [w.path.split("/")[1], w]));
   assert.equal(by["DISC-10"].op, "set");
   assert.equal(by["DISC-10"].data.title, "Open thing");
   assert.deepEqual([by["DISC-10"].data.status, by["DISC-11"].data.status, by["DISC-12"].data.status, by["DISC-13"].data.status], ["backlog", "review", "progress", "idea"]);
   assert.equal(by["DISC-11"].data.assignee, "Jarrad");
-  assert.equal(by["DISC-10"].if_version, undefined, "a create carries no pin");
-  assert.equal(p.writes.some((w) => w.doc_id === "DISC-1"), false, "a closed row with no card is not added");
+  assert.equal(by["DISC-10"].ifVersion, undefined, "a create carries no pin");
+  assert.equal(p.writes.some((w) => w.path.split("/")[1] === "DISC-1"), false, "a closed row with no card is not added");
 });
 test("a card whose row closed moves to done, pinned to the version read; a review card with a look is listed, not moved", () => {
   const v = vault();
   const p = boardPlan({ vault: v, prefixes: ["DISC"], cards: [card("DISC-1", { status: "progress" }, 4), card("DISC-2", { status: "review", lookUrl: "https://x" })] });
   assert.deepEqual(p.toDone, ["DISC-1"]);
-  assert.deepEqual(p.writes.map((w) => [w.op, w.doc_id, w.data.status, w.if_version]), [["update", "DISC-1", "done", 4]]);
+  assert.deepEqual(p.writes.map((w) => [w.op, w.path.split("/")[1], w.data.status, w.ifVersion]), [["update", "DISC-1", "done", 4]]);
   assert.deepEqual(p.lookPending, ["DISC-2"]);
 });
 test("an open queue ask is in review with Jarrad; a card he moved to done while the ask is open is listed as answered", () => {
   const v = vault({ queue: "| DISC-20 | Pick the hero | | | |\n| DISC-21 | Pick the font | | | |\n| DISC-22 | ~~Old ask~~ answered | | | |\n" });
   const p = boardPlan({ vault: v, prefixes: ["DISC"], cards: [card("DISC-20", { status: "backlog" }), card("DISC-21", { status: "done" }), card("DISC-22", { status: "review" })] });
   assert.deepEqual(p.toReview, ["DISC-20"]);
-  assert.equal(p.writes.find((w) => w.doc_id === "DISC-20").data.assignee, "Jarrad");
+  assert.equal(p.writes.find((w) => w.path.split("/")[1] === "DISC-20").data.assignee, "Jarrad");
   assert.deepEqual(p.answered, ["DISC-21"]);
   assert.deepEqual(p.toDone, ["DISC-22"], "a struck queue ask with no backlog row is closed");
 });
@@ -58,12 +58,12 @@ test("a row in flight lifts its card out of backlog; a card for a row no file ho
   const p = boardPlan({ vault: v, prefixes: ["DISC"], cards: [card("DISC-12", { status: "backlog" }), card("DISC-99", { status: "progress" }), card("PF-1", { status: "progress" })] });
   assert.deepEqual(p.toProgress, ["DISC-12"]);
   assert.deepEqual(p.unknown, ["DISC-99"]);
-  assert.equal(p.writes.some((w) => w.doc_id === "PF-1"), false, "a card of another project is left alone");
+  assert.equal(p.writes.some((w) => w.path.split("/")[1] === "PF-1"), false, "a card of another project is left alone");
 });
 test("--set writes column, assignee and line together; done needs a line; a row with no card is created", () => {
   const v = vault({ backlog: "| DISC-10 | Open thing | d | open |\n" });
   const p = boardPlan({ vault: v, prefixes: ["DISC"], cards: [card("DISC-10", { status: "backlog" }, 3)], set: { "DISC-10": { state: "claude", line: "building" } }, now: "T" });
-  assert.deepEqual(p.writes, [{ op: "update", collection: "cards", doc_id: "DISC-10", data: { status: "progress", assignee: "Claude", line: "building", moved: "T" }, if_version: 3 }]);
+  assert.deepEqual(p.writes, [{ op: "update", path: "cards/DISC-10", data: { status: "progress", assignee: "Claude", line: "building", moved: "T" }, ifVersion: 3 }]);
   assert.throws(() => boardPlan({ vault: v, prefixes: ["DISC"], cards: [], set: { "DISC-10": { state: "done" } } }), /needs --line/);
   assert.equal(boardPlan({ vault: v, prefixes: ["DISC"], cards: [], set: { "DISC-10": { state: "ready" } } }).writes[0].op, "set");
 });
@@ -75,8 +75,8 @@ test("a brief goal missing from the goals collection is added; a re-worded one a
   assert.equal(list.length, 3);
   const p = boardPlan({ vault: v, prefixes: ["DISC"], cards: [], goals, briefGoalList: list });
   assert.deepEqual(p.goalsAdded, ["Ship the board checks", "House design system: needs a goal"]);
-  const g = p.writes.filter((w) => w.collection === "goals");
-  assert.deepEqual(g.map((w) => [w.doc_id, w.data.kind]), [["g2", "unmeasured"], ["g3", "unset"]]);
+  const g = p.writes.filter((w) => w.path.startsWith("goals/"));
+  assert.deepEqual(g.map((w) => [w.path.split("/")[1], w.data.kind]), [["g2", "unmeasured"], ["g3", "unset"]]);
   assert.equal(boardPlan({ vault: v, prefixes: ["DISC"], cards: [], goals: null, briefGoalList: list }).writes.length, 0, "goals are only checked when a goals read is given");
 });
 test("parseBoardRead takes the tool's text, a JSON array of documents, or plain cards", () => {
@@ -87,7 +87,9 @@ test("parseBoardRead takes the tool's text, a JSON array of documents, or plain 
 });
 test("registryBoards reads each board link from the registry table", () => {
   const v = vault({ registry: "# r\n\n**Master:** https://claude.ai/artifact/MASTER\n\n| Project | Board | Comment task | State |\n|---|---|---|---|\n| Discipline | https://claude.ai/artifact/BoardDisc1 | t | ok |\n| Canvas | not created | none | x |\n" });
-  assert.deepEqual(registryBoards(v), [{ project: "Discipline", url: "https://claude.ai/artifact/BoardDisc1", id: "BoardDisc1" }]);
+  assert.deepEqual(registryBoards(v), [{ project: "Discipline", url: "https://claude.ai/artifact/BoardDisc1", id: "BoardDisc1", slug: null, prefixes: [] }]);
+  const held = vault({ registry: "| Project | Board | Holds |\n|---|---|---|\n| Discipline | https://claude.ai/artifact/B1 | DISC, HT |\n" });
+  assert.deepEqual(registryBoards(held)[0].prefixes, ["DISC", "HT"]);
   assert.deepEqual(registryBoards(mkdtempSync(join(tmpdir(), "none-"))), []);
 });
 test("boardLayoutIssue names the wanted writes, passes a board in step, and fails open on junk", () => {

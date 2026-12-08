@@ -31,7 +31,7 @@ Every project has one. A new product gets it in `new-product` step 4; any other 
 
 ## Keeping a board current
 
-After any row change: read the board's `cards` (ArtifactData list, no out_dir; add a `goals` read when goals changed), run `status-layout.mjs --vault <vault> --projects <PFX,...> --board-json <the read>` (`--goals-json`, `--set ROW=state --line ROW=text`), send each of its `batches` (at most 50 writes) as one ArtifactData batch (updates are pinned to the versions read), then list the cards again. The Stop hook judges that last whole list: a board write with no read after it, or one the plan still wants writes for, is refused. `answered` cards are banked like chat answers; `lookPending` closes on his yes; `unknown` means pull the vault.
+After any row change: list the board's `cards` (db_list, limit 1000; add a `goals` read when goals changed), run `status-layout.mjs --vault <vault> --projects <PFX,...> --board-json <the read>` (`--goals-json`, `--set ROW=state --line ROW=text`), send each of its `batches` as one db_write call (the ops come ready, pinned to the versions read), then list the cards again. `board-stop.mjs` holds a turn that changed rows (a backlog or queue edit, `row-add`, `thread-end`) until a read of that board after the change is in step; the board for a prefix is the registry row whose Holds column names it. `answered` cards are banked like chat answers; `lookPending` closes on his yes; `unknown` means pull the vault.
 
 ## Ideas and promotion
 

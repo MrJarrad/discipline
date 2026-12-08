@@ -43,7 +43,7 @@ const fullLog = () => [
   run("typecheck-marker", "t4", "pass", "PostToolUse"),
   run("preview-link-gate", "t5", "pass"), run("unready-ask-gate", "t5", "pass"), run("open-asks", "t5", "pass", "PostToolUse"),
   run("plugin-freshness", "", "pass", "SessionStart"), run("plugin-freshness", "", "pass", "UserPromptSubmit"), run("open-asks", "", "pass", "UserPromptSubmit"),
-  run("board-missing", "", "pass", "UserPromptSubmit"), run("plan-stop", "", "pass", "Stop"), run("open-asks", "", "pass", "Stop"),
+  run("board-missing", "", "pass", "UserPromptSubmit"), run("plan-stop", "", "pass", "Stop"), run("board-stop", "", "pass", "Stop"), run("open-asks", "", "pass", "Stop"),
 ];
 
 test("hooks.json's hooks are all read, with their event and matcher", () => {
