@@ -127,6 +127,7 @@ test("a row that disagrees is named; two holds let the resolve through; unresolv
   const want = { session: "s", skills: [1], blocks: [], plugin: { loaded: true } };
   assert.match(mismatch({ ...want, skills: [] }, want), /skills/);
   assert.equal(mismatch(want, want), "");
+  assert.match(mismatch({ ...want, projectId: "" }, { ...want, projectId: "chan_x" }), /projectId/, "a row without the project id would fall back to the name the thread started with");
   const held = (n) => Array.from({ length: n }, (_, i) => [
     JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: `r${i}`, name: "mcp__hearthbot__set_thread_resolved", input: { resolved: true } }] } }),
     JSON.stringify(result(`r${i}`, "usage-log-gate: no row was written", true)),

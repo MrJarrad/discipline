@@ -67,6 +67,7 @@ export function mismatch(row, want) {
   if (!row) return "no row was written";
   const off = [];
   if (row.session !== want.session) off.push("session");
+  if ((row.projectId || "") !== (want.projectId || "")) off.push("projectId");
   if ((row.skills || []).length !== want.skills.length) off.push("skills");
   if ((row.blocks || []).length !== want.blocks.length) off.push("blocks");
   if (Boolean(row.plugin?.loaded) !== want.plugin.loaded) off.push("plugin");

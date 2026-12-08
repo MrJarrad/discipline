@@ -175,11 +175,17 @@ window.DP = (() => {
   /* The vault's project list (CLAUDE.md, Projects); a project seen in the rows but not here is added after them. */
   const PROJECTS = ['Discipline', 'Portfolio', 'Canvas', 'Squish', 'Capture', 'Ideas'];
   const inScope = (project) => (r) => !project || (r.project || 'Unknown') === project;
-  /* A row keeps the project name it was logged under; its id stays when a project is renamed (JHD became Portfolio on 30 Nov),
-     so each id is shown under the name of its newest row. Rows from before ids were logged keep their own name. */
+  /* A row keeps the project name its thread started under; its id stays when a project is renamed (JHD became Portfolio on 30 Nov),
+     so each id is shown under the newest name that is still a current project, or under its newest name when none is. A thread
+     begun before a rename resolves later than threads begun after it, so newest alone would bring the old name back.
+     Rows from before ids were logged keep their own name. */
   const named = (threads) => {
     const rows = threads.map(norm), now = new Map();
-    for (const r of rows.slice().sort((a, b) => d3.ascending(a.at || a.date || '', b.at || b.date || ''))) if (r.projectId && r.project) now.set(r.projectId, r.project);
+    for (const r of rows.slice().sort((a, b) => d3.ascending(a.at || a.date || '', b.at || b.date || ''))) {
+      if (!r.projectId || !r.project) continue;
+      const was = now.get(r.projectId);
+      if (!was || PROJECTS.includes(r.project) || !PROJECTS.includes(was)) now.set(r.projectId, r.project);
+    }
     return rows.map((r) => (now.has(r.projectId) ? { ...r, project: now.get(r.projectId) } : r));
   };
   const recent = (threads, project = '', days = 30) => named(threads).filter((r) => r.date && r.date >= since(days)).filter(inScope(project));
