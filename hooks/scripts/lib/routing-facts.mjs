@@ -61,7 +61,7 @@ export function transcriptFacts(path) {
   const msgs = usage([path, ...subs]);
   const main = msgs.filter((m) => !m.sidechain).map((m) => family(m.model));
   const models = main.filter((f, i) => f !== main[i - 1]);
-  let project = "", thread = "", threadId = "";
+  let project = "", projectId = "", thread = "", threadId = "";
   const asks = new Set(), prs = new Map();
   for (const l of lines(path)) {
     const e = parse(l);
@@ -71,6 +71,7 @@ export function transcriptFacts(path) {
       ...content.filter((p) => p?.type === "text").map((p) => p.text)];
     for (const s of e.type === "user" || e.type === "queue-operation" ? strings : []) {
       project ||= s.match(/^Project: "([^"]+)" \(id:/m)?.[1] || "";
+      projectId ||= s.match(/^Project: "[^"]+" \(id: `?(chan_[A-Za-z0-9]+)/m)?.[1] || "";
       thread ||= s.match(/^Thread title: "([^"]+)"/m)?.[1] || "";
       threadId ||= s.match(/<thread ts="(cmsg_[A-Za-z0-9]+)"/)?.[1] || "";
       for (const m of s.matchAll(/<message\b([^>]*)>/g))
@@ -100,7 +101,7 @@ export function transcriptFacts(path) {
   }
   for (const { repo, number } of [...seen.values()].sort((a, b) => a.at.localeCompare(b.at))) prs.set(`${repo}#${number}`, { repo, number });
   const costUsd = Math.round(msgs.reduce((s, m) => s + costOf(m.model, m.usage), 0) * 100) / 100;
-  return { project: projectName(project), thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prLinks: [...prs.values()] };
+  return { project: projectName(project), projectId, thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, prLinks: [...prs.values()] };
 }
 
 /* merge: no rounds on the pull requests this thread opened. A PR is the thread's when its body carries the thread's own
