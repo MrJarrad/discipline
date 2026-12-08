@@ -112,6 +112,7 @@ test("a resolve with no row is held with the exact row to write, then passes onc
   assert.match(why, new RegExp(`${ROWS}/2026-12-07-${THREAD}`));
   const data = JSON.parse(why.match(/data: (\{.*\})\}\]/)[1]);
   assert.equal(data.project, "Portfolio");
+  assert.equal(data.projectId, "chan_x", "the id stays when the project is renamed; the page names each id by its newest row");
   assert.equal(data.thread, "Fix Safari export button");
   assert.equal(data.blocks.length, 1);
   const written = [

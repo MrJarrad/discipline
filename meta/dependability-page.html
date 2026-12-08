@@ -175,14 +175,21 @@ window.DP = (() => {
   /* The vault's project list (CLAUDE.md, Projects); a project seen in the rows but not here is added after them. */
   const PROJECTS = ['Discipline', 'Portfolio', 'Canvas', 'Squish', 'Capture', 'Ideas'];
   const inScope = (project) => (r) => !project || (r.project || 'Unknown') === project;
-  const recent = (threads, project = '', days = 30) => threads.map(norm).filter((r) => r.date && r.date >= since(days)).filter(inScope(project));
+  /* A row keeps the project name it was logged under; its id stays when a project is renamed (JHD became Portfolio on 30 Nov),
+     so each id is shown under the name of its newest row. Rows from before ids were logged keep their own name. */
+  const named = (threads) => {
+    const rows = threads.map(norm), now = new Map();
+    for (const r of rows.slice().sort((a, b) => d3.ascending(a.at || a.date || '', b.at || b.date || ''))) if (r.projectId && r.project) now.set(r.projectId, r.project);
+    return rows.map((r) => (now.has(r.projectId) ? { ...r, project: now.get(r.projectId) } : r));
+  };
+  const recent = (threads, project = '', days = 30) => named(threads).filter((r) => r.date && r.date >= since(days)).filter(inScope(project));
   const vparts = (v) => String(v || '').split('.').map((x) => parseInt(x, 10) || 0);
   const byVersion = (a, b) => { const x = vparts(a), y = vparts(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
   const latest = (catalog) => (catalog || []).slice().sort((a, b) => d3.descending(a.at || '', b.at || ''))[0] || null;
   const pct = (x) => (x == null || isNaN(x) ? '—' : d3.format('.0%')(x));
   const num = (x) => (x == null || isNaN(x) ? '—' : d3.format(',')(Math.round(x)));
   const missedSkills = (r) => list(r.judged?.missed).map((m) => m.skill);
-  return { obj, list, norm, recent, latest, pct, num, since, missedSkills, PROJECTS, inScope, byVersion };
+  return { obj, list, norm, named, recent, latest, pct, num, since, missedSkills, PROJECTS, inScope, byVersion };
 })();
 
 dash.calc('summary', {
@@ -316,7 +323,7 @@ dash.calc('by_project', {
 
 dash.calc('recent', {
   inputs: ['threads'], title: 'Latest threads', description: 'The 30 most recent rows: skills loaded, blocks, hook runs missed and skills the weekly review judged missed.',
-  fn: (threads) => threads.map(DP.norm).filter(DP.inScope(dash.params().project || '')).sort((a, b) => d3.descending(a.at || a.date, b.at || b.date)).slice(0, 30).map((r) => ({
+  fn: (threads) => DP.named(threads).filter(DP.inScope(dash.params().project || '')).sort((a, b) => d3.descending(a.at || a.date, b.at || b.date)).slice(0, 30).map((r) => ({
     date: r.date, project: r.project || '', thread: r.thread || r.session || '', skills: [...new Set(r.skills.filter((s) => s.loaded).map((s) => s.skill))].join(', ') || 'none',
     blocks: r.blocks.length, hookMisses: r.hooksLogged ? d3.sum(Object.values(r.hooks), (h) => +h.missed || 0) : null,
     missed: r.judged ? DP.missedSkills(r).join(', ') || 'none' : 'not judged yet',
