@@ -29,7 +29,8 @@ const OPERATOR = "Jarrad";
 const ARTIFACT = /https:\/\/claude\.ai\/artifact\/([A-Za-z0-9_-]+)/;
 
 /* The boards the vault lists: one per row of fleet/status-board-registry.md's table whose Board cell is an artifact link. Empty when the vault has none.
-   DISC-465: the table's Holds column names the row prefixes each board shows (comma or space separated), so a row change finds its board. */
+   DISC-465: the table's Holds column names the row prefixes each board shows (comma or space separated), so a row change finds its board;
+   the Board cell may carry "(slug <uuid>)", the id a db_list read reports. */
 export function registryBoards(vault) {
   let text;
   try { text = readFileSync(join(vault, "fleet", "status-board-registry.md"), "utf8"); } catch { return []; }
@@ -39,7 +40,7 @@ export function registryBoards(vault) {
     const c = line.split("|").slice(1, -1).map((x) => x.trim());
     if (c[0] === "Project") { holds = c.findIndex((x) => /^holds$/i.test(x)); continue; }
     const m = c.length >= 2 ? ARTIFACT.exec(c[1]) : null;
-    if (m) out.push({ project: c[0], url: m[0], id: m[1], prefixes: holds >= 0 ? (c[holds] || "").match(/[A-Z]{2,4}/g) ?? [] : [] });
+    if (m) out.push({ project: c[0], url: m[0], id: m[1], slug: /\(slug ([0-9a-f-]{36})\)/.exec(c[1])?.[1] ?? null, prefixes: holds >= 0 ? (c[holds] || "").match(/[A-Z]{2,4}/g) ?? [] : [] });
   }
   return out;
 }

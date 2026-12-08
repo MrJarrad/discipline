@@ -12,7 +12,8 @@ const hook = fileURLToPath(new URL("./board-stop.mjs", import.meta.url));
 const FM = (px, kind) => `---\nname: x\nkind: ${kind}\nprefix: ${px}\n---\n`;
 const HEAD = "| # | Item | Raised | Status |\n| - | --- | --- | --- |\n";
 const BOARD = "https://claude.ai/artifact/BoardDisc1";
-const REGISTRY = `# r\n\n| Project | Board | Comment task | Holds | State |\n|---|---|---|---|---|\n| Discipline | ${BOARD} | t | DISC | ok |\n| Canvas | not created | none | CV | x |\n`;
+const UUID = "b32875ce-3e3c-4967-904e-dd9142ad24b1";
+const REGISTRY = `# r\n\n| Project | Board | Comment task | Holds | State |\n|---|---|---|---|---|\n| Discipline | ${BOARD} (slug ${UUID}) | t | DISC | ok |\n| Canvas | not created | none | CV | x |\n`;
 
 function vault({ backlog = "| DISC-10 | Open thing | d | open |\n", registry = REGISTRY } = {}) {
   const v = mkdtempSync(join(tmpdir(), "bs-"));
@@ -25,7 +26,7 @@ function vault({ backlog = "| DISC-10 | Open thing | d | open |\n", registry = R
 }
 
 const WAKE = '<wake reason="mention"><message>go</message></wake>';
-const user = (text) => ({ type: "user", message: { content: text } });
+const user = (text, timestamp = new Date(Date.now() - 3600e3).toISOString()) => ({ type: "user", timestamp, message: { content: text } });
 const said = (text) => ({ type: "assistant", message: { content: [{ type: "text", text }] } });
 let n = 0;
 const call = (name, input, out = "ok") => { const id = `t${++n}`; return [
@@ -97,14 +98,24 @@ test("silent when nothing changed rows, when only another file changed, when the
   const v = vault();
   assert.equal(run([user(WAKE), said("hi")]), null);
   assert.equal(run([user(WAKE), ...edit(v, "projects/jhd-discipline/jhd-discipline-brief.md"), said("ok")]), null);
-  assert.equal(run([user(WAKE), ...call("Bash", { command: `grep -n DISC ${v}/projects/jhd-discipline/jhd-discipline-backlog.md 2>/dev/null` }), said("ok")]), null, "a read of a backlog is not a change");
+  assert.equal(run([user(WAKE, new Date(Date.now() + 60e3).toISOString()), ...call("Bash", { command: `grep -n DISC ${v}/projects/jhd-discipline/jhd-discipline-backlog.md 2>/dev/null` }), said("ok")]), null, "a read of a backlog is not a change");
   assert.equal(run([user(WAKE), ...edit(v, "projects/canvas/canvas-backlog.md"), said("ok")]), null, "no board for CV: board-missing owns that");
   assert.equal(run([user(WAKE), ...edit(v), said("x"), user(WAKE), said("later")]), null, "only this turn's changes are judged");
 });
 
-test("a shell write to a backlog counts as a change", () => {
+test("a shell command counts as a row change only when the file it names changed this turn", () => {
+  const v = vault(), file = join(v, "projects/jhd-discipline/jhd-discipline-backlog.md");
+  const later = new Date(Date.now() + 60e3).toISOString();
+  const shell = (command, ts) => [user(WAKE, ts), ...call("Bash", { command }), said("ok")];
+  assert.equal(run(shell(`cd ${v} && sed -i 's/open/done/' projects/jhd-discipline/jhd-discipline-backlog.md`))?.decision, "block", "written after the turn began");
+  assert.equal(run(shell(`python3 - <<'X'\nopen("${file}","w")\nX`))?.decision, "block", "a script that writes it counts");
+  for (const cmd of [`grep x ${file} | tee /tmp/x`, `cp ${file} /tmp/`, `python3 s.py ${file}`, `node -e 1 && grep x ${file}`])
+    assert.equal(run(shell(cmd, later)), null, `${cmd}: the file did not change this turn`);
+});
+
+test("a read by the board's slug (the UUID db_list reports) counts as its read-back", () => {
   const v = vault();
-  assert.equal(run([user(WAKE), ...call("Bash", { command: `cd ${v} && sed -i 's/open/done/' projects/jhd-discipline/jhd-discipline-backlog.md` }), said("ok")])?.decision, "block");
+  assert.equal(run([user(WAKE), ...edit(v), ...readBack(inStep, UUID), said("done")]), null);
 });
 
 test("hooks.json runs board-stop on Stop", async () => {

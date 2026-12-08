@@ -87,7 +87,7 @@ test("parseBoardRead takes the tool's text, a JSON array of documents, or plain 
 });
 test("registryBoards reads each board link from the registry table", () => {
   const v = vault({ registry: "# r\n\n**Master:** https://claude.ai/artifact/MASTER\n\n| Project | Board | Comment task | State |\n|---|---|---|---|\n| Discipline | https://claude.ai/artifact/BoardDisc1 | t | ok |\n| Canvas | not created | none | x |\n" });
-  assert.deepEqual(registryBoards(v), [{ project: "Discipline", url: "https://claude.ai/artifact/BoardDisc1", id: "BoardDisc1", prefixes: [] }]);
+  assert.deepEqual(registryBoards(v), [{ project: "Discipline", url: "https://claude.ai/artifact/BoardDisc1", id: "BoardDisc1", slug: null, prefixes: [] }]);
   const held = vault({ registry: "| Project | Board | Holds |\n|---|---|---|\n| Discipline | https://claude.ai/artifact/B1 | DISC, HT |\n" });
   assert.deepEqual(registryBoards(held)[0].prefixes, ["DISC", "HT"]);
   assert.deepEqual(registryBoards(mkdtempSync(join(tmpdir(), "none-"))), []);
