@@ -66,7 +66,7 @@ table gives its job (Jarrad's standing instruction in every project's instructio
 (the switch). Every thread logs one row to the Model Routing page when it resolves:
 `routing-log-gate.mjs` works out its model, cost and outcome from the transcript and
 its PRs' review verdicts, and the thread adds only its job. A Monday review turns the log
-into table changes and logs the coordinators from their session records:
+into findings, each ending in a fix, a card or evidence (coordinators are not logged):
 [references/OUTCOME-LOG.md](references/OUTCOME-LOG.md).
 
 ## Escalation rule

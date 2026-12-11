@@ -5,7 +5,7 @@
    Jarrad's standing instruction in every project's instructions). A start with no model, or a word that is not a model, is
    held once with the table; the same start again within the hour goes through, so a refused model never strands the work. Scheduled tasks
    that start fresh threads cannot carry a model at all (create_trigger has none and update_trigger refuses them), so their
-   runs take the project default (OUTCOME-LOG.md § Scheduled tasks).
+   runs take the project default (skills/model-routing/references/OUTCOME-LOG.md, the "Scheduled tasks" paragraph of § Pick the thread's model when the thread starts).
    DISC-470 (11 Dec retrospective: design and motion builds loaded none of their skills; a skill a brief names loads, one it
    leaves out does not): the start must also carry a `Skills:` line naming the skills the job loads before its first tool,
    or `Skills: none`. A start missing either is held once, naming both.
