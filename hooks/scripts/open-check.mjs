@@ -68,6 +68,48 @@ function look(el) {
   return { outline: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow, border: cs.borderColor + cs.borderWidth, background: cs.backgroundColor, text: cs.textDecorationLine + cs.color };
 }
 
+export const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])";
+
+/* Runs in the page after a Tab: the focused element, whether it shows focus, and whether anything
+   on top of it hides it whole (WCAG 2.4.11: checked at its centre and four inset corners). */
+function stop(lookSrc) {
+  const look = new Function(`return (${lookSrc})`)();
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) return null;
+  if (!window.__ids.has(el)) window.__ids.set(el, window.__ids.size);
+  const was = window.__before.get(el), now = look(el);
+  const shown = now.outline || (was && (now.shadow !== was.shadow || now.border !== was.border || now.background !== was.background || now.text !== was.text));
+  const r = el.getBoundingClientRect(), ix = Math.min(4, r.width / 4), iy = Math.min(4, r.height / 4);
+  const points = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + ix, r.y + iy], [r.right - ix, r.y + iy], [r.x + ix, r.bottom - iy], [r.right - ix, r.bottom - iy]]
+    .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
+  const covered = (x, y) => { const top = document.elementFromPoint(x, y); return top && top !== el && !el.contains(top) && !top.contains(el); };
+  const obscured = r.width < 1 || r.height < 1 || points.length === 0 || points.every(([x, y]) => covered(x, y));
+  return { id: window.__ids.get(el), shown: Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
+}
+
+/* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
+   unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stops
+   moving (a trap), or the limit is reached. Returns { focusable, stops, trapped, finished }. */
+export async function tabWalk(page, limit) {
+  const focusable = await page.evaluate(([lookSrc, sel]) => {
+    const look = new Function(`return (${lookSrc})`)();
+    window.__ids = new Map();
+    window.__before = new Map([...document.querySelectorAll(sel)].map((el) => [el, look(el)]));
+    return window.__before.size;
+  }, [look.toString(), FOCUSABLE]);
+  const stops = [];
+  let trapped = false, finished = false;
+  for (let i = 0; i < Math.min(focusable, limit) + 1; i++) {
+    await page.keyboard.press("Tab");
+    const s = await page.evaluate(stop, look.toString());
+    if (!s) { finished = stops.length > 0; if (finished) break; continue; }
+    if (stops.length && s.id === stops[stops.length - 1].id) { trapped = true; break; }
+    if (stops.length && s.id === stops[0].id) { finished = true; break; }
+    stops.push(s);
+  }
+  return { focusable, stops, trapped, finished };
+}
+
 export async function check(target, { widths = [390, 1440], chromium } = {}) {
   const url = /^https?:\/\//.test(target) ? target : pathToFileURL(resolve(target)).href;
   if (url.startsWith("file:") && !existsSync(resolve(target))) throw new Error(`no file at ${target}`);
@@ -96,26 +138,10 @@ export async function check(target, { widths = [390, 1440], chromium } = {}) {
       if (perf.bytes > LIMITS.bytes) add("weight", width, `the page transfers ${(perf.bytes / 1048576).toFixed(1)} MB; the limit is 2 MB`);
       if (perf.cls > LIMITS.cls) add("weight", width, `layout shifts by ${perf.cls.toFixed(2)} while loading; the limit is 0.1`);
 
-      // Focus: remember each focusable element's unfocused look, then Tab through and compare.
-      const before = await page.evaluate((lookSrc) => {
-        const look = new Function(`return (${lookSrc})`)();
-        window.__before = new Map([...document.querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])")].map((el) => [el, look(el)]));
-        return window.__before.size;
-      }, look.toString());
-      let bare = [];
-      for (let i = 0; i < Math.min(before, LIMITS.tabStops); i++) {
-        await page.keyboard.press("Tab");
-        const r = await page.evaluate((lookSrc) => {
-          const look = new Function(`return (${lookSrc})`)();
-          const el = document.activeElement;
-          if (!el || el === document.body) return null;
-          const was = window.__before.get(el), now = look(el);
-          const shown = now.outline || (was && (now.shadow !== was.shadow || now.border !== was.border || now.background !== was.background || now.text !== was.text));
-          return { shown: Boolean(shown), name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
-        }, look.toString());
-        if (r && !r.shown) bare.push(r.name);
-      }
-      bare = [...new Set(bare)];
+      // Focus: Tab through and compare each stop's look with how it looked unfocused.
+      const walk = await tabWalk(page, LIMITS.tabStops);
+      const bare = [...new Set(walk.stops.filter((s) => !s.shown).map((s) => s.name))];
+      const before = walk.focusable;
       if (bare.length) add("focus", width, `${bare.length} element(s) show no focus indicator when reached with Tab: ${bare.slice(0, 5).join(", ")}`);
       numbers[width] = { rawColours: p.raw, namedValues: p.named, bytes: perf.bytes, cls: Number(perf.cls.toFixed(3)), tabStops: before };
       await page.close();

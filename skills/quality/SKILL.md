@@ -15,7 +15,7 @@ whole job, because the coordinator deliberately delegates it to you.
 ## Floor by medium
 
 Apply the bar appropriately to the material: product UI (quality, consistency, stability,
-**can-use-it as implementation** — keyboard/semantics/contrast where there is a surface);
+**can-use-it as implementation** — `markup-standard`'s accessibility pass where there is a surface);
 plugin/skills/docs (same ideas — law testable, token+rule, graph/findable); code (verify,
 craft, minimal-sufficient). **Standing merge gate does not score visual taste** (UI
 appearance, feel) — explicit **design-review** owns experience judgment. Named skills load

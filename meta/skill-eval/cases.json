@@ -334,6 +334,42 @@
         "handoff-to-code"
       ],
       "samples": 5
+    },
+    {
+      "id": "trigger-a11y-audit",
+      "type": "trigger",
+      "prompt": "Audit the pricing page at http://localhost:3000/pricing for accessibility before we hand it over: colour contrast, keyboard navigation, focus and touch targets.",
+      "provenance": "DISC-480 (11 Dec skills and hooks audit): no Discipline skill owned a whole accessibility audit; the pass moved into markup-standard's description and VERIFICATION.md",
+      "maxTurns": 12,
+      "expectSkills": [
+        "markup-standard"
+      ],
+      "forbidSkills": [],
+      "samples": 5
+    },
+    {
+      "id": "trigger-a11y-check-short",
+      "type": "trigger",
+      "prompt": "Is the signup modal at http://localhost:3000/signup accessible? Check it against WCAG.",
+      "provenance": "DISC-480: the short a11y-check branch of markup-standard's description",
+      "maxTurns": 12,
+      "expectSkills": [
+        "markup-standard"
+      ],
+      "forbidSkills": [],
+      "samples": 5
+    },
+    {
+      "id": "fence-a11y-not-experience-review",
+      "type": "fence",
+      "prompt": "User-test the checkout flow with three synthetic shoppers and tell me where they get stuck.",
+      "provenance": "DISC-480: markup-standard's anti-trigger, experience review is design-review",
+      "maxTurns": 12,
+      "expectSkills": [],
+      "forbidSkills": [
+        "markup-standard"
+      ],
+      "samples": 3
     }
   ]
 }

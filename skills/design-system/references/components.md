@@ -136,7 +136,8 @@ uniform (`disabled:pointer-events-none disabled:opacity-50`).
 ### Accessibility floor every component owes
 
 Radix gives focus management, keyboard nav, and ARIA for free — don't break it with
-a custom overlay or a `<div onClick>`. Beyond colour contrast (WCAG AA), owe:
+a custom overlay or a `<div onClick>`. `markup-standard`'s accessibility pass checks
+every component (contrast, keyboard, focus, targets); the system's own share is:
 
 - **Hit targets.** The house `icon` button is `size-8` (32px) and `sm` is `h-7`
   (28px) — both deliberately *below* WCAG 2.5.5's 44px, a dense-desktop density

@@ -1,9 +1,10 @@
 ---
 name: markup-standard
 description: >-
-  Use when writing or reviewing HTML or JSX that ships to a browser, or before
-  marking UI work done: semantic elements, landmarks, headings, link vs button,
-  alt text, Tailwind classes, titles, meta and share images.
+  Use when writing or reviewing HTML or JSX that ships to a browser, before
+  marking UI work done, or for an accessibility audit or a11y check (WCAG,
+  contrast, keyboard, focus, touch targets): semantics, headings, alt text,
+  Tailwind classes, titles and meta. Experience review is design-review.
 ---
 
 # Markup Standard
@@ -130,7 +131,7 @@ Every web build is checked for these — part of done. Wording is `brand-voice`'
 - **Noindex pages** stay out of the sitemap.
 
 Checklist and worked example: [META-CONTENT.md](references/META-CONTENT.md); check with
-VERIFICATION.md step 10.
+VERIFICATION.md § Markup pass, step 5.
 
 ## Class discipline (Tailwind)
 
@@ -141,7 +142,10 @@ no class soup standing in for a named part. Rules in full:
 
 ## Verification recipe
 
-Served markup is the artefact under test — not the JSX, not a screenshot. Check the
-**served** HTML for the landmark set, the heading outline, link-vs-button correctness, and
-alt text on every image, and cite what you read. The step-by-step recipe is
-[VERIFICATION.md](references/VERIFICATION.md).
+Served markup is the artefact under test — not the JSX, not a screenshot. Two passes, both cited
+as evidence: the **markup pass** (outline, landmarks, class discipline, head, meta content) and the
+**accessibility pass**, this skill's WCAG 2.2 AA audit. The accessibility pass runs on every route a
+UI change touches and is the whole audit when one is asked for: `hooks/scripts/a11y-check.mjs`
+measures contrast, keyboard reach, focus shown and not hidden, reflow, target size and reduced
+motion, and a by-hand table covers what a script cannot decide. Evidence is a row per criterion,
+never "looks accessible". The recipe is [VERIFICATION.md](references/VERIFICATION.md).

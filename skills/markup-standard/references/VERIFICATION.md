@@ -1,53 +1,70 @@
 # markup-standard — the verification recipe
 
-How served markup is actually checked, step by step. SKILL.md names the gate; this is the recipe.
+How served markup and its accessibility are checked, step by step. SKILL.md names the gate; this is the recipe.
+Served markup is the artefact under test: `curl` or drive the live dev server or a build preview at the exact
+URL, never the `.tsx` alone, because JSX intent and the rendered DOM diverge (conditional landmarks, composed
+slots, streaming markers). Every step resolves to a count, a boolean or a list; attach that output as
+evidence, per `quality`'s "verify before claiming."
 
-## Verification recipe
+## Markup pass
 
-Run this before claiming any markup change done — it's how the audit itself was
-produced, so it's reproducible by construction.
+1. **Outline.** Walk `<h1>`–`<h6>` in document order: exactly one `<h1>`, no level skipped, heading text
+   matches the page's real title and section labels.
+2. **Landmarks.** Count `<header>`, `<nav>`, `<main>`, `<footer>`: `header` ≤ 1, `main` == 1, `footer` == 1,
+   every `<nav>` beyond the first carries a distinct `aria-label`.
+3. **Class discipline** on every touched component: a Tailwind stack repeated verbatim across two or more
+   call sites in the diff moves to `@layer components` in this change; a visual recipe declared more than
+   once in inline `style` or CSS becomes one named class.
+4. **Head** on the touched route: title, description, OG/Twitter, canonical and JSON-LD present, and
+   route-specific when the route has its own identity.
+5. **Meta-content pass** — for every route (sitemap plus any noindex route), assert from the served HTML:
+   `<title>` present, unique, one pattern, about 60 characters at most; `meta description` present and
+   unique; one canonical; `og:image` and `twitter:image` return 200 as a 1200×630 image; every icon `<link>`
+   and the manifest resolve; every `<img>` carries `alt`; noindex routes are absent from the sitemap. Output
+   is a per-route table; a blank cell is a finding. Wording quality is `brand-voice`'s read.
 
-1. **Serve the real route, don't read the source component in isolation.** `curl` the
-   live dev server (or a build preview) for the exact URL — JSX intent and rendered DOM
-   diverge (conditional landmarks, composed slots, streaming markers). Read the served
-   HTML, not just the `.tsx`.
-2. **Extract the outline.** Parse the served HTML for `<h1>`–`<h6>` in document order
-   and confirm: exactly one `<h1>`, no level skipped between adjacent headings, heading
-   text matches the page's actual title/section labels. A short script (stdlib HTML
-   parser, or any DOM parser) walking headings in order is sufficient — this is what the
-   audit's own measurement script did.
-3. **Extract landmark counts.** Count `<header>`, `<nav>`, `<main>`, `<footer>` — confirm
-   `header`≤1, `main`==1, `footer`==1, every `<nav>` beyond the first carries a distinct
-   `aria-label`.
-4. **Run an axe pass** (`wcag2a`/`wcag2aa`/best-practice tags) against the live URL —
-   catches contrast, redundant-alt, heading-order, and landmark violations the manual
-   read might miss, and is independent confirmation rather than a duplicate check.
-5. **Spot-check class discipline** on any touched component: is a Tailwind stack
-   repeated verbatim across ≥2 call sites in the diff? If so, it should have moved to
-   the `@layer components` layer in this same change, not been left inline. Same check
-   for inline `style`/CSS declaration blocks: a visual recipe declared more than once
-   should be one named class applied by name, not repeated or inlined.
-6. **Read the `<head>`** on the touched route: title, description, OG/Twitter, canonical,
-   JSON-LD present and route-specific (not the shared default) when the route has its
-   own identity.
-7. **[Exceed tier] Validator-zero** — run `vnu-jar` (or the scoped `html-validate`
-   fallback above) against every route's served HTML; zero errors/warnings, or the run
-   isn't done.
-8. **[Exceed tier] APCA pass** — run the `apca-w3` + Playwright enumeration above
-   against every route; every text/background pair clears its threshold (Lc75 body /
-   Lc60 large), or the gap is on the operator-visible list, never silently shipped.
-9. **[Exceed tier] No-JS pass** — `curl` plus a Playwright `javaScriptEnabled: false`
-   context against every route; nav works, all text is present, every video has a
-   `poster`.
-10. **Meta-content pass** — for every route (from the sitemap plus any noindex
-    route), `curl` the served HTML and assert: `<title>` present, unique across
-    routes, matches the one pattern, at most about 60 characters; `meta description`
-    present and unique; exactly one canonical link; `og:image`
-    and `twitter:image` present and the image URL returns 200 as an image (1200×630);
-    every icon `<link>` and the manifest resolve; every `<img>` carries `alt`; noindex
-    routes are absent from the sitemap. Output is a per-route table; any blank cell is
-    a finding. Wording quality is `brand-voice`'s read, not this pass's.
+## Accessibility pass (WCAG 2.2 AA)
 
-None of these require a passing "vibe" read of the JSX — every check above resolves to
-a count, a boolean, or an axe violation list. Attach the actual output (outline list,
-landmark counts, axe result) as evidence, per `quality`'s "verify before claiming."
+This pass is the accessibility audit: run it on every route a UI change touches, and whole-site when asked
+for an audit. It has a measured half and a by-hand half; both go in the evidence.
+
+**Measured.** `node hooks/scripts/a11y-check.mjs <url> [--widths 320,1440]` (from the plugin root). It runs
+axe-core on the WCAG 2.0, 2.1 and 2.2 A and AA rules (contrast 1.4.3, alt text 1.1.1, names, roles and values
+4.1.2, target size 2.5.8 and the rest axe decides), checks reflow at 320px (1.4.10), walks the page with Tab
+(every visible control reached 2.1.1, no trap 2.1.2, focus shown at every stop 2.4.7, no stop hidden whole
+under a sticky bar or overlay 2.4.11), and checks two house rules: controls at least 44px at a phone width,
+nothing still animating under reduced motion. Exit 0 is clean; exit 1 lists each finding by its criterion;
+every `unmeasured` line (text over an image or gradient) gets a by-hand contrast read.
+
+**Focus style.** The indicator every stop shows is the design system's one `focus-visible` pattern
+(`design-system` components.md § One focus-visible pattern), visible in forced-colours mode
+(`design-craft` TECHNICAL-DESIGN Law 2). An element built outside the house parts carries the same pattern,
+never the browser default.
+
+**By hand,** for what a script cannot decide; each item is checked on the touched surface or written
+"not present":
+
+| Criterion | Check |
+|---|---|
+| 1.4.11 Non-text contrast | Control borders, icons that carry meaning, and the focus indicator are 3:1 against what is next to them |
+| 1.4.4 / 1.4.12 Resize and spacing | At 200% zoom, and with WCAG text spacing applied, nothing is clipped or overlaps |
+| 2.4.3 Focus order | The Tab order the check printed follows the reading order; a dialog moves focus in, holds it, and returns it on close |
+| 2.5.7 Dragging | Every drag (a slider, a carousel, a hoverboard) also works with single clicks or keys |
+| 2.2.2 Pause, stop, hide | Motion or video that plays over 5 seconds on its own can be paused |
+| 1.2.x Media | Video with speech has captions; audio-only has a transcript |
+| 3.3.1, 3.3.2, 3.3.8 Forms | Every input has a visible label; an error names the field and the fix in text; sign-in needs no memory test |
+| Screen reader | One pass with VoiceOver over the touched flow: each control announces its name, role and state |
+
+**Evidence.** One table per route, a row per criterion: pass, finding (with the fix or its backlog row),
+or not present. "Looks accessible" is never a row.
+
+## Exceed tier
+
+Run when the brief names the Exceed tier ([ELEMENTS-AND-CLASSES.md](ELEMENTS-AND-CLASSES.md) § Exceed tier).
+
+- **Validator-zero** — `vnu-jar` (or the scoped `html-validate` fallback) on every route's served HTML:
+  zero errors and warnings.
+- **APCA pass** — `apca-w3` plus a Playwright enumeration on every route: every text and background pair
+  clears Lc75 body and Lc60 large, or the gap is on the operator-visible list.
+- **No-JS pass** — `curl` plus a Playwright `javaScriptEnabled: false` context on every route: nav works,
+  all text is present, every video has a `poster`.

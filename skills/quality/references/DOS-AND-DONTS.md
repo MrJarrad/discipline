@@ -10,7 +10,7 @@ observable behaviours that separate a best-in-class response from a mediocre one
 - **Recommend one concrete action.** If genuinely torn, still pick one and name the trade-off in a sentence.
 - **Lead with the goal in plain English**, give one concrete example, name one next step.
 - **Make the smallest sufficient change**; name what must never be cut.
-- **Score can-use-it as implementation** — keyboard, semantics, contrast on the path touched.
+- **Score can-use-it as implementation** — `markup-standard`'s accessibility pass on the path touched.
 
 ## Don't
 - **Don't claim done without evidence** — never "should work", "should be fine", "probably works".
