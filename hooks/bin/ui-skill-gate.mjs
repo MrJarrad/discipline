@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/* PreToolUse (Write|Edit|MultiEdit|Bash) — DISC-470 (11 Dec retrospective over 53 usage rows: design and motion builds loaded
+   none of the build skills; motion missed on 2 threads, design-craft on 3, markup-standard on 1, while merge-review, which a
+   hook asks for, loaded on every review). A thread whose first edit to UI or motion code arrives with the skill for that work
+   not loaded is held once, naming the skill; it loads it and makes the same call again.
+     markup a browser renders (.tsx .jsx .html .vue .svelte .astro .mdx)  -> design-craft, markup-standard
+     a stylesheet (.css .scss .sass .less)                                -> design-craft
+     code that moves: a motion-named path, or keyframes, transitions,
+     springs, requestAnimationFrame, an animation library in what it writes -> motion
+   A Bash call counts only when it writes to such a file (sed -i, perl -i, a redirect, tee, cp or mv onto it, or a script
+   that writes files). Tests, type declarations, node_modules and /tmp are not shipped UI. Each skill is held at most once a
+   thread (remembered in ~/.claude/ui-skill-gate.json by session), so a load that fails never strands the work.
+   Any read or parse error passes silently. */
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const TAG = "ui-skill-gate:";
+const MARKUP = /\.(tsx|jsx|html?|vue|svelte|astro|mdx)$/i;
+const STYLE = /\.(css|scss|sass|less)$/i;
+const CODE = /\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)$/i;
+const SKIP = /(^|\/)(node_modules|\.git|\.claude)\/|^\/tmp\/|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$|(^|\/)(__tests__|tests?)\//i;
+const MOTION_PATH = /(^|[\/._-])(motion|anim(ation|ations|ate|ates)?|transitions?|easing|springs?|keyframes?|tweens?|stagger)([\/._-]|$)/i;
+export const MOTION_CODE = /@keyframes|\b(transition|animation)(-[a-z-]+)?\s*[:=]|\b(transition|animation)(Duration|TimingFunction|Delay|Name)\b|requestAnimationFrame|cubic-bezier|\buse(Spring|Animate|AnimationFrame|Transition|ScrollTrigger)\b|framer-motion|motion\/react|\bgsap\b|\.animate\(|\bstagger\(/;
+const PATH_TOKEN = /[\w@~.\/-]+\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)\b/gi;
+const SCRIPT_WRITE = /write_text|writeFileSync|writeFile\(|open\([^)]*['"][wa]\+?['"]|\bgit\s+apply\b|\bpatch\s+-/;
+
+/* The files a shell command writes: the target of a redirect, tee, cp or mv; every file an in-place sed or perl names;
+   every file a script that writes files names (it cannot be told which it writes). Reads write nothing. */
+export function bashTargets(cmd) {
+  const out = [];
+  for (const seg of String(cmd).split(/&&|\|\||;|\n/)) {
+    for (const m of seg.matchAll(/(?:^|[^0-9&>])>>?\s*['"]?([\w@~.\/-]+)/g)) out.push(m[1]);
+    for (const m of seg.matchAll(/\btee\s+(?:-a\s+)?['"]?([\w@~.\/-]+)/g)) out.push(m[1]);
+    const words = seg.trim().split(/\s+/);
+    if (/^(cp|mv|install)$/.test(words[0]) && words.length > 2) out.push(words[words.length - 1].replace(/['"]/g, ""));
+    if (/\bsed\s+(-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i/.test(seg)) out.push(...(seg.match(PATH_TOKEN) || []));
+  }
+  if (SCRIPT_WRITE.test(cmd)) out.push(...(String(cmd).match(PATH_TOKEN) || []));
+  return [...new Set(out)];
+}
+
+/* What one tool call writes: [{ path, text }]. */
+export function writes(tool, input = {}) {
+  if (tool === "Write") return [{ path: input.file_path, text: input.content }];
+  if (tool === "Edit") return [{ path: input.file_path, text: input.new_string }];
+  if (tool === "MultiEdit") return [{ path: input.file_path, text: (input.edits || []).map((e) => e?.new_string || "").join("\n") }];
+  if (tool === "Bash") return bashTargets(input.command).map((path) => ({ path, text: String(input.command) }));
+  return [];
+}
+
+/* The skills a write calls for, in a stable order. */
+export function needed(list) {
+  const out = new Set();
+  for (const { path, text } of list) {
+    const p = String(path || "");
+    if (!p || SKIP.test(p) || !CODE.test(p)) continue;
+    if (MARKUP.test(p)) { out.add("design-craft"); out.add("markup-standard"); }
+    if (STYLE.test(p)) out.add("design-craft");
+    if (MOTION_PATH.test(p) || MOTION_CODE.test(String(text || ""))) out.add("motion");
+  }
+  return ["design-craft", "markup-standard", "motion"].filter((s) => out.has(s));
+}
+
+/* Skills the thread has loaded, from its transcript: every Skill tool_use. */
+export function loaded(transcript) {
+  const got = new Set();
+  for (const line of String(transcript).split("\n")) {
+    if (!line.includes('"Skill"')) continue;
+    for (const m of line.matchAll(/"name"\s*:\s*"Skill"\s*,\s*"input"\s*:\s*\{\s*"skill"\s*:\s*"(?:[\w-]+:)?([\w-]+)"/g)) got.add(m[1]);
+  }
+  return got;
+}
+
+const FILE = () => join(homedir(), ".claude", "ui-skill-gate.json");
+const DAY = 864e5;
+function readState(file) { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return {}; } }
+function writeState(file, state, now) {
+  const fresh = Object.fromEntries(Object.entries(state).filter(([, v]) => now - (v.at || 0) < 7 * DAY));
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(fresh));
+}
+
+export const reason = (skills, path) =>
+  `${TAG} ${path} is ${skills.includes("motion") && skills.length === 1 ? "motion" : "UI"} work, and ${skills.map((s) => `\`${s}\``).join(", ")} ` +
+  `${skills.length === 1 ? "is" : "are"} not loaded in this thread. Load ${skills.length === 1 ? "it" : "them"} with the Skill tool and apply ${skills.length === 1 ? "it" : "them"} to this change, ` +
+  `then make the same call again. Each skill is asked for once a thread.`;
+
+/* decide(input, { transcript, state, now }) -> { deny: string | null, state } — pure, for the tests. */
+export function decide(input, { transcript = "", state = {}, now = Date.now() } = {}) {
+  const list = writes(input.tool_name, input.tool_input);
+  const want = needed(list);
+  const session = String(input.session_id || "");
+  if (!want.length || !session) return { deny: null, state };
+  const mine = state[session] || { done: [] };
+  const open = want.filter((s) => !mine.done.includes(s));
+  if (!open.length) return { deny: null, state };
+  const have = loaded(transcript);
+  const missing = open.filter((s) => !have.has(s));
+  const next = { ...state, [session]: { done: [...new Set([...mine.done, ...open])], at: now } };
+  if (!missing.length) return { deny: null, state: next };
+  const path = list.map((w) => w.path).find((p) => p && !SKIP.test(p) && CODE.test(p)) || "this file";
+  return { deny: reason(missing, path), state: next };
+}
+
+function run() {
+  try {
+    const input = JSON.parse(readFileSync(0, "utf8") || "{}");
+    const file = FILE();
+    const state = readState(file);
+    const now = Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
+    const first = decide(input, { transcript: null, state, now });
+    if (first.state === state) process.exit(0); /* nothing new to check: no transcript read */
+    let transcript = "";
+    try { transcript = readFileSync(input.transcript_path, "utf8"); } catch { process.exit(0); /* no transcript: pass */ }
+    const { deny, state: next } = decide(input, { transcript, state, now });
+    try { writeState(file, next, now); } catch { process.exit(0); /* a hold that cannot be remembered is not made */ }
+    if (deny) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: deny } }));
+  } catch {
+    /* fail open */
+  }
+  process.exit(0);
+}
+
+const invoked = process.argv[1] && realpathSync(process.argv[1]);
+if (invoked && invoked === realpathSync(fileURLToPath(import.meta.url))) run();

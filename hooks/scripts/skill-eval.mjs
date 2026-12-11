@@ -21,7 +21,7 @@
    With --live, dispatches via runWorkflow (real `claude -p` calls) and
    prints the scorecard.                                                    */
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { runWorkflow } from "./workflow.mjs";
@@ -31,7 +31,8 @@ import { runWorkflow } from "./workflow.mjs";
 export function loadCases(path) {
   const raw = JSON.parse(readFileSync(path, "utf8"));
   if (!Array.isArray(raw.cases)) throw new Error(`${path}: expected a top-level "cases" array`);
-  return raw.cases;
+  // A relative cwd (a fixture folder) is read from the cases file's own folder, so the probe works on real files.
+  return raw.cases.map((c) => (c.cwd && !c.cwd.startsWith("~") && !isAbsolute(c.cwd) ? { ...c, cwd: resolve(dirname(path), c.cwd) } : c));
 }
 
 // Fixture rule (shape §5.1, non-negotiable): a case prompt may never name a

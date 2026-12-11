@@ -1,9 +1,10 @@
 ---
 name: markup-standard
 description: >-
-  Use when writing or reviewing HTML or JSX that ships to a browser, or before
-  marking UI work done: semantic elements, landmarks, headings, link vs button,
-  alt text, Tailwind classes, titles, meta and share images.
+  Use when writing, changing or reviewing HTML, JSX or TSX that ships to a browser
+  (a page, component, overlay, link or button), or before marking UI work done:
+  semantic elements, landmarks, headings, link vs button, cursor, alt text, Tailwind
+  classes, titles, meta and share images.
 ---
 
 # Markup Standard
