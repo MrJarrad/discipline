@@ -1,6 +1,6 @@
-// needed-from-you — backlog 166 (operator 2026-10-12): a session's "Needed from you"
+// open-rows (was needed-from-you) — backlog 166 (operator 2026-10-12): a thread's open asks come from its own projects' rows only.
 // shows only its own projects' rows, never an answered one, never another project's.
-// Run: node --test hooks/scripts/needed-from-you.test.mjs
+// Run: node --test hooks/scripts/open-rows.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -8,9 +8,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { neededFromYou, render } from "./needed-from-you.mjs";
+import { openRows, render } from "./open-rows.mjs";
 
-const script = fileURLToPath(new URL("./needed-from-you.mjs", import.meta.url));
+const script = fileURLToPath(new URL("./open-rows.mjs", import.meta.url));
 const FM = (px, kind) => `---\nname: x\nkind: ${kind}\nprefix: ${px}\n---\n`;
 const QUEUE = (px, rows) => FM(px, "queue") + `| # | Needed | Where | Why | Recommended |\n| - | - | - | - | - |\n${rows}\n`;
 const BACKLOG = (px, open, done = "") => FM(px, "backlog") + `## Open\n\n| # | Item | Raised | Status |\n| - | --- | --- | --- |\n${open}\n\n## Done\n\n| # | Item | Raised | Status |\n| - | --- | --- | --- |\n${done}\n`;
@@ -29,7 +29,7 @@ function vault() {
 }
 
 test("outcome 1: only the session's projects' rows appear, even when every project has a row 5", () => {
-  const r = neededFromYou(vault(), ["PF", "HB"]);
+  const r = openRows(vault(), ["PF", "HB"]);
   assert.equal(r.ok, true, r.reason);
   const out = render(r);
   assert.match(out, /PF-5 \| pf look at the footer/);
@@ -39,13 +39,13 @@ test("outcome 1: only the session's projects' rows appear, even when every proje
 });
 
 test("outcome 1: a single-project session prints that project alone", () => {
-  const out = render(neededFromYou(vault(), ["DS"]));
+  const out = render(openRows(vault(), ["DS"]));
   assert.match(out, /ds secret row/);
   assert.doesNotMatch(out, /PF-|HB-|footer|hb /);
 });
 
 test("outcome 3: struck and answered rows are never reprinted (queue struck cell, struck ID, struck/done backlog rows)", () => {
-  const out = render(neededFromYou(vault(), ["PF"]));
+  const out = render(openRows(vault(), ["PF"]));
   assert.doesNotMatch(out, /pf answered|pf struck id|pf struck waiting|pf done/);
   assert.match(out, /PF-5 \| pf waiting item \| d \| waiting on operator/, "backlog rows waiting on the operator are printed");
   assert.doesNotMatch(out, /pf plain open/, "an open backlog row is not the operator's");
@@ -55,16 +55,16 @@ test("a project with nothing needed says so; the list is empty rather than borro
   const v = mkdtempSync(join(tmpdir(), "nfy-"));
   mkdirSync(join(v, "projects", "x"), { recursive: true });
   writeFileSync(join(v, "projects", "x", "x-queue.md"), QUEUE("XX", "| ~~XX-1~~ | ~~done~~ | | | |"));
-  assert.match(render(neededFromYou(v, ["XX"])), /Nothing needed from you\./);
+  assert.match(render(openRows(v, ["XX"])), /Nothing needed from you\./);
 });
 
 test("refusals: no project, an unknown prefix, and a foreign row inside a file", () => {
   const v = vault();
-  assert.equal(neededFromYou(v, []).ok, false);
-  assert.equal(neededFromYou(v, [""]).ok, false);
-  assert.match(neededFromYou(v, ["ZZ"]).reason, /unknown project prefix: ZZ/);
+  assert.equal(openRows(v, []).ok, false);
+  assert.equal(openRows(v, [""]).ok, false);
+  assert.match(openRows(v, ["ZZ"]).reason, /unknown project prefix: ZZ/);
   writeFileSync(join(v, "projects", "hoverboard", "hoverboard-queue.md"), QUEUE("HB", "| PF-5 | pf row filed in hb |"));
-  assert.match(neededFromYou(v, ["HB"]).reason, /not a HB row/);
+  assert.match(openRows(v, ["HB"]).reason, /not a HB row/);
 });
 
 test("CLI prints the block for the named projects and exits 1 on a refusal", () => {
@@ -84,7 +84,7 @@ test("every unstruck ask is printed whatever its wording: a row is hidden by str
   const put = (p, t) => { mkdirSync(join(v, p, ".."), { recursive: true }); writeFileSync(join(v, p), t); };
   put("projects/portfolio/portfolio-queue.md", QUEUE("PF", "| PF-5 | Promote Dana to reviewer on the repo? | | | |\n| PF-6 | Deploy the staging worker so I can test webhooks? | | | |\n| PF-7 | ~~Release again for the underline?~~ | | | |"));
   put("projects/portfolio/portfolio-backlog.md", BACKLOG("PF", "| PF-8 | Release? | d | waiting on operator |"));
-  const out = render(neededFromYou(v, ["PF"]));
+  const out = render(openRows(v, ["PF"]));
   assert.match(out, /PF-5/);
   assert.match(out, /PF-6/);
   assert.match(out, /PF-8/);
@@ -114,7 +114,7 @@ function multiVault() {
 }
 
 test("DISC-273: a row that tracks several items prints one sentence, then one bullet per item with its status", () => {
-  const out = render(neededFromYou(multiVault(), ["PF"]));
+  const out = render(openRows(multiVault(), ["PF"]));
   const block = out.split("\n").filter((l) => !/^\|/.test(l));
   const at = block.findIndex((l) => l.includes("PF-65"));
   assert.match(block[at], /^\*\*PF-65\*\* — Project media per case study\. Per project:$/);

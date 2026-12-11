@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* needed-from-you — a project's open asks (queue rows and waiting-on-operator backlog rows), built by script so a
+/* open-rows — a project's open asks (queue rows and waiting-on-operator backlog rows), built by script so a
    thread can only ever read its own projects' rows; the board's cards and the coordinator's decision cards come from it
    (the `## Needed from you` reply block retired 1 Dec 2026) (backlog 166, operator
    2026-10-12: "other project items appearing in sessions where we aren't working
@@ -21,7 +21,7 @@
    built from the vault's `origin` remote, so "what is coming" is a click away
    and never hand-built. `## Open asks` is the last section of the output.
 
-   Usage: node needed-from-you.mjs --vault <root> --projects PF,HB
+   Usage: node open-rows.mjs --vault <root> --projects PF,HB
    Exit 0 printed (even when "none") · 1 refused.                          */
 import { resolveVaultRoot } from "./lib/vault-root.mjs";
 import { execFileSync } from "node:child_process";
@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { discoverFiles, tableRows } from "./lib/queue-ids.mjs";
 import { parseBacklog, parseStatus } from "./list-drift-check.mjs";
 
-export function neededFromYou(vault, prefixes) {
+export function openRows(vault, prefixes) {
   const want = [...new Set(prefixes.map((p) => String(p).trim()).filter(Boolean))];
   if (!want.length) return { ok: false, reason: "name at least one project prefix (--projects PF,HB); there is no all-projects view" };
   const reg = discoverFiles(vault);
@@ -130,12 +130,12 @@ function main() {
   const a = process.argv.slice(2);
   const get = (k) => { const i = a.indexOf(k); return i !== -1 ? a[i + 1] : undefined; };
   const vault = get("--vault");
-  if (!vault) { console.error("usage: needed-from-you --vault <root> --projects PF,HB"); process.exit(1); }
+  if (!vault) { console.error("usage: open-rows --vault <root> --projects PF,HB"); process.exit(1); }
   const root = resolveVaultRoot(vault);
-  const r = neededFromYou(root, String(get("--projects") || "").split(","));
-  if (!r.ok) { console.error(`needed-from-you: ${r.reason} (vault read: ${root})`); process.exit(1); }
+  const r = openRows(root, String(get("--projects") || "").split(","));
+  if (!r.ok) { console.error(`open-rows: ${r.reason} (vault read: ${root})`); process.exit(1); }
   const up = renderUpcoming(r, vaultBlobBase(root));
   console.log(up ? `${up}\n${render(r)}` : render(r));
 }
 
-if (process.argv[1] && process.argv[1].endsWith("needed-from-you.mjs")) main();
+if (process.argv[1] && process.argv[1].endsWith("open-rows.mjs")) main();

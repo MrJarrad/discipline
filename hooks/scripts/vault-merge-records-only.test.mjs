@@ -1,6 +1,6 @@
 // 1.148.0: ruling 2026-10-18-live-walk-before-look-links (DISC-190) and lesson
 // 2026-10-18-helper-waits-for-go (both parts, incl. the #361 addendum: a product-repo merge
-// without a reviewer verdict is refused by a hook). Run: node --test hooks/scripts/session32-law.test.mjs
+// without a reviewer verdict is refused by a hook). Run: node --test hooks/scripts/vault-merge-records-only.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

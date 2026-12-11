@@ -1,5 +1,5 @@
 // 1.151.0: the reviewer's ambers on #110 (A1 pagination, A2 stated-once, A3 send_message) and DISC-197
-// (an `## Upcoming` section of backlog links, printed by needed-from-you.mjs). Run: node --test hooks/scripts/session35-law.test.mjs
+// (an `## Upcoming` section of backlog links, printed by open-rows.mjs). Run: node --test hooks/scripts/open-rows-upcoming.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 // Loaded dynamically so a 1.150.0 tree reports each check red, not one load error.
-const nfy = await import("./needed-from-you.mjs");
+const nfy = await import("./open-rows.mjs");
 const missing = (n) => () => { throw new Error(`${n} is not exported`); };
-const { neededFromYou } = nfy;
+const { openRows } = nfy;
 const renderUpcoming = nfy.renderUpcoming ?? missing("renderUpcoming");
 const vaultBlobBase = nfy.vaultBlobBase ?? missing("vaultBlobBase");
 
@@ -69,7 +69,7 @@ test("(DISC-197) the vault's blob base comes from its origin remote, https or ss
 
 test("(DISC-197) the script prints ## Upcoming with one backlog link per session project, above ## Open asks", () => {
   const v = vault("https://github.com/MrJarrad/jhd-vault");
-  const r = spawnSync(process.execPath, [join(root, "hooks/scripts/needed-from-you.mjs"), "--vault", v, "--projects", "PF,HB,DISC"], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, [join(root, "hooks/scripts/open-rows.mjs"), "--vault", v, "--projects", "PF,HB,DISC"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const out = r.stdout;
   assert.ok(out.startsWith("## Upcoming\n"));
@@ -80,13 +80,13 @@ test("(DISC-197) the script prints ## Upcoming with one backlog link per session
   assert.ok(out.indexOf("## Upcoming") < out.indexOf("## Open asks"));
   const heads = [...out.matchAll(/^## .*$/gm)].map((m) => m[0]);
   assert.deepEqual(heads, ["## Upcoming", "## Open asks"], "Open asks stays the last ## heading");
-  const one = spawnSync(process.execPath, [join(root, "hooks/scripts/needed-from-you.mjs"), "--vault", v, "--projects", "HB"], { encoding: "utf8" }).stdout;
+  const one = spawnSync(process.execPath, [join(root, "hooks/scripts/open-rows.mjs"), "--vault", v, "--projects", "HB"], { encoding: "utf8" }).stdout;
   assert.ok(!/portfolio|jhd-discipline/.test(one), "only the session's projects are linked");
 });
 
 test("(DISC-197) with no GitHub remote the section names the file path and says why, never a made-up link", () => {
   const v = vault(null);
-  const up = renderUpcoming(neededFromYou(v, ["PF"]), vaultBlobBase(v, () => { throw new Error("none"); }));
+  const up = renderUpcoming(openRows(v, ["PF"]), vaultBlobBase(v, () => { throw new Error("none"); }));
   assert.match(up, /PF — portfolio backlog: `projects\/portfolio\/portfolio-backlog\.md` \(the vault has no GitHub remote, so no link\)/);
   assert.ok(!up.includes("http"));
 });

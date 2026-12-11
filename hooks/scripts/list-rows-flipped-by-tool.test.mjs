@@ -2,7 +2,7 @@
 // 2026-11-09-s70-parent-lessons.md), one assertion per encoded rule.
 // Covered already, asserted here so a later edit cannot drop them: s69 4 (WRITING.md, 1.186.0)
 // and s70 2 (merge-review-gate get_me trust, 1.188.0 DISC-277).
-// Run: node --test hooks/scripts/session69-70-law.test.mjs
+// Run: node --test hooks/scripts/list-rows-flipped-by-tool.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
