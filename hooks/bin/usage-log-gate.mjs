@@ -69,6 +69,8 @@ export function mismatch(row, want) {
   if (row.session !== want.session) off.push("session");
   if ((row.projectId || "") !== (want.projectId || "")) off.push("projectId");
   if ((row.skills || []).length !== want.skills.length) off.push("skills");
+  if ((row.otherSkills || []).length !== (want.otherSkills || []).length) off.push("otherSkills");
+  if ((row.catalog?.skills || []).length !== (want.catalog?.skills || []).length || (row.catalog?.hooks || []).length !== (want.catalog?.hooks || []).length) off.push("catalog");
   if ((row.blocks || []).length !== want.blocks.length) off.push("blocks");
   if (Boolean(row.plugin?.loaded) !== want.plugin.loaded) off.push("plugin");
   return off.length ? `the written row's ${off.join(", ")} differ from the facts` : "";

@@ -22,7 +22,8 @@ without loading it, is a routing failure **even if the output is correct**.
 5. **Interrogate the brief** (`dispatch-brief` § Interrogate the brief), then start the thread or `Agent`.
 
 A brief written without all five loaded is malformed. Load by real Skill invocations
-**every time**; a thread loads its own job's skills (§ Job table) before the first tool.
+**every time**; a thread loads its start's `Skills:` line before the first tool
+(`ui-skill-gate.mjs` backs UI and motion edits).
 
 ## Operator replies (the coordinator's duties)
 
@@ -116,7 +117,7 @@ ruling from the rung below is in hand.
 
 | Work type | Add |
 |---|---|
-| UI build or UI review | `design-craft` + `markup-standard` (review: + `audit-build`) |
+| UI build or UI review | `design-craft` + `markup-standard` (review: + `audit-build`); moving: + `motion` |
 | Handoff export pair | `handoff-to-code` |
 | Against Figma | `capture-figma` |
 | Capture | `capture-figma` · `capture-website` · `capture-motion-source` |

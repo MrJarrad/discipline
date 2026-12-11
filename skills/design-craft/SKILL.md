@@ -1,8 +1,9 @@
 ---
 name: design-craft
 description: >-
-  Use for make it look right, make it feel premium, polish this UI, or any UI
-  build or review on an existing design system: its tokens and components first,
+  Use when building, changing or reviewing anything a user sees (a page, component,
+  overlay, hover state, layout or type) on an existing design system, or to make it
+  look right, feel premium or polish this UI: its tokens and components first,
   verified visually. Defining the system is design-system.
 ---
 

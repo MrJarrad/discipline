@@ -168,8 +168,7 @@ starts as a `prototype` job (`skills/prototype/SKILL.md` rule 9), not a guessed 
 tuned in place. Render the current value live on screen and expose it as a URL query-param
 knob so the operator turns their own dial against their own real gesture (wheel, trackpad,
 touch) — never a scripted/synthetic input. The shipped duration/easing/speed is read off
-that pick, not invented then adjusted from feedback (row 119 history,
-in the project queues: `node <plugin>/hooks/scripts/needed-from-you.mjs --projects <prefixes>`).
+that pick, not invented then adjusted from feedback (row 119 history).
 
 ## When reviewing UI motion
 

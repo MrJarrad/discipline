@@ -173,12 +173,12 @@ test("an idea row is added as `idea` and stays off Needed from you until 30 days
   assert.equal(r.ok, true);
   const file = join(v, "projects/zz/zz-backlog.md");
   assert.match(readFileSync(file, "utf8"), new RegExp(`\\| ${r.id} \\| idea: a lightning strike \\| [^|]+\\| idea \\|`));
-  const { neededFromYou, render } = await import("./needed-from-you.mjs");
-  assert.doesNotMatch(render(neededFromYou(v, ["ZZ"])), /idea: a lightning strike/);
+  const { openRows, render } = await import("./open-rows.mjs");
+  assert.doesNotMatch(render(openRows(v, ["ZZ"])), /idea: a lightning strike/);
   // the same row raised 40 days ago is offered once, tagged keep or drop
   const old = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
   writeFileSync(file, readFileSync(file, "utf8").replace(/\| \d{4}-\d{2}-\d{2} \| idea \|/, `| ${old} | idea |`));
-  assert.match(render(neededFromYou(v, ["ZZ"])), /idea: a lightning strike[\s\S]*keep or drop/);
+  assert.match(render(openRows(v, ["ZZ"])), /idea: a lightning strike[\s\S]*keep or drop/);
 });
 
 test("row-add refuses a status outside open / waiting on operator, and --status on a queue row", () => {

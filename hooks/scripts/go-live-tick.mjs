@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { resolveVaultRoot } from "./lib/vault-root.mjs";
-import { neededFromYou, vaultBlobBase } from "./needed-from-you.mjs";
+import { openRows, vaultBlobBase } from "./open-rows.mjs";
 import { parseGoLive } from "./status-layout.mjs";
 
 export function tickGoLive(text, ids, { base = null, file = "" } = {}) {
@@ -33,7 +33,7 @@ function main() {
   for (const id of get("--rows").split(",").map((x) => x.trim()).filter(Boolean)) { const px = /^([A-Z]{2,4})-/.exec(id)?.[1]; if (!px) { console.error(`go-live-tick: ${id} is not a project-prefixed row id`); process.exit(1); } byPrefix.set(px, [...(byPrefix.get(px) || []), id]); }
   const result = { ticked: [], already: [], notFound: [], launch: [], files: [], noGoLive: [] };
   for (const [px, ids] of byPrefix) {
-    const nf = neededFromYou(vault, [px]);
+    const nf = openRows(vault, [px]);
     const dir = nf.ok && nf.projects[0].backlog.file ? dirname(nf.projects[0].backlog.file) : null;
     const file = dir && `${dir}/${basename(dir)}-go-live.md`;
     if (!file || !existsSync(join(vault, file))) { result.noGoLive.push(px); continue; }

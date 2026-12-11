@@ -1,5 +1,5 @@
 // 1.129.0 (backlog 162): relayed facts, empty retriggers, struck queue rows.
-// Run: node --test hooks/scripts/session19-law.test.mjs
+// Run: node --test hooks/scripts/queue-row-strike.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

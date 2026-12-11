@@ -12,6 +12,7 @@
    judged weekly from these rows: skills/agent-ops/references/DEPENDABILITY.md. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const lines = (path) => { try { return readFileSync(path, "utf8").split("\n"); } catch { return []; } };
 const parse = (l) => { try { return JSON.parse(l); } catch { return null; } };
@@ -27,6 +28,23 @@ export const ASK_CHARS = 280, ASKS = 20, FILES = 25;
 /* The resolve gates hold the resolve to have the rows written: bookkeeping, not a catch, and counting them would change the
    row between the hold and the write. */
 const BOOKKEEPING = ["usage-log-gate", "routing-log-gate"];
+
+/* Skills of other plugins and the harness (design:design-critique, engineering:debug, code-review, simplify) beside the Discipline
+   skill that owns the same job (skill-twins.json, DISC-477, from the 11 Dec 2026 skills and hooks audit): a job done by a twin
+   is a load the Discipline skill lost, which "never loaded" alone cannot tell from "never needed". A skill with no twin is
+   recorded with an empty one. */
+const TWINS = (() => { try { return JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "skill-twins.json"), "utf8")); } catch { return {}; } })();
+export const twinOf = (skill) => TWINS[skill] || "";
+const isOwn = (name) => String(name || "").startsWith("discipline:");
+
+/* What this copy of the plugin offers, carried on every row so the Usage page judges "never needed" and "should have run" against
+   the list of the version each thread ran, never against a list someone rewrote once (DISC-478): the skills in skills/, the hooks
+   in hooks.json. The page reads the newest version's list from the rows themselves. */
+export function catalogOf(hooksJson, pluginRoot) {
+  let skills = [];
+  try { skills = readdirSync(join(pluginRoot, "skills"), { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(pluginRoot, "skills", d.name, "SKILL.md"))).map((d) => d.name).sort(); } catch { /* none */ }
+  return { skills, hooks: registeredHooks(hooksJson).map((h) => ({ name: h.name, event: h.event })) };
+}
 
 /* Hooks as hooks.json registers them: { name, event, matcher }. */
 export function registeredHooks(hooksJson) {
@@ -160,6 +178,8 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   /* Skills: every Skill call, with whether it loaded. */
   const skills = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
     .map((u) => ({ skill: String(u.input.skill).slice("discipline:".length), loaded: !(results.get(u.id)?.error), by: u.main ? "thread" : "subagent", how: how.get(u.id) || "own" }));
+  const others = uses.filter((u) => u.name === "Skill" && u.input?.skill && !isOwn(u.input.skill))
+    .map((u) => ({ skill: String(u.input.skill), loaded: !(results.get(u.id)?.error), by: u.main ? "thread" : "subagent", how: how.get(u.id) || "own", twin: twinOf(String(u.input.skill)) }));
   const skillChars = uses.filter((u) => u.name === "Skill" && String(u.input?.skill || "").startsWith("discipline:"))
     .reduce((s, u) => s + (results.get(u.id)?.text.length || 0), 0);
 
@@ -230,7 +250,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
 
   return {
     session, plugin: { loaded: listed.length > 0, version, skillsOffered: listed.length },
-    skills, hooksLogged: logged, hooks, blocks, blocksSeen: transcriptBlocks.length,
+    skills, otherSkills: others, catalog: catalogOf(hooksJson, pluginRoot), hooksLogged: logged, hooks, blocks, blocksSeen: transcriptBlocks.length,
     asks, work: workOf(uses),
     context: { startTokens: startContext, pluginTokens: tokens(listingChars + style.length), listing: tokens(listingChars), style: tokens(style.length),
       skillsLoaded: tokens(skillChars) },

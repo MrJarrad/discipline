@@ -128,7 +128,7 @@ test("staleRegistryEntries: a never-created file falls back to dispatchedAt", ()
 });
 
 test("CLI: the default sweep purges only the stale registry entry, leaves the fresh one", () => {
-  const dir = mkdtempSync(join(tmpdir(), "lane-sweep-registry-"));
+  const dir = mkdtempSync(join(tmpdir(), "thread-sweep-registry-"));
   const registryPath = join(dir, "registry.json");
   const now = Date.now();
   saveRegistry(
@@ -151,7 +151,7 @@ test("CLI: the default sweep purges only the stale registry entry, leaves the fr
 });
 
 test("CLI: --dry-run reports the purge but leaves the registry untouched", () => {
-  const dir = mkdtempSync(join(tmpdir(), "lane-sweep-registry-"));
+  const dir = mkdtempSync(join(tmpdir(), "thread-sweep-registry-"));
   const registryPath = join(dir, "registry.json");
   const now = Date.now();
   const entries = [{ path: "/stale/progress.md", dispatchedAt: now - REGISTRY_STALE_MS - 60000, lastMtime: null, fired: [] }];

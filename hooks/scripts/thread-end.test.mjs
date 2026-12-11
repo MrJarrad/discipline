@@ -506,3 +506,8 @@ test("DISC-266: --backlog-add raises the queue's and backlog's Next free number 
   assert.match(readFileSync(qpath, "utf8"), /\*\*Next free number: 502\*\* \(highest used 501\)/);
   rmSync(vault, { recursive: true, force: true });
 });
+
+test("importing thread-end.mjs as a module does not run its main", () => {
+  const r = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(scriptPath)}).then(() => process.exit(0))`], { encoding: "utf8" });
+  assert.equal(r.status, 0); assert.equal(r.stderr, "");
+});
