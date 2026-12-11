@@ -4,14 +4,15 @@
    first-time, a reviewer's merge: no never counted, and none since 1 Dec carried a cost).
    A thread resolving (resolved: true) first writes one row to the Model Routing page. This hook works out every fact in that
    row itself (hooks/scripts/lib/routing-facts.mjs: project, thread, model and its path, cost, outcome from model moves and
-   review verdicts, the operator's message count, the session) and holds the resolve with the exact row to write; the thread
-   adds only its job and a note. A row is accepted only when its facts match what the hook works out; a row of the thread's own
-   making is held with the right values. Never stuck: after two holds the resolve goes through, and unresolving, a missing
+   review verdicts, the PRs it opened, the PRs whose lines they change and the PRs their bodies name, the PRs it cleared as a reviewer, the operator's message
+   count, the session) and holds the resolve with the exact row to write; the thread
+   adds only its job and a note, and a build or fix whose PRs change UI files is held until it says design-build (DISC-474).
+   A row is accepted only when its facts match what the hook works out; a row of the thread's own making is held with the right values. Never stuck: after two holds the resolve goes through, and unresolving, a missing
    transcript or any error pass silently (fail open: the weekly review counts the gaps). */
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { transcriptFacts, reviewNos, outcomeOf } from "../scripts/lib/routing-facts.mjs";
+import { transcriptFacts, prFacts, outcomeOf, jobOf } from "../scripts/lib/routing-facts.mjs";
 
 export const PAGE = "https://claude.ai/artifact/CHZxPikx482p3JehJTR2uC";
 export const RUNS = "data/routing/runs";
@@ -19,7 +20,9 @@ export const JOBS = ["build", "design-build", "fix", "debug", "review", "design-
 const PAGE_ID = PAGE.split("/").pop();
 const PAGE_UUID = "5b64bc1e-60f0-42c9-b499-a4750fb0c777";
 const TAG = "routing-log-gate:";
-const FACTS = ["project", "model", "outcome", "movedTo"];
+/* follows is written from the hold but never compared: a trace the deadline cut short may come out longer on the next run. */
+const FACTS = ["project", "model", "outcome", "movedTo", "prs", "refs", "cleared"];
+const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
 const onPage = (s) => [PAGE_ID, PAGE_UUID].some((id) => String(s || "").includes(id));
@@ -61,29 +64,32 @@ export function scan(lines) {
 export function expected(facts, reviews, date, session) {
   const { outcome, movedTo } = outcomeOf(facts, reviews);
   return { date, project: facts.project, thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
-    costUsd: facts.costUsd, reviewNos: reviews.nos, reviewsUnread: reviews.unread, asks: facts.asks, session, source: "facts" };
+    costUsd: facts.costUsd, reviewNos: reviews.nos, reviewsUnread: reviews.unread, prs: reviews.own || [], refs: reviews.refs || [],
+    follows: reviews.follows || [], cleared: reviews.cleared || [], asks: facts.asks, session, source: "facts", ...(reviews.ui ? { ui: true } : {}) };
 }
 
 /* What is wrong with a written row, or "" when its facts match. Cost may have grown a little since the hold. */
 export function mismatch(row, want) {
   if (!row) return "no row was written";
-  const off = FACTS.filter((k) => String(row[k] ?? "") !== String(want[k] ?? ""));
+  const off = FACTS.filter((k) => !same(row[k], want[k]));
   if (!JOBS.includes(row.job)) off.push("job");
+  else if (jobOf(row.job, want) !== row.job) off.push(`job (its pull requests change UI files, so a ${row.job} is ${jobOf(row.job, want)})`);
   const c = Number(row.costUsd);
   if (!(c >= want.costUsd * 0.8 - 0.05 && c <= want.costUsd + 0.01)) off.push("costUsd");
   return off.length ? `the written row's ${off.join(", ")} differ from the facts` : "";
 }
 
 export const reason = (want, docId, why) => {
-  const data = JSON.stringify({ ...want, job: "<job>", note: "<note>" });
+  const { ui, ...fields } = want;
+  const data = JSON.stringify({ ...fields, job: "<job>", note: "<note>" });
   return `${TAG} ${why}. Log this thread on the Model Routing page, then resolve again (skills/model-routing/references/OUTCOME-LOG.md). ` +
     `Write exactly this row, changing only job and note: mcp__claude-artifacts__db_write slug CHZxPikx482p3JehJTR2uC, ops [{op: "set", path: "${RUNS}/${docId}", data: ${data}}] ` +
     `(or ArtifactData set, url ${PAGE}, collection ${RUNS}, doc_id ${docId}, the same data). ` +
-    `job is one of ${JOBS.join("|")}: what this thread mainly did; note is one plain sentence on anything the facts do not show, or "". ` +
+    `job is one of ${JOBS.join("|")}: what this thread mainly did${ui ? " (its pull requests change UI files, so a build or fix is design-build)" : ""}; note is one plain sentence on anything the facts do not show, or "". ` +
     `Every other field is worked out from this thread's transcript and its pull requests' review verdicts: copy them as given. If the page cannot be reached, resolve again.`;
 };
 
-const gh = (args) => execFileSync("gh", args, { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"] });
+const gh = (args) => execFileSync("gh", args, { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "ignore"] });
 
 function run() {
   try {
@@ -94,7 +100,7 @@ function run() {
     const facts = transcriptFacts(input.transcript_path);
     if (!facts.model) process.exit(0);
     const date = new Date(Number(process.env.DISCIPLINE_NOW_MS) || Date.now()).toISOString().slice(0, 10);
-    const want = expected(facts, reviewNos(facts.prLinks, gh, facts.threadId), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
+    const want = expected(facts, prFacts(facts.prLinks, gh, facts.threadId, Date.now, facts), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
     const why = mismatch(row, want);
     if (!why) process.exit(0);
     const docId = `${date}-${facts.threadId || input.session_id || "thread"}`;
