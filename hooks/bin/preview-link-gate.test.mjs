@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { stampedOrigins, failing } from "./preview-link-gate.mjs";
+import { stampedOrigins, failing, checkBoth } from "./preview-link-gate.mjs";
 import { stampedSlug } from "../scripts/preview-check.mjs";
 
 const P = "https://preview-glow-rebuild-jhd-preview-staging.jh-229.workers.dev";
@@ -31,4 +31,16 @@ test("hook: denies a link whose check fails, with the check's reason", () => {
 
 test("hook: silent for a message with no preview link", () => {
   assert.equal(run({ tool_input: { text: "Nothing needed from you." } }).stdout, "");
+});
+
+test("DISC-471: a fresh, in-scope preview still waits for a clean walk of the commit it serves", () => {
+  const calls = [];
+  const spawn = (result) => (cli, origin, prefix) => { calls.push(prefix); return result[prefix]; };
+  assert.deepEqual(checkBoth(P, spawn({ "preview-check": { ok: false, reason: "old build" } })), { ok: false, reason: "old build" });
+  assert.deepEqual(calls, ["preview-check"]);
+  calls.length = 0;
+  const r = checkBoth(P, spawn({ "preview-check": { ok: true }, "live-walk": { ok: false, reason: "live-walk: this preview has not been walked" } }));
+  assert.deepEqual(calls, ["preview-check", "live-walk"]);
+  assert.match(r.reason, /not been walked/);
+  assert.equal(checkBoth(P, spawn({ "preview-check": { ok: true }, "live-walk": { ok: true } })).ok, true);
 });

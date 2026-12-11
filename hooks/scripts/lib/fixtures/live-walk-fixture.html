@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- live-walk fixture (DISC-471): one page served twice, as the base (no defects) and as a preview carrying the
+     defects Jarrad found on links that had passed the old walk in the week to 11 Dec 2026. Each defect is
+     switched on by name in DEFECTS, injected by live-walk.test.mjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>live-walk fixture</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
+  header { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #111; color: #fff; display: flex; gap: 16px; align-items: center; padding: 0 16px; transition: transform 200ms; z-index: 2; }
+  header a { color: #fff; }
+  header.hidden { transform: translateY(-100%); }
+  main { padding: 80px 16px 0; }
+  .card { width: 240px; padding: 16px; border: 1px solid #ccc; margin-bottom: 24px; }
+  .stage { position: relative; height: 300px; }
+  canvas { display: block; width: 100%; height: 300px; }
+  [data-name="board"] { position: absolute; top: 120px; left: calc(50% - 40px); width: 80px; height: 24px; background: #c33; }
+  [data-name="bandit"] { width: 60px; height: 60px; background: #333; }
+  .long { height: 1400px; background: linear-gradient(#fff, #eee); }
+  footer { padding: 24px 16px; background: #f4f4f4; display: flex; gap: 16px; }
+  /*CSS*/
+</style>
+</head>
+<body>
+<header><strong>Fixture</strong><a href="#work">Work</a><a href="#about">About</a></header>
+<main>
+  <div class="card" data-name="read-view">Read view</div>
+  <div class="stage"><canvas width="1200" height="300"></canvas><div data-name="board"></div></div>
+  <div data-name="bandit" hidden></div>
+  <div class="long"></div>
+</main>
+<footer><a href="#next">Next</a><a href="#projects">Projects</a><a href="#profile">Profile</a></footer>
+<script>
+  const DEFECTS = /*DEFECTS*/[];
+  const has = (d) => DEFECTS.includes(d);
+  // A tappable card: its handler is attached in script, like a React onClick would be.
+  document.querySelector('[data-name="read-view"]').addEventListener("click", () => {});
+  // Hide the header on the way down, bring it back on the way up (the "header vanished" defect never does).
+  const header = document.querySelector("header");
+  let last = 0;
+  addEventListener("scroll", () => {
+    const y = scrollY;
+    if (y > last && y > 80) header.classList.add("hidden");
+    else if (y < last && !has("header-stays-hidden")) header.classList.remove("hidden");
+    last = y;
+  }, { passive: true });
+  // The board lands in the middle of the stage, drawn on a canvas as a WebGL scene would be.
+  const canvas = document.querySelector("canvas"), g = canvas.getContext("2d");
+  const land = has("board-off-centre") ? 30 : 0, t0 = performance.now();
+  const draw = (t) => {
+    const k = Math.min(1, (t - t0) / 400);
+    g.clearRect(0, 0, 1200, 300);
+    g.fillStyle = "#224";
+    g.fillRect(600 - 100 + land - (1 - k) * 400, 130, 200, 40);
+    if (k < 1) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  // The bandit enters only while Time Circuits are on.
+  const on = new URLSearchParams(location.search).get("time-circuits") === "on";
+  document.querySelector('[data-name="bandit"]').hidden = !(on || has("bandit-ignores-state"));
+</script>
+</body>
+</html>
