@@ -83,17 +83,18 @@ export function transcriptFacts(path) {
   }
   /* PR links in tool results, the thread's and its subagents', ordered by when each was last seen. File and web reads only
      name other work. */
-  const seen = new Map(), verdicts = [];
+  const seen = new Map(), posts = new Map();
+  let startedAt = "";
   for (const f of [path, ...subs]) {
     const reads = new Set();
     for (const l of lines(f)) {
       const e = parse(l);
+      if (f === path && e?.timestamp && (!startedAt || e.timestamp < startedAt)) startedAt = String(e.timestamp);
       for (const p of Array.isArray(e?.message?.content) ? e.message.content : []) {
         if (p?.type === "tool_use" && READS.test(p.name || "")) reads.add(p.id);
         if (p?.type === "tool_result" && !p.is_error && !reads.has(p.tool_use_id))
           for (const t of texts(p.content)) {
-            const v = postedVerdict(t);
-            if (v) verdicts.push({ ...v, at: String(e.timestamp || "") });
+            for (const c of postLinks(t)) posts.set(`${c.repo}#${c.number}:${c.id}`, c);
             for (const m of t.matchAll(/https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g)) {
               const k = `${m[1]}#${m[2]}`, at = String(e.timestamp || "");
               if (!seen.has(k) || seen.get(k).at <= at) seen.set(k, { at, repo: m[1], number: Number(m[2]) });
@@ -105,30 +106,26 @@ export function transcriptFacts(path) {
   for (const { repo, number } of [...seen.values()].sort((a, b) => a.at.localeCompare(b.at))) prs.set(`${repo}#${number}`, { repo, number });
   const costUsd = Math.round(msgs.reduce((s, m) => s + costOf(m.model, m.usage), 0) * 100) / 100;
   return { project: projectName(project), projectId, thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size,
-    prLinks: [...prs.values()], cleared: clearedBy(verdicts) };
+    prLinks: [...prs.values()], posts: [...posts.values()], startedAt };
 }
 
-/* A review verdict this thread posted: a tool result that is exactly GitHub's answer to creating one comment or review (a single
-   object, not a list someone else's comments could be in) on a pull request, whose body the merge gate reads as a verdict. */
-export function postedVerdict(text) {
-  let o;
-  try { o = JSON.parse(text); } catch { return null; }
-  const m = !Array.isArray(o) && String(o?.html_url || "").match(/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)#(?:issuecomment|pullrequestreview)-\d+$/);
-  const v = m && readVerdict(o.body);
-  return v && v.verdict !== "unreadable" ? { pr: `${m[1]}#${m[2]}`, verdict: v.verdict } : null;
+/* Comments and reviews a tool result names on a pull request (a post answers with its link; `gh pr comment` prints only the
+   link). A list (a JSON array) is never counted: it holds other people's comments. Whether the thread wrote one is checked on
+   GitHub by its time (clearedOf). */
+export function postLinks(text) {
+  if (/^\s*\[/.test(text)) return [];
+  return [...String(text).matchAll(/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)#(issuecomment|pullrequestreview)-(\d+)/g)]
+    .map((m) => ({ repo: m[1], number: Number(m[2]), kind: m[3], id: m[4] }));
 }
 
-/* The pull requests this thread cleared: its own last verdict on each says merge: yes. A review's quality is whether a PR it
-   cleared later needed a follow-up fix (OUTCOME-LOG § The weekly review marks that row escaped), never whether it opened a PR. */
-export function clearedBy(verdicts) {
-  const last = new Map();
-  for (const v of [...verdicts].sort((a, b) => a.at.localeCompare(b.at))) last.set(v.pr, v.verdict);
-  return [...last].filter(([, v]) => v === "yes").map(([pr]) => pr).sort();
-}
-
-/* A UI file: a look, layout or motion change (operator 6 Dec: motion and design work runs on Opus). A build or fix whose pull
-   requests change one is a design-build, whatever word the thread picked. */
-export const UI_FILE = /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html)$|(^|\/)(motion|animations?)\//i;
+/* A UI file: a look, layout or motion change (operator 6 Dec: "generally with motion and more design oriented stuff i feel
+   much more comfortable with opus vs sonnet"). Component, style and page files, motion, theme and token files of any type,
+   SwiftUI views; never tests, fixtures, API routes or docs. A build or fix whose pull requests change one is a design-build. */
+const UI_EXT = /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html)$/i;
+const UI_NAME = /(^|[/._-])(motion|animations?|transitions?|easings?|tailwind\.config|themes?|tokens?)([/._-]|$)/i;
+const SWIFT_VIEW = /(View\.swift|\/Views?\/[^/]+\.swift)$/;
+const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
+export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || UI_NAME.test(f) || SWIFT_VIEW.test(f));
 
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
 export function prRefs(body, repo) {
@@ -140,41 +137,98 @@ export function prRefs(body, repo) {
 
 /* What GitHub says about the pull requests this thread opened. A PR is the thread's when its body carries the thread's own
    link (every PR a project thread opens starts with it), read from GitHub rather than guessed from the command that made
-   it. For each: its merge: no rounds (read by merge-after-review's readVerdict, as the merge gate reads them), the pull
-   requests its body names (`refs`, so a later fix that names a PR a reviewer cleared marks that review escaped), and whether
-   it changes a UI file (`ui`). The latest LIMIT links are read, within DEADLINE ms. `gh(args)` returns stdout. GitHub's answer
+   it. For each: its merge: no rounds (read by merge-after-review's readVerdict, as the merge gate reads them), the PRs that
+   wrote the lines it changes (`follows`) and the PRs its body names (`refs`), so a later fix of a PR a reviewer cleared marks
+   that review escaped, and whether it changes a UI file (`ui`). Then the PRs this thread cleared as a reviewer (`cleared`).
+   The latest LIMIT links are read, and no read starts after DEADLINE ms. `gh(args)` returns stdout. GitHub's answer
    that a PR is missing or out of this session's reach (403, 404, 410, not a rate limit) means it is not the thread's; any
    other failure (no gh, a timeout, a rate limit, or any failure once the PR is known to be the thread's), a link past the
    limit or the deadline, or any link when the thread's id is unknown counts in `unread`, so the outcome is not stated as a
    fact it could not check. */
-export const LIMIT = 30, DEADLINE = 60e3;
-export function prFacts(prLinks, gh, threadId, now = Date.now) {
+export const LIMIT = 30, DEADLINE = 60e3, FILES = 8, COMMITS = 4;
+export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], startedAt = "" } = {}) {
   const recent = prLinks.slice(-LIMIT), end = now() + DEADLINE;
+  /* Every GitHub read checks the deadline first, so one slow PR cannot run the hook past its own timeout. */
+  const api = (path) => { if (now() > end) throw Object.assign(new Error("deadline"), { deadline: true }); return JSON.parse(gh(["api", path])); };
   let nos = 0, unread = prLinks.length - recent.length, ui = false;
-  const own = [], refs = new Set();
+  const own = [], refs = new Set(), follows = new Set();
   for (const { repo, number } of recent) {
     if (!threadId || now() > end) { unread += 1; continue; }
     let claimed = false;
     try {
-      const body = JSON.parse(gh(["api", `repos/${repo}/pulls/${number}`]))?.body || "";
+      const pr = api(`repos/${repo}/pulls/${number}`) || {};
+      const body = pr.body || "";
       if (!new RegExp(`[?&]thread=${threadId}\\b`).test(body)) continue;
       claimed = true;
       own.push(`${repo}#${number}`);
       for (const r of prRefs(body, repo)) refs.add(r);
-      const posts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`]
-        .flatMap((p) => JSON.parse(gh(["api", p])) || []);
-      nos += posts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
-      ui ||= (JSON.parse(gh(["api", `repos/${repo}/pulls/${number}/files?per_page=100`])) || []).some((f) => UI_FILE.test(f?.filename || ""));
+      const verdicts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`].flatMap((p) => api(p) || []);
+      nos += verdicts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
+      const files = api(`repos/${repo}/pulls/${number}/files?per_page=100`) || [];
+      ui ||= files.some((f) => isUiFile(f?.filename || ""));
+      for (const r of tracedTo(repo, pr.base?.sha, files, api)) follows.add(r);
     } catch (e) {
       const answer = (() => { try { return JSON.parse(String(e?.stdout || "")); } catch { return null; } })();
       const message = String(answer?.message || "");
-      const notOurs = !claimed && !/rate limit/i.test(message) &&
+      const notOurs = !e?.deadline && !claimed && !/rate limit/i.test(message) &&
         (["403", "404", "410"].includes(String(answer?.status)) || /not enabled for this session/.test(message));
       if (!notOurs) unread += 1;
     }
   }
-  for (const pr of own) refs.delete(pr);
-  return { nos, unread, prs: own.length, own, refs: [...refs].sort(), ui };
+  const { cleared, unread: missed } = clearedOf(posts, api, startedAt, own);
+  unread += missed;
+  for (const pr of own) { refs.delete(pr); follows.delete(pr); }
+  return { nos, unread, prs: own.length, own: own.sort(), refs: [...refs].sort(), follows: [...follows].sort(), cleared, ui };
+}
+
+/* The pull requests that wrote the lines a PR changes, found from GitHub without GraphQL blame: for each changed file (first
+   FILES), the lines it removes or rewrites are looked for among the lines added by that file's last COMMITS commits before the
+   PR's base; each commit that wrote one gives its merged PR. A fix that only adds lines traces to nothing; its body's `refs` are
+   the second signal. A deadline stops the trace where it is. */
+export function tracedTo(repo, base, files, api) {
+  const out = new Set();
+  if (!base) return [];
+  const changed = (patch, sign) => new Set(String(patch || "").split("\n").filter((l) => l.startsWith(sign) && !l.startsWith(sign.repeat(3)))
+    .map((l) => l.slice(1).trim()).filter((l) => l.length >= 4));
+  try {
+    for (const f of files.slice(0, FILES)) {
+      const left = changed(f?.patch, "-");
+      const name = f?.previous_filename || f?.filename;
+      if (!left.size || !name) continue;
+      for (const c of api(`repos/${repo}/commits?path=${encodeURIComponent(name)}&sha=${base}&per_page=${COMMITS}`) || []) {
+        if (!left.size) break;
+        const touched = (api(`repos/${repo}/commits/${c.sha}`)?.files || []).find((x) => x.filename === name);
+        const added = changed(touched?.patch, "+");
+        const hit = [...left].filter((l) => added.has(l));
+        if (!hit.length) continue;
+        hit.forEach((l) => left.delete(l));
+        const by = (api(`repos/${repo}/commits/${c.sha}/pulls`) || []).find((p) => p.merged_at);
+        if (by) out.add(`${repo}#${by.number}`);
+      }
+    }
+  } catch { /* a deadline or a failed read stops the trace; what was found stands */ }
+  return [...out];
+}
+
+/* The pull requests this thread cleared: its own last verdict on each says merge: yes. A comment or review is the thread's when
+   a tool result named it and GitHub dates it after the thread started (a round-2 reviewer re-reading round 1 does not count),
+   and it is never on a PR the thread opened (its own reviewer helper is not an independent review). A review's quality is whether
+   a PR it cleared later needed a follow-up fix (OUTCOME-LOG § The weekly review marks that row escaped). */
+export function clearedOf(posts, api, startedAt, own = []) {
+  const last = new Map();
+  let unread = 0;
+  for (const { repo, number, kind, id } of posts) {
+    if (own.includes(`${repo}#${number}`)) continue;
+    try {
+      const c = api(kind === "issuecomment" ? `repos/${repo}/issues/comments/${id}` : `repos/${repo}/pulls/${number}/reviews/${id}`) || {};
+      const at = String(c.created_at || c.submitted_at || "");
+      const v = readVerdict(c.body)?.verdict;
+      if (!at || (startedAt && at < startedAt.slice(0, 19)) || !["yes", "no"].includes(v)) continue;
+      const k = `${repo}#${number}`;
+      if (!last.has(k) || last.get(k).at <= at) last.set(k, { at, v });
+    } catch { unread += 1; /* a deadline or a failed read: the review's outcome is not stated as checked */ }
+  }
+  return { cleared: [...last].filter(([, x]) => x.v === "yes").map(([k]) => k).sort(), unread };
 }
 
 /* The job word from the work: a build or fix whose pull requests change a UI file is a design-build. Every other word is the

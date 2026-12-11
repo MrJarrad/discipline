@@ -4,7 +4,7 @@
    first-time, a reviewer's merge: no never counted, and none since 1 Dec carried a cost).
    A thread resolving (resolved: true) first writes one row to the Model Routing page. This hook works out every fact in that
    row itself (hooks/scripts/lib/routing-facts.mjs: project, thread, model and its path, cost, outcome from model moves and
-   review verdicts, the PRs it opened and the PRs their bodies name, the PRs it cleared as a reviewer, the operator's message
+   review verdicts, the PRs it opened, the PRs whose lines they change and the PRs their bodies name, the PRs it cleared as a reviewer, the operator's message
    count, the session) and holds the resolve with the exact row to write; the thread
    adds only its job and a note, and a build or fix whose PRs change UI files is held until it says design-build (DISC-474).
    A row is accepted only when its facts match what the hook works out; a row of the thread's own making is held with the right values. Never stuck: after two holds the resolve goes through, and unresolving, a missing
@@ -20,7 +20,7 @@ export const JOBS = ["build", "design-build", "fix", "debug", "review", "design-
 const PAGE_ID = PAGE.split("/").pop();
 const PAGE_UUID = "5b64bc1e-60f0-42c9-b499-a4750fb0c777";
 const TAG = "routing-log-gate:";
-const FACTS = ["project", "model", "outcome", "movedTo", "prs", "refs", "cleared"];
+const FACTS = ["project", "model", "outcome", "movedTo", "prs", "refs", "follows", "cleared"];
 const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
@@ -64,7 +64,7 @@ export function expected(facts, reviews, date, session) {
   const { outcome, movedTo } = outcomeOf(facts, reviews);
   return { date, project: facts.project, thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
     costUsd: facts.costUsd, reviewNos: reviews.nos, reviewsUnread: reviews.unread, prs: reviews.own || [], refs: reviews.refs || [],
-    cleared: facts.cleared || [], asks: facts.asks, session, source: "facts", ...(reviews.ui ? { ui: true } : {}) };
+    follows: reviews.follows || [], cleared: reviews.cleared || [], asks: facts.asks, session, source: "facts", ...(reviews.ui ? { ui: true } : {}) };
 }
 
 /* What is wrong with a written row, or "" when its facts match. Cost may have grown a little since the hold. */
@@ -88,7 +88,7 @@ export const reason = (want, docId, why) => {
     `Every other field is worked out from this thread's transcript and its pull requests' review verdicts: copy them as given. If the page cannot be reached, resolve again.`;
 };
 
-const gh = (args) => execFileSync("gh", args, { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"] });
+const gh = (args) => execFileSync("gh", args, { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "ignore"] });
 
 function run() {
   try {
@@ -99,7 +99,7 @@ function run() {
     const facts = transcriptFacts(input.transcript_path);
     if (!facts.model) process.exit(0);
     const date = new Date(Number(process.env.DISCIPLINE_NOW_MS) || Date.now()).toISOString().slice(0, 10);
-    const want = expected(facts, prFacts(facts.prLinks, gh, facts.threadId), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
+    const want = expected(facts, prFacts(facts.prLinks, gh, facts.threadId, Date.now, facts), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");
     const why = mismatch(row, want);
     if (!why) process.exit(0);
     const docId = `${date}-${facts.threadId || input.session_id || "thread"}`;
