@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,9 +27,18 @@ test("the work each write calls for", () => {
   assert.deepEqual(n("Write", { file_path: "src/styles/site.css", content: "a { transition: opacity var(--dur-2) }" }), ["design-craft", "motion"]);
   assert.deepEqual(n("Write", { file_path: "rebuild/motion/rise.ts", content: "export const x = 1" }), ["motion"], "a motion-named path");
   assert.deepEqual(n("Edit", { file_path: "rebuild/glimpse.ts", new_string: "requestAnimationFrame(step)" }), ["motion"], "motion in what it writes");
-  assert.deepEqual(n("Edit", { file_path: "src/lib/hover.ts", new_string: 'el.style.transition = "opacity 200ms"' }), ["motion"]);
+  assert.deepEqual(n("Edit", { file_path: "src/lib/hover.ts", new_string: 'el.style.transition = "opacity 200ms"' }), ["design-craft", "motion"], "an element's style is UI too");
   assert.deepEqual(n("MultiEdit", { file_path: "src/lib/a.ts", edits: [{ new_string: "x" }, { new_string: "gsap.to(el, {})" }] }), ["motion"]);
   assert.deepEqual(n("Edit", { file_path: "src/lib/fetch-feed.ts", new_string: "RETRIES = 5" }), [], "plain logic");
+  const band = join(dir, "hover-band.ts");
+  writeFileSync(band, "export const BAND = 0.4;\nexport const inBand = (r: DOMRect) => Math.abs(r.top - window.innerHeight / 2) < 10;\n");
+  assert.deepEqual(n("Edit", { file_path: band.replace(/^\/tmp\//, "/x/"), new_string: "BAND = 0.5" }), [], "a path that cannot be read is judged by the edit alone");
+  const liveDir = mkdtempSync(join(here, ".usg-")); /* not under /tmp, which the gate skips */
+  const live = join(liveDir, "hover-band.ts");
+  writeFileSync(live, readFileSync(band, "utf8"));
+  assert.deepEqual(n("Edit", { file_path: live, new_string: "BAND = 0.5" }), ["design-craft"], "a one-line edit to a file that drives what a user sees");
+  rmSync(liveDir, { recursive: true, force: true });
+  assert.deepEqual(n("Write", { file_path: "src/lib/tile.ts", content: "tile.classList.add('is-hover')" }), ["design-craft"]);
   for (const p of ["src/a.test.tsx", "src/a.spec.ts", "types/a.d.ts", "node_modules/x/a.tsx", "/tmp/probe.html", "tests/a.tsx", "README.md", "skills/motion/SKILL.md"])
     assert.deepEqual(n("Write", { file_path: p, content: "@keyframes a {}" }), [], p);
 });

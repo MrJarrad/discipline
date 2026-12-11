@@ -5,8 +5,11 @@
    not loaded is held once, naming the skill; it loads it and makes the same call again.
      markup a browser renders (.tsx .jsx .html .vue .svelte .astro .mdx)  -> design-craft, markup-standard
      a stylesheet (.css .scss .sass .less)                                -> design-craft
+     script that drives what a user sees (DOM reads and writes: classList,
+     style, getBoundingClientRect, viewport size, pointer events)          -> design-craft
      code that moves: a motion-named path, or keyframes, transitions,
-     springs, requestAnimationFrame, an animation library in what it writes -> motion
+     springs, requestAnimationFrame, an animation library in it           -> motion
+   An Edit is read with the file it edits, so a one-line change to a hover rule in a .ts file counts as UI work.
    A Bash call counts only when it writes to such a file (sed -i, perl -i, a redirect, tee, cp or mv onto it, or a script
    that writes files). Tests, type declarations, node_modules and /tmp are not shipped UI. Each skill is held at most once a
    thread (remembered in ~/.claude/ui-skill-gate.json by session), so a load that fails never strands the work.
@@ -23,6 +26,7 @@ const CODE = /\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]
 const SKIP = /(^|\/)(node_modules|\.git|\.claude)\/|^\/tmp\/|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$|(^|\/)(__tests__|tests?)\//i;
 const MOTION_PATH = /(^|[\/._-])(motion|anim(ation|ations|ate|ates)?|transitions?|easing|springs?|keyframes?|tweens?|stagger)([\/._-]|$)/i;
 export const MOTION_CODE = /@keyframes|\b(transition|animation)(-[a-z-]+)?\s*[:=]|\b(transition|animation)(Duration|TimingFunction|Delay|Name)\b|requestAnimationFrame|cubic-bezier|\buse(Spring|Animate|AnimationFrame|Transition|ScrollTrigger)\b|framer-motion|motion\/react|\bgsap\b|\.animate\(|\bstagger\(/;
+export const UI_CODE = /\bclassList\b|\.style\.[a-z]|getBoundingClientRect|\binner(Height|Width)\b|matchMedia\(|\b(Intersection|Resize)Observer\b|addEventListener\(\s*["'](pointer|mouse|scroll|wheel|touch|focus|blur)|\bon(Pointer|Mouse)[A-Z]|\bscroll(Y|Top)\b/;
 const PATH_TOKEN = /[\w@~.\/-]+\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)\b/gi;
 const SCRIPT_WRITE = /write_text|writeFileSync|writeFile\(|open\([^)]*['"][wa]\+?['"]|\bgit\s+apply\b|\bpatch\s+-/;
 
@@ -41,11 +45,16 @@ export function bashTargets(cmd) {
   return [...new Set(out)];
 }
 
+/* The file an edit changes, as it is now (first 256 KB; none when unreadable). */
+function onDisk(path) {
+  try { return readFileSync(String(path), "utf8").slice(0, 256 * 1024); } catch { return ""; }
+}
+
 /* What one tool call writes: [{ path, text }]. */
 export function writes(tool, input = {}) {
   if (tool === "Write") return [{ path: input.file_path, text: input.content }];
-  if (tool === "Edit") return [{ path: input.file_path, text: input.new_string }];
-  if (tool === "MultiEdit") return [{ path: input.file_path, text: (input.edits || []).map((e) => e?.new_string || "").join("\n") }];
+  if (tool === "Edit") return [{ path: input.file_path, text: `${input.new_string || ""}\n${onDisk(input.file_path)}` }];
+  if (tool === "MultiEdit") return [{ path: input.file_path, text: (input.edits || []).map((e) => e?.new_string || "").join("\n") + `\n${onDisk(input.file_path)}` }];
   if (tool === "Bash") return bashTargets(input.command).map((path) => ({ path, text: String(input.command) }));
   return [];
 }
@@ -57,7 +66,7 @@ export function needed(list) {
     const p = String(path || "");
     if (!p || SKIP.test(p) || !CODE.test(p)) continue;
     if (MARKUP.test(p)) { out.add("design-craft"); out.add("markup-standard"); }
-    if (STYLE.test(p)) out.add("design-craft");
+    if (STYLE.test(p) || UI_CODE.test(String(text || ""))) out.add("design-craft");
     if (MOTION_PATH.test(p) || MOTION_CODE.test(String(text || ""))) out.add("motion");
   }
   return ["design-craft", "markup-standard", "motion"].filter((s) => out.has(s));
