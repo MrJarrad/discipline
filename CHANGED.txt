@@ -7,7 +7,7 @@ Rule budget: no numbered rule added. Eval gate: not applicable (agent-ops scores
 DISC-472 and DISC-473 (#338), hook accounting. Why: all five PreToolUse Bash hooks showed "missed" on the same call, because Claude Code refused that call (a blocked sleep) before any hook ran; and a hook added after a thread started was counted as expected. Fix: usage-facts.mjs sets aside a <tool_use_error> result with no run line; run-hook.mjs writes the registered hook list on the SessionStart line and expected counts use only those hooks (older logs fall back).
 DISC-475 (#340), list drift at push. New hooks/bin/vault-push-gate.mjs (PreToolUse, Bash): a git push from a vault clone, on any branch but main, is held when HEAD adds a failing list-drift finding over origin/main, naming each one; any fetch or export error passes.
 DISC-476 (#340), the review's own data. list_sessions cannot be bounded to a week, so coordinators are not logged and OUTCOME-LOG says why; a latest snapshot with no Findings table is a finding, not an empty loop. Merged into OUTCOME-LOG step 3 beside DISC-474's escapes.
-Tests: #338 run-hook and usage-log-gate behavioural tests; #340 vault-push-gate 4; full hooks suites green on each PR and on the release head.
+Tests: #338 run-hook and usage-log-gate behavioural tests; #340 vault-push-gate 6; full hooks suites green on each PR and on the release head.
 encoded: 1.249.0 — vault backlog DISC-472, DISC-473, DISC-474, DISC-475, DISC-476.
 
 1.248.0 — the weekly review fixes what it finds and the next review checks it worked (DISC-469; operator 11 Dec: "that seems pointless, it's just monitoring with no actions"):
