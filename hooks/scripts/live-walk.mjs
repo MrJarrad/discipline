@@ -40,9 +40,9 @@ export const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
 ];
-export const MOVE_PX = 4;
+export const MOVE_PX = 4; // a shift smaller than this is sub-pixel layout noise
 /** A control's cursor says it can be pressed: the hand, a drag or zoom affordance, or a designed cursor image. */
-export const POINTERS = /^(pointer|grab|grabbing|zoom-in|zoom-out|url\()/; // a shift smaller than this is sub-pixel layout noise
+export const POINTERS = /^(pointer|grab|grabbing|zoom-in|zoom-out|url\()/;
 const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell differs when its mean channel delta passes this
 const MAX_HOVERS = 40, GESTURE_MS = 8000;
 const T0 = Date.now();
@@ -203,6 +203,10 @@ export function invariantFindings(snap, ctx) {
 
 /** Base against preview at one stop: vanished, appeared, moved. A child of an element already reported is
     folded into it, and elements that shifted together are one finding. */
+/** Which way and roughly how far, in power-of-two bands (4-8, 8-16, 16-32 px ...): a re-walk that measures the same
+    shift a pixel differently keeps the finding's id; a move the other way or of another size gets a new one. */
+export const band = (d, pos, neg) => (Math.abs(d) <= MOVE_PX ? "" : `${d > 0 ? pos : neg}~${2 ** Math.floor(Math.log2(Math.abs(d)))}`);
+
 export function diffFindings(base, prev, ctx) {
   const b = new Map(base.rows.map((r) => [r.key, r])), p = new Map(prev.rows.map((r) => [r.key, r]));
   const out = [];
@@ -229,7 +233,7 @@ export function diffFindings(base, prev, ctx) {
   }
   for (const { dx, dy, keys } of shifts.values()) {
     const top = keys.filter((k) => !keys.includes(b.get(k)?.parent));
-    out.push({ ...ctx, kind: "moved", key: top[0], detail: `${keys.length === 1 ? top[0] : `${keys.length} elements, first ${top[0]},`} moved ${dx}px across and ${dy}px down` });
+    out.push({ ...ctx, kind: "moved", key: `${top[0]} ${band(dx, "right", "left")} ${band(dy, "down", "up")}`.trim(), detail: `${keys.length === 1 ? top[0] : `${keys.length} elements, first ${top[0]},`} moved ${dx}px across and ${dy}px down` });
   }
   return out;
 }

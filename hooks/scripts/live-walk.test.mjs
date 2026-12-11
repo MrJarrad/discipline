@@ -31,7 +31,7 @@ const serve = (defects) => new Promise((resolve) => {
   const s = createServer((req, res) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(page(defects)); });
   s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
 });
-const ALL = ["cursor-missing", "header-stays-hidden", "header-under-content", "footer-gone-on-desktop", "board-dom-off-centre", "board-off-centre", "bandit-ignores-state"];
+const ALL = ["cursor-missing", "header-stays-hidden", "footer-gone-on-desktop", "board-dom-off-centre", "board-off-centre", "bandit-ignores-state"];
 
 let playwright = null;
 try { playwright = createRequire(join(process.cwd(), "x"))("playwright"); } catch {}
@@ -48,8 +48,8 @@ browserTest("the walk finds all five of his catches on a preview that carries th
     // The header vanished after the hover-band removal: hidden on the way down, never back.
     assert.ok(has("vanished", "desktop", "header"), `vanished header not found on desktop: ${show}`);
     assert.ok(has("vanished", "mobile", "header"), `vanished header not found on mobile: ${show}`);
-    // Stacking: the header is still there but another layer paints over it from the first frame.
-    assert.ok(f.some((x) => x.kind === "vanished" && x.key.startsWith("header") && /covered/.test(x.detail) && x.stop.startsWith("load")), `covered header not found: ${show}`);
+    // Hidden on the way down and never back: at the top after scrolling, not at load.
+    assert.ok(f.some((x) => x.kind === "vanished" && x.key.startsWith("header") && x.stop.includes("back at the top") && !x.stop.startsWith("load")), `header that never comes back not found at the top: ${show}`);
     // The footer fix checked on the wrong viewport: only desktop loses it, and the walk runs both.
     assert.ok(has("vanished", "desktop", "footer"), `desktop footer loss not found: ${show}`);
     assert.ok(!has("vanished", "mobile", "footer"), `mobile footer reported though it is fine: ${show}`);
@@ -61,6 +61,15 @@ browserTest("the walk finds all five of his catches on a preview that carries th
     // The bandit enters with Time Circuits off: a state combination, not the default state.
     assert.ok(has("appeared", null, "{bandit}", "time-circuits=off"), `bandit in the off state not found: ${show}`);
     assert.ok(!has("appeared", null, "{bandit}", "time-circuits=on"), `bandit reported in the on state, where it belongs: ${show}`);
+  } finally { base.close(); prev.close(); }
+});
+
+// Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
+browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 120000 }, async () => {
+  const base = await serve([]), prev = await serve(["header-under-content"]);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
+    assert.ok(f.some((x) => x.kind === "vanished" && x.key.startsWith("header") && /covered/.test(x.detail) && x.stop.startsWith("load")), JSON.stringify(f));
   } finally { base.close(); prev.close(); }
 });
 
@@ -108,7 +117,7 @@ test("children of a vanished element fold into it; elements that shift together 
 test("a resized container is its own finding and never hides a move inside it (review round 1, red 1)", () => {
   const base = { rows: [row("main", { h: 2000 }), row("div{board}", { parent: "main", x: 680, y: 120 })] };
   const prev = { rows: [row("main", { h: 2040 }), row("div{board}", { parent: "main", x: 694, y: 120 })] };
-  assert.deepEqual(need("diffFindings")(base, prev, ctx).map((x) => `${x.kind} ${x.key}`), ["resized main", "moved div{board}"]);
+  assert.deepEqual(need("diffFindings")(base, prev, ctx).map((x) => `${x.kind} ${x.key}`), ["resized main", "moved div{board} right~8"]);
 });
 
 test("a shift within the sub-pixel allowance is not a finding", () => {
@@ -131,6 +140,9 @@ test("ids are stable across runs, and only ids marked intended are accounted for
   // A re-walk that measures the same shift a pixel differently returns the same id (review round 1, amber 1).
   const at = (dx) => need("diffFindings")({ rows: [row("div{board}", { x: 0 })] }, { rows: [row("div{board}", { x: dx })] }, ctx)[0];
   assert.equal(need("findingId")(at(14)), need("findingId")(at(15)));
+  // ...but a move the other way, or of another size, is a new finding an earlier "intended" cannot cover (round 2, amber B).
+  assert.notEqual(need("findingId")(at(14)), need("findingId")(at(-14)));
+  assert.notEqual(need("findingId")(at(14)), need("findingId")(at(40)));
   const j = need("judge")(f, [id, "deadbeef"]);
   assert.deepEqual(j.unaccounted.map((x) => x.key), ["footer"]);
   assert.deepEqual(j.unknownIntended, ["deadbeef"]);
