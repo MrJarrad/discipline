@@ -172,9 +172,9 @@ test("a fix traces to the PR that wrote the lines it changes", () => {
 test("PR facts: the PRs a body names, UI files, and the job word", () => {
   assert.deepEqual(prRefs("Header vanished after #789. See MrJarrad/jhd-vault#2386 and https://github.com/o/r/pull/5; DISC-474, thread=cmsg_X", "o/p").sort(),
     ["MrJarrad/jhd-vault#2386", "o/p#789", "o/r#5"]);
-  for (const f of ["src/components/Header.tsx", "app/globals.css", "src/lib/motion.ts", "tailwind.config.ts", "src/styles/tokens.json", "src/design-tokens.ts", "src/theme/index.ts", "Capture/Views/Toolbar.swift", "Capture/RecordView.swift", "meta/page.html"])
+  for (const f of ["src/components/Header.tsx", "app/globals.css", "src/lib/motion.ts", "tailwind.config.ts", "src/styles/tokens.json", "src/design-tokens.ts", "src/theme/index.ts", "src/styles/tokens.ts", "src/tokens/colors.ts", "tokens/colors.json", "src/transitions/fade.ts", "src/lib/page-transitions.ts", "Capture/Views/Toolbar.swift", "Capture/RecordView.swift", "meta/page.html"])
     assert.ok(isUiFile(f), f);
-  for (const f of ["hooks/bin/gate.mjs", "src/lib/fetch.ts", "README.md", "skills/motion/SKILL.md", "app/api/og/route.tsx", "src/components/Header.test.tsx", "hooks/fixtures/page.html", "Capture/Recorder.swift", "src/auth/tokens.ts", "lib/token-refresh.ts", "transitions/db-migration.ts"])
+  for (const f of ["hooks/bin/gate.mjs", "src/lib/fetch.ts", "README.md", "skills/motion/SKILL.md", "app/api/og/route.tsx", "src/components/Header.test.tsx", "hooks/fixtures/page.html", "Capture/Recorder.swift", "src/auth/tokens.ts", "lib/token-refresh.ts", "db/transitions/backfill.ts", "src/lib/jwt-tokens.ts", "transitions/db-migration.ts"])
     assert.ok(!isUiFile(f), f);
   assert.deepEqual(postLinks('[{"html_url":"https://github.com/o/r/pull/1#issuecomment-1"}]'), []);
   const gh = (files) => (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1 fixes the header from #789" })

@@ -120,11 +120,11 @@ export function postLinks(text) {
 
 /* A UI file: a look, layout or motion change (operator 6 Dec: "generally with motion and more design oriented stuff i feel
    much more comfortable with opus vs sonnet"). Component, style and page files, motion, theme and token files of any type,
-   SwiftUI views; never tests, fixtures, API routes or docs. A build or fix whose pull requests change one is a design-build. */
+   SwiftUI views; never tests, fixtures, API routes, docs, or auth, session and database code (whose tokens and transitions are not a look). A build or fix whose pull requests change one is a design-build. */
 const UI_EXT = /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html)$/i;
-const UI_NAME = /(^|[/._-])(motion|animations?|easings?|tailwind\.config|themes?|design-tokens?)([/._-]|$)|(^|\/)tokens?\.(json|css|scss)$/i;
+const UI_NAME = /(^|[/._-])(motion|animations?|transitions?|easings?|tailwind\.config|themes?|(design-)?tokens?)([/._-]|$)/i;
 const SWIFT_VIEW = /(View\.swift|\/Views?\/[^/]+\.swift)$/;
-const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
+const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?|auth|oauth|sessions?|db|migrations?)\/|(^|[/._-])(auth|jwt|refresh|migrations?)[-._]|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || UI_NAME.test(f) || SWIFT_VIEW.test(f));
 
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
