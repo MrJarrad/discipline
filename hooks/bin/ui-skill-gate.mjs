@@ -72,6 +72,13 @@ export function writes(tool, input = {}) {
   return [];
 }
 
+/* The path below its worktree or clone (/home/user/wt/<job>/, /home/user/<repo>/, ~/JHD/<repo>/main/), else its last
+   three parts, so a worktree or repo named for motion does not mark every file in it. */
+export function inRepo(p) {
+  const m = p.match(/^(?:\/home\/user\/wt\/[^/]+|\/home\/user\/[^/]+|.*?\/JHD\/(?:[^/]+\/)+?main|\/Users\/[^/]+\/[^/]+)\/(.+)$/);
+  return m ? m[1] : p.split("/").slice(-3).join("/");
+}
+
 /* The skills a write calls for, in a stable order. */
 export function needed(list) {
   const out = new Set();
@@ -80,8 +87,7 @@ export function needed(list) {
     if (!p || SKIP.test(p) || !CODE.test(p)) continue;
     if (MARKUP.test(p)) { out.add("design-craft"); out.add("markup-standard"); }
     if (STYLE.test(p) || UI_CODE.test(String(text || ""))) out.add("design-craft");
-    /* only the file's name and its two nearest folders: a worktree or repo named for motion does not mark every file */
-    if (MOTION_PATH.test(p.split("/").slice(-3).join("/")) || MOTION_CODE.test(String(text || ""))) out.add("motion");
+    if (MOTION_PATH.test(inRepo(p)) || MOTION_CODE.test(String(text || ""))) out.add("motion");
   }
   return ["design-craft", "markup-standard", "motion"].filter((s) => out.has(s));
 }
