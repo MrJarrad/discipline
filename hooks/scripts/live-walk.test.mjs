@@ -143,3 +143,14 @@ test("canvas cells that move on their own are left out; a steady shift is report
   const idle = { ...base, frames: [img(block(60)), img(block(80))] }; // the same cells move on their own on the base
   assert.equal(need("drawnFindings")(idle, prev, ctx).length, 0);
 });
+
+test("the same problem seen at several stops is one finding naming them, with one id", () => {
+  const f = need("foldStops")([
+    { kind: "vanished", viewport: "desktop", state: "default", stop: "load", key: "header", detail: "x", touch: false },
+    { kind: "vanished", viewport: "desktop", state: "default", stop: "back at the top", key: "header", detail: "x", touch: false },
+    { kind: "vanished", viewport: "mobile", state: "default", stop: "load", key: "header", detail: "x", touch: true },
+  ]);
+  assert.deepEqual(f.map((x) => `${x.viewport} ${x.stop}`), ["desktop load, back at the top", "mobile load"]);
+  assert.equal(need("findingId")(f[0]), need("findingId")({ ...f[0], stop: "load" }));
+  assert.equal("touch" in f[0], false);
+});

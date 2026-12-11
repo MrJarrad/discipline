@@ -40,7 +40,9 @@ export const VIEWPORTS = [
 ];
 export const MOVE_PX = 4; // a shift smaller than this is sub-pixel layout noise
 const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell differs when its mean channel delta passes this
-const MAX_HOVERS = 40;
+const MAX_HOVERS = 40, GESTURE_MS = 8000;
+const T0 = Date.now();
+const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
 /** The main-branch preview a stamped preview is compared with when no --base is given. */
 export function defaultBase(url) {
@@ -72,7 +74,20 @@ export function sideUrl(previewUrl, sideOrigin, state) {
   return u.href;
 }
 
-export const findingId = (f) => createHash("sha1").update([f.kind, f.viewport, f.state, f.stop, f.key].join("|")).digest("hex").slice(0, 8);
+/** Stable across runs: the same problem in the same viewport and state keeps its id, at whichever stops it shows. */
+export const findingId = (f) => createHash("sha1").update([f.kind, f.viewport, f.state, f.key].join("|")).digest("hex").slice(0, 8);
+
+/** One finding per problem: the same kind, element, viewport and state seen at several stops is one row naming them. */
+export function foldStops(findings) {
+  const rows = new Map();
+  for (const { touch, ...f } of findings) {
+    const k = [f.kind, f.viewport, f.state, f.key].join("|");
+    const had = rows.get(k);
+    if (had) { if (!had.stops.includes(f.stop)) had.stops.push(f.stop); }
+    else rows.set(k, { ...f, stops: [f.stop] });
+  }
+  return [...rows.values()].map(({ stops, ...f }) => ({ ...f, stop: stops.join(", ") }));
+}
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
 function installInPage() {
@@ -119,7 +134,7 @@ function installInPage() {
     }
     return op;
   };
-  const text = (el) => (el.matches("a,button,h1,h2,h3,label,summary,[role=button],[role=link],[role=tab]") ? (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 32) : "");
+  const text = (el) => (el.matches("a,button,h1,h2,h3,label,summary,[role=button],[role=link],[role=tab]") ? (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 32) : "");
   const src = (el) => { const s = el.currentSrc || el.getAttribute("src") || ""; return s ? s.split("?")[0].split("/").pop().slice(0, 40) : ""; };
   const ownKey = (el) => [el.tagName.toLowerCase(), el.id && "#" + el.id, el.getAttribute("role") && "@" + el.getAttribute("role"), el.getAttribute("aria-label") && "[" + el.getAttribute("aria-label").slice(0, 32) + "]", (el.dataset && (el.dataset.name || el.dataset.testid)) && "{" + (el.dataset.name || el.dataset.testid) + "}", text(el) && '"' + text(el) + '"', src(el) && "<" + src(el) + ">"].filter(Boolean).join("");
   const keys = new Map(), seen = new Map();
@@ -285,26 +300,33 @@ const settleInPage = () => new Promise((resolve) => {
   tick();
 });
 
-async function trackpad(page, dir, total) {
+async function trackpad(page, dir, total, until = Infinity) {
   let sent = 0;
   for (const d of [1, 2, 4, 6, 9, 12, 15]) { await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(8); }
-  while (sent < total * 0.6) { await page.mouse.wheel(0, dir * 16); sent += 16; await page.waitForTimeout(8); }
-  let v = 16;
-  while (v > 0.5) { v *= 0.955; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(16); }
+  while (sent < total * 0.6 && Date.now() < until) { await page.mouse.wheel(0, dir * 24); sent += 24; await page.waitForTimeout(8); }
+  let v = 24;
+  while (v > 0.5 && Date.now() < until) { v *= 0.94; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(16); }
 }
+const position = (page) => page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
+/** Real trackpad flicks toward a fraction of the page for up to GESTURE_MS, then the rest in one jump, so a long
+    page costs seconds, not minutes; the gestures have already run every scroll handler on the way. */
 async function scrollTo(page, frac) {
-  for (let i = 0; i < 40; i++) {
-    const { y, max } = await page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
-    if (max <= 0 || y >= max * frac - 2) return;
-    await trackpad(page, 1, Math.min(900, max * frac - y));
+  const until = Date.now() + GESTURE_MS;
+  let { y, max } = await position(page);
+  while (max > 0 && y < max * frac - 2 && Date.now() < until) {
+    await trackpad(page, 1, Math.min(2500, max * frac - y), until);
+    ({ y, max } = await position(page));
   }
+  if (max > 0 && y < max * frac - 2) await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac));
 }
+/** Mouse notches back up (the way a header comes back), a jump for the rest of a long page, then notches at the top. */
 async function notchesToTop(page) {
-  for (let i = 0; i < 200; i++) {
-    if ((await page.evaluate(() => scrollY)) <= 0) return;
-    await page.mouse.wheel(0, -100);
-    await page.waitForTimeout(140);
-  }
+  const notch = async () => { await page.mouse.wheel(0, -100); await page.waitForTimeout(140); };
+  const until = Date.now() + GESTURE_MS;
+  while ((await position(page)).y > 0 && Date.now() < until) await notch();
+  if ((await position(page)).y > 600) await page.evaluate(() => scrollTo(0, 600));
+  for (let i = 0; i < 8 && (await position(page)).y > 0; i++) await notch();
+  if ((await position(page)).y > 0) await page.evaluate(() => scrollTo(0, 0));
 }
 
 /** One side (base or preview) in one viewport and state: the stops, each with its snapshot and two frames. */
@@ -314,18 +336,23 @@ async function walkSide(browser, url, vp) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
+  log(`${url} ${vp.name}: loading`);
   const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
   if (!res || res.status() >= 400) { await context.close(); throw new Error(`${url} answered ${res ? res.status() : "nothing"}`); }
   await page.waitForTimeout(600);
   await page.mouse.move(vp.width / 2, vp.height / 2);
   const stops = [];
   const stop = async (name) => {
+    log(`${name}: settling`);
     await page.evaluate(settleInPage);
+    log(`${name}: snapshot`);
     const snap = await page.evaluate(() => window.__liveWalk.snapshot());
+    log(`${name}: frames`);
     const f0 = decodePng(await page.screenshot());
     await page.waitForTimeout(400);
     const f1 = decodePng(await page.screenshot());
     stops.push({ name, ...snap, frames: [f0, f1] });
+    log(`${url} ${vp.name}: ${name} (${snap.rows.length} elements, scroll ${snap.scrollY} of ${snap.scrollHeight})`);
   };
   await stop("load");
   if (!vp.hasTouch) {
@@ -383,13 +410,7 @@ export async function walk({ url, base, states = [], only, require: req = create
       }
     }
   } finally { await browser.close(); }
-  // One finding per element, kind and place: a cursor miss seen at every stop is one row.
-  const seen = new Set();
-  return findings.map(({ touch, ...f }) => f).filter((f) => {
-    const k = [f.kind, f.viewport, f.state, f.key].join("|");
-    if (f.kind === "cursor" || f.kind === "overflow" || f.kind === "error") { if (seen.has(k)) return false; seen.add(k); f.stop = "any"; }
-    return true;
-  });
+  return foldStops(findings);
 }
 
 const line = (f) => `${f.id}  ${f.kind.padEnd(8)} ${f.viewport}, ${f.state}, ${f.stop}: ${f.key} — ${f.detail}`;
@@ -416,7 +437,7 @@ async function main(argv) {
   const res = judge(raw, o.intended);
   const out = o.out ?? join(recordDir(), "reports");
   mkdirSync(out, { recursive: true });
-  const report = join(out, `${new URL(o.url).hostname}-${(served?.commit ?? "unstamped").slice(0, 7)}.md`);
+  const report = join(out, `${new URL(o.url).hostname}-${served?.commit?.slice(0, 7) ?? "unstamped"}.md`);
   writeFileSync(report, [`# Live walk: ${o.url}`, `Base: ${base} · states: ${stateCombos(o.states).map(stateLabel).join(" | ")} · served: ${served?.commit ?? "no stamp"}`, "", ...res.findings.map((f) => `- ${o.intended.includes(f.id) ? "intended " : ""}${line(f)}`), ""].join("\n"));
   mkdirSync(recordDir(), { recursive: true });
   if (!o.only) writeFileSync(path, JSON.stringify({ url: o.url, base, states: o.states, commit: served?.commit ?? null, at: new Date().toISOString(), findings: res.findings.length, intended: o.intended, unaccounted: res.unaccounted.length, report }, null, 2));
