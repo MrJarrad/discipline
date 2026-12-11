@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE, RUNS } from "./routing-log-gate.mjs";
-import { transcriptFacts, costOf, outcomeOf, reviewNos, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
+import { transcriptFacts, costOf, outcomeOf, prFacts, jobOf, prRefs, postLinks, isUiFile, clearedOf, tracedTo, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "routing-log-gate.mjs");
@@ -25,7 +25,7 @@ const run = (lines, resolved = true) => {
   return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
 };
 const base = [ctx, turn("claude-sonnet-5-5")]; // 1000 in + 1000 out on sonnet = $0.012
-const row = (over = {}) => ({ date: "2026-12-06", project: "Discipline", thread: "Fix the gate", job: "build", model: "sonnet", outcome: "first-time", movedTo: "", costUsd: 0.01, note: "", ...over });
+const row = (over = {}) => ({ date: "2026-12-06", project: "Discipline", thread: "Fix the gate", job: "build", model: "sonnet", outcome: "first-time", movedTo: "", costUsd: 0.01, prs: [], refs: [], follows: [], cleared: [], note: "", ...over });
 const write = (data, id = "w") => [use("mcp__claude-artifacts__db_write", id, { slug: "CHZxPikx482p3JehJTR2uC", ops: [{ op: "set", path: `${RUNS}/2026-12-06-cmsg_T1`, data }] }), res(id, "ok")];
 
 test("no row: the resolve is held with the exact row, facts filled in", () => {
@@ -97,29 +97,31 @@ test("outcome: a move up is escalated, a merge: no is a redo, an unread PR is un
 });
 test("review verdicts on the thread's PRs are read as the merge gate reads them", () => {
   const head = "a".repeat(40);
+  const three = ({ nos, unread, prs }) => ({ nos, unread, prs });
   const post = (v) => ({ body: `## Review — round 1 of 2, tier FULL, head ${head}\n\n1 red.\n\nmerge: ${v}` });
   const gh = (args) => JSON.stringify(args[1].includes("/issues/") ? [post("no"), { body: "merge: no" }] : [post("yes"), { body: "> merge: no" }]);
   const prs = [{ repo: "o/r", number: 1 }, { repo: "o/r", number: 2 }];
   const withBodies = (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "_Requested by **J** · [project thread](https://claude.ai/code/project/chan_X?thread=cmsg_T1)_" })
     : args[1] === "repos/o/r/pulls/2" ? JSON.stringify({ body: "someone else's PR, thread=cmsg_T10" }) : gh(args);
-  assert.deepEqual(reviewNos(prs, withBodies, "cmsg_T1"), { nos: 1, unread: 0, prs: 1 }, "only the PR carrying this thread's link counts");
-  assert.deepEqual(reviewNos(prs, () => { throw new Error("offline"); }, "cmsg_T1"), { nos: 0, unread: 2, prs: 0 });
-  assert.deepEqual(reviewNos(prs, withBodies, ""), { nos: 0, unread: 2, prs: 0 }, "no thread id: nothing can be claimed");
-  assert.deepEqual(reviewNos([], withBodies, "cmsg_T1"), { nos: 0, unread: 0, prs: 0 });
+  assert.deepEqual(three(prFacts(prs, withBodies, "cmsg_T1")), { nos: 1, unread: 0, prs: 1 }, "only the PR carrying this thread's link counts");
+  assert.deepEqual(three(prFacts(prs, () => { throw new Error("offline"); }, "cmsg_T1")), { nos: 0, unread: 2, prs: 0 });
+  assert.deepEqual(three(prFacts(prs, withBodies, "")), { nos: 0, unread: 2, prs: 0 }, "no thread id: nothing can be claimed");
+  assert.deepEqual(three(prFacts([], withBodies, "cmsg_T1")), { nos: 0, unread: 0, prs: 0 });
   const refused = (stdout) => () => { const e = new Error("gh failed"); e.stdout = stdout; throw e; };
-  assert.deepEqual(reviewNos(prs, refused('{"message":"Not Found","status":"404"}'), "cmsg_T1"), { nos: 0, unread: 0, prs: 0 }, "a missing PR is not the thread's");
-  assert.deepEqual(reviewNos(prs, refused('{"message":"GitHub access to this repository is not enabled for this session."}'), "cmsg_T1"), { nos: 0, unread: 0, prs: 0 }, "a PR out of reach is not the thread's");
-  assert.deepEqual(reviewNos(prs, refused('{"message":"Server Error","status":"502"}'), "cmsg_T1"), { nos: 0, unread: 2, prs: 0 }, "a server error is unread");
-  assert.deepEqual(reviewNos(prs, refused('{"message":"API rate limit exceeded for installation.","status":"403"}'), "cmsg_T1"), { nos: 0, unread: 2, prs: 0 }, "a rate-limit 403 is unread");
+  assert.deepEqual(three(prFacts(prs, refused('{"message":"Not Found","status":"404"}'), "cmsg_T1")), { nos: 0, unread: 0, prs: 0 }, "a missing PR is not the thread's");
+  assert.deepEqual(three(prFacts(prs, refused('{"message":"GitHub access to this repository is not enabled for this session."}'), "cmsg_T1")), { nos: 0, unread: 0, prs: 0 }, "a PR out of reach is not the thread's");
+  assert.deepEqual(three(prFacts(prs, refused('{"message":"Server Error","status":"502"}'), "cmsg_T1")), { nos: 0, unread: 2, prs: 0 }, "a server error is unread");
+  assert.deepEqual(three(prFacts(prs, refused('{"message":"API rate limit exceeded for installation.","status":"403"}'), "cmsg_T1")), { nos: 0, unread: 2, prs: 0 }, "a rate-limit 403 is unread");
   const bodyThenLimit = (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1" }) : refused('{"message":"Not Found","status":"404"}')();
-  assert.deepEqual(reviewNos([prs[0]], bodyThenLimit, "cmsg_T1"), { nos: 0, unread: 1, prs: 1 }, "a failure after the PR is claimed is unread");
+  assert.deepEqual(three(prFacts([prs[0]], bodyThenLimit, "cmsg_T1")), { nos: 0, unread: 1, prs: 1 }, "a failure after the PR is claimed is unread");
 });
 test("the latest links are read; links past the limit or the deadline are unread", () => {
+  const three = ({ nos, unread, prs }) => ({ nos, unread, prs });
   const many = Array.from({ length: LIMIT + 5 }, (_, i) => ({ repo: "o/r", number: 100 + i }));
-  const own = (args) => args[1] === `repos/o/r/pulls/${100 + LIMIT + 4}` ? JSON.stringify({ body: "?thread=cmsg_T1" }) : args[1].includes("/pulls/1") && !args[1].includes("/reviews") ? JSON.stringify({ body: "" }) : "[]";
-  assert.deepEqual(reviewNos(many, own, "cmsg_T1"), { nos: 0, unread: 5, prs: 1 }, "the last link, the thread's own PR, is read");
+  const own = (args) => args[1] === `repos/o/r/pulls/${100 + LIMIT + 4}` ? JSON.stringify({ body: "?thread=cmsg_T1" }) : args[1].includes("/pulls/1") && !/\/(reviews|files)/.test(args[1]) ? JSON.stringify({ body: "" }) : "[]";
+  assert.deepEqual(three(prFacts(many, own, "cmsg_T1")), { nos: 0, unread: 5, prs: 1 }, "the last link, the thread's own PR, is read");
   let t = 0;
-  assert.deepEqual(reviewNos(many.slice(0, 3), own, "cmsg_T1", () => (t += 2 * DEADLINE)), { nos: 0, unread: 3, prs: 0 }, "every read starts past the deadline");
+  assert.deepEqual(three(prFacts(many.slice(0, 3), own, "cmsg_T1", () => (t += 2 * DEADLINE))), { nos: 0, unread: 3, prs: 0 }, "every read starts past the deadline");
 });
 test("PR links: subagents' results count, file and web reads do not, latest last", () => {
   const at = (o, ts) => ({ ...o, timestamp: ts });
@@ -131,6 +133,105 @@ test("PR links: subagents' results count, file and web reads do not, latest last
   mkdirSync(sub, { recursive: true });
   writeFileSync(join(sub, "b.jsonl"), [at(use("Bash", "s1", { command: "gh pr create" }), "2026-12-06T10:00:04Z"), at(res("s1", "https://github.com/o/r/pull/9"), "2026-12-06T10:00:05Z")].map((x) => JSON.stringify(x)).join("\n") + "\n");
   assert.deepEqual(transcriptFacts(p).prLinks.map((x) => x.number), [2, 9, 3]);
+});
+test("a reviewer's verdicts: links in its results, dated after it started, its last word per PR (DISC-474)", () => {
+  const head = "b".repeat(40);
+  const body = (v) => `## Review — round 1 of 2, tier FULL, head ${head}\n\nclean.\n\nmerge: ${v}\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_`;
+  const at = (o, ts) => ({ ...o, timestamp: ts });
+  const p = file([at(ctx, "2026-12-06T10:00:00.000Z"), turn("claude-opus-5-5"),
+    at(use("Bash", "l", { command: "gh api repos/o/r/issues/7/comments" }), "2026-12-06T10:00:01Z"), at(res("l", '[{"html_url":"https://github.com/o/r/pull/7#issuecomment-1"}]'), "2026-12-06T10:00:01Z"),
+    at(use("Bash", "a", { command: "gh pr comment 8 -F v.md" }), "2026-12-06T10:00:02Z"), at(res("a", "https://github.com/o/r/pull/8#issuecomment-2"), "2026-12-06T10:00:03Z"),
+    at(use("Bash", "b", { command: "x" }), "2026-12-06T10:00:04Z"), at(res("b", '{"id":3,"html_url":"https://github.com/o/r/pull/8#pullrequestreview-3"}'), "2026-12-06T10:00:05Z")]);
+  const f = transcriptFacts(p);
+  assert.deepEqual(f.posts.map((x) => `${x.number}:${x.kind}:${x.id}`), ["8:issuecomment:2", "8:pullrequestreview:3"], "a list is never counted");
+  assert.equal(f.startedAt, "2026-12-06T10:00:00.000Z");
+  const gh = { "repos/o/r/issues/comments/2": { created_at: "2026-12-06T10:00:03Z", body: body("no") }, "repos/o/r/pulls/8/reviews/3": { submitted_at: "2026-12-06T10:00:05Z", body: body("yes") },
+    "repos/o/r/issues/comments/9": { created_at: "2026-12-05T09:00:00Z", body: body("yes") }, "repos/o/r/issues/comments/10": { created_at: "2026-12-06T11:00:00Z", body: "Fixed in abc." } };
+  const api = (path) => { if (!gh[path]) throw new Error("404"); return gh[path]; };
+  assert.deepEqual(clearedOf(f.posts, api, f.startedAt), { cleared: ["o/r#8"], unread: 0 }, "8 ended yes");
+  assert.deepEqual(clearedOf([{ repo: "o/r", number: 5, kind: "issuecomment", id: "9" }, { repo: "o/r", number: 6, kind: "issuecomment", id: "10" }], api, f.startedAt),
+    { cleared: [], unread: 0 }, "a round-1 verdict read later is not this thread's; a comment that is no verdict clears nothing");
+  assert.deepEqual(clearedOf(f.posts, api, f.startedAt, ["o/r#8"]), { cleared: [], unread: 0 }, "its own PR is never an independent review");
+  assert.deepEqual(clearedOf([{ repo: "o/r", number: 4, kind: "issuecomment", id: "404" }], api, f.startedAt), { cleared: [], unread: 1 }, "an unreadable verdict is unread");
+});
+test("a fix traces to the PR that wrote the lines it changes", () => {
+  const gh = {
+    "repos/o/r/commits?path=src%2Fheader.tsx&sha=base1&per_page=4": [{ sha: "c2" }, { sha: "c1" }],
+    "repos/o/r/commits/c2": { files: [{ filename: "src/header.tsx", patch: "@@\n+  const unrelated = 1;" }] },
+    "repos/o/r/commits/c1": { files: [{ filename: "src/header.tsx", patch: "@@\n+  if (hovered) return null;\n+  }" }] },
+    "repos/o/r/commits/c1/pulls": [{ number: 788, merged_at: null }, { number: 789, merged_at: "2026-12-01T00:00:00Z" }],
+  };
+  const api = (path) => { if (!gh[path]) throw new Error(`unexpected ${path}`); return gh[path]; };
+  const files = [{ filename: "src/header.tsx", patch: "@@\n-  if (hovered) return null;\n-  }\n+  if (hovered) return <Bar/>;" }, { filename: "src/new.tsx", patch: "@@\n+export const x = 1;" }];
+  assert.deepEqual(tracedTo("o/r", "base1", files, api), ["o/r#789"], "the commit that added the removed line gives its merged PR; a short line like } is ignored");
+  assert.deepEqual(tracedTo("o/r", "", files, api), [], "no base, no trace");
+  assert.deepEqual(tracedTo("o/r", "base1", [{ filename: ".claude-plugin/plugin.json", patch: '@@\n-  "version": "1.248.0",' }, { filename: "CHANGED.txt", patch: "@@\n-1.248.0 — x" }], api), [],
+    "version and changelog lines are never traced (the api would throw on any read)");
+  assert.deepEqual(tracedTo("o/r", "base1", files, () => { throw Object.assign(new Error("deadline"), { deadline: true }); }), [], "a deadline stops the trace");
+});
+test("PR facts: the PRs a body names, UI files, and the job word", () => {
+  assert.deepEqual(prRefs("Header vanished after #789. See MrJarrad/jhd-vault#2386 and https://github.com/o/r/pull/5; DISC-474, thread=cmsg_X", "o/p").sort(),
+    ["MrJarrad/jhd-vault#2386", "o/p#789", "o/r#5"]);
+  const uiPaths = ["src/components/Header.tsx", "app/globals.css", "src/lib/motion.ts", "tailwind.config.ts", "src/styles/tokens.json", "src/design-tokens.ts",
+    "src/theme/index.ts", "src/styles/theme.ts", "themes/dark.json", "Capture/Theme.swift", "src/theme.ts", "src/lib/theme-colors.ts", "theme.config.ts", "src/app/api-docs/page.tsx", "src/styles/tokens.ts", "src/tokens/colors.ts", "tokens/colors.json", "src/transitions/fade.ts", "src/lib/page-transitions.ts",
+    "Capture/Views/Toolbar.swift", "Capture/RecordView.swift", "meta/page.html", "app/auth/login/page.tsx", "src/components/auth/LoginForm.tsx",
+    "src/styles/auth.css", "src/components/auth-modal.tsx", "app/session/[id]/page.tsx", "src/components/db/Table.tsx", "src/components/pull-to-refresh.tsx"];
+  const notUi = ["hooks/bin/gate.mjs", "src/lib/fetch.ts", "README.md", "skills/motion/SKILL.md", "app/api/og/route.tsx", "src/components/Header.test.tsx",
+    "hooks/fixtures/page.html", "Capture/Recorder.swift", "src/auth/tokens.ts", "lib/token-refresh.ts", "db/transitions/backfill.ts", "src/lib/jwt-tokens.ts",
+    "transitions/db-migration.ts", "src/server/session-token.ts", "src/lib/access-token.ts", "src/lib/csrf-token.ts", "src/api/tokens.ts",
+    "server/state-transitions.ts", "src/lexer/tokens.ts", "db/migrations/004_add_theme.sql", "src/db/themes.ts", "src/api/theme.ts", "src/ui/tokenizer.ts", "supabase/migrations/20261201_user_theme.sql", "src/db/themes/seed.ts", "server/themes/store.ts"];
+  for (const f of uiPaths) assert.ok(isUiFile(f), f);
+  for (const f of notUi) assert.ok(!isUiFile(f), f);
+  assert.deepEqual(postLinks('[{"html_url":"https://github.com/o/r/pull/1#issuecomment-1"}]'), []);
+  const gh = (files) => (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1 fixes the header from #789" })
+    : args[1].includes("/files") ? JSON.stringify(files.map((filename) => ({ filename }))) : "[]";
+  const ui = prFacts([{ repo: "o/r", number: 1 }], gh(["src/components/Header.tsx"]), "cmsg_T1");
+  assert.deepEqual({ own: ui.own, refs: ui.refs, ui: ui.ui, cleared: ui.cleared }, { own: ["o/r#1"], refs: ["o/r#789"], ui: true, cleared: [] });
+  assert.equal(prFacts([{ repo: "o/r", number: 1 }], gh(["src/lib/x.ts"]), "cmsg_T1").ui, false);
+  assert.equal(jobOf("build", ui), "design-build");
+  assert.equal(jobOf("fix", ui), "design-build");
+  assert.equal(jobOf("copy", ui), "copy", "only a build or fix is re-worded");
+  assert.equal(jobOf("fix", { ui: false }), "fix");
+});
+test("verdicts are read before any trace, so tracing never crowds them out", () => {
+  const order = [];
+  const gh = (args) => { order.push(args[1]); return args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1", base: { sha: "b" } })
+    : args[1].includes("/files") ? JSON.stringify([{ filename: "a.ts", patch: "@@\n-const old = 1;" }]) : args[1].includes("/comments/7") ? JSON.stringify({ created_at: "2026-12-07T00:00:00Z", body: "" }) : "[]"; };
+  prFacts([{ repo: "o/r", number: 1 }], gh, "cmsg_T1", Date.now, { posts: [{ repo: "o/r", number: 2, kind: "issuecomment", id: "7" }], startedAt: "2026-12-06T00:00:00Z" });
+  assert.ok(order.indexOf("repos/o/r/issues/comments/7") < order.findIndex((x) => x.startsWith("repos/o/r/commits")), order.join(" "));
+});
+test("a follows that differs never holds the row", () => {
+  assert.equal(run([...base, ...write(row({ follows: ["o/r#1"] }))]).permissionDecision, "allow");
+});
+test("no GitHub read starts after the deadline", () => {
+  let t = 0, calls = 0;
+  const slow = (args) => { calls += 1; t += DEADLINE / 2 + 1; return args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1" }) : "[]"; };
+  const r = prFacts([{ repo: "o/r", number: 1 }], slow, "cmsg_T1", () => t);
+  assert.equal(calls, 2, "the third read would start past the deadline");
+  assert.equal(r.unread, 1);
+});
+test("the gate holds a build or fix row on UI files until it says design-build", () => {
+  const gh = join(dir, "bin");
+  mkdirSync(gh, { recursive: true });
+  writeFileSync(join(gh, "gh"), `#!/bin/sh
+case "$2" in
+  repos/o/r/pulls/4) echo '{"body":"?thread=cmsg_T1"}';;
+  repos/o/r/pulls/4/files*) echo '[{"filename":"src/components/Nav.tsx"}]';;
+  *) echo '[]';;
+esac
+`, { mode: 0o755 });
+  const lines = [...base, use("Bash", "pr", { command: "x" }), res("pr", '{"html_url": "https://github.com/o/r/pull/4"}')];
+  const go = (extra) => {
+    const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__hearthbot__set_thread_resolved", tool_input: { resolved: true }, transcript_path: file([...lines, ...extra]) }), encoding: "utf8", env: { ...process.env, DISCIPLINE_NOW_MS: String(NOW), CLAUDE_CODE_REMOTE_SESSION_ID: "cse_1", PATH: gh } });
+    return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
+  };
+  const held = go([]);
+  assert.match(held.permissionDecisionReason, /"prs":\["o\/r#4"\]/);
+  assert.match(held.permissionDecisionReason, /a build or fix is design-build/);
+  const r = go(write(row({ job: "build", prs: ["o/r#4"] })));
+  assert.equal(r.permissionDecision, "deny");
+  assert.match(r.permissionDecisionReason, /job \(its pull requests change UI files, so a build is design-build\)/);
+  assert.equal(go(write(row({ job: "design-build", prs: ["o/r#4"] }))).permissionDecision, "allow");
 });
 test("project names are normalised to the six projects", () => {
   assert.equal(projectName("portfolio"), "Portfolio");
