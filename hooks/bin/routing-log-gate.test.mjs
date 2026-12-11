@@ -173,13 +173,13 @@ test("PR facts: the PRs a body names, UI files, and the job word", () => {
   assert.deepEqual(prRefs("Header vanished after #789. See MrJarrad/jhd-vault#2386 and https://github.com/o/r/pull/5; DISC-474, thread=cmsg_X", "o/p").sort(),
     ["MrJarrad/jhd-vault#2386", "o/p#789", "o/r#5"]);
   const uiPaths = ["src/components/Header.tsx", "app/globals.css", "src/lib/motion.ts", "tailwind.config.ts", "src/styles/tokens.json", "src/design-tokens.ts",
-    "src/theme/index.ts", "src/styles/tokens.ts", "src/tokens/colors.ts", "tokens/colors.json", "src/transitions/fade.ts", "src/lib/page-transitions.ts",
+    "src/theme/index.ts", "src/styles/theme.ts", "themes/dark.json", "src/styles/tokens.ts", "src/tokens/colors.ts", "tokens/colors.json", "src/transitions/fade.ts", "src/lib/page-transitions.ts",
     "Capture/Views/Toolbar.swift", "Capture/RecordView.swift", "meta/page.html", "app/auth/login/page.tsx", "src/components/auth/LoginForm.tsx",
     "src/styles/auth.css", "src/components/auth-modal.tsx", "app/session/[id]/page.tsx", "src/components/db/Table.tsx", "src/components/pull-to-refresh.tsx"];
   const notUi = ["hooks/bin/gate.mjs", "src/lib/fetch.ts", "README.md", "skills/motion/SKILL.md", "app/api/og/route.tsx", "src/components/Header.test.tsx",
     "hooks/fixtures/page.html", "Capture/Recorder.swift", "src/auth/tokens.ts", "lib/token-refresh.ts", "db/transitions/backfill.ts", "src/lib/jwt-tokens.ts",
     "transitions/db-migration.ts", "src/server/session-token.ts", "src/lib/access-token.ts", "src/lib/csrf-token.ts", "src/api/tokens.ts",
-    "server/state-transitions.ts", "src/lexer/tokens.ts"];
+    "server/state-transitions.ts", "src/lexer/tokens.ts", "db/migrations/004_add_theme.sql", "src/db/themes.ts", "src/api/theme.ts", "src/ui/tokenizer.ts"];
   for (const f of uiPaths) assert.ok(isUiFile(f), f);
   for (const f of notUi) assert.ok(!isUiFile(f), f);
   assert.deepEqual(postLinks('[{"html_url":"https://github.com/o/r/pull/1#issuecomment-1"}]'), []);

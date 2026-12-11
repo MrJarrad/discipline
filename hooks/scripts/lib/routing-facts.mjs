@@ -120,14 +120,14 @@ export function postLinks(text) {
 
 /* A UI file: a look, layout or motion change (operator 6 Dec: "generally with motion and more design oriented stuff i feel
    much more comfortable with opus vs sonnet"). Three kinds: a component, style or page file (by extension) or a SwiftUI view;
-   a file named for motion, animation, easing, theme, design tokens or the Tailwind config; and tokens or transitions inside a
-   design place (a styles, design, ui, motion, theme or tokens folder, a top-level transitions folder of the app, a tokens
-   style sheet or JSON, page transitions). Words like "tokens" and "transitions" alone also name auth, parser and state
-   code, so they count only there. Tests, fixtures, API routes and docs never count. */
+   a file named for motion, animation, easing, design tokens or the Tailwind config; and tokens, transitions or themes inside
+   a design place (a styles, design, ui, motion, theme or tokens folder, a top-level transitions folder of the app, a tokens
+   style sheet or JSON, page transitions). "Tokens", "transitions" and "theme" alone also name auth, parser, state and
+   database code, so they count only there. Tests, fixtures, API routes and docs never count. */
 const UI_EXT = /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html)$/i;
 const SWIFT_VIEW = /(View\.swift|\/Views?\/[^/]+\.swift)$/;
-const UI_NAME = /(^|[/._-])(motion|animations?|easings?|tailwind\.config|themes?|design-tokens?)([/._-]|$)/i;
-const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*\/)?[^/]*(tokens?|transitions?)|(^|\/)tokens\/|(^|\/)(src|app|lib)\/transitions\/|(^|\/)[^/]*tokens?\.(json|css|scss)$|(^|[/._-])page-transitions?[/._-]/i;
+const UI_NAME = /(^|[/._-])(motion|animations?|easings?|tailwind\.config|design-tokens?)([/._-]|$)/i;
+const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*\/)?[^/]*(tokens?|transitions?|themes?)([/._-]|$)|(^|\/)(tokens|themes?)\/|(^|\/)(src|app|lib)\/transitions\/|(^|\/)[^/]*tokens?\.(json|css|scss)$|(^|[/._-])page-transitions?[/._-]/i;
 const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || SWIFT_VIEW.test(f) || UI_NAME.test(f) || UI_PLACE.test(f));
 
