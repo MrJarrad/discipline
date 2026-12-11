@@ -97,7 +97,7 @@ function expandHome(p) {
 // are sized for real work, not a 2-4 turn eval probe). `route` cases carry
 // a jsonSchema so the routing decision is a typed field, not prose to regex.
 export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns = 10, runNonce } = {}) {
-  const agents = cases.flatMap((c) => {
+  const agents = cases.flatMap((c, ci) => {
     const samples = c.samples ?? 3;
     const agentMaxTurns = c.maxTurns ?? maxTurns;
     return Array.from({ length: samples }, (_, i) => {
@@ -106,7 +106,7 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         prompt: c.prompt,
         model: "haiku",
         effort: "low",
-        cwd: c.edits ? editCopy(runNonce, armName, c.id, i) : expandHome(c.cwd) ?? process.cwd(),
+        cwd: c.edits ? editCopy(runNonce, armName, ci, i) : expandHome(c.cwd) ?? process.cwd(),
         skills: [],
         maxTurns: agentMaxTurns,
         maxTurnsOverride: true,
@@ -141,8 +141,9 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
 
 // editCopy(...) -> where an `edits` probe runs: under the home folder, never /tmp, which ui-skill-gate leaves alone.
 export const EDIT_ROOT = () => join(homedir(), "discipline-skill-eval-runs"); /* no dot: the transcript folder is the path with "/" made "-" */
-export function editCopy(runNonce = "dry", armName, id, i) {
-  return join(EDIT_ROOT(), String(runNonce), `${id}--${armName}--s${i}`);
+// The folder is named by case number, never the case id, so no word in the id (a "stagger" case) can look like the work.
+export function editCopy(runNonce = "dry", armName, caseIndex, i) {
+  return join(EDIT_ROOT(), String(runNonce), `c${caseIndex}-${armName}-s${i}`);
 }
 
 // ---- transcript reading + skill extraction --------------------------------
@@ -388,9 +389,13 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
     return observedByCase;
   };
 
-  const candidateByCase = await runArm("candidate", candidatePluginDir);
-  const baselineByCase = baselinePluginDir ? await runArm("baseline", baselinePluginDir) : null;
-  if (runNonce) rmSync(join(EDIT_ROOT(), String(runNonce)), { recursive: true, force: true });
+  let candidateByCase, baselineByCase;
+  try {
+    candidateByCase = await runArm("candidate", candidatePluginDir);
+    baselineByCase = baselinePluginDir ? await runArm("baseline", baselinePluginDir) : null;
+  } finally {
+    if (runNonce) rmSync(join(EDIT_ROOT(), String(runNonce)), { recursive: true, force: true });
+  }
 
   return cases.map((c) => {
     const candidateScore = scoreCase(c, candidateByCase.get(c.id) ?? []);

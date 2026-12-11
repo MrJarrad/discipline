@@ -49,6 +49,8 @@ test("DISC-470: a Skills line in any common form passes; a start missing both is
   for (const line of ["Skills: motion, design-craft", "**Skills:** design-craft", "- Skills: none", "skills: merge-review", "Skills:\n- motion\n- design-craft", "## Skills\n- motion", "Skills to invoke for this work: motion"])
     assert.equal(run({ title: `s-${line}`, instructions: `Build it.\n${line}`, model: "opus" }).permissionDecision, "allow", line);
   assert.equal(run({ title: "e", instructions: "Build it.\nSkills:", model: "opus" }).permissionDecision, "deny", "an empty Skills line is not one");
+  assert.equal(run({ title: "h", instructions: "## Skills\nmotion, design-craft", model: "opus" }).permissionDecision, "allow", "a heading over a plain line of names");
+  assert.equal(run({ title: "f", instructions: "Build it.\nSkills matter a lot here.", model: "opus" }).permissionDecision, "deny", "a sentence starting with the word is not one");
   const r = run({ title: "both", instructions: "Build it." });
   assert.match(r.permissionDecisionReason, /run on the project default[\s\S]*Also, the instructions have no "Skills:" line/);
 });

@@ -72,6 +72,18 @@ test("round 1 review: motion forms, Bash write forms, quoted text, skipped folde
   for (const p of ["/private/tmp/a.tsx", "meta/skill-eval/fixtures/site/src/a.tsx", "e2e/flow.tsx"]) assert.deepEqual(w(p, "x"), [], p);
 });
 
+test("round 2 follow-ups: hand-rolled tweens count as motion; option bags, folder names and emails do not", () => {
+  const w = (file_path, content) => needed(writes("Write", { file_path, content }));
+  assert.deepEqual(w("rebuild/rise.ts", "panel.style.transform = `translateY(${(1 - p) * 24}px)`;\npanel.style.opacity = String(p);"), ["design-craft", "motion"], "the fixture's own per-frame tween");
+  assert.deepEqual(w("src/a.ts", "words.forEach((el, i) => setTimeout(() => el.classList.add('in'), i * 40))"), ["design-craft", "motion"], "a setTimeout stagger");
+  assert.deepEqual(w("src/a.css", ".tile:hover { transform: translateY(-4px) }"), ["design-craft", "motion"]);
+  assert.deepEqual(w("src/a.ts", "el.animate(frames, { duration: 300, fill: 'forwards' })"), ["motion"]);
+  assert.deepEqual(w("src/queue.ts", "queue.add(job, { duration: 5000, attempts: 3 })"), [], "a duration in a queue option");
+  assert.deepEqual(w("/home/user/wt/motion-fix-abc/src/lib/feed.ts", "RETRIES = 5"), [], "a worktree named for motion");
+  assert.deepEqual(w("/home/user/wt/x/rebuild/motion/rise.ts", "x"), ["motion"], "a motion folder holding the file still counts");
+  assert.deepEqual(w("emails/welcome.html", "<p>hi</p>"), []);
+});
+
 test("loaded: a Skill call in any field order, and a slash command", () => {
   const got = loaded(JSON.stringify({ message: { content: [{ type: "tool_use", name: "Skill", input: { args: "x", skill: "discipline:motion" } }] } }) + "\n<command-name>/discipline:design-craft</command-name>");
   assert.deepEqual([...got].sort(), ["design-craft", "motion"]);

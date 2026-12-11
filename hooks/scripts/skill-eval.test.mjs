@@ -281,6 +281,7 @@ test("compileSpec: an edits case may write, in a per-sample copy of its fixture 
   assert.equal(a.copyFrom, "/x/fixtures/site");
   assert.ok(a.cwd.startsWith(EDIT_ROOT()) && a.cwd !== b.cwd && !a.cwd.startsWith("/tmp/"), a.cwd);
   assert.ok(!/\./.test(a.cwd.slice(EDIT_ROOT().length)), "no dot in the copy path, so its transcript folder can be found");
+  assert.ok(!a.cwd.includes("e1"), "the copy folder never carries the case id, whose words could look like the work");
   const plain = compile([{ id: "t1", type: "trigger", prompt: "p", cwd: "/x", expectSkills: ["motion"] }], { armName: "candidate" }).phases[0].agents[0];
   assert.equal(plain.disallowedTools, "Edit Write NotebookEdit Bash Agent");
   assert.equal(plain.copyFrom, undefined);
