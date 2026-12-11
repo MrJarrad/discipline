@@ -10,6 +10,9 @@
    outcome: block (exit 2, or a deny / block decision), spoke (it printed anything else: context or a message), pass (silent
    exit 0), error (any other exit or a crash), timeout (Claude Code stopped the wrapper: the hook is stopped too). A start
    with no end is a run that was killed outright. usage-facts.mjs sets the log against the calls each hook should have seen.
+   A SessionStart start line also carries "registered": the hooks the plugin copy loaded at that start registers (name, event,
+   matcher), because Claude Code loads hooks once at start: a hook added by a later release, or by an update that landed mid-
+   thread, never runs in that thread, and counting it as expected there is a false miss (DISC-473).
    Logging never changes what the hook decides: a log failure is ignored, and the log is never read here. Past MAX bytes the
    log moves to hook-runs.1.jsonl (one older copy kept), so a resolve never reads more than about twice MAX. */
 import { spawn } from "node:child_process";
@@ -50,7 +53,16 @@ export function append(path, rec) {
   } catch { /* logging never changes the outcome */ }
 }
 
-function run() {
+/* The hooks this copy registers. Read here, from hooks.json beside this file, so it is the copy Claude Code loaded; any failure
+   leaves the list out and usage-facts falls back to the current hooks.json. */
+async function registered() {
+  try {
+    const { registeredHooks } = await import("../scripts/lib/usage-facts.mjs");
+    return registeredHooks(JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "hooks.json"), "utf8")));
+  } catch { return undefined; }
+}
+
+async function run() {
   const [file, ...args] = process.argv.slice(2);
   const hook = file.replace(/\.mjs$/, "");
   let stdin = "";
@@ -58,7 +70,7 @@ function run() {
   let input = {};
   try { input = JSON.parse(stdin || "{}"); } catch { /* not JSON */ }
   const path = LOG(), start = Date.now();
-  append(path, record(hook, input, "start"));
+  append(path, record(hook, input, "start", input?.hook_event_name === "SessionStart" ? { registered: await registered() } : {}));
   const child = spawn(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), file), ...args], { env: process.env, stdio: ["pipe", "pipe", "pipe"] });
   let out = "", done = false;
   const finish = (status, outcome) => {

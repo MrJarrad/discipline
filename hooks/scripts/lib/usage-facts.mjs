@@ -174,9 +174,18 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   const logged = runs.length > 0;
   const first = logged ? runs.reduce((m, r) => (r.t < m.t ? r : m), runs[0]) : null;
   const liveFrom = !first ? "" : uses.find((u) => u.id === first.toolUseId)?.at || first.t;
-  const reached = (u) => results.has(u.id) && !/InputValidationError/.test(results.get(u.id).text) && (!u.at || u.at >= liveFrom);
+  /* A call Claude Code itself refuses (input validation, a blocked sleep or poll, an unknown tool) ends in a <tool_use_error>
+     result before any PreToolUse hook runs: no hook could have seen it (DISC-472: all five Bash hooks "missed" the same refused
+     call). A refusal that did reach hooks has run lines, so only a refusal with no run line is set aside. */
+  const ranIds = new Set(runs.map((r) => r.toolUseId).filter(Boolean));
+  const refused = (u) => /^\s*<tool_use_error>/.test(results.get(u.id)?.text || "") && !ranIds.has(u.id);
+  const reached = (u) => results.has(u.id) && !refused(u) && (!u.at || u.at >= liveFrom);
+  /* The hooks this thread's plugin copy loaded: Claude Code reads hooks.json once, at start, so a hook a later release (or a
+     mid-thread update) added never runs here, and the newest hooks.json would count it as missed (DISC-473). The wrapper logs the
+     list on the SessionStart line; a log without one (before this release) falls back to the current hooks.json. */
+  const loaded = runs.filter((r) => Array.isArray(r.registered) && r.registered.length).sort((a, b) => (a.t < b.t ? -1 : 1))[0];
   const hooks = {};
-  for (const h of registeredHooks(hooksJson)) {
+  for (const h of loaded ? loaded.registered : registeredHooks(hooksJson)) {
     const base = h.name.split(" ")[0];
     const mine = runs.filter((r) => r.hook === base && r.event === h.event);
     const starts = mine.filter((r) => r.phase !== "end"), ends = mine.filter((r) => r.phase !== "start");

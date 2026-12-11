@@ -323,3 +323,36 @@ test("a name inside a path, URL or package is not a name", () => {
   assert.equal(names("(/grilling) please", "grilling"), true);
   assert.equal(names("use discipline:design-system", "design-system"), true);
 });
+
+// DISC-472: five PreToolUse Bash hooks "missed" together on one call. The call was one Claude Code refused (a blocked sleep), which
+// ends in a <tool_use_error> before any hook runs.
+test("a call Claude Code refused itself is not a miss, but a call that reached hooks and left no run still is", () => {
+  const { path } = transcript([
+    use("t30", "Bash", { command: "sleep 25; ls" }), result("t30", "<tool_use_error>Blocked: sleep 25 followed by: ls. To wait, use Monitor.</tool_use_error>", true),
+    use("t31", "Bash", { command: "ls" }), result("t31", "ok"),
+    use("t32", "Bash", { command: "git status" }), result("t32", "<tool_use_error>Blocked by a hook</tool_use_error>", true),
+  ]);
+  const log = [...fullLog(), ...["commit-gate", "stash-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"].map((h) => run(h, "t32", "block"))];
+  const f = usageFacts(path, { hooksJson, hookLog: log });
+  for (const h of ["commit-gate", "stash-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"]) {
+    assert.equal(f.hooks[h].missed, 1, `${h}: only t31 (reached, no run)`);
+    assert.equal(f.hooks[h].expected, 4, `${h}: t2, t3, t31, and t32 which ran; the refused t30 is out`);
+  }
+  const noClash = usageFacts(path, { hooksJson, hookLog: [...log, ...["commit-gate", "stash-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"].map((h) => run(h, "t31", "pass"))] });
+  assert.equal(noClash.hooks["commit-gate"].missed, 0);
+});
+
+// DISC-473: hooks load once at thread start, so a hook a later hooks.json added is not due in that thread.
+test("only the hooks the thread loaded are expected, from the list logged at its SessionStart", () => {
+  const { path } = transcript();
+  const loadedAtStart = registeredHooks(hooksJson).filter((h) => h.name !== "preview-link-gate");
+  const startLine = { ...run("plugin-freshness", "", "pass", "SessionStart"), phase: "start", registered: loadedAtStart };
+  const log = fullLog().filter((r) => r.hook !== "preview-link-gate");
+  const f = usageFacts(path, { hooksJson, hookLog: [startLine, ...log] });
+  assert.equal(f.hooks["preview-link-gate"], undefined, "added after this thread's plugin loaded");
+  assert.equal(f.hooks["commit-gate"].expected, 2, "a hook that was loaded is still counted");
+  const old = usageFacts(path, { hooksJson, hookLog: log });
+  assert.equal(old.hooks["preview-link-gate"].missed, 1, "a log with no list falls back to the current hooks.json");
+  const lost = usageFacts(path, { hooksJson, hookLog: [startLine, ...log.filter((r) => r.hook !== "commit-gate")] });
+  assert.equal(lost.hooks["commit-gate"].missed, 2, "a loaded hook that never ran is still a miss");
+});
