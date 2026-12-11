@@ -41,8 +41,9 @@ every `unmeasured` line (text over an image or gradient) gets a by-hand contrast
 (`design-craft` TECHNICAL-DESIGN Law 2). An element built outside the house parts carries the same pattern,
 never the browser default.
 
-The Tab walk follows focus into custom elements and same-page frames; a cross-origin frame or closed
-shadow root cannot be seen into and is listed as unmeasured. A criterion the run could not measure (reflow with no width under
+The Tab walk reads the focused element from the browser's accessibility tree, so focus inside custom
+elements, frames and a date field's parts is followed exactly; a frame on another site cannot be seen into
+and is listed as unmeasured. A criterion the run could not measure (reflow with no width under
 400px, a walk that did not come back round) reads `unmeasured`, never `pass`.
 
 **By hand,** for what a script cannot decide; each item is checked on the touched surface or written

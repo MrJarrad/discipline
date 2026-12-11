@@ -11,8 +11,8 @@
      reflow     1.4.10: at a width under 400px nothing scrolls sideways
      keyboard   2.1.1 every visible control is reached with Tab; 2.1.2 focus never sticks;
                 2.4.7 every stop shows focus; 2.4.11 no stop is hidden whole under something else.
-                The walk follows focus into open shadow roots and same-origin frames; a cross-origin
-                frame or closed shadow root is listed as unmeasured. A criterion the run could not measure reads "unmeasured".
+                The walk reads the focused element from the browser's accessibility tree, so focus inside
+                custom elements, frames and date fields is followed; a cross-origin frame is listed as unmeasured. A criterion the run could not measure reads "unmeasured".
      targets    house: at a phone width every control that is not a link inside running text is at
                 least 44 by 44px (`design-system` components.md, touch-primary)
      motion     house: with reduced motion asked for, nothing is still animating after the page settles
@@ -91,7 +91,7 @@ export async function check(target, { widths = [320, 1440], chromium, axe = axeS
       const c = await page.evaluate(controls, [LIMITS.touch]);
       if (!walk.finished || walk.trapped) for (const sc of ["2.1.1", "2.4.7", "2.4.11"]) notMeasured.add(sc);
       if (!walk.finished && !walk.trapped) unmeasured.push(`${width}px: the Tab walk stopped after ${walk.stops.length} stops without coming back round, so keyboard reach, focus shown and focus hidden are partly measured`);
-      if (walk.opaque) unmeasured.push(`${width}px: ${walk.opaque} Tab press(es) went inside a cross-origin frame or a closed shadow root, which cannot be seen into; check it by hand`);
+      if (walk.opaque) unmeasured.push(`${width}px: ${walk.opaque} Tab press(es) went inside a cross-origin frame, which cannot be seen into; check it by hand`);
       if (width < LIMITS.reflow && c.overflow > 1) add("1.4.10", "reflow", width, `the page scrolls sideways by ${c.overflow}px at ${width}px`);
       if (walk.trapped) add("2.1.2", "keyboard", width, `focus stops moving at ${walk.stops.at(-1).name}`);
       if (walk.finished && !walk.trapped && c.unreached.length) add("2.1.1", "keyboard", width, `${c.unreached.length} visible control(s) never reached with Tab: ${c.unreached.slice(0, 5).join(", ")}`);

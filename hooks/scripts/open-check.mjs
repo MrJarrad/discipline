@@ -70,52 +70,65 @@ function look(el) {
 
 export const FOCUSABLE = "a[href], button, input, select, textarea, summary, iframe, [tabindex]:not([tabindex='-1'])";
 
-/* Runs in the page after a Tab: the element that really holds focus (through open shadow roots and
-   same-origin frames, since document.activeElement stays on the host or the <iframe> while focus moves
-   inside it), whether it shows focus, and whether anything on top of it hides it whole (WCAG 2.4.11:
-   checked at its centre and four inset corners, in its own document). A cross-origin frame or a closed
-   shadow root cannot be seen into: its stop is marked opaque. */
-function stop(lookSrc) {
+/* Runs on the focused element itself (`this`), found through the browser's accessibility tree, so it
+   is the real one even inside a closed shadow root, a frame, or a native field's own parts. A part
+   inside a built-in control (a date field's month, a video's buttons) is judged on the control. Says
+   whether it shows focus and whether anything on top of it hides it whole (WCAG 2.4.11: checked at its
+   centre and four inset corners, in its own document). */
+function stopOn(lookSrc) {
   const look = new Function(`return (${lookSrc})`)();
-  let el = document.activeElement, opaque = false;
-  if (!el || el === document.body || el === document.documentElement) return null;
-  for (;;) {
-    if (el.shadowRoot?.activeElement) { el = el.shadowRoot.activeElement; continue; }
-    if (el.tagName === "IFRAME") {
-      let inner = null;
-      try { inner = el.contentDocument?.activeElement; } catch { /* cross-origin */ }
-      if (inner === undefined || (inner === null && !el.contentDocument)) { opaque = true; break; }
-      if (inner && inner !== el.contentDocument.body && inner !== el.contentDocument.documentElement) { el = inner; continue; }
-    }
-    // An element that cannot take focus itself yet holds it is a host whose closed shadow root has the
-    // focus inside it, out of sight.
-    if (!el.matches("a[href], area[href], button, input, select, textarea, summary, iframe, object, embed, audio[controls], video[controls], [tabindex], [contenteditable]")) opaque = true;
-    break;
-  }
-  if (!window.__ids.has(el)) window.__ids.set(el, window.__ids.size);
-  const was = window.__before.get(el), now = look(el);
-  const shown = now.outline || (was ? (now.shadow !== was.shadow || now.border !== was.border || now.background !== was.background || now.text !== was.text) : now.shadow !== "none");
+  const part = this;
+  let el = part;
+  const root = el.getRootNode();
+  if (root instanceof el.ownerDocument.defaultView.ShadowRoot && /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO|DETAILS)$/.test(root.host.tagName)) el = root.host;
+  let top = window.top; // a frame of another origin cannot write to the top page: it keeps its own record
+  try { top.__ids ??= new Map(); } catch { top = window; top.__ids ??= new Map(); }
+  top.__before ??= new Map();
+  if (!top.__ids.has(el)) top.__ids.set(el, top.__ids.size);
+  const was = top.__before.get(el), now = look(el);
+  const shown = now.outline || (part !== el && look(part).outline) || (was ? (now.shadow !== was.shadow || now.border !== was.border || now.background !== was.background || now.text !== was.text) : now.shadow !== "none");
   const doc = el.ownerDocument, win = doc.defaultView;
   const r = el.getBoundingClientRect(), ix = Math.min(4, r.width / 4), iy = Math.min(4, r.height / 4);
   const points = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + ix, r.y + iy], [r.right - ix, r.y + iy], [r.x + ix, r.bottom - iy], [r.right - ix, r.bottom - iy]]
     .filter(([x, y]) => x >= 0 && y >= 0 && x < win.innerWidth && y < win.innerHeight);
-  const root = el.getRootNode();
-  const hit = (x, y) => (root.elementFromPoint ? root.elementFromPoint(x, y) : doc.elementFromPoint(x, y));
-  const covered = (x, y) => { const top = hit(x, y); return top && top !== el && !el.contains(top) && !top.contains(el); };
-  const obscured = !opaque && (r.width < 1 || r.height < 1 || points.length === 0 || points.every(([x, y]) => covered(x, y)));
-  const segmented = el.tagName === "INPUT" && /^(date|time|datetime-local|month|week)$/.test(el.type);
-  return { id: window.__ids.get(el), opaque, segmented, shown: opaque || Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
+  const scope = el.getRootNode();
+  const hit = (x, y) => (scope.elementFromPoint ? scope.elementFromPoint(x, y) : doc.elementFromPoint(x, y));
+  const covered = (x, y) => { const t = hit(x, y); return t && t !== el && !el.contains(t) && !t.contains(el); };
+  const obscured = r.width < 1 || r.height < 1 || points.length === 0 || points.every(([x, y]) => covered(x, y));
+  return { shown: Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
+}
+
+/* The element that holds focus, from the browser's own record: the accessibility tree of each frame
+   this page can reach marks it `focused`. Returns { key, objectId } or null, where null with focus
+   still on an <iframe> means it is inside a frame this page cannot reach (cross-origin). */
+async function focusedNode(cdp) {
+  const { frameTree } = await cdp.send("Page.getFrameTree");
+  const frames = [];
+  (function walk(t) { frames.push(t.frame.id); (t.childFrames || []).forEach(walk); })(frameTree);
+  for (const frameId of frames) {
+    let nodes;
+    try { ({ nodes } = await cdp.send("Accessibility.getFullAXTree", { frameId })); } catch { continue; }
+    const n = nodes.filter((x) => x.backendDOMNodeId && !/WebArea$/.test(x.role?.value || "") && x.properties?.some((p) => p.name === "focused" && p.value.value)).pop();
+    if (!n) continue;
+    const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: n.backendDOMNodeId });
+    return { key: `${frameId}:${n.backendDOMNodeId}`, objectId: object.objectId };
+  }
+  return null;
+}
+
+/* The page's own active element, through open shadow roots, for focus the accessibility tree leaves out. */
+async function activeNode(cdp) {
+  const { result } = await cdp.send("Runtime.evaluate", { expression: "(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e; })()" });
+  const { node } = await cdp.send("DOM.describeNode", { objectId: result.objectId });
+  return { key: `dom:${node.backendNodeId}`, objectId: result.objectId };
 }
 
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
-   unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stops
-   moving (a trap), or the limit is reached. Focus can move where the page cannot see it while
-   document.activeElement stays put: inside a cross-origin frame, a closed shadow root, or the parts of
-   a native date or time field. So a stop that repeats is pressed on up to REPEAT more times; only focus
-   that never leaves is a trap. Presses hidden inside a frame or closed root are counted in `opaque`;
-   a date field's own parts are visible and are not.
+   unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stays
+   on the same element (a trap), or the limit is reached. Each stop is the element the browser says
+   has focus, so focus inside a custom element, a frame or a date field's parts is followed exactly.
+   Presses inside a cross-origin frame cannot be seen; they are counted in `opaque`, never a trap.
    Returns { focusable, stops, trapped, finished, opaque }. */
-export const REPEAT = 12;
 export async function tabWalk(page, limit) {
   const focusable = await page.evaluate(([lookSrc, sel]) => {
     const look = new Function(`return (${lookSrc})`)();
@@ -123,23 +136,33 @@ export async function tabWalk(page, limit) {
     window.__before = new Map([...document.querySelectorAll(sel)].map((el) => [el, look(el)]));
     return window.__before.size;
   }, [look.toString(), FOCUSABLE]);
-  const tab = async () => { await page.keyboard.press("Tab"); return page.evaluate(stop, look.toString()); };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
   const stops = [];
-  let trapped = false, finished = false, opaque = 0;
-  for (let presses = 0; presses <= limit; presses++) {
-    let s = await tab();
-    const last = stops[stops.length - 1];
-    if (s && last && s.id === last.id) {
-      let n = 0;
-      while (n < REPEAT && s && s.id === last.id) { s = await tab(); n++; }
-      if (s && s.id === last.id) { trapped = !last.opaque; if (last.opaque) opaque += n; break; }
-      if (!last.segmented) { opaque += n; Object.assign(last, { opaque: true, shown: true, obscured: false }); }
+  let trapped = false, finished = false, opaque = 0, lastKey = null;
+  try {
+    for (let presses = 0; presses <= limit + opaque && opaque <= limit; presses++) {
+      await page.keyboard.press("Tab");
+      let f = await focusedNode(cdp);
+      if (!f) {
+        const where = await page.evaluate(() => { const e = document.activeElement; return !e || e === document.body || e === document.documentElement ? "out" : e.tagName === "IFRAME" ? "frame" : "page"; });
+        if (where === "frame") { opaque++; lastKey = null; continue; }
+        if (where === "page") f = await activeNode(cdp); // focused but left out of the accessibility tree (aria-hidden, presentational)
+      }
+      if (!f) {
+        finished = stops.length > 0;
+        if (finished) break;
+        continue;
+      }
+      if (f.key === lastKey) { trapped = true; break; }
+      if (stops.length && f.key === stops[0].key) { finished = true; break; }
+      lastKey = f.key;
+      const { result, exceptionDetails } = await cdp.send("Runtime.callFunctionOn", { objectId: f.objectId, functionDeclaration: stopOn.toString(), arguments: [{ value: look.toString() }], returnByValue: true });
+      if (exceptionDetails || !result.value) { opaque++; continue; }
+      stops.push({ key: f.key, ...result.value });
+      if (stops.length >= limit) break;
     }
-    if (!s) { finished = stops.length > 0; if (finished) break; continue; }
-    if (stops.length && s.id === stops[0].id) { finished = true; break; }
-    stops.push(s);
-    if (stops.length >= limit) break;
-  }
+  } finally { await cdp.detach().catch(() => {}); }
   return { focusable, stops, trapped, finished, opaque };
 }
 

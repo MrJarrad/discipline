@@ -92,10 +92,10 @@ test("a criterion the run could not measure reads unmeasured, never pass", { ski
   assert.ok(r.unmeasured.some((u) => /1\.4\.10/.test(u)));
 });
 
-test("focus inside a closed shadow root is listed as unmeasured, not read as a trap", { skip }, async () => {
+test("focus inside a closed shadow root is followed, not read as a trap", { skip }, async () => {
   const r = await run(SHADOW.replace('mode:"open"', 'mode:"closed"'), [1440]);
   assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
-  assert.ok(r.unmeasured.some((u) => /closed shadow root/.test(u)), JSON.stringify(r.unmeasured));
+  assert.ok(!r.unmeasured.some((u) => /Tab press/.test(u)), JSON.stringify(r.unmeasured));
 });
 
 test("Tab through a native date field's parts is not a trap, and the bare control after it is named", { skip }, async () => {
@@ -104,8 +104,25 @@ test("Tab through a native date field's parts is not a trap, and the bare contro
   assert.match(r.findings[0].what, /After/);
 });
 
-test("focus inside a closed shadow root on a plain div is unmeasured, not a trap", { skip }, async () => {
+test("focus inside a closed shadow root on a plain div is followed, not a trap", { skip }, async () => {
   const r = await run(`${BASE}<body><main><h1>A</h1><div id="h"></div><button>After</button></main><script>document.getElementById("h").attachShadow({mode:"closed"}).innerHTML='<button>In one</button><button>In two</button>'</script></body>`, [1440]);
   assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
-  assert.ok(r.unmeasured.some((u) => /closed shadow root/.test(u)), JSON.stringify(r.unmeasured));
+  assert.ok(!r.unmeasured.some((u) => /Tab press/.test(u)), JSON.stringify(r.unmeasured));
+});
+
+test("a scrollable box Tab can reach is judged on its own focus indicator", { skip }, async () => {
+  const r = await run(`${BASE}<style>.box{height:60px;overflow:auto;outline:none!important}</style><body><main><h1>A</h1><div class="box"><p>Long text no controls</p><p style="height:400px">more</p></div><button>After</button></main></body>`, [1440]);
+  assert.ok(r.findings.some((f) => f.sc === "2.4.7" && /Long text/.test(f.what)), JSON.stringify(r.findings));
+});
+
+test("a focusable host with many controls in a closed shadow root is followed to the end, not a trap", { skip }, async () => {
+  const inner = Array.from({ length: 15 }, (_, i) => `<button>In ${i + 1}</button>`).join("");
+  const r = await run(`${BASE}<body><main><h1>A</h1><x-many tabindex="0"></x-many><button style="outline:none!important">After</button></main><script>customElements.define("x-many",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"closed"}).innerHTML='<style>:focus-visible{outline:2px solid #1a3fbf}</style>${inner}'}})</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+  assert.ok(r.findings.some((f) => f.sc === "2.4.7" && /After/.test(f.what)), JSON.stringify(r.findings));
+});
+
+test("a date field that keeps focus in its own part is still caught as a trap", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><input type="date" aria-label="When"><button>After</button></main><script>document.querySelector("input").addEventListener("keydown",e=>{if(e.key==="Tab")e.preventDefault()})</script></body>`, [1440]);
+  assert.ok(scs(r).includes("2.1.2"), JSON.stringify(r.findings));
 });
