@@ -91,3 +91,9 @@ test("a criterion the run could not measure reads unmeasured, never pass", { ski
   assert.equal(r.criteria["1.4.10"], "unmeasured");
   assert.ok(r.unmeasured.some((u) => /1\.4\.10/.test(u)));
 });
+
+test("focus inside a closed shadow root is listed as unmeasured, not read as a trap", { skip }, async () => {
+  const r = await run(SHADOW.replace('mode:"open"', 'mode:"closed"'), [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+  assert.ok(r.unmeasured.some((u) => /closed shadow root/.test(u)), JSON.stringify(r.unmeasured));
+});

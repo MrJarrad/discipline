@@ -73,14 +73,17 @@ export const FOCUSABLE = "a[href], button, input, select, textarea, summary, ifr
 /* Runs in the page after a Tab: the element that really holds focus (through open shadow roots and
    same-origin frames, since document.activeElement stays on the host or the <iframe> while focus moves
    inside it), whether it shows focus, and whether anything on top of it hides it whole (WCAG 2.4.11:
-   checked at its centre and four inset corners, in its own document). A cross-origin frame cannot be
-   seen into: its stop is marked opaque. */
+   checked at its centre and four inset corners, in its own document). A cross-origin frame or a closed
+   shadow root cannot be seen into: its stop is marked opaque. */
 function stop(lookSrc) {
   const look = new Function(`return (${lookSrc})`)();
   let el = document.activeElement, opaque = false;
   if (!el || el === document.body || el === document.documentElement) return null;
   for (;;) {
     if (el.shadowRoot?.activeElement) { el = el.shadowRoot.activeElement; continue; }
+    // A custom element holding focus with no open root and no focusability of its own has a closed
+    // shadow root: focus is inside it and cannot be followed.
+    if (el.tagName.includes("-") && !el.shadowRoot && el.getAttribute("tabindex") === null) { opaque = true; break; }
     if (el.tagName === "IFRAME") {
       let inner = null;
       try { inner = el.contentDocument?.activeElement; } catch { /* cross-origin */ }
@@ -105,7 +108,8 @@ function stop(lookSrc) {
 
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
    unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stops
-   moving (a trap), or the limit is reached. Tabbing inside a cross-origin frame cannot be seen, so
+   moving (a trap), or the limit is reached. Tabbing inside a cross-origin frame or a closed shadow root
+   cannot be seen, so
    repeated opaque stops are not a trap; they are counted in `opaque` and the walk goes on.
    Returns { focusable, stops, trapped, finished, opaque }. */
 export async function tabWalk(page, limit) {
