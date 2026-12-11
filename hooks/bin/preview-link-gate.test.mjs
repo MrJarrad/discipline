@@ -36,11 +36,25 @@ test("hook: silent for a message with no preview link", () => {
 test("DISC-471: a fresh, in-scope preview still waits for a clean walk of the commit it serves", () => {
   const calls = [];
   const spawn = (result) => (cli, origin, prefix) => { calls.push(prefix); return result[prefix]; };
-  assert.deepEqual(checkBoth(P, spawn({ "preview-check": { ok: false, reason: "old build" } })), { ok: false, reason: "old build" });
+  assert.deepEqual(checkBoth(P, { spawn: spawn({ "preview-check": { ok: false, reason: "old build" } }) }), { ok: false, reason: "old build" });
   assert.deepEqual(calls, ["preview-check"]);
   calls.length = 0;
-  const r = checkBoth(P, spawn({ "preview-check": { ok: true }, "live-walk": { ok: false, reason: "live-walk: this preview has not been walked" } }));
+  const r = checkBoth(P, { spawn: spawn({ "preview-check": { ok: true }, "live-walk": { ok: false, reason: "live-walk: this preview has not been walked" } }) });
   assert.deepEqual(calls, ["preview-check", "live-walk"]);
   assert.match(r.reason, /not been walked/);
-  assert.equal(checkBoth(P, spawn({ "preview-check": { ok: true }, "live-walk": { ok: true } })).ok, true);
+  assert.equal(checkBoth(P, { spawn: spawn({ "preview-check": { ok: true }, "live-walk": { ok: true } }) }).ok, true);
+  // Main's own preview is the base every walk compares with: checked fresh, never walked (review round 1, amber 2).
+  calls.length = 0;
+  assert.equal(checkBoth("https://preview.jarrad.design", { spawn: spawn({ "preview-check": { ok: true } }), walkRequired: () => false }).ok, true);
+  assert.deepEqual(calls, ["preview-check"]);
+});
+
+test("DISC-471: links share one time budget; one that would run past the hook's time is refused, never let through", () => {
+  let t = 0;
+  const spawn = (cli, origin, prefix, timeout) => { assert.ok(timeout <= 50000); t += 45000; return { ok: true }; };
+  const deadline = 80000, now = () => t;
+  assert.equal(checkBoth(P, { spawn, deadline, now }).ok, true); // 45 s check, 45 s walk: 90 s used
+  const r = checkBoth("https://preview.jarrad.design", { spawn, deadline, now });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /one link per message/);
 });

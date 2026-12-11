@@ -16,7 +16,9 @@
 //   error     an uncaught page error
 //   vanished  shown on the base, not shown on the preview (the header, a footer at one width)
 //   appeared  shown on the preview, not on the base (an entrance in the wrong state)
-//   moved     shown on both, in a different place or size (a landing off-centre); one shift is one finding
+//   moved     shown on both, in a different place (a landing off-centre); elements that shift together are one finding
+//   resized   shown on both, a different size; what sits inside it is still checked for moves
+//   (stacking: a pinned or landmark element another layer paints over counts as not shown)
 //   drawn     a canvas paints differently from the base (WebGL scenes the DOM cannot see), live cells masked
 // Each finding has a stable id. Fix it, or, when it is the change the link is for, pass its id to --intended
 // and name it in the link's Check list. The result is written where every session of the project reads it, and
@@ -26,7 +28,7 @@
 // Exit 0 nothing unaccounted · 1 findings to fix or mark intended · 3 could not load or read.
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,20 +40,21 @@ export const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
 ];
-export const MOVE_PX = 4; // a shift smaller than this is sub-pixel layout noise
+export const MOVE_PX = 4;
+/** A control's cursor says it can be pressed: the hand, a drag or zoom affordance, or a designed cursor image. */
+export const POINTERS = /^(pointer|grab|grabbing|zoom-in|zoom-out|url\()/; // a shift smaller than this is sub-pixel layout noise
 const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell differs when its mean channel delta passes this
 const MAX_HOVERS = 40, GESTURE_MS = 8000;
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
+const BRANCH_PREVIEW = /^preview-[a-z0-9-]+-jhd-preview-staging\.jh-229\.workers\.dev$/;
+const host = (url) => { try { return new URL(url).hostname; } catch { return ""; } };
+/** A stamped branch preview must be walked before its link goes out. Main's own preview (preview.jarrad.design)
+    is not: it is the base every branch walk compares with, and each change in it was walked as a branch. */
+export const walkRequired = (url) => BRANCH_PREVIEW.test(host(url));
 /** The main-branch preview a stamped preview is compared with when no --base is given. */
-export function defaultBase(url) {
-  try {
-    const h = new URL(url).hostname;
-    if (/^preview-[a-z0-9-]+-jhd-preview-staging\.jh-229\.workers\.dev$/.test(h)) return "https://preview.jarrad.design";
-  } catch {}
-  return null;
-}
+export const defaultBase = (url) => (walkRequired(url) ? "https://preview.jarrad.design" : null);
 
 /** --state "time-circuits=on,off" ... → every combination, as query params ({} when none). */
 export function stateCombos(specs = []) {
@@ -135,7 +138,11 @@ function installInPage() {
     return op;
   };
   const text = (el) => (el.matches("a,button,h1,h2,h3,label,summary,[role=button],[role=link],[role=tab]") ? (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 32) : "");
-  const src = (el) => { const s = el.currentSrc || el.getAttribute("src") || ""; return s ? s.split("?")[0].split("/").pop().slice(0, 40) : ""; };
+  const src = (el) => {
+    let s = el.currentSrc || el.getAttribute("src") || "";
+    try { const u = new URL(s, location.href); if (u.pathname.endsWith("/_next/image")) s = u.searchParams.get("url") || s; } catch {}
+    return s ? s.split("?")[0].split("/").pop().slice(0, 40) : "";
+  };
   const ownKey = (el) => [el.tagName.toLowerCase(), el.id && "#" + el.id, el.getAttribute("role") && "@" + el.getAttribute("role"), el.getAttribute("aria-label") && "[" + el.getAttribute("aria-label").slice(0, 32) + "]", (el.dataset && (el.dataset.name || el.dataset.testid)) && "{" + (el.dataset.name || el.dataset.testid) + "}", text(el) && '"' + text(el) + '"', src(el) && "<" + src(el) + ">"].filter(Boolean).join("");
   const keys = new Map(), seen = new Map();
   const keyOf = (el) => {
@@ -146,6 +153,15 @@ function installInPage() {
     keys.set(el, k);
     return k;
   };
+  /** Stacking: a pinned or landmark element on screen that another layer paints over at every sample point
+      (its centre and four inset points) is covered. Elements that take no pointer are not judged. */
+  const covered = (el, r) => {
+    if (getComputedStyle(el).pointerEvents === "none") return false;
+    const x0 = Math.max(0, r.left), x1 = Math.min(vw, r.right), y0 = Math.max(0, r.top), y1 = Math.min(vh, r.bottom);
+    if (x1 - x0 < 2 || y1 - y0 < 2) return false;
+    const pts = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([fx, fy]) => [x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy]);
+    return pts.every(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit && !el.contains(hit) && !hit.contains(el); });
+  };
   const set = new Set(uniq);
   const rows = [];
   for (const el of uniq) {
@@ -154,12 +170,13 @@ function installInPage() {
     const op = shownStyle(el);
     const inView = r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
     // A pinned element counts as shown only on screen; one in the flow counts wherever it sits in the page.
-    const shown = op > 0.05 && r.width >= 1 && r.height >= 1 && (!pin || inView);
+    const under = inView && (pin || el.matches(LANDMARK)) && op > 0.05 && covered(el, r);
+    const shown = op > 0.05 && r.width >= 1 && r.height >= 1 && (!pin || inView) && !under;
     let parent = null;
     for (let e = el.parentElement; e; e = e.parentElement) if (set.has(e)) { parent = keyOf(e); break; }
     rows.push({
       key: keyOf(el), parent, landmark: el.matches(LANDMARK), canvas: el.tagName === "CANVAS",
-      control: isControl(el), cursor: hoverCursor.get(el) ?? getComputedStyle(el).cursor, pinned: pin, shown, inView,
+      control: isControl(el), cursor: hoverCursor.get(el) ?? getComputedStyle(el).cursor, pinned: pin, shown, inView, covered: under,
       x: Math.round(r.left), y: Math.round(r.top + (pin ? 0 : scrollY)), w: Math.round(r.width), h: Math.round(r.height),
       vx: Math.round(r.left), vy: Math.round(r.top),
     });
@@ -177,7 +194,7 @@ export function invariantFindings(snap, ctx) {
   const out = [];
   if (!ctx.touch) {
     for (const r of snap.rows) {
-      if (r.control && r.shown && r.cursor !== "pointer") out.push({ ...ctx, kind: "cursor", key: r.key, detail: `a control shows the "${r.cursor}" cursor, not a pointer` });
+      if (r.control && r.shown && !POINTERS.test(r.cursor)) out.push({ ...ctx, kind: "cursor", key: r.key, detail: `a control shows the "${r.cursor}" cursor, not a pointer` });
     }
   }
   if (snap.overflowX > 1) out.push({ ...ctx, kind: "overflow", key: "page", detail: `the page scrolls sideways by ${snap.overflowX}px` });
@@ -189,22 +206,22 @@ export function invariantFindings(snap, ctx) {
 export function diffFindings(base, prev, ctx) {
   const b = new Map(base.rows.map((r) => [r.key, r])), p = new Map(prev.rows.map((r) => [r.key, r]));
   const out = [];
-  const reported = new Set();
-  const underReported = (r, map) => { for (let k = r.parent; k; k = map.get(k)?.parent) if (reported.has(k)) return true; return false; };
+  const gone = new Set(); // vanished or appeared: their children fold into them. A resized element folds nothing.
+  const underReported = (r, map) => { for (let k = r.parent; k; k = map.get(k)?.parent) if (gone.has(k)) return true; return false; };
   for (const r of base.rows) {
     const q = p.get(r.key);
-    if (r.shown && !q?.shown && !underReported(r, b)) { reported.add(r.key); out.push({ ...ctx, kind: "vanished", key: r.key, detail: q ? "on the page but not shown" : "missing from the page" }); }
+    if (r.shown && !q?.shown && !underReported(r, b)) { gone.add(r.key); out.push({ ...ctx, kind: "vanished", key: r.key, detail: !q ? "missing from the page" : q.covered ? "covered by another layer" : "on the page but not shown" }); }
   }
   for (const r of prev.rows) {
     const q = b.get(r.key);
-    if (r.shown && !q?.shown && !underReported(r, p)) { reported.add(r.key); out.push({ ...ctx, kind: "appeared", key: r.key, detail: q ? "shown here, hidden on the base" : "not on the base" }); }
+    if (r.shown && !q?.shown && !underReported(r, p)) { gone.add(r.key); out.push({ ...ctx, kind: "appeared", key: r.key, detail: q ? "shown here, hidden on the base" : "not on the base" }); }
   }
   const shifts = new Map();
   for (const r of base.rows) {
     const q = p.get(r.key);
     if (!r.shown || !q?.shown || underReported(r, b)) continue;
     const dx = q.x - r.x, dy = q.y - r.y, dw = q.w - r.w, dh = q.h - r.h;
-    if (Math.abs(dw) > MOVE_PX || Math.abs(dh) > MOVE_PX) { reported.add(r.key); out.push({ ...ctx, kind: "moved", key: r.key, detail: `size ${r.w}×${r.h} → ${q.w}×${q.h}` }); continue; }
+    if (Math.abs(dw) > MOVE_PX || Math.abs(dh) > MOVE_PX) { out.push({ ...ctx, kind: "resized", key: r.key, detail: `size ${r.w}×${r.h} → ${q.w}×${q.h}` }); continue; }
     if (Math.abs(dx) <= MOVE_PX && Math.abs(dy) <= MOVE_PX) continue;
     const sk = `${Math.round(dx / 2) * 2},${Math.round(dy / 2) * 2}`;
     if (!shifts.has(sk)) shifts.set(sk, { dx, dy, keys: [] });
@@ -212,7 +229,7 @@ export function diffFindings(base, prev, ctx) {
   }
   for (const { dx, dy, keys } of shifts.values()) {
     const top = keys.filter((k) => !keys.includes(b.get(k)?.parent));
-    out.push({ ...ctx, kind: "moved", key: `${top[0]} (${dx > 0 ? "+" : ""}${dx}, ${dy > 0 ? "+" : ""}${dy})`, detail: `${keys.length === 1 ? top[0] : `${keys.length} elements, first ${top[0]},`} moved ${dx}px across and ${dy}px down` });
+    out.push({ ...ctx, kind: "moved", key: top[0], detail: `${keys.length === 1 ? top[0] : `${keys.length} elements, first ${top[0]},`} moved ${dx}px across and ${dy}px down` });
   }
   return out;
 }
@@ -249,7 +266,7 @@ export function drawnFindings(base, prev, ctx) {
     const live = new Set([...differingCells(base.frames[0], base.frames[1], rect), ...differingCells(prev.frames[0], prev.frames[1], rect)]);
     const diff = [...differingCells(base.frames[1], prev.frames[1], rect)].filter((c) => !live.has(c)).sort();
     if (!diff.length) continue;
-    out.push({ ...ctx, kind: "drawn", key: `${r.key} [${diff.join(" ")}]`, detail: `${diff.length} of ${GRID.cols * GRID.rows} cells of the canvas paint differently from the base (${live.size} cells that move on their own were left out)` });
+    out.push({ ...ctx, kind: "drawn", key: r.key, detail: `${diff.length} of ${GRID.cols * GRID.rows} cells of the canvas paint differently from the base (cells ${diff.join(" ")}) (${live.size} cells that move on their own were left out)` });
   }
   return out;
 }
@@ -276,10 +293,13 @@ export const recordPath = (url, dir = recordDir()) => join(dir, `${new URL(url).
 export function verifyRecord(record, served) {
   if (!served?.commit) return { ok: false, reason: "the preview has no build stamp, so its walk cannot be matched to what it serves" };
   if (!record) return { ok: false, reason: "this preview has not been walked" };
+  if (!record.base || host(record.base) === host(record.url)) return { ok: false, reason: "the last walk compared the preview with itself, so it shows nothing: walk it against the link he last approved, or main's preview" };
   if (record.commit !== served.commit) return { ok: false, reason: `the last walk was of ${String(record.commit).slice(0, 7)}, but the preview now serves ${served.commit.slice(0, 7)}: walk it again` };
   if (record.unaccounted > 0) return { ok: false, reason: `the walk of ${served.commit.slice(0, 7)} left ${record.unaccounted} finding(s) neither fixed nor marked intended (${record.report})` };
   return { ok: true, reason: `walked at ${served.commit.slice(0, 7)}: ${record.findings} finding(s), all marked intended` };
 }
+
+const writeWhole = (path, text) => { const tmp = `${path}.${process.pid}.tmp`; writeFileSync(tmp, text); renameSync(tmp, path); };
 
 async function servedBuild(url) {
   try {
@@ -424,12 +444,15 @@ async function main(argv) {
   const served = await servedBuild(o.url);
   const path = recordPath(o.url);
   if (o.verify) {
-    const record = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
+    let record = null;
+    try { record = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null; }
+    catch (e) { console.error(`live-walk: ${new URL(o.url).origin}: the walk record ${path} is unreadable (${e.message}): walk again`); process.exit(EXIT.UNREADABLE); }
     const v = verifyRecord(record, served);
     (v.ok ? console.log : console.error)(`live-walk: ${new URL(o.url).origin}: ${v.reason}`);
     process.exit(v.ok ? EXIT.OK : record ? EXIT.FINDINGS : EXIT.UNREADABLE);
   }
   const base = o.base ?? defaultBase(o.url);
+  if (base && host(base) === host(o.url)) { console.error("live-walk: the base is the preview itself, which shows nothing: name the link he last approved, or main's preview"); process.exit(EXIT.UNREADABLE); }
   if (!base) { console.error("live-walk: name the base with --base: the link he last approved for this work, else the main branch's preview"); process.exit(EXIT.UNREADABLE); }
   let raw;
   try { raw = await walk({ url: o.url, base, states: o.states, only: o.only }); }
@@ -440,7 +463,7 @@ async function main(argv) {
   const report = join(out, `${new URL(o.url).hostname}-${served?.commit?.slice(0, 7) ?? "unstamped"}.md`);
   writeFileSync(report, [`# Live walk: ${o.url}`, `Base: ${base} · states: ${stateCombos(o.states).map(stateLabel).join(" | ")} · served: ${served?.commit ?? "no stamp"}`, "", ...res.findings.map((f) => `- ${o.intended.includes(f.id) ? "intended " : ""}${line(f)}`), ""].join("\n"));
   mkdirSync(recordDir(), { recursive: true });
-  if (!o.only) writeFileSync(path, JSON.stringify({ url: o.url, base, states: o.states, commit: served?.commit ?? null, at: new Date().toISOString(), findings: res.findings.length, intended: o.intended, unaccounted: res.unaccounted.length, report }, null, 2));
+  if (!o.only) writeWhole(path, JSON.stringify({ url: o.url, base, states: o.states, commit: served?.commit ?? null, at: new Date().toISOString(), findings: res.findings.length, intended: o.intended, unaccounted: res.unaccounted.length, report }, null, 2));
   for (const id of res.unknownIntended) console.error(`live-walk: --intended ${id} matches no finding of this walk`);
   if (!res.unaccounted.length) { console.log(`live-walk: nothing unaccounted (${res.findings.length} finding(s) marked intended). Report: ${report}`); process.exit(EXIT.OK); }
   console.error(`live-walk: ${res.unaccounted.length} finding(s) to fix, or to pass to --intended when they are the change this link is for (and name them in its Check list):`);

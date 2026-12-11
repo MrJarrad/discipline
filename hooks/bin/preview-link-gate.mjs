@@ -35,11 +35,18 @@ const spawnCheck = (cli, origin, prefix, timeout) => {
   const reason = (r.stderr || r.stdout || "").trim().split("\n").filter((l) => l.startsWith(prefix) || l.startsWith("could not")).pop() || `${prefix} exited ${r.status ?? "on a timeout"}`;
   return { ok: r.status === 0, reason };
 };
-/** Fresh and in scope first (preview-check), then walked at the commit it serves (live-walk --verify). */
-export const checkBoth = (origin, spawn = spawnCheck) => {
-  const fresh = spawn(CLI, origin, "preview-check", 50000);
-  return fresh.ok ? spawn(WALK, origin, "live-walk", 30000) : fresh;
-};
+/** Fresh and in scope first (preview-check), then, for a branch preview, walked at the commit it serves
+    (live-walk --verify). Every link shares one budget inside the hook's 90 s: a link that would run past it is
+    refused with that reason, because a hook that times out lets the message through unchecked. */
+export function checkBoth(origin, { spawn = spawnCheck, walkRequired = () => true, deadline = Infinity, now = Date.now } = {}) {
+  const left = () => Math.min(50000, deadline - now());
+  const tooMany = { ok: false, reason: "too many preview links to check in one message within the send hook's time: send one link per message" };
+  if (left() < 5000) return tooMany;
+  const fresh = spawn(CLI, origin, "preview-check", left());
+  if (!fresh.ok || !walkRequired(origin)) return fresh;
+  if (left() < 2000) return tooMany;
+  return spawn(WALK, origin, "live-walk", left());
+}
 
 async function run() {
   const deny = (reason) => {
@@ -48,8 +55,10 @@ async function run() {
   };
   try {
     const { stampedSlug } = await import("../scripts/preview-check.mjs");
+    const { walkRequired } = await import("../scripts/live-walk.mjs");
+    const deadline = Date.now() + 80000;
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
-    const bad = failing(stampedOrigins(input.tool_input, stampedSlug), (o) => checkBoth(o));
+    const bad = failing(stampedOrigins(input.tool_input, stampedSlug), (o) => checkBoth(o, { walkRequired, deadline }));
     if (!bad.length) process.exit(0);
     deny(`preview-link-gate: not sent, the preview may show an old build, miss fixes already on main, differ from main beyond its declared scope, or carry defects no walk has looked for. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the checks run on send: node ${CLI} --url <link>, then node ${WALK} --url <link> [--base <last approved link>] [--state name=on,off]).`);
   } catch (e) {

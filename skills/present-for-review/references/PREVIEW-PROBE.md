@@ -44,9 +44,9 @@ preview. It drives both the same way, desktop and mobile, in every combination o
 (`--state time-circuits=on,off`, each flag or mode on and off): load, the pointer over every control, a trackpad stream
 to the middle and the bottom, mouse notches back to the top. It reports what he would otherwise find, wherever it is:
 a control without a pointer cursor, a sideways scroll, a page error, and anything that vanished, appeared, moved or
-paints differently from the base. Each finding is fixed, or, when it is the change the link is for, passed back with
-`--intended <id>` and named in the Check list. `preview-link-gate` refuses a stamped link until the walk of the commit it
-serves has nothing unaccounted. When he sends a recording, walk the same states beside the frame read and say which of
+paints differently from the base, or sits under another layer. Each finding is fixed, or, when it is the change the
+link is for, passed back with `--intended <id>` and named in the Check list. `preview-link-gate` refuses a branch
+preview link until the walk of the commit it serves has nothing unaccounted (main's preview is the base, not walked). When he sends a recording, walk the same states beside the frame read and say which of
 his issues it confirms, corrects or adds to.
 
 ## Link checks
