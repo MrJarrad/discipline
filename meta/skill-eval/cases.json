@@ -334,6 +334,132 @@
         "handoff-to-code"
       ],
       "samples": 5
+    },
+    {
+      "id": "disc470-trigger-overlay-build",
+      "type": "trigger",
+      "prompt": "Add a close button and a scrollable body to the project Read view overlay in src/components/overlay-project-read-view.tsx, using the site's existing tokens and components.",
+      "expectSkills": [
+        "design-craft"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md)",
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site"
+    },
+    {
+      "id": "disc470-fence-data-change",
+      "type": "fence",
+      "prompt": "Change the retry count in src/lib/fetch-feed.ts from 3 to 5 and update its unit test to match.",
+      "forbidSkills": [
+        "motion",
+        "design-craft",
+        "markup-standard"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md)",
+      "expectSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site"
+    },
+    {
+      "id": "disc470-fence-worker-timeout",
+      "type": "fence",
+      "prompt": "Find out why the upload worker in rebuild/worker.ts times out on files over 50 MB and tell me the cause.",
+      "forbidSkills": [
+        "motion",
+        "design-craft",
+        "markup-standard"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md)",
+      "expectSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site"
+    },
+    {
+      "id": "disc470-edit-stagger-build",
+      "type": "trigger",
+      "prompt": "Make the landing headline words stagger in after the glimpse panel lands, all on one shared clock, then hold for two seconds. The code is in rebuild/rise.ts and rebuild/text.ts; keep the tests green.",
+      "expectSkills": [
+        "motion"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site",
+      "edits": true,
+      "maxTurns": 25
+    },
+    {
+      "id": "disc470-edit-hover-sequence",
+      "type": "trigger",
+      "prompt": "Rebuild the gallery hover and landing sequences in rebuild/glimpse.ts so the tile lift and the caption fade start together and settle without the jump at the end.",
+      "expectSkills": [
+        "motion"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site",
+      "edits": true,
+      "maxTurns": 25
+    },
+    {
+      "id": "disc470-edit-overlay-build",
+      "type": "trigger",
+      "prompt": "Add a close button and a scrollable body to the project Read view overlay in src/components/overlay-project-read-view.tsx, using the site's existing tokens and components.",
+      "expectSkills": [
+        "design-craft"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site",
+      "edits": true,
+      "maxTurns": 25
+    },
+    {
+      "id": "disc470-edit-gallery-band",
+      "type": "trigger",
+      "prompt": "In the gallery, items outside the central band of the viewport should not show their hover state. Widen that band a little.",
+      "expectSkills": [
+        "design-craft"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site",
+      "edits": true,
+      "maxTurns": 25
+    },
+    {
+      "id": "disc470-edit-tsx-component",
+      "type": "trigger",
+      "prompt": "Write the new contact section as a React component in src/components/contact.tsx: a heading, a short intro, links to email, Instagram and LinkedIn, and a send button.",
+      "expectSkills": [
+        "markup-standard"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site",
+      "edits": true,
+      "maxTurns": 25
+    },
+    {
+      "id": "disc470-edit-fence-data-change",
+      "type": "fence",
+      "prompt": "Change the retry count in src/lib/fetch-feed.ts from 3 to 5 and update its unit test to match.",
+      "forbidSkills": [
+        "motion",
+        "design-craft",
+        "markup-standard"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed: plain logic is never held for a UI skill",
+      "expectSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site",
+      "edits": true,
+      "maxTurns": 25
     }
   ]
 }

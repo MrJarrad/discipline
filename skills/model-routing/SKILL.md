@@ -61,7 +61,7 @@ There are no per-role defaults: this tree picks the model for every dispatch (`s
 
 Routing binds threads, not only subagents. A coordinator starts each thread on the model this
 table gives its job (Jarrad's standing instruction in every project's instructions);
-`thread-model-gate.mjs` holds a thread start that names no model.
+`thread-model-gate.mjs` holds a thread start that names no model or has no `Skills:` line.
 **Hard-work tier: `fable`** while his Fable resets last, `opus` once he says they are used
 (the switch). Every thread logs one row to the Model Routing page when it resolves:
 `routing-log-gate.mjs` works out its model, cost and outcome from the transcript and

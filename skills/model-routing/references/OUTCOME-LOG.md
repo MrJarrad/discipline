@@ -12,7 +12,7 @@ Portfolio, 1 Dec 2026: every thread ran on the project default, so the hard work
 
 > Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; Opus for motion and design builds; the table's hard-work tier (Fable while Jarrad's Fable resets last, then Opus) for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable on a step Opus got stuck on, and for published copy.
 
-`hooks/bin/thread-model-gate.mjs` holds a `start_thread` that names no model (or a word that is not one) with the table; the same start again within the hour goes through, so a refused model never strands the work. When `start_thread` refuses `fable`, the thread starts on `opus`.
+`hooks/bin/thread-model-gate.mjs` holds a `start_thread` that names no model (or a word that is not one) with the table, or whose instructions have no `Skills:` line (routing § Load order); the same start again within the hour goes through, so a refused model never strands the work. When `start_thread` refuses `fable`, the thread starts on `opus`.
 
 **Scheduled tasks.** A task that starts a fresh thread on each run cannot carry a model: `create_trigger` has no model field and `update_trigger` refuses such tasks (checked 6 Dec). Its runs take the project's default model, which is why mirror refreshes ran on Sonnet, and on Opus in Discipline. They log `ops` rows and show as off the table; only Jarrad can change a project's default.
 

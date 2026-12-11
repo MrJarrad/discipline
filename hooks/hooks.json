@@ -79,6 +79,15 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" unready-ask-gate.mjs"
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" ui-skill-gate.mjs"
+          }
+        ]
       }
     ],
     "PostToolUse": [
