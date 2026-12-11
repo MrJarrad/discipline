@@ -119,13 +119,17 @@ export function postLinks(text) {
 }
 
 /* A UI file: a look, layout or motion change (operator 6 Dec: "generally with motion and more design oriented stuff i feel
-   much more comfortable with opus vs sonnet"). Component, style and page files, motion, theme and token files of any type,
-   SwiftUI views; never tests, fixtures, API routes, docs, or auth, session and database code (whose tokens and transitions are not a look). A build or fix whose pull requests change one is a design-build. */
+   much more comfortable with opus vs sonnet"). Three kinds: a component, style or page file (by extension) or a SwiftUI view;
+   a file named for motion, animation, easing, theme, design tokens or the Tailwind config; and tokens or transitions inside a
+   design place (a styles, design, ui, motion, theme or tokens folder, a top-level transitions folder of the app, a tokens
+   style sheet or JSON, page transitions). Words like "tokens" and "transitions" alone also name auth, parser and state
+   code, so they count only there. Tests, fixtures, API routes and docs never count. */
 const UI_EXT = /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html)$/i;
-const UI_NAME = /(^|[/._-])(motion|animations?|transitions?|easings?|tailwind\.config|themes?|(design-)?tokens?)([/._-]|$)/i;
 const SWIFT_VIEW = /(View\.swift|\/Views?\/[^/]+\.swift)$/;
-const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?|auth|oauth|sessions?|db|migrations?)\/|(^|[/._-])(auth|jwt|refresh|migrations?)[-._]|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
-export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || UI_NAME.test(f) || SWIFT_VIEW.test(f));
+const UI_NAME = /(^|[/._-])(motion|animations?|easings?|tailwind\.config|themes?|design-tokens?)([/._-]|$)/i;
+const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*\/)?[^/]*(tokens?|transitions?)|(^|\/)tokens\/|(^|\/)(src|app|lib)\/transitions\/|(^|\/)[^/]*tokens?\.(json|css|scss)$|(^|[/._-])page-transitions?[/._-]/i;
+const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
+export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || SWIFT_VIEW.test(f) || UI_NAME.test(f) || UI_PLACE.test(f));
 
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
 export function prRefs(body, repo) {
