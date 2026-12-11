@@ -72,3 +72,10 @@ test("deleting a branch, a dry run, and a push naming only main are not gated; a
   for (const c of ["git push origin --delete old", "git push -d origin old", "git push origin :old", "git push --dry-run origin feature", "git push origin main", "git push origin main:main"]) assert.equal(skipsPush(w(c)), true, c);
   for (const c of ["git push", "git push -u origin feature", "git push origin HEAD:feature", "git push origin feature main"]) assert.equal(skipsPush(w(c)), false, c);
 });
+
+test("a skippable push chained with one that sends the branch is still gated", () => {
+  const run = (command) => execFileSync(process.execPath, [gate], { input: JSON.stringify({ cwd: clone, tool_input: { command } }), encoding: "utf8" });
+  git(clone, "checkout", "-q", "feature");
+  for (const c of ["git push origin main && git push -u origin feature", "git push --dry-run && git push -u origin feature", "git push origin --delete old; git push origin feature"]) assert.match(run(c), /deny/, c);
+  for (const c of ["git push origin main && git push origin --delete old", "git push --dry-run origin feature"]) assert.equal(run(c), "", c);
+});

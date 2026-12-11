@@ -48,15 +48,14 @@ export function skipsPush(args) {
 function main() {
   let input = {};
   try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { process.exit(0); }
-  let args = [];
-  const cwd = gitTarget(input.tool_input?.command || "", input.cwd || process.cwd(), (w, k) => { if (w[k] !== "push") return false; args = w.slice(k + 1); return true; });
-  if (cwd === null) process.exit(0);
-  if (skipsPush(args)) process.exit(0);
-  const origin = git(cwd, ["config", "--get", "remote.origin.url"]);
+  /* gitTarget reads every push in the line (a skippable one can sit beside one that sends the branch): the line is gated unless all skip. */
+  const dir = gitTarget(input.tool_input?.command || "", input.cwd || process.cwd(), (w, k) => w[k] === "push" && !skipsPush(w.slice(k + 1)));
+  if (dir === null) process.exit(0);
+  const origin = git(dir, ["config", "--get", "remote.origin.url"]);
   if (origin.status !== 0 || !VAULT_ORIGIN.test(origin.stdout.trim())) process.exit(0);
-  const branch = git(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout.trim();
+  const branch = git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout.trim();
   if (!branch || branch === "main") process.exit(0);
-  const added = addedFindings(cwd);
+  const added = addedFindings(dir);
   if (!added?.length) process.exit(0);
   console.log(JSON.stringify({
     hookSpecificOutput: {
