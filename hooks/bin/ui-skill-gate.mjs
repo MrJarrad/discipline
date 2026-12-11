@@ -26,9 +26,9 @@ const TAG = "ui-skill-gate:";
 const MARKUP = /\.(tsx|jsx|html?|vue|svelte|astro|mdx)$/i;
 const STYLE = /\.(css|scss|sass|less)$/i;
 const CODE = /\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)$/i;
-const SKIP = /(^|\/)(node_modules|\.git|\.claude|__tests__|tests?|e2e|fixtures|emails?)\/|^(\/private)?\/tmp\/|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$/i;
+const SKIP = /(^|\/)(node_modules|\.git|\.claude|__tests__|tests?|e2e|fixtures)\/|^(\/private)?\/tmp\/|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$/i;
 const MOTION_PATH = /(^|[\/._-])(motion|anim(ation|ations|ate|ates)?|transitions?|easing|springs?|keyframes?|tweens?|stagger)([\/._-]|$)/i;
-export const MOTION_CODE = /@keyframes|\b(transition|animation)(-[a-z-]+)?\s*[:=]|\b(transition|animation)(Duration|TimingFunction|Delay|Name)\b|requestAnimationFrame|cubic-bezier|\beas(e|ing)(In|Out|InOut)?\s*[:=(]|\{[^}]*\bduration\s*:[^}]*\b(eas(e|ing)|delay|fill|iterations)\b|startViewTransition|view-transition|\buse(Spring|Animate|AnimationFrame|Transition|ScrollTrigger)\b|framer-motion|motion\/react|<motion\.|\bgsap\b|\.animate\(|\bstagger\(|\blerp\(|\.style\.(transform|opacity|translate|scale|rotate)\s*=\s*(`[^`]*\$\{|String\(|[a-z_(])|set(Timeout|Interval)\([^;]*\.(style\.|classList\.)|:(hover|active|focus)[^{]*\{[^}]*\btransform\s*:|["'`\s](transition-[a-z]+|animate-[a-z][\w-]*|duration-\d+|ease-(in|out|linear)[\w-]*)["'`\s]/;
+export const MOTION_CODE = /@keyframes|\b(transition|animation)(-[a-z-]+)?\s*[:=]|\b(transition|animation)(Duration|TimingFunction|Delay|Name)\b|requestAnimationFrame|cubic-bezier|\beas(e|ing)(In|Out|InOut)?\s*[:=(]|\{[^}]{0,400}\bduration\s*:[^}]{0,400}\b(eas(e|ing)|delay|fill|iterations)\b|\{[^}]{0,400}\b(eas(e|ing)|delay|fill|iterations)\b[^}]{0,400}\bduration\s*:|\banime\(|startViewTransition|view-transition|\buse(Spring|Animate|AnimationFrame|Transition|ScrollTrigger)\b|framer-motion|motion\/react|<motion\.|\bgsap\b|\.animate\(|\bstagger\(|\blerp\(|\.style\.(transform|opacity|translate|scale|rotate)\s*=\s*(`[^`]*\$\{|String\(|[a-z_(])|set(Timeout|Interval)\([^;]{0,400}\.(style\.|classList\.)|:(hover|active|focus)[^{]{0,200}\{[^}]{0,400}\btransform\s*:|["'`\s](transition-[a-z]+|animate-[a-z][\w-]*|duration-\d+|ease-(in|out|linear)[\w-]*)["'`\s]/;
 export const UI_CODE = /\bclassList\b|\.style\.[a-z]|getBoundingClientRect|\binner(Height|Width)\b|matchMedia\(|\b(Intersection|Resize)Observer\b|addEventListener\(\s*["'](pointer|mouse|scroll|wheel|touch|focus|blur)|\bon(Pointer|Mouse)[A-Z]|\bscroll(Y|Top)\b/;
 const PATH_TOKEN = /[\w@~.\/-]+\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)\b/gi;
 /* A node or python call that writes a file, capturing the file it names. */
@@ -80,8 +80,8 @@ export function needed(list) {
     if (!p || SKIP.test(p) || !CODE.test(p)) continue;
     if (MARKUP.test(p)) { out.add("design-craft"); out.add("markup-standard"); }
     if (STYLE.test(p) || UI_CODE.test(String(text || ""))) out.add("design-craft");
-    /* only the file's own folder and name: a worktree or repo named for motion does not make every file in it motion */
-    if (MOTION_PATH.test(p.split("/").slice(-2).join("/")) || MOTION_CODE.test(String(text || ""))) out.add("motion");
+    /* only the file's name and its two nearest folders: a worktree or repo named for motion does not mark every file */
+    if (MOTION_PATH.test(p.split("/").slice(-3).join("/")) || MOTION_CODE.test(String(text || ""))) out.add("motion");
   }
   return ["design-craft", "markup-standard", "motion"].filter((s) => out.has(s));
 }

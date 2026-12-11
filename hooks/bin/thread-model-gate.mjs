@@ -38,7 +38,7 @@ export function heldBefore(title, now, file = FILE()) {
 
 /* "Skills: a, b", "**Skills:** a" or "Skills to load:" with the names on the same line or as a list below, or a "## Skills"
    heading over them; a sentence that only starts with the word ("Skills matter") is not one. */
-export const SKILLS_LINE = /^[ \t>*_-]*(?:#+[ \t]*Skills\b[^\n]*\n[ \t>*_-]*[\w`]|\**Skills\b[^\n:]*:\**[ \t]*(?:[^\s*:]|\n[ \t]*(?:[-*]|\d+\.)[ \t]*\S))/im;
+export const SKILLS_LINE = /^[ \t>*_-]*(?:#+[ \t]*Skills\b[^\n]*\n[ \t>*_-]*[\w`]|(?:#+[ \t]*)?\**Skills\b[^\n:]*:\**[ \t]*(?:[^\s*:]|\n[ \t]*(?:[-*]|\d+\.)[ \t]*\S))/im;
 export const SKILLS =
   "a UI build or look change: design-craft, markup-standard; anything that moves on screen: motion; against Figma: capture-figma; " +
   "a build checked against its design: audit-build; Next.js: nextjs; images or video on screen: media-loading; still broken after a fix: diagnosing-bugs; " +
