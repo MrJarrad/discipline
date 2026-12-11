@@ -97,3 +97,15 @@ test("focus inside a closed shadow root is listed as unmeasured, not read as a t
   assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
   assert.ok(r.unmeasured.some((u) => /closed shadow root/.test(u)), JSON.stringify(r.unmeasured));
 });
+
+test("Tab through a native date field's parts is not a trap, and the bare control after it is named", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><label>When <input type="date"></label><button style="outline:none!important">After</button></main></body>`, [1440]);
+  assert.deepEqual(scs(r), ["2.4.7"], JSON.stringify(r.findings));
+  assert.match(r.findings[0].what, /After/);
+});
+
+test("focus inside a closed shadow root on a plain div is unmeasured, not a trap", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><div id="h"></div><button>After</button></main><script>document.getElementById("h").attachShadow({mode:"closed"}).innerHTML='<button>In one</button><button>In two</button>'</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+  assert.ok(r.unmeasured.some((u) => /closed shadow root/.test(u)), JSON.stringify(r.unmeasured));
+});

@@ -81,15 +81,15 @@ function stop(lookSrc) {
   if (!el || el === document.body || el === document.documentElement) return null;
   for (;;) {
     if (el.shadowRoot?.activeElement) { el = el.shadowRoot.activeElement; continue; }
-    // A custom element holding focus with no open root and no focusability of its own has a closed
-    // shadow root: focus is inside it and cannot be followed.
-    if (el.tagName.includes("-") && !el.shadowRoot && el.getAttribute("tabindex") === null) { opaque = true; break; }
     if (el.tagName === "IFRAME") {
       let inner = null;
       try { inner = el.contentDocument?.activeElement; } catch { /* cross-origin */ }
       if (inner === undefined || (inner === null && !el.contentDocument)) { opaque = true; break; }
       if (inner && inner !== el.contentDocument.body && inner !== el.contentDocument.documentElement) { el = inner; continue; }
     }
+    // An element that cannot take focus itself yet holds it is a host whose closed shadow root has the
+    // focus inside it, out of sight.
+    if (!el.matches("a[href], area[href], button, input, select, textarea, summary, iframe, object, embed, audio[controls], video[controls], [tabindex], [contenteditable]")) opaque = true;
     break;
   }
   if (!window.__ids.has(el)) window.__ids.set(el, window.__ids.size);
@@ -103,15 +103,19 @@ function stop(lookSrc) {
   const hit = (x, y) => (root.elementFromPoint ? root.elementFromPoint(x, y) : doc.elementFromPoint(x, y));
   const covered = (x, y) => { const top = hit(x, y); return top && top !== el && !el.contains(top) && !top.contains(el); };
   const obscured = !opaque && (r.width < 1 || r.height < 1 || points.length === 0 || points.every(([x, y]) => covered(x, y)));
-  return { id: window.__ids.get(el), opaque, shown: opaque || Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
+  const segmented = el.tagName === "INPUT" && /^(date|time|datetime-local|month|week)$/.test(el.type);
+  return { id: window.__ids.get(el), opaque, segmented, shown: opaque || Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
 }
 
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
    unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stops
-   moving (a trap), or the limit is reached. Tabbing inside a cross-origin frame or a closed shadow root
-   cannot be seen, so
-   repeated opaque stops are not a trap; they are counted in `opaque` and the walk goes on.
+   moving (a trap), or the limit is reached. Focus can move where the page cannot see it while
+   document.activeElement stays put: inside a cross-origin frame, a closed shadow root, or the parts of
+   a native date or time field. So a stop that repeats is pressed on up to REPEAT more times; only focus
+   that never leaves is a trap. Presses hidden inside a frame or closed root are counted in `opaque`;
+   a date field's own parts are visible and are not.
    Returns { focusable, stops, trapped, finished, opaque }. */
+export const REPEAT = 12;
 export async function tabWalk(page, limit) {
   const focusable = await page.evaluate(([lookSrc, sel]) => {
     const look = new Function(`return (${lookSrc})`)();
@@ -119,14 +123,19 @@ export async function tabWalk(page, limit) {
     window.__before = new Map([...document.querySelectorAll(sel)].map((el) => [el, look(el)]));
     return window.__before.size;
   }, [look.toString(), FOCUSABLE]);
+  const tab = async () => { await page.keyboard.press("Tab"); return page.evaluate(stop, look.toString()); };
   const stops = [];
   let trapped = false, finished = false, opaque = 0;
-  for (let presses = 0; presses < limit + 1 + opaque && opaque <= limit; presses++) {
-    await page.keyboard.press("Tab");
-    const s = await page.evaluate(stop, look.toString());
-    if (!s) { finished = stops.length > 0; if (finished) break; continue; }
+  for (let presses = 0; presses <= limit; presses++) {
+    let s = await tab();
     const last = stops[stops.length - 1];
-    if (last && s.id === last.id) { if (s.opaque) { opaque++; continue; } trapped = true; break; }
+    if (s && last && s.id === last.id) {
+      let n = 0;
+      while (n < REPEAT && s && s.id === last.id) { s = await tab(); n++; }
+      if (s && s.id === last.id) { trapped = !last.opaque; if (last.opaque) opaque += n; break; }
+      if (!last.segmented) { opaque += n; Object.assign(last, { opaque: true, shown: true, obscured: false }); }
+    }
+    if (!s) { finished = stops.length > 0; if (finished) break; continue; }
     if (stops.length && s.id === stops[0].id) { finished = true; break; }
     stops.push(s);
     if (stops.length >= limit) break;
