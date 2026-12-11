@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,4 +94,25 @@ test("a log past its cap moves to the .1 file, so a resolve never reads an endle
   go(d, "silent.mjs");
   assert.equal(lines(d).length, 2);
   assert.ok(readFileSync(join(d, "log.1.jsonl"), "utf8").startsWith("xxx"));
+});
+
+// DISC-473: the SessionStart line says which hooks this copy of the plugin registered, so usage-facts judges a thread against what it loaded.
+test("a SessionStart start line carries the hooks this copy registers; other events do not", () => {
+  const root = mkdtempSync(join(tmpdir(), "run-hook-tree-"));
+  const real = fileURLToPath(new URL("..", import.meta.url));
+  mkdirSync(join(root, "hooks", "bin"), { recursive: true });
+  mkdirSync(join(root, "hooks", "scripts", "lib"), { recursive: true });
+  copyFileSync(src, join(root, "hooks", "bin", "run-hook.mjs"));
+  copyFileSync(join(real, "hooks.json"), join(root, "hooks", "hooks.json"));
+  copyFileSync(join(real, "scripts", "lib", "usage-facts.mjs"), join(root, "hooks", "scripts", "lib", "usage-facts.mjs"));
+  writeFileSync(join(root, "hooks", "bin", "silent.mjs"), FAKES["silent.mjs"]);
+  const log = join(root, "log.jsonl");
+  const send = (event) => spawnSync(process.execPath, [join(root, "hooks", "bin", "run-hook.mjs"), "silent.mjs"], { input: JSON.stringify({ hook_event_name: event, session_id: "s1" }), encoding: "utf8", env: { ...process.env, DISCIPLINE_HOOK_LOG: log } });
+  assert.equal(send("SessionStart").status, 0);
+  assert.equal(send("PreToolUse").status, 0);
+  const rows = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  const starts = rows.filter((r) => r.phase === "start");
+  assert.ok(starts[0].registered.some((h) => h.name === "commit-gate" && h.event === "PreToolUse"));
+  assert.equal(starts[1].registered, undefined);
+  assert.equal(rows.find((r) => r.phase === "end").outcome, "pass");
 });
