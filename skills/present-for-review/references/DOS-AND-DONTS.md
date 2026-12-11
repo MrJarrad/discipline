@@ -45,6 +45,6 @@
 
 **DON'T:** Open a new Browser tab/window they have to close, or open with paragraphs of numbers and caveats before the link.
 
-**DO:** Interactive or motion round: walk the deployed preview with trackpad momentum, mouse notches and close/reopen, then send the link naming what the walk found.
+**DO:** Run `live-walk.mjs` against the link he last approved, with the states the change touches on and off; fix every finding or mark it intended and name it in the Check list, then send.
 
-**DON'T:** Send the link on "opens hydrated, no error" alone and wait for the operator's recording to find the scroll drift.
+**DON'T:** Walk only the item the round changed, on one viewport, and let him find the header that vanished, the footer on desktop or the bandit with Time Circuits off.

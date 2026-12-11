@@ -37,17 +37,21 @@ Nov). The operator then reports already-fixed issues and cannot review the chang
 
 ## Live walk
 
-Ruling `2026-10-18-live-walk-before-look-links` (DISC-190; operator: *"yes, hopefully this will mean less need for
-recording as well"*). For interactive or motion work, once the probe above finds your sha, drive the deployed preview with
-real gestures in headed Chromium and record it: a trackpad stream with momentum, reading pace, mouse notches, the pointer
-over each region, start → end → back, close and reopen. Check each item of the round against the recording; fix what fails,
-or name it in the link message. When the operator sends a recording, run the same walk beside the frame read and say which
-of his issues it confirms, corrects or adds to. Method and drive scripts: vault
-`references/portfolio/2026-10-18-notes-r16-live-walk/` (confirmed 3 of 4 recording issues, corrected 1, found 4 more).
+Every preview link for UI work, look or behaviour, static or moving, is walked first by `hooks/scripts/live-walk.mjs`
+(ruling `2026-10-18-live-walk-before-look-links`, rewritten for DISC-471). The walk compares the preview with a **base**:
+the link he last approved for this work (the preview log has it), else main's preview, the default for a portfolio
+preview. It drives both the same way, desktop and mobile, in every combination of the states the change touches
+(`--state time-circuits=on,off`, each flag or mode on and off): load, the pointer over every control, a trackpad stream
+to the middle and the bottom, mouse notches back to the top. It reports what he would otherwise find, wherever it is:
+a control without a pointer cursor, a sideways scroll, a page error, and anything that vanished, appeared, moved or
+paints differently from the base, or sits under another layer. Each finding is fixed, or, when it is the change the
+link is for, passed back with `--intended <id>` and named in the Check list. `preview-link-gate` refuses a branch
+preview link until the walk of the commit it serves has nothing unaccounted (main's preview is the base, not walked). When he sends a recording, walk the same states beside the frame read and say which of
+his issues it confirms, corrects or adds to.
 
 ## Link checks
 
-The one before-the-link list, in order: the probe above (item 1 or 2), the live walk for interactive or motion work (§ Live walk), then all five checks below.
+The one before-the-link list, in order: the probe above (item 1 or 2), the live walk (§ Live walk), then all five checks below.
 
 - **The `preview/*` build, not a `claude/*` badge.** A green build on a `claude/*` branch is not the preview: its log says it skips the upload (not a `preview/*` branch). Read that log line, never the "Deployment successful" badge, and name the `preview/*` build id before sending a link or releasing the next build (s46, s47).
 - **The link opens in the state to review.** Open it cold, as the operator will, before sending. A state a cold load cannot reach (a toggle hidden on that page, a mode, a panel) gets a preview-only URL flag that opens it (`?time-circuits=on`, `?mode=holding`) and the link carries the flag (s45, DISC-231).
