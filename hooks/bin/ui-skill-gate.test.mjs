@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bashTargets, decide, needed, writes } from "./ui-skill-gate.mjs";
+import { bashTargets, decide, loaded, needed, writes } from "./ui-skill-gate.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "ui-skill-gate.mjs");
@@ -52,6 +52,39 @@ test("a shell command counts only for the files it writes", () => {
   assert.deepEqual(needed(writes("Bash", { command: "cat > rebuild/motion/rise.ts <<'EOF'\nx\nEOF" })), ["motion"]);
   assert.deepEqual(needed(writes("Bash", { command: "echo x | tee src/site.css" })), ["design-craft"]);
   assert.deepEqual(needed(writes("Bash", { command: "python3 - <<'EOF'\nopen('src/a.scss','w').write('x')\nEOF" })), ["design-craft"]);
+});
+
+test("round 1 review: motion forms, Bash write forms, quoted text, skipped folders", () => {
+  const w = (file_path, content) => needed(writes("Write", { file_path, content }));
+  const b = (command) => needed(writes("Bash", { command }));
+  assert.deepEqual(w("src/a.ts", 'el.animate(frames, { duration: 300, easing: "ease-out" })'), ["motion"]);
+  assert.deepEqual(w("src/a.ts", "document.startViewTransition(() => swap())"), ["motion"]);
+  assert.deepEqual(w("src/a.ts", "y = lerp(y, target, 0.1)"), ["motion"]);
+  assert.deepEqual(w("src/a.tsx", '<div className="transition-opacity duration-200 ease-out" />'), ["design-craft", "markup-standard", "motion"]);
+  assert.deepEqual(w("src/a.tsx", "<motion.div animate={{ x: 4 }} />"), ["design-craft", "markup-standard", "motion"]);
+  assert.deepEqual(w("src/a.ts", "// the state transition is here"), [], "a word in prose is not motion");
+  for (const c of ["sed -E -i s/a/b/ src/a.tsx", "sed -e s/a/b/ -i src/a.tsx", "cat src/a.tsx | cp /dev/stdin src/b.tsx", "npx prettier --write src/a.tsx", "git mv src/a.tsx src/b.tsx"])
+    assert.deepEqual(b(c), ["design-craft", "markup-standard"], c);
+  assert.deepEqual(b("perl -0pi -e s/a/b/ src/a.css"), ["design-craft"]);
+  assert.deepEqual(b(`python3 -c "open('src/a.css','w').write('x')"`), ["design-craft"]);
+  for (const c of ['gh api repos/x/y/issues/1/comments -f body="see > src/b.tsx"', `node -e "const s=require('fs').readFileSync('src/a.tsx','utf8'); require('fs').writeFileSync('out.json', s)"`, "sed -n 1,5p src/a.tsx", "cat e2e/a.tsx > e2e/b.tsx", "git apply --stat x.patch"])
+    assert.deepEqual(b(c), [], c);
+  for (const p of ["/private/tmp/a.tsx", "meta/skill-eval/fixtures/site/src/a.tsx", "e2e/flow.tsx"]) assert.deepEqual(w(p, "x"), [], p);
+});
+
+test("loaded: a Skill call in any field order, and a slash command", () => {
+  const got = loaded(JSON.stringify({ message: { content: [{ type: "tool_use", name: "Skill", input: { args: "x", skill: "discipline:motion" } }] } }) + "\n<command-name>/discipline:design-craft</command-name>");
+  assert.deepEqual([...got].sort(), ["design-craft", "motion"]);
+});
+
+test("a subagent is asked for itself, from its own transcript when the hook is given one", () => {
+  const input = { session_id: "s", ...edit("src/components/a.tsx") };
+  const parent = decide(input, { transcript: "" });
+  assert.ok(parent.deny);
+  assert.ok(decide({ ...input, agent_id: "a1" }, { transcript: "", state: parent.state }).deny, "a builder subagent is still asked");
+  const home = mkdtempSync(join(dir, "h-"));
+  const r = run({ ...edit("src/components/a.tsx"), agent_id: "a2", transcript_path: transcript(), agent_transcript_path: transcript("design-craft", "markup-standard") }, home);
+  assert.equal(r.permissionDecision, "allow", "its own loads count");
 });
 
 test("decide: held once a thread for the skills not yet loaded", () => {

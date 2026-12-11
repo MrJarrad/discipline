@@ -8,4 +8,4 @@ A rule costs a rule. Adding a line of law to a skill, reference, hook or job wri
 
 **Re-test at each new model release.** Take the rules sorted as pile (c), a workaround for a past model mistake, and run them through `skill-eval.mjs --live` old against removed, same cases, same samples. A rule whose removal costs nothing comes out. Pile (a), the operator's preference, and pile (b), house and design-system law, are not budgeted away.
 
-**Limits to state with any eval result:** the gate scores skill triggering, routing, fences and three reply cases, not full build tasks, and it does not exercise hooks, which enforce at tool-call time.
+**Limits to state with any eval result:** the gate scores skill triggering, routing, fences and three reply cases, not full build tasks, and it exercises hooks, which enforce at tool-call time, only in `edits` cases.

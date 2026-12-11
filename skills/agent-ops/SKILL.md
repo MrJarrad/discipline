@@ -48,13 +48,14 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before shipping 
 | a skill's trigger phrasing | `trigger` | GREEN (majority of n samples fire the skill); baseline arm DISCRIMINATES |
 | a skill's anti-trigger fence | `fence` | GREEN (forbidSkills never fire) |
 | `routing`'s job table or a job write-up | `route` | GREEN (job + skills match); baseline arm DISCRIMINATES |
+| a hook that asks for a skill at a write | `trigger` with `edits: true` (writes allowed, in a copy of its fixture) | GREEN; baseline arm DISCRIMINATES |
 
 Add or reuse a case, then run `node hooks/scripts/skill-eval.mjs meta/skill-eval/cases.json
 --tag <type> --live --baseline-plugin-dir <pre-change worktree>` and read the printed verdict.
 GREEN and DISCRIMINATES ships. NON-DISCRIMINATING means the change passes with *and* without
 itself, so it is not earning its tokens. BASELINE UNAVAILABLE means no comparison ran; it is
-never GREEN. The gate scores triggering, fences and routing only: whether a loaded skill
-produces good behaviour, and model or tier changes, are outside it.
+never GREEN. The gate scores triggering, fences and routing only (hooks only in `edits` cases): whether a
+loaded skill produces good behaviour, and model or tier changes, are outside it.
 
 ## Corrections become cases
 

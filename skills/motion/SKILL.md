@@ -1,10 +1,9 @@
 ---
 name: motion
 description: >-
-  Use when writing or changing code that moves on screen (an entrance, hover or
-  scroll sequence, a stagger, spring, easing, transition or keyframes), or when an
-  animation feels off: build, review and name motion from the design system's motion
-  law. A motion source file is capture-motion-source.
+  Use when the animation feels off, or for transitions, easing, duration, springs
+  or press feedback: build, review and name motion, implementing motion law from
+  the design system. A motion source file is capture-motion-source.
 ---
 
 # Motion

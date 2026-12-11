@@ -271,3 +271,38 @@ test("a sample with no outcome is not a pass: only an explicit success counts", 
   assert.equal(sampleOutcome(c, { firedSkills: new Set(["motion"]) }), false);
   assert.equal(sampleOutcome(c, { firedSkills: new Set(["motion"]), outcome: "success" }), true);
 });
+
+// DISC-470: an `edits` case lets the probe write, in its own copy of the fixture outside /tmp, so a hook can act.
+test("compileSpec: an edits case may write, in a per-sample copy of its fixture outside /tmp", async () => {
+  const { compileSpec: compile, EDIT_ROOT } = await import("./skill-eval.mjs");
+  const spec = compile([{ id: "e1", type: "trigger", prompt: "p", cwd: "/x/fixtures/site", edits: true, expectSkills: ["motion"], samples: 2 }], { armName: "candidate", runNonce: "n1" });
+  const [a, b] = spec.phases[0].agents;
+  assert.equal(a.disallowedTools, "Agent");
+  assert.equal(a.copyFrom, "/x/fixtures/site");
+  assert.ok(a.cwd.startsWith(EDIT_ROOT()) && a.cwd !== b.cwd && !a.cwd.startsWith("/tmp/"), a.cwd);
+  assert.ok(!/\./.test(a.cwd.slice(EDIT_ROOT().length)), "no dot in the copy path, so its transcript folder can be found");
+  const plain = compile([{ id: "t1", type: "trigger", prompt: "p", cwd: "/x", expectSkills: ["motion"] }], { armName: "candidate" }).phases[0].agents[0];
+  assert.equal(plain.disallowedTools, "Edit Write NotebookEdit Bash Agent");
+  assert.equal(plain.copyFrom, undefined);
+});
+
+test("sampleOutcome: an edits probe that loaded its skill then ran out of turns still passes; others do not", async () => {
+  const { sampleOutcome: score } = await import("./skill-eval.mjs");
+  const fired = new Set(["motion"]);
+  assert.equal(score({ type: "trigger", edits: true, expectSkills: ["motion"] }, { outcome: "capped", firedSkills: fired }), true);
+  assert.equal(score({ type: "trigger", expectSkills: ["motion"] }, { outcome: "capped", firedSkills: fired }), false);
+  assert.equal(score({ type: "trigger", edits: true, expectSkills: ["motion"] }, { outcome: "error", firedSkills: fired }), false);
+});
+
+test("runArms copies each edits probe's fixture before the run and removes the copies after", async () => {
+  const { runArms: arms, EDIT_ROOT } = await import("./skill-eval.mjs");
+  const { mkdtempSync: mk, writeFileSync: wf, existsSync: ex } = await import("node:fs");
+  const { tmpdir: td } = await import("node:os");
+  const { join: j } = await import("node:path");
+  const fx = mk(j(td(), "fx-")); wf(j(fx, "a.tsx"), "x");
+  const seen = [];
+  await arms({ cases: [{ id: "e2", type: "trigger", prompt: "p", cwd: fx, edits: true, expectSkills: ["motion"], samples: 1 }], runNonce: "n2",
+    runWorkflowImpl: async (spec) => { for (const a of spec.phases[0].agents) seen.push(ex(j(a.cwd, "a.tsx")) && !("copyFrom" in a)); } });
+  assert.deepEqual(seen, [true]);
+  assert.equal(ex(j(EDIT_ROOT(), "n2")), false);
+});

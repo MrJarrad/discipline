@@ -20,7 +20,7 @@
    Without --live, prints the compiled spec and exits (dry run — no spawn).
    With --live, dispatches via runWorkflow (real `claude -p` calls) and
    prints the scorecard.                                                    */
-import { readFileSync, readdirSync, realpathSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -106,7 +106,7 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         prompt: c.prompt,
         model: "haiku",
         effort: "low",
-        cwd: expandHome(c.cwd) ?? process.cwd(),
+        cwd: c.edits ? editCopy(runNonce, armName, c.id, i) : expandHome(c.cwd) ?? process.cwd(),
         skills: [],
         maxTurns: agentMaxTurns,
         maxTurnsOverride: true,
@@ -118,10 +118,13 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         // plugin's hooks go.
         // route probes answer from the prompt alone: no reading tools,
         // so they finish inside the turn cap instead of exploring (run 2: 24 of 60 capped).
+        // An `edits` case (DISC-470) proves a hook, which only acts when a write is attempted: the probe may edit, in its
+        // own fresh copy of the case's fixture outside /tmp (the copy is made by runArms and removed after scoring).
         disallowedTools: c.type === "route"
           ? "Edit Write NotebookEdit Bash Read Glob Grep WebFetch WebSearch Agent"
-          : "Edit Write NotebookEdit Bash Agent",
+          : c.edits ? "Agent" : "Edit Write NotebookEdit Bash Agent",
       };
+      if (c.edits) agent.copyFrom = expandHome(c.cwd);
       if (c.type === "route") agent.jsonSchema = ROUTE_JSON_SCHEMA;
       if (pluginDir) agent.pluginDir = pluginDir;
       // sessionSalt (workflow.mjs's collision fix): a per-invocation nonce
@@ -134,6 +137,12 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
   const spec = { name: `skill-eval-${armName}`, phases: [{ title: `skill-eval (${armName})`, agents }] };
   assertSkillsGuard(spec);
   return spec;
+}
+
+// editCopy(...) -> where an `edits` probe runs: under the home folder, never /tmp, which ui-skill-gate leaves alone.
+export const EDIT_ROOT = () => join(homedir(), "discipline-skill-eval-runs"); /* no dot: the transcript folder is the path with "/" made "-" */
+export function editCopy(runNonce = "dry", armName, id, i) {
+  return join(EDIT_ROOT(), String(runNonce), `${id}--${armName}--s${i}`);
 }
 
 // ---- transcript reading + skill extraction --------------------------------
@@ -211,7 +220,8 @@ export const VERDICT = { GREEN: "GREEN", RED: "RED", FLAKY: "FLAKY" };
 // no forbidSkills member fired, and (route cases only) job matches.
 export function sampleOutcome(caseDef, observed) {
   // A probe that hit its turn cap, errored or reported nothing observed nothing: never a pass.
-  if (observed.outcome !== "success") return false;
+  // An `edits` probe that loaded its skill and then ran out of turns still shows the load in its transcript.
+  if (observed.outcome !== "success" && !(caseDef.edits && observed.outcome === "capped")) return false;
   const expect = caseDef.expectSkills ?? [];
   const forbid = caseDef.forbidSkills ?? [];
   const fired = observed.firedSkills ?? new Set();
@@ -335,6 +345,13 @@ async function main() {
 export async function runArms({ cases, baselinePluginDir, candidatePluginDir, runWorkflowImpl = runWorkflow, runNonce } = {}) {
   const runArm = async (armName, pluginDir) => {
     const spec = compileSpec(cases, { armName, pluginDir, runNonce });
+    for (const a of spec.phases.flatMap((ph) => ph.agents)) {
+      if (!a.copyFrom) continue;
+      rmSync(a.cwd, { recursive: true, force: true });
+      mkdirSync(a.cwd, { recursive: true });
+      cpSync(a.copyFrom, a.cwd, { recursive: true });
+      delete a.copyFrom;
+    }
     const sessionsByLabel = new Map();
     const resultsByLabel = new Map();
     const metaByLabel = new Map();
@@ -373,6 +390,7 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
 
   const candidateByCase = await runArm("candidate", candidatePluginDir);
   const baselineByCase = baselinePluginDir ? await runArm("baseline", baselinePluginDir) : null;
+  if (runNonce) rmSync(join(EDIT_ROOT(), String(runNonce)), { recursive: true, force: true });
 
   return cases.map((c) => {
     const candidateScore = scoreCase(c, candidateByCase.get(c.id) ?? []);

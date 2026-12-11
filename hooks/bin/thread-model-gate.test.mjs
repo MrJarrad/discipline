@@ -46,7 +46,7 @@ test("DISC-470: a start with a model but no Skills line is held once, naming the
   assert.equal(run({ title: "Fix hover", instructions: "Fix the gallery hover band.", model: "opus" }, 1e12 + 60e3).permissionDecision, "allow", "held once");
 });
 test("DISC-470: a Skills line in any common form passes; a start missing both is held once naming both", () => {
-  for (const line of ["Skills: motion, design-craft", "**Skills:** design-craft", "- Skills: none", "skills: merge-review"])
+  for (const line of ["Skills: motion, design-craft", "**Skills:** design-craft", "- Skills: none", "skills: merge-review", "Skills:\n- motion\n- design-craft", "## Skills\n- motion", "Skills to invoke for this work: motion"])
     assert.equal(run({ title: `s-${line}`, instructions: `Build it.\n${line}`, model: "opus" }).permissionDecision, "allow", line);
   assert.equal(run({ title: "e", instructions: "Build it.\nSkills:", model: "opus" }).permissionDecision, "deny", "an empty Skills line is not one");
   const r = run({ title: "both", instructions: "Build it." });

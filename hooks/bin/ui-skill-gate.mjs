@@ -7,12 +7,15 @@
      a stylesheet (.css .scss .sass .less)                                -> design-craft
      script that drives what a user sees (DOM reads and writes: classList,
      style, getBoundingClientRect, viewport size, pointer events)          -> design-craft
-     code that moves: a motion-named path, or keyframes, transitions,
-     springs, requestAnimationFrame, an animation library in it           -> motion
+     code that moves: a motion-named path, or keyframes, transitions, durations
+     and easings, springs, view transitions, requestAnimationFrame, Tailwind
+     transition and animate classes, an animation library in it         -> motion
    An Edit is read with the file it edits, so a one-line change to a hover rule in a .ts file counts as UI work.
-   A Bash call counts only when it writes to such a file (sed -i, perl -i, a redirect, tee, cp or mv onto it, or a script
-   that writes files). Tests, type declarations, node_modules and /tmp are not shipped UI. Each skill is held at most once a
-   thread (remembered in ~/.claude/ui-skill-gate.json by session), so a load that fails never strands the work.
+   A Bash call counts only for the files it writes: an in-place sed or perl, a formatter's --write, a redirect, tee, cp or
+   mv onto it, or the file a node or python write call names (quoted text such as a comment body is not a write). Tests,
+   e2e, fixtures, type declarations, node_modules and /tmp are not shipped UI. Each skill is held at most once per thread
+   or subagent (remembered in ~/.claude/ui-skill-gate.json by session and agent id; a subagent reads its own transcript
+   when the hook is given one), so a load that fails never strands the work.
    Any read or parse error passes silently. */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -23,25 +26,35 @@ const TAG = "ui-skill-gate:";
 const MARKUP = /\.(tsx|jsx|html?|vue|svelte|astro|mdx)$/i;
 const STYLE = /\.(css|scss|sass|less)$/i;
 const CODE = /\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)$/i;
-const SKIP = /(^|\/)(node_modules|\.git|\.claude)\/|^\/tmp\/|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$|(^|\/)(__tests__|tests?)\//i;
+const SKIP = /(^|\/)(node_modules|\.git|\.claude|__tests__|tests?|e2e|fixtures)\/|^(\/private)?\/tmp\/|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$/i;
 const MOTION_PATH = /(^|[\/._-])(motion|anim(ation|ations|ate|ates)?|transitions?|easing|springs?|keyframes?|tweens?|stagger)([\/._-]|$)/i;
-export const MOTION_CODE = /@keyframes|\b(transition|animation)(-[a-z-]+)?\s*[:=]|\b(transition|animation)(Duration|TimingFunction|Delay|Name)\b|requestAnimationFrame|cubic-bezier|\buse(Spring|Animate|AnimationFrame|Transition|ScrollTrigger)\b|framer-motion|motion\/react|\bgsap\b|\.animate\(|\bstagger\(/;
+export const MOTION_CODE = /@keyframes|\b(transition|animation)(-[a-z-]+)?\s*[:=]|\b(transition|animation)(Duration|TimingFunction|Delay|Name)\b|requestAnimationFrame|cubic-bezier|\beas(e|ing)(In|Out|InOut)?\s*[:=(]|\bduration\s*:|startViewTransition|view-transition|\buse(Spring|Animate|AnimationFrame|Transition|ScrollTrigger)\b|framer-motion|motion\/react|<motion\.|\bgsap\b|\.animate\(|\bstagger\(|\blerp\(|["'`\s](transition-[a-z]+|animate-[a-z][\w-]*|duration-\d+|ease-(in|out|linear)[\w-]*)["'`\s]/;
 export const UI_CODE = /\bclassList\b|\.style\.[a-z]|getBoundingClientRect|\binner(Height|Width)\b|matchMedia\(|\b(Intersection|Resize)Observer\b|addEventListener\(\s*["'](pointer|mouse|scroll|wheel|touch|focus|blur)|\bon(Pointer|Mouse)[A-Z]|\bscroll(Y|Top)\b/;
 const PATH_TOKEN = /[\w@~.\/-]+\.(tsx|jsx|html?|vue|svelte|astro|mdx|css|scss|sass|less|[cm]?[jt]s)\b/gi;
-const SCRIPT_WRITE = /write_text|writeFileSync|writeFile\(|open\([^)]*['"][wa]\+?['"]|\bgit\s+apply\b|\bpatch\s+-/;
+/* A node or python call that writes a file, capturing the file it names. */
+const SCRIPT_WRITES = [
+  /\bwriteFile(?:Sync)?\(\s*["'`]([^"'`]+)["'`]/g,
+  /\bopen\(\s*["']([^"']+)["']\s*,\s*["'][wa]\+?b?["']/g,
+  /\bPath\(\s*["']([^"']+)["']\s*\)\.write_(?:text|bytes)\(/g,
+];
+const unquote = (seg) => seg.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, "''");
 
 /* The files a shell command writes: the target of a redirect, tee, cp or mv; every file an in-place sed or perl names;
    every file a script that writes files names (it cannot be told which it writes). Reads write nothing. */
 export function bashTargets(cmd) {
   const out = [];
-  for (const seg of String(cmd).split(/&&|\|\||;|\n/)) {
-    for (const m of seg.matchAll(/(?:^|[^0-9&>])>>?\s*['"]?([\w@~.\/-]+)/g)) out.push(m[1]);
-    for (const m of seg.matchAll(/\btee\s+(?:-a\s+)?['"]?([\w@~.\/-]+)/g)) out.push(m[1]);
+  const text = String(cmd);
+  for (const raw of text.split(/&&|\|\||;|\n|\|/)) {
+    const seg = unquote(raw); /* a redirect or path inside quoted text (a comment body, a sed script) writes nothing */
+    for (const m of seg.matchAll(/(?:^|[^0-9&>])>>?\s*([\w@~.\/-]+)/g)) out.push(m[1]);
+    for (const m of seg.matchAll(/\btee\s+(?:-a\s+)?([\w@~.\/-]+)/g)) out.push(m[1]);
     const words = seg.trim().split(/\s+/);
-    if (/^(cp|mv|install)$/.test(words[0]) && words.length > 2) out.push(words[words.length - 1].replace(/['"]/g, ""));
-    if (/\bsed\s+(-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i/.test(seg)) out.push(...(seg.match(PATH_TOKEN) || []));
+    const verb = words[0] === "git" ? words[1] : words[0];
+    if (/^(cp|mv|install)$/.test(verb) && words.length > 2) out.push(words[words.length - 1]);
+    if (/\b(sed|perl)\b.*\s(-[a-zA-Z0-9]*i\S*|--in-place)(\s|$)|\s--write\b|\s-w\b(?=.*\b(prettier|biome|eslint)\b)|\b(prettier|biome|eslint)\b.*\s(--write|--fix)\b/.test(seg))
+      out.push(...(seg.match(PATH_TOKEN) || []));
   }
-  if (SCRIPT_WRITE.test(cmd)) out.push(...(String(cmd).match(PATH_TOKEN) || []));
+  for (const re of SCRIPT_WRITES) for (const m of text.matchAll(re)) out.push(m[1]);
   return [...new Set(out)];
 }
 
@@ -72,12 +85,14 @@ export function needed(list) {
   return ["design-craft", "markup-standard", "motion"].filter((s) => out.has(s));
 }
 
-/* Skills the thread has loaded, from its transcript: every Skill tool_use. */
+/* Skills the thread has loaded, from its transcript: every Skill tool_use, whatever the order of its input fields, and
+   every slash command that names a skill. */
 export function loaded(transcript) {
   const got = new Set();
   for (const line of String(transcript).split("\n")) {
-    if (!line.includes('"Skill"')) continue;
-    for (const m of line.matchAll(/"name"\s*:\s*"Skill"\s*,\s*"input"\s*:\s*\{\s*"skill"\s*:\s*"(?:[\w-]+:)?([\w-]+)"/g)) got.add(m[1]);
+    if (line.includes('"Skill"') && /"name"\s*:\s*"Skill"/.test(line))
+      for (const m of line.matchAll(/"skill"\s*:\s*"(?:[\w-]+:)?([\w-]+)"/g)) got.add(m[1]);
+    for (const m of line.matchAll(/<command-name>\/?(?:[\w-]+:)?([\w-]+)<\/command-name>/g)) got.add(m[1]);
   }
   return got;
 }
@@ -100,7 +115,7 @@ export const reason = (skills, path) =>
 export function decide(input, { transcript = "", state = {}, now = Date.now() } = {}) {
   const list = writes(input.tool_name, input.tool_input);
   const want = needed(list);
-  const session = String(input.session_id || "");
+  const session = String(input.session_id || "") && `${input.session_id}${input.agent_id ? `:${input.agent_id}` : ""}`;
   if (!want.length || !session) return { deny: null, state };
   const mine = state[session] || { done: [] };
   const open = want.filter((s) => !mine.done.includes(s));
@@ -122,7 +137,7 @@ function run() {
     const first = decide(input, { transcript: null, state, now });
     if (first.state === state) process.exit(0); /* nothing new to check: no transcript read */
     let transcript = "";
-    try { transcript = readFileSync(input.transcript_path, "utf8"); } catch { process.exit(0); /* no transcript: pass */ }
+    try { transcript = readFileSync(input.agent_transcript_path || input.transcript_path, "utf8"); } catch { process.exit(0); /* no transcript: pass */ }
     const { deny, state: next } = decide(input, { transcript, state, now });
     try { writeState(file, next, now); } catch { process.exit(0); /* a hold that cannot be remembered is not made */ }
     if (deny) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: deny } }));
