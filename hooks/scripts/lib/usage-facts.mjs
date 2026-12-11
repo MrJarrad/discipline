@@ -194,9 +194,25 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   const logged = runs.length > 0;
   const first = logged ? runs.reduce((m, r) => (r.t < m.t ? r : m), runs[0]) : null;
   const liveFrom = !first ? "" : uses.find((u) => u.id === first.toolUseId)?.at || first.t;
-  const reached = (u) => results.has(u.id) && !/InputValidationError/.test(results.get(u.id).text) && (!u.at || u.at >= liveFrom);
+  /* A call Claude Code itself refuses (input validation, a blocked sleep or poll, an unknown tool) ends in a <tool_use_error>
+     result before any PreToolUse hook runs: no hook could have seen it (DISC-472: all five Bash hooks "missed" the same refused
+     call). Only the known pre-hook refusals count: a tool's own failure ("Error calling tool", a cancelled call) comes after the
+     hooks, so a missing run line there is still a miss. A refusal that did reach hooks has run lines, so only one with no run
+     line is set aside. */
+  const ranIds = new Set(runs.map((r) => r.toolUseId).filter(Boolean));
+  const refused = (u) => /^\s*<tool_use_error>(InputValidationError|Blocked:|No such tool available)/.test(results.get(u.id)?.text || "") && !ranIds.has(u.id);
+  const reached = (u) => results.has(u.id) && !refused(u) && (!u.at || u.at >= liveFrom);
+  /* The hooks each copy of the plugin loaded in this thread: Claude Code reads hooks.json at every start (a wake or resume
+     restarts it, and then loads whatever copy is current), so a hook a later release or update added is not due before the
+     start that loaded it, and one an update removed is not due after. The wrapper logs the list on each SessionStart line; a
+     call is judged against the latest list logged before it. A log with no list (before this release) falls back to the current
+     hooks.json (DISC-473). */
+  const lists = runs.filter((r) => Array.isArray(r.registered) && r.registered.length).sort((a, b) => (a.t < b.t ? -1 : 1));
+  const listAt = (at) => (lists.filter((r) => !at || r.t <= at).pop() || lists[0]).registered;
+  const inList = (list, h) => list.some((x) => x.name === h.name && x.event === h.event);
+  const universe = lists.length ? [...new Map(lists.flatMap((r) => r.registered).map((h) => [`${h.name}|${h.event}`, h])).values()] : registeredHooks(hooksJson);
   const hooks = {};
-  for (const h of registeredHooks(hooksJson)) {
+  for (const h of universe) {
     const base = h.name.split(" ")[0];
     const mine = runs.filter((r) => r.hook === base && r.event === h.event);
     const starts = mine.filter((r) => r.phase !== "end"), ends = mine.filter((r) => r.phase !== "start");
@@ -207,7 +223,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
       spoke: ends.filter((r) => r.outcome === "spoke").length, errored: ends.filter((r) => ["error", "timeout"].includes(r.outcome)).length + killed,
       expected: 0, missed: 0 };
     if (/ToolUse$/.test(h.event)) {
-      const due = uses.filter((u) => fires(h.matcher, u.name) && reached(u) && (h.event !== "PostToolUse" || !results.get(u.id).error));
+      const due = uses.filter((u) => fires(h.matcher, u.name) && reached(u) && (!lists.length || inList(listAt(u.at), h)) && (h.event !== "PostToolUse" || !results.get(u.id).error));
       const ranFor = new Set(starts.map((r) => r.toolUseId));
       row.expected = due.length;
       row.missed = logged ? due.filter((u) => !ranFor.has(u.id)).length : 0;
