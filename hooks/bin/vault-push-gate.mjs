@@ -38,11 +38,20 @@ export function addedFindings(repo) {
   } catch { return null; } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+/* A push that sends nothing new from HEAD: a deletion, a dry run, or only main named (the lists are checked on branches that become PRs). */
+export function skipsPush(args) {
+  if (args.some((a) => a === "--delete" || a === "-d" || a === "--dry-run" || a === "-n" || /^:/.test(a))) return true;
+  const refs = args.filter((a) => !a.startsWith("-")).slice(1);
+  return refs.length > 0 && refs.every((r) => r.split(":")[0].replace(/^\+/, "") === "main");
+}
+
 function main() {
   let input = {};
   try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { process.exit(0); }
-  const cwd = gitTarget(input.tool_input?.command || "", input.cwd || process.cwd(), (w, k) => w[k] === "push");
+  let args = [];
+  const cwd = gitTarget(input.tool_input?.command || "", input.cwd || process.cwd(), (w, k) => { if (w[k] !== "push") return false; args = w.slice(k + 1); return true; });
   if (cwd === null) process.exit(0);
+  if (skipsPush(args)) process.exit(0);
   const origin = git(cwd, ["config", "--get", "remote.origin.url"]);
   if (origin.status !== 0 || !VAULT_ORIGIN.test(origin.stdout.trim())) process.exit(0);
   const branch = git(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout.trim();

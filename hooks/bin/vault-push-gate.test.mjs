@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addedFindings } from "./vault-push-gate.mjs";
+import { addedFindings, skipsPush } from "./vault-push-gate.mjs";
 
 const gate = join(dirname(fileURLToPath(import.meta.url)), "vault-push-gate.mjs");
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8" }).trim();
@@ -65,4 +65,10 @@ test("a push of a stale branch from a clone whose origin is the vault is denied 
   assert.match(r.permissionDecisionReason, /next-free-stale/);
   git(clone, "checkout", "-q", "main");
   assert.equal(run(), "");
+});
+
+test("deleting a branch, a dry run, and a push naming only main are not gated; a branch push is", () => {
+  const w = (c) => c.split(" ").slice(2);
+  for (const c of ["git push origin --delete old", "git push -d origin old", "git push origin :old", "git push --dry-run origin feature", "git push origin main", "git push origin main:main"]) assert.equal(skipsPush(w(c)), true, c);
+  for (const c of ["git push", "git push -u origin feature", "git push origin HEAD:feature", "git push origin feature main"]) assert.equal(skipsPush(w(c)), false, c);
 });
