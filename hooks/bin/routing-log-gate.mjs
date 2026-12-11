@@ -20,7 +20,8 @@ export const JOBS = ["build", "design-build", "fix", "debug", "review", "design-
 const PAGE_ID = PAGE.split("/").pop();
 const PAGE_UUID = "5b64bc1e-60f0-42c9-b499-a4750fb0c777";
 const TAG = "routing-log-gate:";
-const FACTS = ["project", "model", "outcome", "movedTo", "prs", "refs", "follows", "cleared"];
+/* follows is written from the hold but never compared: a trace the deadline cut short may come out longer on the next run. */
+const FACTS = ["project", "model", "outcome", "movedTo", "prs", "refs", "cleared"];
 const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);

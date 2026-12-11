@@ -165,14 +165,16 @@ test("a fix traces to the PR that wrote the lines it changes", () => {
   const files = [{ filename: "src/header.tsx", patch: "@@\n-  if (hovered) return null;\n-  }\n+  if (hovered) return <Bar/>;" }, { filename: "src/new.tsx", patch: "@@\n+export const x = 1;" }];
   assert.deepEqual(tracedTo("o/r", "base1", files, api), ["o/r#789"], "the commit that added the removed line gives its merged PR; a short line like } is ignored");
   assert.deepEqual(tracedTo("o/r", "", files, api), [], "no base, no trace");
+  assert.deepEqual(tracedTo("o/r", "base1", [{ filename: ".claude-plugin/plugin.json", patch: '@@\n-  "version": "1.248.0",' }, { filename: "CHANGED.txt", patch: "@@\n-1.248.0 — x" }], api), [],
+    "version and changelog lines are never traced (the api would throw on any read)");
   assert.deepEqual(tracedTo("o/r", "base1", files, () => { throw Object.assign(new Error("deadline"), { deadline: true }); }), [], "a deadline stops the trace");
 });
 test("PR facts: the PRs a body names, UI files, and the job word", () => {
   assert.deepEqual(prRefs("Header vanished after #789. See MrJarrad/jhd-vault#2386 and https://github.com/o/r/pull/5; DISC-474, thread=cmsg_X", "o/p").sort(),
     ["MrJarrad/jhd-vault#2386", "o/p#789", "o/r#5"]);
-  for (const f of ["src/components/Header.tsx", "app/globals.css", "src/lib/motion.ts", "tailwind.config.ts", "src/styles/tokens.json", "Capture/Views/Toolbar.swift", "Capture/RecordView.swift", "meta/page.html"])
+  for (const f of ["src/components/Header.tsx", "app/globals.css", "src/lib/motion.ts", "tailwind.config.ts", "src/styles/tokens.json", "src/design-tokens.ts", "src/theme/index.ts", "Capture/Views/Toolbar.swift", "Capture/RecordView.swift", "meta/page.html"])
     assert.ok(isUiFile(f), f);
-  for (const f of ["hooks/bin/gate.mjs", "src/lib/fetch.ts", "README.md", "skills/motion/SKILL.md", "app/api/og/route.tsx", "src/components/Header.test.tsx", "hooks/fixtures/page.html", "Capture/Recorder.swift"])
+  for (const f of ["hooks/bin/gate.mjs", "src/lib/fetch.ts", "README.md", "skills/motion/SKILL.md", "app/api/og/route.tsx", "src/components/Header.test.tsx", "hooks/fixtures/page.html", "Capture/Recorder.swift", "src/auth/tokens.ts", "lib/token-refresh.ts", "transitions/db-migration.ts"])
     assert.ok(!isUiFile(f), f);
   assert.deepEqual(postLinks('[{"html_url":"https://github.com/o/r/pull/1#issuecomment-1"}]'), []);
   const gh = (files) => (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1 fixes the header from #789" })
@@ -184,6 +186,16 @@ test("PR facts: the PRs a body names, UI files, and the job word", () => {
   assert.equal(jobOf("fix", ui), "design-build");
   assert.equal(jobOf("copy", ui), "copy", "only a build or fix is re-worded");
   assert.equal(jobOf("fix", { ui: false }), "fix");
+});
+test("verdicts are read before any trace, so tracing never crowds them out", () => {
+  const order = [];
+  const gh = (args) => { order.push(args[1]); return args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1", base: { sha: "b" } })
+    : args[1].includes("/files") ? JSON.stringify([{ filename: "a.ts", patch: "@@\n-const old = 1;" }]) : args[1].includes("/comments/7") ? JSON.stringify({ created_at: "2026-12-07T00:00:00Z", body: "" }) : "[]"; };
+  prFacts([{ repo: "o/r", number: 1 }], gh, "cmsg_T1", Date.now, { posts: [{ repo: "o/r", number: 2, kind: "issuecomment", id: "7" }], startedAt: "2026-12-06T00:00:00Z" });
+  assert.ok(order.indexOf("repos/o/r/issues/comments/7") < order.findIndex((x) => x.startsWith("repos/o/r/commits")), order.join(" "));
+});
+test("a follows that differs never holds the row", () => {
+  assert.equal(run([...base, ...write(row({ follows: ["o/r#1"] }))]).permissionDecision, "allow");
 });
 test("no GitHub read starts after the deadline", () => {
   let t = 0, calls = 0;

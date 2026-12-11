@@ -122,7 +122,7 @@ export function postLinks(text) {
    much more comfortable with opus vs sonnet"). Component, style and page files, motion, theme and token files of any type,
    SwiftUI views; never tests, fixtures, API routes or docs. A build or fix whose pull requests change one is a design-build. */
 const UI_EXT = /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html)$/i;
-const UI_NAME = /(^|[/._-])(motion|animations?|transitions?|easings?|tailwind\.config|themes?|tokens?)([/._-]|$)/i;
+const UI_NAME = /(^|[/._-])(motion|animations?|easings?|tailwind\.config|themes?|design-tokens?)([/._-]|$)|(^|\/)tokens?\.(json|css|scss)$/i;
 const SWIFT_VIEW = /(View\.swift|\/Views?\/[^/]+\.swift)$/;
 const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || UI_NAME.test(f) || SWIFT_VIEW.test(f));
@@ -151,7 +151,7 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
   /* Every GitHub read checks the deadline first, so one slow PR cannot run the hook past its own timeout. */
   const api = (path) => { if (now() > end) throw Object.assign(new Error("deadline"), { deadline: true }); return JSON.parse(gh(["api", path])); };
   let nos = 0, unread = prLinks.length - recent.length, ui = false;
-  const own = [], refs = new Set(), follows = new Set();
+  const own = [], refs = new Set(), follows = new Set(), toTrace = [];
   for (const { repo, number } of recent) {
     if (!threadId || now() > end) { unread += 1; continue; }
     let claimed = false;
@@ -166,7 +166,7 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
       nos += verdicts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
       const files = api(`repos/${repo}/pulls/${number}/files?per_page=100`) || [];
       ui ||= files.some((f) => isUiFile(f?.filename || ""));
-      for (const r of tracedTo(repo, pr.base?.sha, files, api)) follows.add(r);
+      toTrace.push({ repo, base: pr.base?.sha, files });
     } catch (e) {
       const answer = (() => { try { return JSON.parse(String(e?.stdout || "")); } catch { return null; } })();
       const message = String(answer?.message || "");
@@ -177,21 +177,25 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
   }
   const { cleared, unread: missed } = clearedOf(posts, api, startedAt, own);
   unread += missed;
+  /* Tracing goes last, on the time left, so it can never crowd out a verdict read. */
+  for (const t of toTrace) for (const r of tracedTo(t.repo, t.base, t.files, api)) follows.add(r);
   for (const pr of own) { refs.delete(pr); follows.delete(pr); }
   return { nos, unread, prs: own.length, own: own.sort(), refs: [...refs].sort(), follows: [...follows].sort(), cleared, ui };
 }
 
 /* The pull requests that wrote the lines a PR changes, found from GitHub without GraphQL blame: for each changed file (first
    FILES), the lines it removes or rewrites are looked for among the lines added by that file's last COMMITS commits before the
-   PR's base; each commit that wrote one gives its merged PR. A fix that only adds lines traces to nothing; its body's `refs` are
-   the second signal. A deadline stops the trace where it is. */
+   PR's base; each commit that wrote one gives its merged PR. Version, lock and changelog files are skipped: every release
+   rewrites them, so they would name the last release on every PR. A fix that only adds lines traces to nothing; its body's
+   `refs` are the second signal. A deadline stops the trace where it is, so the gate does not compare `follows`. */
+const BOOKKEEPING = /(^|\/)(package(-lock)?\.json|plugin\.json|marketplace\.json|CHANGED\.txt|CHANGELOG\.md|[^/]*\.lock|pnpm-lock\.yaml)$/i;
 export function tracedTo(repo, base, files, api) {
   const out = new Set();
   if (!base) return [];
   const changed = (patch, sign) => new Set(String(patch || "").split("\n").filter((l) => l.startsWith(sign) && !l.startsWith(sign.repeat(3)))
     .map((l) => l.slice(1).trim()).filter((l) => l.length >= 4));
   try {
-    for (const f of files.slice(0, FILES)) {
+    for (const f of files.filter((x) => !BOOKKEEPING.test(x?.filename || "")).slice(0, FILES)) {
       const left = changed(f?.patch, "-");
       const name = f?.previous_filename || f?.filename;
       if (!left.size || !name) continue;
