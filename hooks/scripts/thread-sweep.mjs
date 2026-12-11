@@ -538,6 +538,6 @@ function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && (process.argv[1].endsWith("thread-sweep.mjs") || process.argv[1].endsWith("lane-sweep.mjs"))) {
+if (process.argv[1] && process.argv[1].endsWith("thread-sweep.mjs")) {
   main();
 }

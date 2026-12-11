@@ -1,6 +1,6 @@
 // 1.152.2: the reviewer's ambers AM1-AM5 on #114 — more bypasses of the force-push, kill-by-name and Mac-job gates,
 // and two pointer lines that dropped clauses of their lessons. Seams: the Bash gate's exported checks and the skill text.
-// Run: node --test hooks/scripts/session39-law.test.mjs
+// Run: node --test hooks/scripts/bash-gate-quotes-and-heredocs.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync } from "node:fs";

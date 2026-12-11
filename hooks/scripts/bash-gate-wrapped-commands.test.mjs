@@ -1,5 +1,5 @@
 // 1.152.1: the reviewer's ambers A1-A5 on #113 — bypasses of the force-push, kill-by-name and Mac-job gates.
-// Seams: the Bash gate's exported checks. Run: node --test hooks/scripts/session38-law.test.mjs
+// Seams: the Bash gate's exported checks. Run: node --test hooks/scripts/bash-gate-wrapped-commands.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";

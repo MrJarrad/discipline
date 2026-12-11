@@ -1,6 +1,6 @@
 // 1.152.0: the gates-and-hooks bundle (DISC-106, 107, 143, 144, 164). Each test drives a public seam: the Bash gate's
 // exported checks, the gate as a hook process, mac-job-check, the thread-sweep CLI.
-// Run: node --test hooks/scripts/session37-law.test.mjs
+// Run: node --test hooks/scripts/bash-gate-kill-force-push-mac-job.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync, execFileSync } from "node:child_process";

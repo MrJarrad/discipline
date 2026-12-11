@@ -1,7 +1,7 @@
 // 1.147.0: DISC-189, decision 2026-10-18-orderly-backlogs — orderly backlogs.
 // (1) row-add refuses a near-duplicate and offers merge-into; (2) a merged PR strikes the rows
 // its title names, and list-drift-check --fix repairs layout itself; (3) rows untouched 30 days
-// are flagged stale . Run: node --test hooks/scripts/session31-law.test.mjs
+// are flagged stale . Run: node --test hooks/scripts/backlog-orderly.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

@@ -352,4 +352,4 @@ function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && (process.argv[1].endsWith("thread-end.mjs") || process.argv[1].endsWith("lane-end.mjs"))) main();
+if (process.argv[1] && process.argv[1].endsWith("thread-end.mjs")) main();
