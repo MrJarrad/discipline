@@ -2,9 +2,9 @@
 name: markup-standard
 description: >-
   Use when writing or reviewing HTML or JSX that ships to a browser, before
-  marking UI work done, or for an accessibility audit or a11y check (WCAG,
-  contrast, keyboard, focus, touch targets): semantics, headings, alt text,
-  Tailwind classes, titles and meta. Experience review is design-review.
+  marking UI work done, or to check whether UI is accessible (WCAG audit:
+  contrast, keyboard, focus, touch targets): landmarks, headings, link vs
+  button, alt text, Tailwind classes, meta. Experience review is design-review.
 ---
 
 # Markup Standard

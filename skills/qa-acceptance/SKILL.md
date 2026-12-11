@@ -121,7 +121,7 @@ reached the live site).
 5. **States, variants and prototype flows** — per instance.
 6. **Behaviour annotations** — every Interaction/Development note as a row with its proving
    test or probe.
-7. **Semantics and a11y hints.**
+7. **Semantics and a11y hints** — `markup-standard`'s accessibility pass, a row per criterion.
 8. **Absence** — every retired lock row and every node the new export removed, proven not
    present by test or grep, never assumed from the diff alone.
 

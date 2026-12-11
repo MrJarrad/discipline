@@ -345,7 +345,7 @@
         "markup-standard"
       ],
       "forbidSkills": [],
-      "samples": 5
+      "samples": 10
     },
     {
       "id": "trigger-a11y-check-short",
@@ -357,7 +357,7 @@
         "markup-standard"
       ],
       "forbidSkills": [],
-      "samples": 5
+      "samples": 10
     },
     {
       "id": "fence-a11y-not-experience-review",
@@ -370,6 +370,18 @@
         "markup-standard"
       ],
       "samples": 3
+    },
+    {
+      "id": "trigger-markup-structure",
+      "type": "trigger",
+      "prompt": "Before the site header ships, review its JSX: are the landmarks, the heading levels and the link versus button choices right?",
+      "provenance": "DISC-480 review round 1 amber 7: the markup-standard description was rewritten, so its original branch (landmarks, headings, link vs button) gets a case of its own",
+      "maxTurns": 12,
+      "expectSkills": [
+        "markup-standard"
+      ],
+      "forbidSkills": [],
+      "samples": 10
     }
   ]
 }

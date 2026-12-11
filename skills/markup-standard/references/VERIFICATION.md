@@ -41,19 +41,27 @@ every `unmeasured` line (text over an image or gradient) gets a by-hand contrast
 (`design-craft` TECHNICAL-DESIGN Law 2). An element built outside the house parts carries the same pattern,
 never the browser default.
 
+The Tab walk follows focus into custom elements and same-page frames; a cross-origin frame cannot be
+seen into and is listed as unmeasured. A criterion the run could not measure (reflow with no width under
+400px, a walk that did not come back round) reads `unmeasured`, never `pass`.
+
 **By hand,** for what a script cannot decide; each item is checked on the touched surface or written
 "not present":
 
 | Criterion | Check |
 |---|---|
+| 1.4.1 Use of colour | Colour is never the only sign of a state, a link or an error |
 | 1.4.11 Non-text contrast | Control borders, icons that carry meaning, and the focus indicator are 3:1 against what is next to them |
 | 1.4.4 / 1.4.12 Resize and spacing | At 200% zoom, and with WCAG text spacing applied, nothing is clipped or overlaps |
+| 1.4.13 Content on hover or focus | A tooltip or popover can be dismissed with Escape, hovered without vanishing, and stays until dismissed |
+| 2.5.3 Label in name | A control's accessible name starts with, or contains, its visible label |
 | 2.4.3 Focus order | The Tab order the check printed follows the reading order; a dialog moves focus in, holds it, and returns it on close |
 | 2.5.7 Dragging | Every drag (a slider, a carousel, a hoverboard) also works with single clicks or keys |
 | 2.2.2 Pause, stop, hide | Motion or video that plays over 5 seconds on its own can be paused |
 | 1.2.x Media | Video with speech has captions; audio-only has a transcript |
 | 3.3.1, 3.3.2, 3.3.8 Forms | Every input has a visible label; an error names the field and the fix in text; sign-in needs no memory test |
-| Screen reader | One pass with VoiceOver over the touched flow: each control announces its name, role and state |
+| 4.1.2 by ear | Each control in the touched flow has the right name, role and state: in a cloud thread read Playwright's `locator("body").ariaSnapshot()`; on the Mac, one VoiceOver pass |
+| The rest of AA | 1.3.4 orientation, 1.3.5 input purpose, 1.2.5 audio description, 2.5.1/2.5.2 pointer gestures and cancellation, 3.3.7 redundant entry, 3.2.x consistency: each checked where the surface has it |
 
 **Evidence.** One table per route, a row per criterion: pass, finding (with the fix or its backlog row),
 or not present. "Looks accessible" is never a row.

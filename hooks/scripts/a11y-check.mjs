@@ -10,7 +10,9 @@
                 axe can decide. Text axe cannot measure (over an image or gradient) is listed as unmeasured.
      reflow     1.4.10: at a width under 400px nothing scrolls sideways
      keyboard   2.1.1 every visible control is reached with Tab; 2.1.2 focus never sticks;
-                2.4.7 every stop shows focus; 2.4.11 no stop is hidden whole under something else
+                2.4.7 every stop shows focus; 2.4.11 no stop is hidden whole under something else.
+                The walk follows focus into open shadow roots and same-origin frames; a cross-origin
+                frame is listed as unmeasured. A criterion the run could not measure reads "unmeasured".
      targets    house: at a phone width every control that is not a link inside running text is at
                 least 44 by 44px (`design-system` components.md, touch-primary)
      motion     house: with reduced motion asked for, nothing is still animating after the page settles
@@ -18,7 +20,7 @@
    What a script cannot decide (non-text contrast, text resize and spacing, dragging alternatives,
    captions, form errors) is the by-hand half of the pass in VERIFICATION.md.
 
-   Prints one JSON line {"a11yCheck":{"target","ok","criteria":{sc:"pass"|"finding"},"findings":[{sc,check,width,what}],
+   Prints one JSON line {"a11yCheck":{"target","ok","criteria":{sc:"pass"|"finding"|"unmeasured"},"findings":[{sc,check,width,what}],
    "unmeasured":[…],"numbers":{…}}}; exit 0 clean, 1 on a finding, 2 when the page, the browser or axe-core could not be run. */
 import { existsSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -33,13 +35,14 @@ export { loadPlaywright };
 export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 export const MEASURED = ["1.1.1", "1.3.1", "1.4.3", "1.4.10", "2.1.1", "2.1.2", "2.4.7", "2.4.11", "2.5.8", "4.1.2"];
 export const LIMITS = { tabStops: 200, touch: 44, phone: 600, reflow: 400 };
+export const AXE_VERSION = "4.14.1";
 
-/* axe-core as the machine has it: the project's own, this plugin's, or a cached copy installed once. */
-export function axeSource({ cache = join(homedir(), ".cache", "discipline-a11y") } = {}) {
+/* axe-core as the machine has it: the project's own, this plugin's, or a cached copy of the pinned version installed once. */
+export function axeSource({ cache = join(homedir(), ".cache", "discipline-a11y", AXE_VERSION) } = {}) {
   const tries = [join(process.cwd(), "package.json"), import.meta.url, join(cache, "package.json")];
   for (const from of tries) { try { return createRequire(from).resolve("axe-core/axe.min.js"); } catch { /* next */ } }
   mkdirSync(cache, { recursive: true });
-  execFileSync("npm", ["install", "--prefix", cache, "--no-save", "--no-audit", "--no-fund", "--silent", "axe-core@4"], { stdio: "ignore" });
+  execFileSync("npm", ["install", "--prefix", cache, "--no-save", "--no-audit", "--no-fund", "--silent", `axe-core@${AXE_VERSION}`], { stdio: "ignore" });
   return createRequire(join(cache, "package.json")).resolve("axe-core/axe.min.js");
 }
 
@@ -58,6 +61,7 @@ function controls([min]) {
     if (!visible(el) || getComputedStyle(el).display === "inline") continue;
     const box = ["checkbox", "radio"].includes(el.type) && el.labels?.[0] ? el.labels[0] : el;
     const r = box.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) continue; // visually hidden until focused, such as a skip link
     if (r.width < min || r.height < min) small.push(`${name(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
   }
   return { unreached, small, overflow: document.documentElement.scrollWidth - window.innerWidth };
@@ -66,7 +70,7 @@ function controls([min]) {
 export async function check(target, { widths = [320, 1440], chromium, axe = axeSource() } = {}) {
   const url = /^https?:\/\//.test(target) ? target : pathToFileURL(resolve(target)).href;
   if (url.startsWith("file:") && !existsSync(resolve(target))) throw new Error(`no file at ${target}`);
-  const findings = [], unmeasured = [], numbers = {};
+  const findings = [], unmeasured = [], numbers = {}, notMeasured = new Set();
   const add = (sc, check, width, what) => { if (!findings.some((f) => f.sc === sc && f.what === what)) findings.push({ sc, check, width, what }); };
   const browser = await chromium.launch(chromiumLaunchOptions());
   try {
@@ -85,6 +89,9 @@ export async function check(target, { widths = [320, 1440], chromium, axe = axeS
 
       const walk = await tabWalk(page, LIMITS.tabStops);
       const c = await page.evaluate(controls, [LIMITS.touch]);
+      if (!walk.finished || walk.trapped) for (const sc of ["2.1.1", "2.4.7", "2.4.11"]) notMeasured.add(sc);
+      if (!walk.finished && !walk.trapped) unmeasured.push(`${width}px: the Tab walk stopped after ${walk.stops.length} stops without coming back round, so keyboard reach, focus shown and focus hidden are partly measured`);
+      if (walk.opaque) unmeasured.push(`${width}px: ${walk.opaque} Tab press(es) went inside a cross-origin frame, which cannot be seen into; check that frame by hand`);
       if (width < LIMITS.reflow && c.overflow > 1) add("1.4.10", "reflow", width, `the page scrolls sideways by ${c.overflow}px at ${width}px`);
       if (walk.trapped) add("2.1.2", "keyboard", width, `focus stops moving at ${walk.stops.at(-1).name}`);
       if (walk.finished && !walk.trapped && c.unreached.length) add("2.1.1", "keyboard", width, `${c.unreached.length} visible control(s) never reached with Tab: ${c.unreached.slice(0, 5).join(", ")}`);
@@ -96,6 +103,7 @@ export async function check(target, { widths = [320, 1440], chromium, axe = axeS
       numbers[width] = { axeViolations: a.violations.length, tabStops: walk.stops.length, focusable: walk.focusable, walkFinished: walk.finished };
       await page.close();
     }
+    if (!widths.some((w) => w < LIMITS.reflow)) { notMeasured.add("1.4.10"); unmeasured.push(`reflow (1.4.10) runs only at a width under ${LIMITS.reflow}px; none was given`); }
     const page = await browser.newPage({ viewport: { width: widths[0], height: 844 }, reducedMotion: "reduce" });
     await page.goto(url, { waitUntil: "load", timeout: 30000 });
     await page.waitForTimeout(2500);
@@ -103,7 +111,7 @@ export async function check(target, { widths = [320, 1440], chromium, axe = axeS
     if (moving) add("house", "motion", widths[0], `${moving} animation(s) still running with reduced motion asked for`);
     await page.close();
   } finally { await browser.close(); }
-  const criteria = Object.fromEntries([...new Set([...MEASURED, ...findings.map((f) => f.sc)])].sort().map((sc) => [sc, findings.some((f) => f.sc === sc) ? "finding" : "pass"]));
+  const criteria = Object.fromEntries([...new Set([...MEASURED, ...findings.map((f) => f.sc)])].sort().map((sc) => [sc, findings.some((f) => f.sc === sc) ? "finding" : notMeasured.has(sc) ? "unmeasured" : "pass"]));
   return { target, ok: findings.length === 0, criteria, findings, unmeasured, numbers };
 }
 

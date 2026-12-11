@@ -64,32 +64,50 @@ function readPage() {
 
 /* Runs in the page: what the focused element looks like, to compare with how it looked unfocused. */
 function look(el) {
-  const cs = getComputedStyle(el);
+  const cs = el.ownerDocument.defaultView.getComputedStyle(el);
   return { outline: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0, shadow: cs.boxShadow, border: cs.borderColor + cs.borderWidth, background: cs.backgroundColor, text: cs.textDecorationLine + cs.color };
 }
 
-export const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])";
+export const FOCUSABLE = "a[href], button, input, select, textarea, summary, iframe, [tabindex]:not([tabindex='-1'])";
 
-/* Runs in the page after a Tab: the focused element, whether it shows focus, and whether anything
-   on top of it hides it whole (WCAG 2.4.11: checked at its centre and four inset corners). */
+/* Runs in the page after a Tab: the element that really holds focus (through open shadow roots and
+   same-origin frames, since document.activeElement stays on the host or the <iframe> while focus moves
+   inside it), whether it shows focus, and whether anything on top of it hides it whole (WCAG 2.4.11:
+   checked at its centre and four inset corners, in its own document). A cross-origin frame cannot be
+   seen into: its stop is marked opaque. */
 function stop(lookSrc) {
   const look = new Function(`return (${lookSrc})`)();
-  const el = document.activeElement;
+  let el = document.activeElement, opaque = false;
   if (!el || el === document.body || el === document.documentElement) return null;
+  for (;;) {
+    if (el.shadowRoot?.activeElement) { el = el.shadowRoot.activeElement; continue; }
+    if (el.tagName === "IFRAME") {
+      let inner = null;
+      try { inner = el.contentDocument?.activeElement; } catch { /* cross-origin */ }
+      if (inner === undefined || (inner === null && !el.contentDocument)) { opaque = true; break; }
+      if (inner && inner !== el.contentDocument.body && inner !== el.contentDocument.documentElement) { el = inner; continue; }
+    }
+    break;
+  }
   if (!window.__ids.has(el)) window.__ids.set(el, window.__ids.size);
   const was = window.__before.get(el), now = look(el);
-  const shown = now.outline || (was && (now.shadow !== was.shadow || now.border !== was.border || now.background !== was.background || now.text !== was.text));
+  const shown = now.outline || (was ? (now.shadow !== was.shadow || now.border !== was.border || now.background !== was.background || now.text !== was.text) : now.shadow !== "none");
+  const doc = el.ownerDocument, win = doc.defaultView;
   const r = el.getBoundingClientRect(), ix = Math.min(4, r.width / 4), iy = Math.min(4, r.height / 4);
   const points = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + ix, r.y + iy], [r.right - ix, r.y + iy], [r.x + ix, r.bottom - iy], [r.right - ix, r.bottom - iy]]
-    .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
-  const covered = (x, y) => { const top = document.elementFromPoint(x, y); return top && top !== el && !el.contains(top) && !top.contains(el); };
-  const obscured = r.width < 1 || r.height < 1 || points.length === 0 || points.every(([x, y]) => covered(x, y));
-  return { id: window.__ids.get(el), shown: Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
+    .filter(([x, y]) => x >= 0 && y >= 0 && x < win.innerWidth && y < win.innerHeight);
+  const root = el.getRootNode();
+  const hit = (x, y) => (root.elementFromPoint ? root.elementFromPoint(x, y) : doc.elementFromPoint(x, y));
+  const covered = (x, y) => { const top = hit(x, y); return top && top !== el && !el.contains(top) && !top.contains(el); };
+  const obscured = !opaque && (r.width < 1 || r.height < 1 || points.length === 0 || points.every(([x, y]) => covered(x, y)));
+  return { id: window.__ids.get(el), opaque, shown: opaque || Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
 }
 
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
    unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stops
-   moving (a trap), or the limit is reached. Returns { focusable, stops, trapped, finished }. */
+   moving (a trap), or the limit is reached. Tabbing inside a cross-origin frame cannot be seen, so
+   repeated opaque stops are not a trap; they are counted in `opaque` and the walk goes on.
+   Returns { focusable, stops, trapped, finished, opaque }. */
 export async function tabWalk(page, limit) {
   const focusable = await page.evaluate(([lookSrc, sel]) => {
     const look = new Function(`return (${lookSrc})`)();
@@ -98,16 +116,18 @@ export async function tabWalk(page, limit) {
     return window.__before.size;
   }, [look.toString(), FOCUSABLE]);
   const stops = [];
-  let trapped = false, finished = false;
-  for (let i = 0; i < Math.min(focusable, limit) + 1; i++) {
+  let trapped = false, finished = false, opaque = 0;
+  for (let presses = 0; presses < limit + 1 + opaque && opaque <= limit; presses++) {
     await page.keyboard.press("Tab");
     const s = await page.evaluate(stop, look.toString());
     if (!s) { finished = stops.length > 0; if (finished) break; continue; }
-    if (stops.length && s.id === stops[stops.length - 1].id) { trapped = true; break; }
+    const last = stops[stops.length - 1];
+    if (last && s.id === last.id) { if (s.opaque) { opaque++; continue; } trapped = true; break; }
     if (stops.length && s.id === stops[0].id) { finished = true; break; }
     stops.push(s);
+    if (stops.length >= limit) break;
   }
-  return { focusable, stops, trapped, finished };
+  return { focusable, stops, trapped, finished, opaque };
 }
 
 export async function check(target, { widths = [390, 1440], chromium } = {}) {

@@ -64,3 +64,30 @@ test("focus that stops moving is a 2.1.2 trap; a control taken out of the Tab or
   const s = await run(`${BASE}<body><main><h1>A</h1><button>One</button><span id="s"></span><button>Two</button></main><script>document.querySelector('button').addEventListener('keydown',e=>{if(e.key==='Tab')e.preventDefault()})</script></body>`);
   assert.deepEqual(scs(s), ["2.1.2"]);
 });
+
+const SHADOW = `${BASE}<body><main><h1>A</h1><button>Before</button><x-card></x-card><button style="outline:none!important">After</button></main>
+<script>customElements.define("x-card",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML='<style>button{min-height:44px;min-width:44px}:focus-visible{outline:2px solid #1a3fbf}</style><button>One</button><button>Two</button>'}})</script></body>`;
+const FRAME = `${BASE}<body><main><h1>A</h1><button>Before</button><iframe title="Embed" srcdoc="<style>button{min-height:44px;min-width:44px}:focus-visible{outline:2px solid #1a3fbf}</style><button>In one</button><button>In two</button>"></iframe><button style="outline:none!important">After</button></main></body>`;
+
+test("focus moving through a custom element's own controls is followed, not read as a trap, and the walk reaches what comes after", { skip }, async () => {
+  const r = await run(SHADOW, [1440]);
+  assert.deepEqual(scs(r), ["2.4.7"], JSON.stringify(r.findings));
+  assert.match(r.findings[0].what, /After/);
+});
+
+test("focus moving through a same-page frame's controls is followed, not read as a trap", { skip }, async () => {
+  const r = await run(FRAME, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+  assert.ok(r.findings.some((f) => f.sc === "2.4.7" && /After/.test(f.what)), JSON.stringify(r.findings));
+});
+
+test("a visually hidden skip link is not a target finding", { skip }, async () => {
+  const r = await run(`${BASE}<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);min-width:0;min-height:0;padding:0}.sr:focus{position:static;width:auto;height:auto;clip:auto;min-height:44px;padding:10px}</style><body><a class="sr" href="#main">Skip to content</a><main id="main"><h1>A</h1><button>Go</button></main></body>`);
+  assert.deepEqual(r.findings, []);
+});
+
+test("a criterion the run could not measure reads unmeasured, never pass", { skip }, async () => {
+  const r = await run(GOOD, [1440]);
+  assert.equal(r.criteria["1.4.10"], "unmeasured");
+  assert.ok(r.unmeasured.some((u) => /1\.4\.10/.test(u)));
+});
