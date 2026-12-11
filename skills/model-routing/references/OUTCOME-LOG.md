@@ -59,19 +59,13 @@ mcp__claude-artifacts__db_write  slug CHZxPikx482p3JehJTR2uC
 | `docs` (vault and doc updates) | `sonnet` |
 | `architecture` (plan, review or step-back of a whole system; a module split against a held contract is `fix`) | hard-work tier |
 | `ops` (chores: mirror refreshes, sweeps, card checks, board updates, merges, releases) | `haiku` |
-| `coordination` (a project's coordinator, one row per session; counts in the mix and cost, never in checks) | not in the table |
+| `coordination` (a coordinator's session, only when a row is written by hand; counts in the mix and cost, never in checks) | not in the table |
 
 `JOBS` in routing-log-gate.mjs and `TABLE` in the page's `index.json` change in the same change as this table. The page keeps `ops` and `coordination` out of the quality view (first time, redo, moved up) and shows them as chores with their cost.
 
-## Coordinators
+## Coordinators are not logged
 
-A coordinator never resolves and keeps no transcript in its container, so it logs nothing itself. The weekly review logs each one from its session record: `list_sessions`, every session titled `Project coordinator (...)` updated in the last seven days, then `get_session` on it. One row per session, upserted (doc id `coordinator-<session id>`):
-
-```
-data: { date: <its updated_at day>, project, thread: "Project coordinator", job: "coordination", model: <family of external_metadata.last_served_model>, outcome: "n/a", movedTo: "", costUsd: <usage.cost_usd, two decimals>, session, source: "session" }
-```
-
-`usage.cost_usd` is the session's running total at its real price, so the latest write wins; never add one session's rows.
+A coordinator never resolves and keeps no transcript in its container, so it writes no row, and the weekly review does not write one for it either (11 Dec 2026, DISC-476). The review could only find a coordinator through `list_sessions`, and that call cannot be bounded to a week: it takes no date filter, its pages do not run newest first (the first page of a check on 11 Dec started at 25 Nov), its `tags` filter refuses a caller inside a session, and each page is about 100 sessions of other projects' threads and helpers. A sweep for a handful of coordinators cost more than the cost figure was worth, and it left the review stuck every Monday. The page's `coordination` job stays in its table for rows written by hand; nothing depends on one. A coordinator's own cost is one `get_session` call on it, from the coordinator, when Jarrad asks.
 
 ## The weekly review (Mondays)
 
@@ -79,9 +73,9 @@ Operator, 11 Dec 2026, on a review that ended in a snapshot: "that seems pointle
 
 A scheduled task, "Weekly model routing review" (Mondays 7:43 London), starts a fresh Discipline thread whose prompt only points here; this section is the whole procedure. The thread:
 
-1. **Closes last week's loop.** Reads the Findings table in the latest snapshot (`projects/jhd-discipline/routing-reviews/`). For each finding whose action has landed (fix merged and released), measures its `check` on rows dated after the release: moved means closed; not moved means the finding reopens on the same backlog row, and its fix is replaced at the source (a new mechanism, not another wording); no rows since the release yet means carried forward. A card finding closes when he answers; a no-action finding closes when filed. No Findings table in the latest snapshot (the first run) means nothing to close. A finding open through three reviews goes to Jarrad as one `For Jarrad:` line.
-2. Reads `data/routing/runs` for the last seven days (ArtifactData `query`, `date >=` that Monday minus seven days), and logs the coordinators (§ Coordinators).
-3. **Finds.** Per job and model (never `ops` or `coordination`, and only rows with `source: "facts"`): threads, first-time share, redos, moves up. A cell is a candidate when it has at least 3 threads and lands first time under 70% on a cheaper model (route it up), or at least 5 and 95% or more on a model above the table's (route it down). Every `redo` and `escalated` thread also gets its cause read (the brief, a skill that did not load, the wrong job word) and is a finding when the cause lives in the plugin or vault. Then the dependability judgement: `skills/agent-ops/references/DEPENDABILITY.md` § The weekly judgement. A gap in the review's own data (an unlogged coordinator, a page that would not read) is a finding too.
+1. **Closes last week's loop.** Reads the Findings table in the latest snapshot (`projects/jhd-discipline/routing-reviews/`). For each finding whose action has landed (fix merged and released), measures its `check` on rows dated after the release: moved means closed; not moved means the finding reopens on the same backlog row, and its fix is replaced at the source (a new mechanism, not another wording); no rows since the release yet means carried forward. A card finding closes when he answers; a no-action finding closes when filed. A latest snapshot with no Findings table is itself a finding (its week's actions were never written down: rebuild the table from that week's backlog rows and file it with this snapshot), not an empty loop; only no earlier snapshot at all means nothing to close. A finding open through three reviews goes to Jarrad as one `For Jarrad:` line.
+2. Reads `data/routing/runs` for the last seven days (ArtifactData `query`, `date >=` that Monday minus seven days).
+3. **Finds.** Per job and model (never `ops` or `coordination`, and only rows with `source: "facts"`): threads, first-time share, redos, moves up. A cell is a candidate when it has at least 3 threads and lands first time under 70% on a cheaper model (route it up), or at least 5 and 95% or more on a model above the table's (route it down). Every `redo` and `escalated` thread also gets its cause read (the brief, a skill that did not load, the wrong job word) and is a finding when the cause lives in the plugin or vault. Then the dependability judgement: `skills/agent-ops/references/DEPENDABILITY.md` § The weekly judgement. A gap in the review's own data (a page that would not read, a snapshot with no Findings table) is a finding too.
 4. **Acts on every finding, at the source** (`best-from-the-outset`). A finding gets exactly one of:
    - a **fix**: a pull request on `MrJarrad/discipline` that edits the source (a routing cell and this table; a skill's description through `skill-authoring`, proved by the `agent-ops` eval gate; a hook; the rule that corrections point to), numbers in its body, independently reviewed, opened by this thread when it is one small edit, otherwise handed on by step 5;
    - a **card** in this thread when the choice is his (a look, scope, or how something behaves), with one `For Jarrad:` line to the coordinator (the card stays beside its thread);
