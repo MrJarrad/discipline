@@ -39,7 +39,7 @@ function transcript(extra = []) {
 }
 const run = (hook, toolUseId, outcome, event = "PreToolUse") => ({ t: /ToolUse$/.test(event) ? "2026-12-07T08:01:00Z" : "2026-12-07T07:59:59Z", hook, event, tool: "", toolUseId, session: SESSION, outcome, ms: 5 });
 const fullLog = () => [
-  ...["t2", "t3"].flatMap((id) => ["commit-gate", "stash-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"].map((h) => run(h, id, h === "commit-gate" && id === "t2" ? "block" : "pass"))),
+  ...["t2", "t3"].flatMap((id) => ["commit-gate", "stash-gate", "vault-push-gate", "agent-dispatch-gate", "merge-review-gate", "card-gate-merge"].map((h) => run(h, id, h === "commit-gate" && id === "t2" ? "block" : "pass"))),
   run("typecheck-marker", "t4", "pass", "PostToolUse"),
   run("preview-link-gate", "t5", "pass"), run("unready-ask-gate", "t5", "pass"), run("open-asks", "t5", "pass", "PostToolUse"),
   run("plugin-freshness", "", "pass", "SessionStart"), run("plugin-freshness", "", "pass", "UserPromptSubmit"), run("open-asks", "", "pass", "UserPromptSubmit"),
