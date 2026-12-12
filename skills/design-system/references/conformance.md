@@ -51,13 +51,13 @@ UI; a hit is a raw value that should be a token.
 
 ## Accessibility floor
 
+The audit is `markup-standard`'s accessibility pass (WCAG 2.2 AA: `a11y-check.mjs`
+plus its by-hand table); a conforming instance passes it. What the system owes it:
+
 - **Focus** — every interactive element shows the shared `focus-visible` ring;
-  keyboard order is sane; dialogs trap focus (Radix gives this free — don't break
-  it with a custom overlay).
+  dialogs trap focus (Radix gives this free — don't break it with a custom overlay).
 - **Reduced motion** — non-essential motion is gated behind
   `@media (prefers-reduced-motion: reduce)` (or Tailwind's `motion-reduce:`).
   *Currently unhandled in the reference instance — add it.*
 - **Hit targets** — see the density trade-off note in [components.md](components.md);
   touch-primary contexts need ≥44px, dense desktop can go smaller with spacing.
-- **Semantic HTML** — real `<button>`/`<a>`/`<nav>`/headings; ARIA only to fill
-  genuine gaps, not to paper over a `<div>` that should be a button.
