@@ -11,7 +11,7 @@
    The wait is read by key, never by wording: the line ends `(waiting on <word> …)` and <word> is one of WAITS. Anything
    else is refused with the list. A step with no wait is started now, or the thread forks around it (HARD-RULES 26(e)).
    This is the event-driven half of the watchdog: the coordinator reading every checklist on each wake is the second half,
-   and the coordinator's Idle backstop wake (HARD-RULES 26(d)) catches a thread that died mid-turn.
+   and the coordinator's Idle backstop wake (HARD-RULES 26(d)) is the backstop for any stall plan-stop and the wake check both miss.
    Every project: it needs no vault, so it blocks wherever a checklist exists, cloud included. Held at most once
    (stop_hook_active -> allow). No checklist, a thread resolved this turn, or a read or parse error -> silent exit 0.
    DISC-461 (operator 6 Dec: "just presenting me with something to make a decision without the context or the link to

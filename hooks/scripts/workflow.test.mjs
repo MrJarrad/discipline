@@ -837,3 +837,10 @@ test("runWorkflow: a spec with no rulings journals no pair presence either", asy
   await runWorkflow(spec, (e) => logs.push(e), { spawnImpl });
   assert.equal(logs.filter((e) => e.type === "agent").every((e) => e.rulingPairs === undefined), true);
 });
+
+test("DISC-450: the runner's standing allows leave merging and reverting to the thread", async () => {
+  const { readFileSync } = await import("node:fs");
+  const allow = JSON.parse(readFileSync(new URL("../../runner-settings.json", import.meta.url), "utf8")).permissions.allow;
+  assert.ok(allow.includes("Bash(git commit:*)"));
+  assert.deepEqual(allow.filter((a) => /git (merge|revert|push|reset)/.test(a)), []);
+});
