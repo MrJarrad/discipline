@@ -22,7 +22,8 @@
      posted (PostToolUse on start_thread and message_thread) a call whose text names a row id gives that row its owner.
      stop   any next-step row with no owner holds the turn once: start its thread now (HARD-RULES 26(c)), or hand it to the
             thread already on that work, or, when it cannot start (his call, another project's, over the look cap), close it
-            with a one-line why. */
+            with a one-line why.
+     resolve (PreToolUse on set_thread_resolved, DISC-492) resolving another thread that never sent a Next: part holds once. */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -41,7 +42,7 @@ const HOUR = 36e5;
 /* Rows a start_thread or message_thread named in the last hour: a Next: that arrives after its thread was started is already owned. */
 const owned = () => Object.fromEntries(Object.entries(state().owned || {}).filter(([, at]) => now() - at < HOUR));
 const remember = (name, input) => { if (!OWNS.test(name || "") || name.endsWith("message_thread") && nexts().some((n) => n.ts === input?.thread_id)) return; const o = owned(); for (const r of strings(input).join("\n").match(ROWS) || []) o[r] = now(); try { writeFileSync(FILE(), JSON.stringify({ ...state(), owned: o }, null, 1)); } catch {} };
-const save = (asks, done = closed(), seen = posts(), next = nexts()) => { mkdirSync(dirname(FILE()), { recursive: true }); const was = state(); writeFileSync(FILE(), JSON.stringify({ asks, closed: done.slice(-200), posts: seen, next, owned: was.owned || {}, last: Math.max(was.last || 0, ...asks.map((a) => Number(a.id.slice(1)))), lastNext: Math.max(was.lastNext || 0, ...next.map((n) => Number(n.id.slice(1)))) }, null, 1)); };
+const save = (asks, done = closed(), seen = posts(), next = nexts()) => { mkdirSync(dirname(FILE()), { recursive: true }); const was = state(); writeFileSync(FILE(), JSON.stringify({ ...was, asks, closed: done.slice(-200), posts: seen, next, owned: was.owned || {}, last: Math.max(was.last || 0, ...asks.map((a) => Number(a.id.slice(1)))), lastNext: Math.max(was.lastNext || 0, ...next.map((n) => Number(n.id.slice(1)))) }, null, 1)); };
 const nextId = (asks) => Math.max(state().last || 0, 0, ...asks.map((a) => Number(a.id.slice(1)))) + 1;
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const CLOSE = `node "${fileURLToPath(import.meta.url)}" close <ask id>`;
@@ -54,12 +55,13 @@ const due = (a, t) => !a.raisedAt || t - a.raisedAt >= DAY;
 const line = (a, t = now()) => `- ${a.id}: [${a.text.length > 220 ? `${a.text.slice(0, 217)}...` : a.text}](#${a.ts}) since ${new Date(a.at).toISOString().slice(0, 16).replace("T", " ")} UTC${!a.raisedAt ? ", not yet posted to him" : due(a, t) ? ", posted over 24 hours ago and still open: post it again" : ""}`;
 
 function wake(prompt) {
-  const asks = read(), next = nexts(), t = now(), seen = { ...posts() };
+  const asks = read(), next = nexts(), t = now(), seen = { ...posts() }, named = { ...state().named };
   for (const th of String(prompt).matchAll(/<thread ts="([^"]+)"[^>]*>([\s\S]*?)<\/thread>/g))
     for (const m of th[2].matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g)) {
       if (!/\bfrom="sibling"/.test(m[1]) || !/\btrigger="true"/.test(m[1])) continue;
       const sent = m[1].match(/\bsent-at="([^"]+)"/)?.[1] || String(t);
       const body = decode(m[2]).trim(), nx = nextPart(body);
+      if (nx !== null) named[th[1]] = t;
       if (nx !== null) {
         const mine = owned(), rows = nextRows(nx).filter((r) => !mine[r]);
         if (rows.length && !next.some((n) => n.ts === th[1] && n.sent === sent) && !closed().includes(`${th[1]}@${sent}`))
@@ -76,6 +78,7 @@ function wake(prompt) {
       if (covered) delete seen[th[1]]; /* one post covers at most one ask */
       asks.push({ id: `A${nextId(asks)}`, ts: th[1], sent, text, at: t, raisedAt: covered ? at : null });
     }
+  if (Object.values(named).includes(t)) try { mkdirSync(dirname(FILE()), { recursive: true }); writeFileSync(FILE(), JSON.stringify({ ...state(), named: recent(named) }, null, 1)); } catch {}
   if (!asks.length && !next.length) return;
   try { save(asks, closed(), seen, next); } catch {}
   const steps = next.length ? `NEXT STEPS FROM THREADS (${next.length}), each a row with no owner yet:\n${next.map(nextLine).join("\n")}\n${NEXT_DO}` : "";
@@ -117,6 +120,22 @@ function posted(input) {
   try { save(asks, closed(), seen, next); } catch {}
 }
 
+/* DISC-492 (DISC-488 review): plan-stop asks a thread for Next: only when its checklist goes all done or it resolves itself, so a
+   thread that did neither reached the coordinator's resolve with its next steps unnamed. PreToolUse on the coordinator's
+   set_thread_resolved for another thread (thread_id given) holds once, per thread, when that thread never sent a Next: part. */
+const WEEK = 7 * DAY;
+const recent = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, at]) => now() - at < WEEK));
+function resolving(input) {
+  const id = input.tool_input?.thread_id;
+  if (!/^cmsg_/.test(id || "") || input.tool_input?.resolved === false || recent(state().named)[id]) return;
+  const held = recent(state().held);
+  if (held[id]) return;
+  mkdirSync(dirname(FILE()), { recursive: true });
+  writeFileSync(FILE(), JSON.stringify({ ...state(), held: { ...held, [id]: now() } }, null, 1));
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason:
+    `Resolve check (DISC-492, HARD-RULES 26(c)): [this thread](#${id}) never named its next steps (no "Next: <row ids>" or "Next: none (<why>)" reached you). Read its last replies (read_thread) before resolving it. For each next step its result calls for, start a thread now (start_thread whose instructions name the step, or the row id where one exists), or hand it to the thread already on that work; a step that is his call goes to him once. When it calls for none, resolve again: this check holds once per thread.` } }));
+}
+
 function stop(input) {
   const asks = read();
   let next = nexts();
@@ -156,7 +175,7 @@ if (process.argv[1]?.endsWith("open-asks.mjs")) {
     }
     else {
       const input = JSON.parse(readFileSync(0, "utf8"));
-      if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input); else if (mode === "posted") posted(input);
+      if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input); else if (mode === "posted") posted(input); else if (mode === "resolve") resolving(input);
     }
   } catch { /* silent */ }
 }

@@ -275,7 +275,8 @@ test("a row id inside a longer id is not an owner; a Next: with no row id, a per
   const h2 = home();
   assert.equal(onWake(h2, wake(T1, "Next: none (the goal is met)")), "");
   assert.equal(onWake(h2, wake(T1, "Next: PF-1", "human")), "");
-  assert.equal(existsSync(join(h2, ".claude", "open-asks.json")), false);
+  const s2 = JSON.parse(readFileSync(join(h2, ".claude", "open-asks.json"), "utf8"));
+  assert.deepEqual([s2.next ?? [], Object.keys(s2.named)], [[], [T1]], "none names the thread (DISC-492) but records no step");
 });
 
 test("a thread started for a row before its Next: arrives already owns it; close <id> drops a step that cannot start", () => {
@@ -325,4 +326,42 @@ test("Next: and For Jarrad: in one message are both kept, in either order; ids i
   assert.equal(ledger(h2)[0].text, "go for the release?");
   const h3 = home();
   assert.equal(onWake(h3, wake(T1, "Next: none (UTF-8 fix landed in PF-12; nothing follows)")), "");
+});
+
+// DISC-492: the coordinator resolving another thread that never named its next steps is held once, per thread.
+const onResolve = (h, input, mins) => { const r = spawnSync(process.execPath, [hook, "resolve"], { input: JSON.stringify({ tool_name: "mcp__hearthbot__set_thread_resolved", tool_input: input }), env: env(h, mins), encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : null; };
+
+test("DISC-492: resolving a thread that never sent Next: is held once, then goes through", () => {
+  const h = home();
+  const out = onResolve(h, { thread_id: T1, resolved: true });
+  assert.equal(out.permissionDecision, "deny");
+  assert.match(out.permissionDecisionReason, /never named its next steps/);
+  assert.ok(out.permissionDecisionReason.includes(`#${T1}`));
+  assert.equal(onResolve(h, { thread_id: T1, resolved: true }, 1), null, "second resolve of the same thread passes");
+  assert.equal(onResolve(h, { thread_id: T2, resolved: true }, 2)?.permissionDecision, "deny", "another thread gets its own hold");
+});
+
+test("DISC-492: a thread that sent Next: rows or Next: none resolves with no hold", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: none (the audit found nothing to fix)"));
+  assert.equal(onResolve(h, { thread_id: T1, resolved: true }, 1), null);
+  onWake(h, wake(T2, "Next: PF-1840"), 2);
+  assert.equal(onResolve(h, { thread_id: T2, resolved: true }, 3), null);
+});
+
+test("DISC-492: a thread's own resolve (no thread_id) and an unresolve are never held", () => {
+  const h = home();
+  assert.equal(onResolve(h, { resolved: true }), null);
+  assert.equal(onResolve(h, { thread_id: T1, resolved: false }), null);
+});
+
+test("DISC-492: recording named threads keeps the next-step reasons already stored", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-1840"));
+  const r = spawnSync(process.execPath, [hook, "close", "N1", "Portfolio's row, its coordinator starts it"], { env: env(h, 1), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  onWake(h, wake(T2, "Next: none (nothing left)"), 2);
+  const s = JSON.parse(readFileSync(join(h, ".claude", "open-asks.json"), "utf8"));
+  assert.equal(s.whys?.[0]?.id, "N1", "a later save kept whys");
+  assert.ok(s.named[T1] && s.named[T2]);
 });
