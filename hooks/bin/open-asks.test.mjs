@@ -285,8 +285,13 @@ test("a thread started for a row before its Next: arrives already owns it; close
   assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1841"]]);
   const id = nextOf(h)[0].id;
   assert.match(id, /^N\d+$/);
-  spawnSync(process.execPath, [hook, "close", id], { env: env(h), encoding: "utf8" });
+  const bare = spawnSync(process.execPath, [hook, "close", id], { env: env(h), encoding: "utf8" });
+  assert.equal(bare.status, 1, "a next step needs its why");
+  assert.match(bare.stderr, /one-line why/);
+  assert.equal(nextOf(h).length, 1);
+  spawnSync(process.execPath, [hook, "close", id, "over", "the", "look-thread", "cap;", "row", "stays", "in", "the", "backlog"], { env: env(h), encoding: "utf8" });
   assert.deepEqual(nextOf(h), []);
+  assert.match(JSON.parse(readFileSync(join(h, ".claude", "open-asks.json"), "utf8")).whys[0].why, /look-thread cap/);
   assert.equal(onWake(h, wake(T1, "Next: PF-1840, PF-1841")), "", "the same delivery cannot reopen it");
   assert.equal(onStop(h, [user("<wake/>")]), null);
 });
@@ -297,4 +302,27 @@ test("an open ask and an unowned next step are held together in one stop", () =>
   onWake(h, wake(T2, "Next: DISC-490"));
   const held = onStop(h, [user("<wake/>")]);
   assert.match(held.reason, /DISC-488[\s\S]*DISC-490[\s\S]*DISC-458/);
+});
+
+// Review round 1 (#352) ambers.
+test("a message back to the finishing thread itself ('PF-1840 noted') is not an owner; another thread is", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-1840"));
+  onPost(h, "mcp__hearthbot__message_thread", { thread_id: T1, text: "PF-1840 noted, thanks." });
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1840"]]);
+  onPost(h, "mcp__hearthbot__message_thread", { thread_id: T2, text: "Take PF-1840 next." });
+  assert.deepEqual(nextOf(h), []);
+});
+
+test("Next: and For Jarrad: in one message are both kept, in either order; ids in parentheses and Next: none are not rows", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-1840 (after DISC-488 ships), PF-1841\nFor Jarrad: which blur do you want under overlays? https://x"));
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1840", "PF-1841"]]);
+  assert.match(ledger(h)[0].text, /which blur/);
+  const h2 = home();
+  onWake(h2, wake(T2, "For Jarrad: go for the release?\nNext: DISC-490"));
+  assert.deepEqual(nextOf(h2).map((n) => n.rows), [["DISC-490"]]);
+  assert.equal(ledger(h2)[0].text, "go for the release?");
+  const h3 = home();
+  assert.equal(onWake(h3, wake(T1, "Next: none (UTF-8 fix landed in PF-12; nothing follows)")), "");
 });

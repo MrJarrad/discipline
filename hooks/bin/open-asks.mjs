@@ -27,6 +27,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nextPart, nextRows } from "./plan-stop.mjs";
 
 const FILE = () => join(homedir(), ".claude", "open-asks.json");
 const DAY = 864e5;
@@ -39,7 +40,7 @@ const nexts = () => state().next || [];
 const HOUR = 36e5;
 /* Rows a start_thread or message_thread named in the last hour: a Next: that arrives after its thread was started is already owned. */
 const owned = () => Object.fromEntries(Object.entries(state().owned || {}).filter(([, at]) => now() - at < HOUR));
-const remember = (name, input) => { if (!OWNS.test(name || "")) return; const o = owned(); for (const r of strings(input).join("\n").match(ROWS) || []) o[r] = now(); try { writeFileSync(FILE(), JSON.stringify({ ...state(), owned: o }, null, 1)); } catch {} };
+const remember = (name, input) => { if (!OWNS.test(name || "") || name.endsWith("message_thread") && nexts().some((n) => n.ts === input?.thread_id)) return; const o = owned(); for (const r of strings(input).join("\n").match(ROWS) || []) o[r] = now(); try { writeFileSync(FILE(), JSON.stringify({ ...state(), owned: o }, null, 1)); } catch {} };
 const save = (asks, done = closed(), seen = posts(), next = nexts()) => { mkdirSync(dirname(FILE()), { recursive: true }); const was = state(); writeFileSync(FILE(), JSON.stringify({ asks, closed: done.slice(-200), posts: seen, next, owned: was.owned || {}, last: Math.max(was.last || 0, ...asks.map((a) => Number(a.id.slice(1)))), lastNext: Math.max(was.lastNext || 0, ...next.map((n) => Number(n.id.slice(1)))) }, null, 1)); };
 const nextId = (asks) => Math.max(state().last || 0, 0, ...asks.map((a) => Number(a.id.slice(1)))) + 1;
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -48,7 +49,7 @@ const RECENT = 10 * 6e4;
 const ROWS = /\b[A-Z]{2,5}-\d+[a-z]?\b/g;
 const OWNS = /^mcp__hearthbot__(start_thread|message_thread)$/;
 const nextLine = (n) => `- ${n.id}: ${n.rows.join(", ")} from [its thread](#${n.ts}), named ${new Date(n.at).toISOString().slice(0, 16).replace("T", " ")} UTC: "${n.text.length > 160 ? `${n.text.slice(0, 157)}...` : n.text}"`;
-const NEXT_DO = `Start a thread for each row now (start_thread whose instructions name the row id, on the model the routing table gives its job), or hand it to the thread already on that work (message_thread naming the row id); each row's owner is read from that call. A row that cannot start now (his call, another project's, over the look-thread cap) is closed with its one-line why: ${CLOSE.replace("<ask id>", "<N id>")}. Nothing a thread names as next waits for a prompt (HARD-RULES 26(c)).`;
+const NEXT_DO = `Start a thread for each row now (start_thread whose instructions name the row id, on the model the routing table gives its job), or hand it to the thread already on that work (message_thread naming the row id); each row's owner is read from that call. A row that cannot start now (his call, another project's, over the look-thread cap) is closed with its one-line why: ${CLOSE.replace("<ask id>", "<N id> <why>")}. Nothing a thread names as next waits for a prompt (HARD-RULES 26(c)).`;
 const due = (a, t) => !a.raisedAt || t - a.raisedAt >= DAY;
 const line = (a, t = now()) => `- ${a.id}: [${a.text.length > 220 ? `${a.text.slice(0, 217)}...` : a.text}](#${a.ts}) since ${new Date(a.at).toISOString().slice(0, 16).replace("T", " ")} UTC${!a.raisedAt ? ", not yet posted to him" : due(a, t) ? ", posted over 24 hours ago and still open: post it again" : ""}`;
 
@@ -58,14 +59,14 @@ function wake(prompt) {
     for (const m of th[2].matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g)) {
       if (!/\bfrom="sibling"/.test(m[1]) || !/\btrigger="true"/.test(m[1])) continue;
       const sent = m[1].match(/\bsent-at="([^"]+)"/)?.[1] || String(t);
-      const nx = decode(m[2]).trim().match(/^Next:\s*([\s\S]+)/)?.[1]?.trim();
-      if (nx) {
-        const mine = owned(), rows = [...new Set(nx.match(ROWS) || [])].filter((r) => !mine[r]);
+      const body = decode(m[2]).trim(), nx = nextPart(body);
+      if (nx !== null) {
+        const mine = owned(), rows = nextRows(nx).filter((r) => !mine[r]);
         if (rows.length && !next.some((n) => n.ts === th[1] && n.sent === sent) && !closed().includes(`${th[1]}@${sent}`))
           next.push({ id: `N${Math.max(state().lastNext || 0, 0, ...next.map((n) => Number(n.id.slice(1)))) + 1}`, ts: th[1], sent, rows, text: nx, at: t });
-        continue;
       }
-      const text = decode(m[2]).trim().match(/^For Jarrad:\s*([\s\S]+)/)?.[1]?.trim();
+      /* A "For Jarrad:" line may share the message with a "Next:" line, before or after it. */
+      const text = body.match(/^\s*For Jarrad:[ \t]*([\s\S]+?)(?=^\s*Next:|$(?![\s\S]))/m)?.[1]?.trim();
       if (!text || asks.some((a) => a.ts === th[1] && a.sent === sent) || closed().includes(`${th[1]}@${sent}`)) continue;
       /* DISC-464: the coordinator posts a thread's ask on its reply wake, seconds before the thread's "For Jarrad:" message arrives. A post
          that linked this thread within RECENT before the message was sent already raised it, unless the thread has another open ask (then
@@ -99,7 +100,8 @@ function mark(asks, name, input, t) {
 function own(next, name, input) {
   if (!OWNS.test(name || "")) return next;
   const inp = strings(input).join("\n");
-  return next.map((n) => ({ ...n, rows: n.rows.filter((r) => !new RegExp(`(?<![A-Za-z0-9-])${r}(?![0-9a-z])`).test(inp)) })).filter((n) => n.rows.length);
+  /* A message back to the thread that named the row ("PF-1840 noted") gives it no owner: that thread is finishing. */
+  return next.map((n) => name.endsWith("message_thread") && input?.thread_id === n.ts ? n : ({ ...n, rows: n.rows.filter((r) => !new RegExp(`(?<![A-Za-z0-9-])${r}(?![0-9a-z])`).test(inp)) })).filter((n) => n.rows.length);
 }
 
 /* PostToolUse on the post tools (DISC-458 follow-up, 6 Dec): a cloud coordinator's transcript is not on its container's disk, so the
@@ -143,7 +145,15 @@ function stop(input) {
 if (process.argv[1]?.endsWith("open-asks.mjs")) {
   try {
     const mode = process.argv[2];
-    if (mode === "close") { const id = process.argv[3], all = read(), gone = all.filter((a) => a.id === id), ng = nexts().filter((n) => n.id === id); save(all.filter((a) => a.id !== id), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`), ...ng.map((n) => `${n.ts}@${n.sent}`)], Object.fromEntries(Object.entries(posts()).filter(([ts]) => !gone.some((a) => a.ts === ts))), nexts().filter((n) => n.id !== id)); }
+    if (mode === "close") {
+      const id = process.argv[3], why = process.argv.slice(4).join(" ").trim(), all = read(), gone = all.filter((a) => a.id === id), ng = nexts().filter((n) => n.id === id);
+      /* A next step closes only with its why, kept with it (DISC-488 review): what stops it starting is a record, never silence. */
+      if (ng.length && why.length < 3) { process.stderr.write(`open-asks: ${id} is a next step; close it with its one-line why: close ${id} <why>\n`); process.exitCode = 1; }
+      else {
+        save(all.filter((a) => a.id !== id), [...closed(), ...gone.map((a) => `${a.ts}@${a.sent}`), ...ng.map((n) => `${n.ts}@${n.sent}`)], Object.fromEntries(Object.entries(posts()).filter(([ts]) => !gone.some((a) => a.ts === ts))), nexts().filter((n) => n.id !== id));
+        if (ng.length) try { writeFileSync(FILE(), JSON.stringify({ ...state(), whys: [...(state().whys || []), ...ng.map((n) => ({ id, rows: n.rows, ts: n.ts, why, at: now() }))].slice(-200) }, null, 1)); } catch {}
+      }
+    }
     else {
       const input = JSON.parse(readFileSync(0, "utf8"));
       if (mode === "wake") wake(input.prompt || ""); else if (mode === "stop") stop(input); else if (mode === "posted") posted(input);

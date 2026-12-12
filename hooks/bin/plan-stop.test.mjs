@@ -231,3 +231,11 @@ test("DISC-438: an Agent that ran in the foreground and returned its report inli
   const pending = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_G"), said("x")];
   assert.equal(run(pending), null, "a call with no result yet stays counted");
 });
+
+// Review round 1 (#352) ambers.
+test("a Next: line after a For Jarrad: line in one message counts as both; a no-checklist thread that named Next: earlier may resolve", () => {
+  assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord("For Jarrad: which blur? https://x\nNext: PF-1840"), said("done")]), null);
+  assert.equal(run([user(SPAWN), ...coord("Next: PF-1840"), said("ok"), user(WAKE), ...resolve(), said("done")]), null);
+  assert.equal(run([user(SPAWN), user(WAKE), ...resolve(), said("done")])?.decision, "block", "no checklist and no Next: is still held");
+  assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord("Next: (after PF-1840)"), said("done")])?.decision, "block", "an id only in parentheses is detail");
+});

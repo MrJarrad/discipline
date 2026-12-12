@@ -42,9 +42,12 @@ const WAIT_END = /\(waiting on ([a-z]+)(?=[\s),:;.])[^()]*\)\s*$/i;
 const firstText = (c) => (typeof c === "string" ? c : Array.isArray(c) ? String(c.find((x) => typeof x?.text === "string")?.text ?? "") : "");
 const blocks = (c) => (Array.isArray(c) ? c : []);
 const LINK = /https:\/\/\S+/;
-const ROW = /\b[A-Z]{2,5}-\d+[a-z]?\b/;
 /* A Next: handoff counts when it names at least one row id, or says none with a reason. */
-export const nextNamed = (text) => { const m = /^\s*Next:\s*([\s\S]*)$/.exec(String(text || "")); return Boolean(m) && (ROW.test(m[1]) || /^none\b\W*\w{3,}/i.test(m[1].trim())); };
+/* The Next: part of a message runs from a line starting "Next:" to a line starting "For Jarrad:" (either may come first); ids inside
+   parentheses are detail ("after PF-1840"), never next steps. */
+export const nextPart = (text) => { const m = /^\s*Next:[ \t]*([\s\S]*?)(?=^\s*For Jarrad:|$(?![\s\S]))/m.exec(String(text || "")); return m ? m[1].trim() : null; };
+export const nextRows = (part) => /^none\b/i.test(part || "") ? [] : [...new Set(String(part || "").replace(/\([^()]*\)/g, " ").match(/\b[A-Z]{2,5}-\d+[a-z]?\b/g) || [])];
+export const nextNamed = (text) => { const p = nextPart(text); return p !== null && (nextRows(p).length > 0 || /^none\b\W*\w{3,}/i.test(p)); };
 const NONE_LINE = /\bNext:\s*none\b\W*\w{3,}/i;
 const complete = (text) => { const s = steps(text); return s.length > 0 && s.every((x) => x.mark === "✓"); };
 
@@ -85,8 +88,7 @@ export function readTranscript(text) {
           checklist = inp.text; checklistAt = pos;
         }
         else if (n === "mcp__hearthbot__set_thread_resolved" && inp.resolved === true) resolved = true;
-        else if (n === "mcp__hearthbot__message_coordinator" && /^\s*For Jarrad:/.test(inp.text || "")) asked = true;
-        else if (n === "mcp__hearthbot__message_coordinator" && nextNamed(inp.text)) nextAt = pos;
+        else if (n === "mcp__hearthbot__message_coordinator") { if (/^\s*For Jarrad:/m.test(inp.text || "")) asked = true; if (nextNamed(inp.text)) nextAt = pos; }
         else if (/^mcp__hearthbot__(request_decision|ask_decision|post_thread_card)$/.test(n)) cards++;
         else if (n === "mcp__hearthbot__post_message" && LINK.test(inp.text || "")) linked = true;
         else if (WAIT.test(n)) launches.push(pos);
@@ -94,7 +96,7 @@ export function readTranscript(text) {
       }
     }
   }
-  if (resolved && finishedSince < 0) finishedSince = turnStart;
+  if (resolved && finishedSince < 0) finishedSince = checklist ? turnStart : 0; /* no checklist: a Next: sent in any earlier turn counts */
   return { checklist, checklistAt, turnStart, launches, jobs: jobs.size, resolved, prior, asked, thread, cards, linked, finishedSince, nextAt };
 }
 
@@ -114,7 +116,7 @@ function checkNext({ checklist, thread, finishedSince, nextAt }) {
   if (!thread || finishedSince < 0 || nextAt >= finishedSince || NONE_LINE.test(checklist || "")) return null;
   return "Stop check (DISC-488, HARD-RULES 26(c)): this thread is finishing and has not named its next steps, so nothing owns what its result points to. " +
     "For each step the result calls for (a fix order, a follow-up build, a review of the work, a later phase), file a backlog row in the project that owns it if none exists (row-add.mjs --to backlog, Item cell ending Agent.), then send message_coordinator with text starting \"Next:\" and the row ids that can start now, e.g. \"Next: PF-1840 (behaviour harness first), PF-1841\". " +
-    "A row that waits on another says so in its own text (\"after PF-1840\"), and the thread that closes PF-1840 names it in its own Next. A choice or go that is his goes as \"For Jarrad:\" as well, never instead. Another project's step is a row in its backlog, which its own coordinator picks up. " +
+    "A row that waits on another says so in its own text (\"after PF-1840\"), and the thread that closes PF-1840 names it in its own Next. A choice or go that is his goes as \"For Jarrad:\" as well, never instead (its own line or message). Another project's step is a row in its backlog, which its own coordinator picks up. " +
     "If the result truly calls for nothing more, add a checklist line \"✓ Next: none (<why>)\" instead. This check holds the turn once.";
 }
 
