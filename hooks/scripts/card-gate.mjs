@@ -107,13 +107,13 @@ export function branchCheck({ repo, base, head }) {
   return cardGate({ files: rows.map((r) => r[1]), deleted: rows.filter((r) => r[0] === "D").map((r) => r[1]), index: parseModuleIndex(inv.out), exempt, docs: now.dir, scope: parseScope(inv.out).dir });
 }
 
-/* The same over a PR: GitHub's merge ref (vault-pr-files' fetch), base = its first parent. Incomplete -> fails closed. */
-export function prCheck({ repo, pr, head }) {
+/* A PR's range in a clone: GitHub's merge ref (vault-pr-files' fetch), base = its first parent, head = the PR head. Incomplete -> reason. */
+export function prRange({ repo, pr, head }) {
   const f = prFiles({ vault: repo, pr, head });
-  if (!f.complete) return { ok: false, files: [], missing: [], unmapped: [], reason: `PR files unreadable: ${f.reason}`, head: f.head, origin: f.origin };
+  if (!f.complete) return { reason: `PR files unreadable: ${f.reason}`, head: f.head, origin: f.origin };
   const ref = `refs/vault-pr-files/${pr}/merge`;
   const base = git(repo, "rev-parse", `${ref}^1`);
-  if (!base.ok) return { ok: false, files: [], missing: [], unmapped: [], reason: `no merge base: ${base.err}` };
+  if (!base.ok) return { reason: `no merge base: ${base.err}` };
   // The range needs the history back to where the PR branched (its commit messages, its three-dot diff). A shallow
   // clone stops two commits deep, so a PR of more commits, or a base that moved on, had none (1.224.0 regression).
   // Deepen until base and head meet; the last step fetches the rest of the history. Still none: fails closed.
@@ -121,8 +121,15 @@ export function prCheck({ repo, pr, head }) {
     if (git(repo, "merge-base", base.out, f.head).ok || git(repo, "rev-parse", "--is-shallow-repository").out !== "true") break;
     git(repo, "fetch", "-q", step, "origin", `+refs/pull/${pr}/head:refs/vault-pr-files/${pr}/head`, `+refs/pull/${pr}/merge:${ref}`);
   }
-  if (!git(repo, "merge-base", base.out, f.head).ok) return { ok: false, files: [], missing: [], unmapped: [], reason: `no merge base between the PR's base ${base.out} and head ${f.head}, even with the clone's history deepened`, head: f.head, origin: f.origin };
-  return { ...branchCheck({ repo, base: base.out, head: f.head }), head: f.head, origin: f.origin };
+  if (!git(repo, "merge-base", base.out, f.head).ok) return { reason: `no merge base between the PR's base ${base.out} and head ${f.head}, even with the clone's history deepened`, head: f.head, origin: f.origin };
+  return { base: base.out, head: f.head, origin: f.origin };
+}
+
+/* The same over a PR: the card gate over its range. Incomplete -> fails closed. */
+export function prCheck({ repo, pr, head }) {
+  const r = prRange({ repo, pr, head });
+  if (!r.base) return { ok: false, files: [], missing: [], unmapped: [], reason: r.reason, head: r.head, origin: r.origin };
+  return { ...branchCheck({ repo, base: r.base, head: r.head }), head: r.head, origin: r.origin };
 }
 
 if (process.argv[1] && process.argv[1].endsWith("card-gate.mjs")) {

@@ -16,6 +16,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CLI = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "card-gate.mjs");
+const VAULT_CLI = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "vault-card-check.mjs");
 const deny = (reason) => {
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }));
   process.exit(0);
@@ -31,6 +32,37 @@ const isCloneOf = (dir, owner, repo) => {
 const MAC = { "jhd-portfolio": "portfolio", "capture-app": "capture", discipline: "ai/discipline" };
 /* DISC-431: every product repo, not the vault (its merges have their own gate). */
 const SKIP = new Set(["jhd-vault"]);
+/* DISC-407: repos whose feature cards live in the vault (vault-card-check project codes). */
+const VAULT_CARDS = { "handoff-css": "ht", discipline: "dc", "jhd-design-system": "ds", "jhd-hoverboard": "hb" };
+/* The vault clone, found as the code clone is: $VAULT_ROOT, the hook's cwd, /home/user/jhd-vault, the Mac path. */
+const vaultClone = (cwd) => {
+  const env = process.env.VAULT_ROOT;
+  if (env) return existsSync(env) ? env : null; // an explicit root wins and is never second-guessed, as for the code clones
+  const home = process.env.HOME || "";
+  return [cwd, "/home/user/jhd-vault", `${home}/JHD/vault`].find((d) => isCloneOf(d, "MrJarrad", "jhd-vault")) || null;
+};
+
+/* DISC-407: a vault-card repo's merge needs every card its changed code maps to in the paired vault change
+   (vault-card-check change --pr: the same-named vault branch, or a vault main commit naming the PR), or a commit
+   carrying `Card: no change — <reason>`. No readable vault clone or no verdict denies, naming the CLI. */
+const checkVaultCards = ({ t, owner, clone, repo, project, cwd }) => {
+  const vault = vaultClone(cwd);
+  const cli = (v) => `node ${VAULT_CLI} change --vault ${v} --project ${project} --repo ${repo}=${clone} --pr ${t.pullNumber}${t.expectedHeadSha ? ` --head ${t.expectedHeadSha}` : ""}`;
+  const byHand = `run \`${cli(vault || "<vault clone>")}\` (exit 0 = every changed module's card is in the paired vault change), then merge.`;
+  if (!vault) return { deny: `card-gate-merge: ${owner}/${t.repo}#${t.pullNumber} — no jhd-vault clone found to read the cards from (set VAULT_ROOT); ${byHand}` };
+  const args = [VAULT_CLI, "change", "--vault", vault, "--project", project, "--repo", `${repo}=${clone}`, "--pr", String(t.pullNumber)];
+  if (t.expectedHeadSha) args.push("--head", t.expectedHeadSha);
+  const r = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 170000 });
+  const v = JSON.parse(r.stdout || "{}").vaultCardCheck;
+  if (!v) return { deny: `card-gate-merge: the vault card check produced no verdict (${(r.stderr || "").trim().split("\n")[0]}); ${byHand}` };
+  if (v.ok) return v.exempt ? { notice: `card-gate-merge: ${repo}#${t.pullNumber} merges without a card change: ${v.exempt}` } : {};
+  if (v.reason) return { deny: `card-gate-merge: ${owner}/${t.repo}#${t.pullNumber} — the vault cards could not be read: ${v.reason}; ${byHand}` };
+  const parts = [
+    ...v.missing.map((m) => `${m.card} (changed: ${m.modules.join(", ")})`),
+    ...v.unmapped.map((u) => `${u} is in no feature: add it to the ${project}-inventory and its card`),
+  ];
+  return { deny: `card-gate-merge: ${owner}/${t.repo}#${t.pullNumber} changes behaviour without its card in the vault — ${parts.join("; ")}. Put the card in a vault branch named exactly like this PR's branch, or a vault commit naming \`${repo} #${t.pullNumber}\`; or a code commit message carrying \`Card: no change — <reason>\` if the behaviour did not change.` };
+};
 
 /* One merge's verdict: a deny reason, a notice to print, or nothing. */
 const check = (t, cwd) => {
@@ -54,6 +86,7 @@ const check = (t, cwd) => {
     byHand = how(clone);
     // Round 1 amber 2: a repo whose main carries no docs inventory (its cards live in the vault, DISC-399) is skipped
     // before any fetch, so a stale or failed fetch never refuses it. The portfolio always runs.
+    if (VAULT_CARDS[repo]) return checkVaultCards({ t, owner, clone, repo, project: VAULT_CARDS[repo], cwd });
     if (!portfolio) {
       const known = ["origin/HEAD", "origin/main", "HEAD"].some((ref) => ["docs/features", "docs/site"].some((d) =>
         (spawnSync("git", ["-C", clone, "ls-tree", "--name-only", ref, `${d}/inventory.md`], { encoding: "utf8" }).stdout || "").trim()));
@@ -64,7 +97,6 @@ const check = (t, cwd) => {
     const r = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 150000 });
     const v = JSON.parse(r.stdout || "{}").cardGate;
     if (!v) return { deny: `card-gate-merge: the gate produced no verdict (${(r.stderr || "").trim().split("\n")[0]}); ${byHand}` };
-    // Repos whose cards live in the vault (vault-card-check, DISC-399/407) have no in-repo inventory: no notice there.
     if (v.ok) return v.notice && portfolio ? { notice: `card-gate-merge: ${v.notice}` } : {};
     if (v.reason) return { deny: `card-gate-merge: PR files unreadable or no card map — ${v.reason}; ${byHand}` };
     const parts = [
