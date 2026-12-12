@@ -190,7 +190,8 @@ window.DP = (() => {
   const MERGED = { 'qa-acceptance': 'quality', 'prompt-craft': 'dispatch-brief', 'design-system': 'design-craft', 'discover-scope': 'shape', 'shape-stress': 'shape', 'vault-recall': 'vault-write' };
   const home = (name) => MERGED[name] || name;
   const homeAll = (v) => list(v).map((m) => (m && m.skill ? { ...m, skill: home(m.skill) } : m));
-  const homeJudged = (j) => (j ? { ...j, missed: homeAll(j.missed), extra: homeAll(j.extra) } : j);
+  const once = (v) => v.filter((m, i) => !m || !m.skill || v.findIndex((n) => n && n.skill === m.skill) === i);
+  const homeJudged = (j) => (j ? { ...j, missed: once(homeAll(j.missed)), extra: once(homeAll(j.extra)) } : j);
   const norm = (r) => ({ ...r, plugin: obj(r.plugin) || {}, skills: homeAll(r.skills), otherSkills: list(r.otherSkills).map((o) => (o && o.twin ? { ...o, twin: home(o.twin) } : o)), catalog: obj(r.catalog), hooks: obj(r.hooks) || {}, blocks: list(r.blocks), context: obj(r.context) || {}, judged: homeJudged(obj(r.judged)), asks: list(r.asks) });
   /* The vault's project list (CLAUDE.md, Projects); a project seen in the rows but not here is added after them. */
   const PROJECTS = ['Discipline', 'Portfolio', 'Canvas', 'Squish', 'Capture', 'Ideas'];
@@ -217,7 +218,7 @@ window.DP = (() => {
     const withList = threads.map(norm).filter((r) => r.catalog && list(r.catalog.skills).length);
     const top = withList.sort((a, b) => byVersion(b.plugin.version, a.plugin.version) || d3.descending(a.at || a.date || '', b.at || b.date || ''))[0];
     const grouping = withList.find((r) => list(r.catalog.categories).length);
-    return top ? { version: top.plugin.version || '', skills: list(top.catalog.skills), categories: grouping ? list(grouping.catalog.categories) : [], hooks: list(top.catalog.hooks) } : null;
+    return top ? { version: top.plugin.version || '', skills: [...new Set(list(top.catalog.skills).map(home))], categories: grouping ? list(grouping.catalog.categories) : [], hooks: list(top.catalog.hooks) } : null;
   };
   /* Skill rows under the type of work each serves, in the catalog's category order (rows carry categories from 1.255.0). A skill no
      category names (a retired one an old row still shows) goes last under "Not in this version"; with no categories, one unnamed group. */

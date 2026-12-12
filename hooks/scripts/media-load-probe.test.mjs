@@ -25,6 +25,7 @@ import {
   buildContextOptions,
   headerNamesLine,
   NETWORK_PROFILES,
+  readSpacingStepsPxInPage,
   DEFAULT_FLING_DURATION_MS,
 } from "./media-load-probe.mjs";
 
@@ -667,4 +668,32 @@ test("parseArgs: glide flags default to 150 / 2000 ms and read values; 0 turns t
   assert.deepEqual([d.glideQuietMs, d.glideMaxMs], [150, 2000]);
   const o = parseArgs(["https://x.test", "--glide-quiet-ms", "0", "--glide-max-ms", "900"]);
   assert.deepEqual([o.glideQuietMs, o.glideMaxMs], [0, 900]);
+});
+
+// --- DISC-490: the page's own spacing steps ----------------------------------
+
+test("readSpacingStepsPxInPage returns the px of spacing custom properties on :root, skips colours, percentages and other sheets' errors", () => {
+  const widths = { "--space-4": "24px", "--gap-lg": "96px", "--grid-gap": "48px", "--color-gap": "#fff", "--space-pct": "50%", "--brand": "12px" };
+  const decl = (names) => Object.assign(names, { length: names.length });
+  const sheets = [
+    { get cssRules() { throw new Error("cross-origin"); } },
+    { cssRules: [{ selectorText: ":root", style: Object.keys(widths) }, { selectorText: ".card", style: ["--space-card"] }] },
+  ];
+  const probe = { style: { cssText: "", set width(v) { this._w = v; }, get width() { return this._w; } }, remove() {} };
+  const saved = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle };
+  globalThis.document = {
+    styleSheets: sheets,
+    documentElement: {},
+    body: { appendChild() {} },
+    createElement: () => probe,
+  };
+  globalThis.getComputedStyle = (el) => el === probe
+    ? { width: widths[/var\((--[\w-]+)\)/.exec(probe.style.width || "")?.[1]] ?? "0px" }
+    : { getPropertyValue: (n) => widths[n] ?? "" };
+  try {
+    assert.deepEqual(readSpacingStepsPxInPage().sort((a, b) => a - b), [24, 48, 96]);
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.getComputedStyle = saved.getComputedStyle;
+  }
 });

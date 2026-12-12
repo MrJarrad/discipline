@@ -91,6 +91,19 @@ Two independent counts, both must be **0**:
      (they share the same design token) — via `--gap-width-ratio` (default
      `2`, i.e. a gap must be more than twice the frame's own rhythm to count
      as a genuine hole, never a real row-gap).
+  4. Judge it against the page's own **spacing steps** too (DISC-490): the probe
+     reads the page's spacing custom properties once (`--space-*`, `--gap-*`,
+     `--grid-gap-*`, gutter, margin, stack, inset, declared directly on `:root`/`html`
+     in a same-origin stylesheet, resolved to px at the run's viewport; steps over
+     400 px are layout sizes and ignored; names with a `letter-`, `word-`, `line-`, `border-`,
+     `offset-` or `sidebar-` segment are skipped) and prints them as
+     `gap judging: page spacing steps …`. A gap whose height is one step, or one step
+     plus the frame's own gutter (the median above), within 1 px for sub-pixel layout, is the
+     design's own spacing, never a hole: a 48.6 px paragraph-to-image gap beside 24 px
+     gutters is the 48 px step. A gap that fits no step goes to the rhythm rule above,
+     so a large section token cannot hide a missing tile. Tokens declared only inside
+     `@layer`, `@media` or a cross-origin stylesheet are not read; then the run prints
+     `no spacing steps read` and the rhythm rule decides alone.
 
 **One frame, one moment.** Each sample reads the boxes, takes the screenshot, then reads the
 boxes again; if anything moved by more than 1 px between the two reads (the page was still scrolling under a
