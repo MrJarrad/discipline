@@ -12,7 +12,7 @@ const src = html.slice(html.indexOf("window.DP = (() => {"), html.indexOf("})();
 const d3 = { ascending: (a, b) => (a < b ? -1 : a > b ? 1 : 0), descending: (a, b) => (a < b ? 1 : a > b ? -1 : 0), utcFormat: () => () => "", utcDay: { floor: (d) => d, offset: (d) => d }, format: () => String };
 const sandbox = { window: {}, d3 };
 vm.runInNewContext(src, sandbox);
-const { named, norm } = sandbox.window.DP;
+const { named, norm, catalog } = sandbox.window.DP;
 const row = (project, at, projectId = "chan_p") => ({ project, projectId, at, date: at.slice(0, 10) });
 const names = (rows) => named(rows).map((r) => r.project);
 
@@ -37,4 +37,11 @@ test("a row naming a merged skill is read as its new home, in loads, judged miss
 });
 test("a retired skill with no home keeps its name", () => {
   assert.equal(norm({ skills: [{ skill: "banana", loaded: true }] }).skills[0].skill, "banana");
+});
+test("a skill list from before the merge shows each merged skill once, under its new home", () => {
+  const c = catalog([{ plugin: { version: "1.253.0" }, catalog: { skills: ["discover-scope", "shape-stress", "qa-acceptance", "quality", "banana"], hooks: [] } }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.skills)), ["shape", "quality", "banana"]);
+});
+test("a row that missed both halves of a merged pair counts one miss for the new home", () => {
+  assert.deepEqual(norm({ judged: { missed: [{ skill: "discover-scope" }, { skill: "shape-stress" }] } }).judged.missed.map((m) => m.skill), ["shape"]);
 });
