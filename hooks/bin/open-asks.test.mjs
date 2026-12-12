@@ -160,11 +160,11 @@ test("a non-post tool, or a post without the link, marks nothing; stop with no t
   assert.equal(JSON.parse(r.stdout).decision, "block");
 });
 
-test("hooks.json marks posts on PostToolUse for every post tool", () => {
+test("hooks.json marks posts on PostToolUse for every post tool, and thread starts and messages for next-step owners (DISC-488)", () => {
   const j = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks.json", import.meta.url)), "utf8"));
   const e = j.hooks.PostToolUse.find((x) => /open-asks\.mjs\\?"? posted/.test(JSON.stringify(x)));
   assert.ok(e, "registered");
-  for (const t of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message"]) assert.match(`mcp__hearthbot__${t}`, new RegExp(`^(?:${e.matcher})$`));
+  for (const t of ["post_message", "post_widget", "post_thread_card", "ask_decision", "request_decision", "edit_message", "start_thread", "message_thread"]) assert.match(`mcp__hearthbot__${t}`, new RegExp(`^(?:${e.matcher})$`));
 });
 
 // Review (#327 round 2) amber: the wake line said "nothing to post now" while Stop asked for a re-post 24 hours after the post.
@@ -234,4 +234,95 @@ test("a post covers a single arriving ask, not a second one that arrives in the 
   close(h, "A1");
   onWake(h, wakeAt(T1, "For Jarrad: b?", 2), 2);
   assert.equal(ledger(h)[0].raisedAt, null);
+});
+
+// DISC-488 (operator 12 Dec: "it just seems like it's not got a clear next step"; "it's on the coordinator to ensure work doesn't
+// stall"): a finishing thread's "Next:" rows are kept until a thread owns each one.
+const onPost = (h, tool_name, tool_input, mins) => { const r = spawnSync(process.execPath, [hook, "posted"], { input: JSON.stringify({ tool_name, tool_input }), env: env(h, mins), encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); };
+const nextOf = (h) => JSON.parse(readFileSync(join(h, ".claude", "open-asks.json"), "utf8")).next;
+
+test("a thread's Next: message records its rows and every wake lists them with the thread link until owned", () => {
+  const h = home();
+  const ctx = onWake(h, wake(T1, "Next: PF-1840 (behaviour harness first), PF-1841 device gate"));
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1840", "PF-1841"]]);
+  assert.match(ctx, /NEXT STEPS FROM THREADS \(1\)/);
+  assert.ok(ctx.includes(`(#${T1})`));
+  assert.match(ctx, /start_thread/);
+  assert.match(onWake(h, wake(T2, "unrelated")), /PF-1840, PF-1841/, "listed again on a later wake");
+});
+
+test("the coordinator's turn is held until a thread is started or messaged naming each row, then the step is gone", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-1840, PF-1841"));
+  const held = onStop(h, [user("<wake/>"), called("mcp__hearthbot__post_message", { text: "Its review is done. The new board plan will fold its fix order in." })]);
+  assert.equal(held?.decision, "block", "a promise in prose is not an owner");
+  assert.match(held.reason, /DISC-488/);
+  assert.match(held.reason, /PF-1840, PF-1841/);
+  assert.equal(onStop(h, [user("<wake/>")], 0, true), null, "held at most once per stop");
+  onPost(h, "mcp__hearthbot__start_thread", { title: "Build the behaviour harness", instructions: "Skills: test-first\nRow PF-1840: behaviour harness." });
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1841"]]);
+  const still = onStop(h, [user("<wake/>")]);
+  assert.match(still.reason, /N1: PF-1841 from/, "only the unowned row is left to start");
+  assert.equal(onStop(h, [user("<wake/>"), called("mcp__hearthbot__message_thread", { thread_id: "cmsg_x", text: "Take PF-1841 next, after the harness." })]), null);
+  assert.deepEqual(nextOf(h), []);
+});
+
+test("a row id inside a longer id is not an owner; a Next: with no row id, a person's words and none record nothing", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-18"));
+  onPost(h, "mcp__hearthbot__start_thread", { instructions: "PF-1840 and PF-18a" });
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-18"]]);
+  const h2 = home();
+  assert.equal(onWake(h2, wake(T1, "Next: none (the goal is met)")), "");
+  assert.equal(onWake(h2, wake(T1, "Next: PF-1", "human")), "");
+  assert.equal(existsSync(join(h2, ".claude", "open-asks.json")), false);
+});
+
+test("a thread started for a row before its Next: arrives already owns it; close <id> drops a step that cannot start", () => {
+  const h = home();
+  onPost(h, "mcp__hearthbot__start_thread", { instructions: "PF-1840 behaviour harness" });
+  onWake(h, wake(T1, "Next: PF-1840, PF-1841"));
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1841"]]);
+  const id = nextOf(h)[0].id;
+  assert.match(id, /^N\d+$/);
+  const bare = spawnSync(process.execPath, [hook, "close", id], { env: env(h), encoding: "utf8" });
+  assert.equal(bare.status, 1, "a next step needs its why");
+  assert.match(bare.stderr, /one-line why/);
+  assert.equal(nextOf(h).length, 1);
+  spawnSync(process.execPath, [hook, "close", id, "over", "the", "look-thread", "cap;", "row", "stays", "in", "the", "backlog"], { env: env(h), encoding: "utf8" });
+  assert.deepEqual(nextOf(h), []);
+  assert.match(JSON.parse(readFileSync(join(h, ".claude", "open-asks.json"), "utf8")).whys[0].why, /look-thread cap/);
+  assert.equal(onWake(h, wake(T1, "Next: PF-1840, PF-1841")), "", "the same delivery cannot reopen it");
+  assert.equal(onStop(h, [user("<wake/>")]), null);
+});
+
+test("an open ask and an unowned next step are held together in one stop", () => {
+  const h = home();
+  onWake(h, wake(T1, "For Jarrad: go for the release?"));
+  onWake(h, wake(T2, "Next: DISC-490"));
+  const held = onStop(h, [user("<wake/>")]);
+  assert.match(held.reason, /DISC-488[\s\S]*DISC-490[\s\S]*DISC-458/);
+});
+
+// Review round 1 (#352) ambers.
+test("a message back to the finishing thread itself ('PF-1840 noted') is not an owner; another thread is", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-1840"));
+  onPost(h, "mcp__hearthbot__message_thread", { thread_id: T1, text: "PF-1840 noted, thanks." });
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1840"]]);
+  onPost(h, "mcp__hearthbot__message_thread", { thread_id: T2, text: "Take PF-1840 next." });
+  assert.deepEqual(nextOf(h), []);
+});
+
+test("Next: and For Jarrad: in one message are both kept, in either order; ids in parentheses and Next: none are not rows", () => {
+  const h = home();
+  onWake(h, wake(T1, "Next: PF-1840 (after DISC-488 ships), PF-1841\nFor Jarrad: which blur do you want under overlays? https://x"));
+  assert.deepEqual(nextOf(h).map((n) => n.rows), [["PF-1840", "PF-1841"]]);
+  assert.match(ledger(h)[0].text, /which blur/);
+  const h2 = home();
+  onWake(h2, wake(T2, "For Jarrad: go for the release?\nNext: DISC-490"));
+  assert.deepEqual(nextOf(h2).map((n) => n.rows), [["DISC-490"]]);
+  assert.equal(ledger(h2)[0].text, "go for the release?");
+  const h3 = home();
+  assert.equal(onWake(h3, wake(T1, "Next: none (UTF-8 fix landed in PF-12; nothing follows)")), "");
 });
