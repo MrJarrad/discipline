@@ -203,11 +203,12 @@ test("a thread whose checklist goes all done with no Next: is held once, and tol
   assert.equal(run(t, { stopActive: true }), null);
 });
 
-test("resolving with no Next: is held too; a Next: naming a row, or a Next: none line with its why, lets it finish", () => {
+test("resolving with no Next: is held too; a Next: naming a row, or a Next: none message with its why, lets it finish", () => {
   assert.equal(run([user(SPAWN), ...plan("✓ Audit"), user(WAKE), ...resolve(), said("done")])?.decision, "block");
   assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord("Next: PF-1840 (behaviour harness), PF-1841"), said("done")]), null);
   assert.equal(run([user(SPAWN), ...coord("Next: PF-1840"), ...plan("✓ Audit"), said("done")]), null, "either order in the finishing turn");
-  assert.equal(run([user(SPAWN), ...plan("✓ Refresh the mirror", "✓ Next: none (the mirror is current; nothing follows)"), said("done")]), null);
+  assert.equal(run([user(SPAWN), ...plan("✓ Refresh the mirror"), ...coord("Next: none (the mirror is current; nothing follows)"), said("done")]), null);
+  assert.equal(run([user(SPAWN), ...plan("✓ Refresh the mirror", "✓ Next: none (the mirror is current)"), said("done")])?.decision, "block", "a checklist line alone never reaches the coordinator (DISC-492)");
 });
 
 test("a Next: with no row id or a bare none does not count, nor one sent before the work finished", () => {

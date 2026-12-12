@@ -23,8 +23,9 @@
    but it just seems like it's not got a clear next step"; "it's on the coordinator to ensure work doesn't stall"): a thread's
    finishing turn (its checklist all done, or it resolves) names its next steps to the coordinator by key. Either it sends
    message_coordinator "Next: <row ids>" (each a backlog row it filed or found, startable now; open-asks.mjs holds the
-   coordinator's turn until each has a thread), or its checklist carries a line "Next: none (<why>)". Read by key, never by
-   wording: row ids, or the word none with a reason. */
+   coordinator's turn until each has a thread), or "Next: none (<why>)" when nothing follows. Read by key, never by
+   wording: row ids, or the word none with a reason. Both go as a message, so the coordinator's resolve check (open-asks.mjs,
+   DISC-492) sees every thread that named its steps; a checklist line alone never reached it. */
 import { readFileSync } from "node:fs";
 
 const CHECKLIST = "mcp__hearthbot__update_progress_checklist";
@@ -48,7 +49,6 @@ const LINK = /https:\/\/\S+/;
 export const nextPart = (text) => { const m = /^\s*Next:[ \t]*([\s\S]*?)(?=^\s*For Jarrad:|$(?![\s\S]))/m.exec(String(text || "")); return m ? m[1].trim() : null; };
 export const nextRows = (part) => /^none\b/i.test(part || "") ? [] : [...new Set(String(part || "").replace(/\([^()]*\)/g, " ").match(/\b[A-Z]{2,5}-\d+[a-z]?\b/g) || [])];
 export const nextNamed = (text) => { const p = nextPart(text); return p !== null && (nextRows(p).length > 0 || /^none\b\W*\w{3,}/i.test(p)); };
-const NONE_LINE = /\bNext:\s*none\b\W*\w{3,}/i;
 const complete = (text) => { const s = steps(text); return s.length > 0 && s.every((x) => x.mark === "✓"); };
 
 export function waitsOn(line) {
@@ -113,11 +113,11 @@ export function check({ checklist, checklistAt, turnStart, launches, jobs = 0, r
 
 /* DISC-488: a finishing thread turn names its next steps by key (see the header). */
 function checkNext({ checklist, thread, finishedSince, nextAt }) {
-  if (!thread || finishedSince < 0 || nextAt >= finishedSince || NONE_LINE.test(checklist || "")) return null;
+  if (!thread || finishedSince < 0 || nextAt >= finishedSince) return null;
   return "Stop check (DISC-488, HARD-RULES 26(c)): this thread is finishing and has not named its next steps, so nothing owns what its result points to. " +
     "For each step the result calls for (a fix order, a follow-up build, a review of the work, a later phase), file a backlog row in the project that owns it if none exists (row-add.mjs --to backlog, Item cell ending Agent.), then send message_coordinator with text starting \"Next:\" and the row ids that can start now, e.g. \"Next: PF-1840 (behaviour harness first), PF-1841\". " +
     "A row that waits on another says so in its own text (\"after PF-1840\"), and the thread that closes PF-1840 names it in its own Next. A choice or go that is his goes as \"For Jarrad:\" as well, never instead (its own line or message). Another project's step is a row in its backlog, which its own coordinator picks up. " +
-    "If the result truly calls for nothing more, add a checklist line \"✓ Next: none (<why>)\" instead. This check holds the turn once.";
+    "If the result truly calls for nothing more, send message_coordinator \"Next: none (<why>)\" instead. This check holds the turn once.";
 }
 
 function checkPlan({ checklist, checklistAt, turnStart, launches, jobs = 0, resolved, prior = null, asked = false, thread = false }) {
