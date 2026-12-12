@@ -15,8 +15,8 @@
    MrJarrad/jhd-vault: a records-only PR (`notesOnly` over every changed file, read from GitHub) needs no verdict; a PR
    touching text agents follow does (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`); no operator go is
    read (`2026-11-30-vault-only-changes-merge-on-independent-review`). Every vault merge also needs a list-drift-check
-   stamp in this session (DISC-395: a plain Bash run of this plugin's own list-drift-check.mjs with --vault and
-   --new-vs) naming the pinned head, a clean tree and no failing finding added over its base, and no red or unfinished
+   stamp in this session (DISC-395: a foreground Bash run of a Discipline install's list-drift-check.mjs with --vault
+   and --new-vs and nothing after it, read by the shared walker, DISC-489) naming the pinned head, a clean tree and no failing finding added over its base, and no red or unfinished
    check run on the head (DISC-360 R15; none at all is fine, the vault runs no PR-triggered Actions).
    Every merge is also refused when its changed paths include evidence, a root probe script or a handover
    (`repoClean` below; DISC-444 repos stay clean by default).
@@ -24,11 +24,12 @@
    try, so a module that fails to load denies too. */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { homedir } from "node:os";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-/* list-drift-check.mjs as installed beside this gate; a copy anywhere else is not proof. */
+/* list-drift-check.mjs as installed beside this gate: the path a refusal names. */
 const OWN_LIST_CHECK = resolve(HERE, "..", "scripts", "list-drift-check.mjs");
 /* The clone the stamp came from must fetch from MrJarrad/jhd-vault. */
 const VAULT_ORIGIN = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)mrjarrad\/jhd-vault(?:\.git)?\/?$/i;
@@ -65,39 +66,91 @@ function pages(path, pick = (j) => j) {
   throw new Error(`gh api ${path}: more than 100 pages`);
 }
 
-/* The list-drift-check stamps this session printed: the JSON line of each plain Bash run of this plugin's own script
-   with --vault and --new-vs (and --repo). A stamp echoed by hand, piped, or from a copy of the script is not one. */
-function driftStamps(transcriptPath) {
+/* A Discipline install's own list-drift-check.mjs: the one beside this gate, or the same script in another install
+   under the Claude plugins folder (another release in the cache, the marketplace clone, an account-synced copy). An
+   update between the check and the merge moves this gate to a new release folder, and a cloud thread can load the
+   plugin from the cache or by account sync, so the path a thread ran is not always this gate's own (DISC-489). A copy
+   anywhere else is not proof. */
+const PLUGINS = resolve(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "plugins");
+const INSTALLED = /^(?:cache\/discipline\/discipline\/(\d+\.\d+\.\d+)|marketplaces\/discipline|synced\/[\w.-]+\/discipline)\/hooks\/scripts\/list-drift-check\.mjs$/;
+function ownListCheck(path) {
+  if (path === OWN_LIST_CHECK) return true;
+  const rel = relative(PLUGINS, path).split(sep).join("/");
+  const m = !rel.startsWith("../") && !isAbsolute(rel) && INSTALLED.exec(rel);
+  if (!m) return false;
+  /* The install's own manifest names the plugin (and, for a release folder, that release), as the plugin manager
+     writes it; a folder made by hand under the plugins folder without one is not an install. */
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(dirname(path), "..", "..", ".claude-plugin", "plugin.json"), "utf8"));
+    return manifest?.name === "discipline" && (!m[1] || manifest.version === m[1]);
+  } catch { return false; }
+}
+
+/* Why one Bash run is not a list-drift-check proof run, or null when it is. Read by the shared walker, so quoting, a
+   leading `cd`, a relative or `~` path and `bash -c` read as the shell runs them. It is one: the line runs this plugin's
+   script with node once, with only --vault, --new-vs (and --repo) and their values, and nothing else but `cd`, so no
+   other command can print after it, change its output or stand in for it. */
+function notAProofRun(input, cwd, shellCommands) {
+  if (input?.run_in_background) return "it ran in the background, so its stamp is not in its result: run it in the foreground";
+  const command = String(input?.command || "");
+  if (/[$`]/.test(command)) return "it uses a shell variable or substitution, so the gate cannot tell what ran: write every path out in full";
+  if (/[<>]/.test(command)) return "its input or output is redirected, so the result is not the check's own output: run it with no redirect";
+  if (/(^|[^&])&([^&]|$)/.test(command)) return "it is sent to the background with `&`, so its stamp is not in its result: run it in the foreground";
+  const cmds = shellCommands(command, cwd);
+  /* Nothing may stand in front of node or change what it runs: no VAR=value (NODE_OPTIONS, PATH), no wrapper word
+     (env, exec, timeout, sudo, xargs), and node by that name, not a path to another binary. `bash -c '…'` lists itself
+     and the command it runs; the walker already listed what runs inside it. */
+  const name = (c) => c.words[0];
+  const plain = (c) => !c.lead.length && !Object.keys(c.env).length;
+  const wrapper = (c) => plain(c) && (["cd", "pushd"].includes(name(c)) || (["bash", "sh", "zsh"].includes(name(c)) && c.words.length === 3 && /^-[a-z]*c[a-z]*$/.test(c.words[1])));
+  const runs = cmds.filter((c) => basename(name(c)) === "node");
+  if (runs.length !== 1 || cmds.some((c) => !runs.includes(c) && !wrapper(c))) return "the line runs other commands too (a pipe, a wrapper or a second command), so its output is not the check's alone: run the check by itself (a leading `cd` is fine)";
+  const [run] = runs;
+  if (name(run) !== "node" || !plain(run)) return "something stands in front of node or replaces it (a VAR=value, a wrapper such as env or timeout, or a path to node), so the gate cannot tell what ran: start the command with `node`";
+  if (String(run.words[1] || "").startsWith("-")) return "node is given options of its own, which can change what the script prints: run `node <script>` with no node options";
+  const script = resolve(run.cwd, run.words[1] === "~" || String(run.words[1]).startsWith("~/") ? join(homedir(), run.words[1].slice(1)) : String(run.words[1] || ""));
+  if (!ownListCheck(script)) return `it ran ${script}, which is not a Discipline install's list-drift-check.mjs (a copy is not proof)`;
+  const w = run.words.slice(2);
+  const flags = w.filter((_, k) => k % 2 === 0);
+  if (w.length % 2 || !flags.every((x) => ["--vault", "--new-vs", "--repo"].includes(x)) || !flags.includes("--vault") || !flags.includes("--new-vs") || w.some((x, k) => k % 2 && x.startsWith("-"))) return "it does not run the check with exactly --vault <PR head worktree> --new-vs <fresh origin/main worktree> (and --repo); --fix and other flags are not a merge proof";
+  return null;
+}
+
+/* The list-drift-check stamps this session printed (the JSON line that ends the output of each proof run), and the
+   runs that mention the script but are not proof runs, each with why, so a refusal can say what to change. */
+function driftStamps(transcriptPath, shellCommands) {
   let lines = [];
   try { lines = readFileSync(transcriptPath, "utf8").split("\n"); } catch {}
-  const runs = new Map(), stamps = [];
+  const runs = new Map(), stamps = [], skipped = [];
   for (const line of lines) {
     let e;
     try { e = JSON.parse(line); } catch { continue; }
     for (const part of Array.isArray(e?.message?.content) ? e.message.content : []) {
-      if (part?.type === "tool_use" && part.name === "Bash") runs.set(part.id, String(part.input?.command || ""));
+      if (part?.type === "tool_use" && part.name === "Bash") runs.set(part.id, { input: part.input, cwd: String(e.cwd || process.cwd()) });
       if (part?.type !== "tool_result" || !runs.has(part.tool_use_id)) continue;
-      /* The whole command is one plain run of the script: no other command can print after it. */
-      const run = runs.get(part.tool_use_id).match(/^[ \t]*node[ \t]+([^\s;&|`$<>()\\'"]+)((?:[ \t]+[^\s;&|`$<>()\\'"]+)*)[ \t]*$/);
-      if (!run || run[1] !== OWN_LIST_CHECK) continue;
-      const w = run[2].trim().split(/[ \t]+/);
-      const flags = w.filter((x) => x.startsWith("-"));
-      if (w.length % 2 || !flags.every((x) => ["--vault", "--new-vs", "--repo"].includes(x)) || flags.length !== w.length / 2 || !flags.includes("--vault") || !flags.includes("--new-vs")) continue;
+      const { input, cwd } = runs.get(part.tool_use_id);
+      const command = String(input?.command || "");
+      if (!command.includes("list-drift-check")) continue;
+      const why = notAProofRun(input, cwd, shellCommands);
+      if (why) { skipped.push({ command, why }); continue; }
       const text = Array.isArray(part.content) ? part.content.map((p) => p?.text || "").join("") : String(part.content || "");
       let d;
-      try { d = JSON.parse(text.trim().split("\n").pop()).listDriftCheck; } catch { continue; }
-      if (d && VAULT_ORIGIN.test(String(d.origin || ""))) stamps.push(d);
+      try { d = JSON.parse(text.trim().split("\n").pop()).listDriftCheck; } catch {}
+      if (!d) { skipped.push({ command, why: "its output does not end in the check's stamp line" }); continue; }
+      if (VAULT_ORIGIN.test(String(d.origin || ""))) stamps.push(d);
+      else skipped.push({ command, why: `it checked a clone whose origin is ${d.origin || "unset"}, not MrJarrad/jhd-vault` });
     }
   }
-  return stamps;
+  return { stamps, skipped };
 }
 
 /* DISC-395: null when a stamp names the pinned head, a base other than it, a clean tree and no failing finding added,
    else the reason. Limit: the stamp's base is whatever worktree the run named; the gate cannot tell it is current
    origin/main, so the command in the reason says to build it from a fresh fetch. */
-function driftProblem(stamps, head) {
-  const how = `run \`node ${OWN_LIST_CHECK} --vault <worktree of the PR head> --new-vs <worktree of a fresh origin/main>\` (that absolute path, run plain: no pipe, no redirect, no --fix) and merge only when it adds no failing finding`;
-  if (!stamps.length) return `no list-drift-check result in this session: ${how}`;
+function driftProblem({ stamps, skipped }, head) {
+  const how = `run \`node ${OWN_LIST_CHECK} --vault <worktree of the PR head> --new-vs <worktree of a fresh origin/main>\` (paths written out, in the foreground, nothing piped after it, no --fix; a leading \`cd\` is fine) and merge only when it adds no failing finding`;
+  const last = skipped.at(-1);
+  if (!stamps.length) return `no list-drift-check result in this session${last ? ` (${skipped.length} run${skipped.length > 1 ? "s" : ""} did not count; the last, \`${last.command.slice(0, 160)}\`, because ${last.why})` : ""}: ${how}`;
   const mine = stamps.filter((d) => String(d.head || "").toLowerCase() === head);
   if (!mine.length) return `the list-drift-check results in this session are for another head (${String(stamps.at(-1).head || "?").slice(0, 7)}), not ${head.slice(0, 7)}: ${how}`;
   const based = mine.filter((d) => SHA.test(String(d.base || "")) && String(d.base).toLowerCase() !== head);
@@ -135,7 +188,7 @@ function repoClean(files, base, head, vault, pathFindings) {
 }
 
 /* Why one merge may not run, or null when it may. */
-function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAPE, MERGE_FORM, pathFindings }) {
+function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAPE, MERGE_FORM, pathFindings, shellCommands }) {
   if (t.refuse) return `${t.refuse}.`;
   const pr = `${t.owner}/${t.repo}#${t.pullNumber}`;
   const base = `repos/${t.owner}/${t.repo}`;
@@ -163,7 +216,7 @@ function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAP
       }
     }
     if (isVault) {
-      const vault = driftProblem(driftStamps(input.transcript_path), head) || checkRunsProblem(pages(`${base}/commits/${head}/check-runs`, (j) => j?.check_runs), head);
+      const vault = driftProblem(driftStamps(input.transcript_path, shellCommands), head) || checkRunsProblem(pages(`${base}/commits/${head}/check-runs`, (j) => j?.check_runs), head);
       if (vault) return `${pr} — ${vault}.`;
     }
     return null;
@@ -189,7 +242,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const review = await import("../scripts/merge-after-review.mjs");
       const { pathFindings } = await import("../scripts/repo-clean-check.mjs");
       for (const t of targets) {
-        const why = problem(t, input, { ...review, MERGE_FORM: walker.MERGE_FORM, pathFindings });
+        const why = problem(t, input, { ...review, MERGE_FORM: walker.MERGE_FORM, shellCommands: walker.shellCommands, pathFindings });
         if (why) deny(why);
       }
     }
