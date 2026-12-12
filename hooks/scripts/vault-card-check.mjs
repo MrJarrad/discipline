@@ -17,6 +17,15 @@
      node vault-card-check.mjs change --vault <clone> --project <p> --repo <name>=<clone> --base <ref> --head <ref>
                                       (--vault-files <a,b> | --vault-base <ref> --vault-head <ref>)
 
+     node vault-card-check.mjs change --vault <clone> --project <p> --repo <name>=<clone> --pr <n> [--head <sha>]
+                                      the merge call's form (DISC-407): the PR's range and its paired vault diff are found here
+
+   The paired vault diff (`pairedVaultFiles`, DISC-407): the merge hook has no GitHub access, so the vault change that carries a
+   code PR's cards is found by two marks git can read. (1) A vault branch with the SAME NAME as the code PR's head branch (the
+   name comes from `git ls-remote` on the code clone: the branch whose tip is the PR head), diffed against the vault's main.
+   (2) After that vault PR merged and its branch went, a commit on the vault's main whose message names `<repo> #<n>` (the
+   filing convention: "... (discipline #348)"). Cards found by either mark count. No mark: no cards, so the miss names both marks.
+
    Prints {"vaultCardCheck":{ok,mode,...}}; exit 0 pass, 1 fail, 2 usage. Pure functions are exported for the tests.
    Matching is by name: an inventory row's backticked tokens (`src/clean-model/`, `viewer.ts`, `commit-gate`,
    `loader*.css`) claim code files by directory, path suffix, basename or basename without extension. A card counts
@@ -27,6 +36,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { prRange } from "./card-gate.mjs";
 
 /* Per project: where its features live in the vault, the code repo it describes and the roots that must be claimed. */
 export const PROJECTS = {
@@ -166,6 +176,45 @@ export function runAudit({ vault, project, repos }) {
   return { ok: !a.structure.length && !a.unclaimed.length, mode: "audit", project, ...a, unreadable };
 }
 
+const VAULT_MAIN = ["origin/main", "main", "origin/HEAD"];
+const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/* Files the vault changed for one code PR, from the two marks above: { files, via, reason? }. `reason` is set only when
+   neither mark could be read (a failed fetch or ls-remote), so the caller can tell "no cards" from "could not look". */
+export function pairedVaultFiles({ vault, clone, repo, pr, head }) {
+  git(vault, "fetch", "-q", "origin", "main");
+  const main = VAULT_MAIN.find((r) => git(vault, "rev-parse", "--verify", "-q", r).ok);
+  if (!main) return { files: [], via: [], reason: `vault ${vault} has no main to compare with` };
+  const files = new Set();
+  const via = [];
+  let unread = null;
+  // (2) a vault commit on main that names this PR: "discipline #348", "discipline #348, #350", "discipline #341, #348"
+  const grep = `${escRe(repo)} ?(#[0-9]+(, ?| and |/))*#${pr}([^0-9]|$)`;
+  const log = git(vault, "log", main, "-E", `--grep=${grep}`, "--name-only", "--format=");
+  if (!log.ok) unread = `vault log failed: ${log.err}`;
+  else for (const f of log.out.split("\n").filter(Boolean)) { files.add(f); if (!via.includes(`vault main commit naming ${repo} #${pr}`)) via.push(`vault main commit naming ${repo} #${pr}`); }
+  // (1) the same-named vault branch
+  const heads = git(clone, "ls-remote", "origin", "refs/heads/*");
+  if (!heads.ok) unread = `${unread ? `${unread}; ` : ""}ls-remote on the ${repo} clone failed: ${heads.err}`;
+  else {
+    const names = heads.out.split("\n").map((l) => l.split("\t")).filter(([sha, ref]) => sha === head && ref).map(([, ref]) => ref.replace(/^refs\/heads\//, ""));
+    for (const name of names) {
+      const local = `refs/vault-card-pair/${name}`;
+      if (!git(vault, "fetch", "-q", "origin", `+refs/heads/${name}:${local}`).ok) continue; // no vault branch of that name
+      for (const step of [null, "--deepen=50", "--deepen=500", "--unshallow"]) {
+        if (step) git(vault, "fetch", "-q", step, "origin", `+refs/heads/${name}:${local}`);
+        if (git(vault, "merge-base", main, local).ok) break;
+        if (git(vault, "rev-parse", "--is-shallow-repository").out !== "true") break;
+      }
+      const d = git(vault, "diff", "--name-only", "--no-renames", `${main}...${local}`);
+      if (!d.ok) { unread = `${unread ? `${unread}; ` : ""}vault branch ${name}: diff failed (${d.err})`; continue; }
+      for (const f of d.out.split("\n").filter(Boolean)) files.add(f);
+      via.push(`vault branch ${name}`);
+    }
+  }
+  return { files: [...files], via, ...(unread && !via.length ? { reason: unread } : {}) };
+}
+
 export function runChange({ vault, project, repos, base, head, vaultFiles }) {
   const p = PROJECTS[project];
   const { inventory } = readSet(vault, project);
@@ -192,7 +241,7 @@ if (process.argv[1] && process.argv[1].endsWith("vault-card-check.mjs")) {
   const repos = Object.fromEntries(all("--repo").map((s) => { const i = s.indexOf("="); return [s.slice(0, i), s.slice(i + 1)]; }));
   const vault = arg("--vault"), project = arg("--project");
   if (!["audit", "change"].includes(mode) || !vault || !PROJECTS[project]) {
-    console.error("usage: node vault-card-check.mjs (audit|change) --vault <clone> --project <ht|dc|ds|hb> --repo <name>=<clone> [audit: --fail-stale] [change: --base <ref> --head <ref> (--vault-files <a,b> | --vault-base <ref> --vault-head <ref>)]");
+    console.error("usage: node vault-card-check.mjs (audit|change) --vault <clone> --project <ht|dc|ds|hb> --repo <name>=<clone> [audit: --fail-stale] [change: (--base <ref> --head <ref> | --pr <n> [--head <sha>]) (--vault-files <a,b> | --vault-base <ref> --vault-head <ref>)]");
     process.exit(2);
   }
   let v;
@@ -206,8 +255,22 @@ if (process.argv[1] && process.argv[1].endsWith("vault-card-check.mjs")) {
       if (!d.ok) { console.log(JSON.stringify({ vaultCardCheck: { ok: false, mode, project, files: [], missing: [], unmapped: [], reason: `vault diff failed: ${d.err}` } })); process.exit(1); }
       vaultFiles = d.out.split("\n").filter(Boolean);
     }
-    if (!arg("--base") || !arg("--head")) { console.error("change needs --base and --head"); process.exit(2); }
-    v = runChange({ vault, project, repos, base: arg("--base"), head: arg("--head"), vaultFiles });
+    const pr = Number(arg("--pr"));
+    if (Number.isInteger(pr) && pr > 0) {
+      const p = PROJECTS[project];
+      const clone = repos[p.repo];
+      const fail = (reason) => { console.log(JSON.stringify({ vaultCardCheck: { ok: false, mode, project, files: [], missing: [], unmapped: [], reason } })); process.exit(1); };
+      if (!clone) fail(`--repo ${p.repo}=<clone> is required for ${project}`);
+      const r = prRange({ repo: clone, pr, head: arg("--head") });
+      if (!r.base) fail(r.reason);
+      const pair = pairedVaultFiles({ vault, clone, repo: p.repo, pr, head: r.head });
+      v = runChange({ vault, project, repos, base: r.base, head: r.head, vaultFiles: [...new Set([...vaultFiles, ...pair.files])] });
+      v.pairedVia = pair.via;
+      if (pair.reason && !v.ok) v.reason = `the paired vault diff could not be read: ${pair.reason}`;
+    } else {
+      if (!arg("--base") || !arg("--head")) { console.error("change needs --base and --head, or --pr"); process.exit(2); }
+      v = runChange({ vault, project, repos, base: arg("--base"), head: arg("--head"), vaultFiles });
+    }
   }
   console.log(JSON.stringify({ vaultCardCheck: v }));
   process.exit(v.ok ? 0 : 1);
