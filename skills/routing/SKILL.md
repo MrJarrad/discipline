@@ -115,6 +115,8 @@ ruling from the rung below is in hand.
 
 ## Work-type skills (added to the Job table's)
 
+Each skill's job, and gaps: [skill-categories.json](references/skill-categories.json).
+
 | Work type | Add |
 |---|---|
 | UI build or UI review | `design-craft` + `markup-standard` (review: + `audit-build`); moving: + `motion` |

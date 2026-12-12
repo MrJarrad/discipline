@@ -38,12 +38,21 @@ export const twinOf = (skill) => TWINS[skill] || "";
 const isOwn = (name) => String(name || "").startsWith("discipline:");
 
 /* What this copy of the plugin offers, carried on every row so the Usage page judges "never needed" and "should have run" against
-   the list of the version each thread ran, never against a list someone rewrote once (DISC-478): the skills in skills/, the hooks
+   the list of the version each thread ran, never against a list someone rewrote once (DISC-478): the skills in skills/ with their categories, the hooks
    in hooks.json. The page reads the newest version's list from the rows themselves. */
 export function catalogOf(hooksJson, pluginRoot) {
   let skills = [];
   try { skills = readdirSync(join(pluginRoot, "skills"), { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(pluginRoot, "skills", d.name, "SKILL.md"))).map((d) => d.name).sort(); } catch { /* none */ }
-  return { skills, hooks: registeredHooks(hooksJson).map((h) => ({ name: h.name, event: h.event })) };
+  return { skills, categories: categoriesOf(pluginRoot), hooks: registeredHooks(hooksJson).map((h) => ({ name: h.name, event: h.event })) };
+}
+
+/* The type of work each skill serves, from routing's skill-categories.json: [{ name, skills, gaps }] in the file's order, so the
+   Usage page groups skills by the version each row ran. */
+export function categoriesOf(pluginRoot) {
+  try {
+    const file = JSON.parse(readFileSync(join(pluginRoot, "skills", "routing", "references", "skill-categories.json"), "utf8"));
+    return (file.categories || []).map((c) => ({ name: c.name, skills: c.skills || [], gaps: c.gaps || [] }));
+  } catch { return []; }
 }
 
 /* Hooks as hooks.json registers them: { name, event, matcher }. */

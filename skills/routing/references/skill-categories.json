@@ -1,0 +1,11 @@
+{
+  "about": "Every Discipline skill under one type of work, named as the routing Job table's jobs, so the brief, the plugin and the Usage page share one list. A new skill joins a category here in the same PR (hooks/scripts/lib/usage-facts.test.mjs). Gaps are types of work no skill covers yet: scope calls for Jarrad, not to be built unasked.",
+  "categories": [
+    { "name": "Plan", "job": "plan", "skills": ["shape", "grilling", "issue-triage", "define-terms", "summarise-meeting"], "gaps": [] },
+    { "name": "Research", "job": "research", "skills": ["research-synthesis", "skill-review"], "gaps": [] },
+    { "name": "Design", "job": "design", "skills": ["design-craft", "motion", "brand-voice", "capture-figma", "capture-website", "capture-motion-source", "audit-build", "design-review"], "gaps": ["The house tool look (React Bits plus Geist) has no skill of its own", "Native Mac UI for Capture.app"] },
+    { "name": "Build", "job": "build", "skills": ["architect-systems", "design-modules", "code-minimalism", "markup-standard", "nextjs", "handoff-to-code", "media-loading", "prototype", "test-first", "webapp-testing", "diagnosing-bugs", "verify-finding"], "gaps": ["E-commerce (no project needs it yet)"] },
+    { "name": "Review and ship", "job": "review, release", "skills": ["quality", "merge-review", "present-for-review", "release-deploy"], "gaps": [] },
+    { "name": "Run the system", "job": "coordinator", "skills": ["routing", "model-routing", "dispatch-brief", "vault-write", "status-board", "doc-formats", "skill-authoring", "agent-ops", "new-product"], "gaps": [] }
+  ]
+}

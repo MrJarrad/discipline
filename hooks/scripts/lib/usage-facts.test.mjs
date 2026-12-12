@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { catalogOf, twinOf, usageFacts, registeredHooks } from "./usage-facts.mjs";
+import { catalogOf, categoriesOf, twinOf, usageFacts, registeredHooks } from "./usage-facts.mjs";
 import { mismatch } from "../../bin/usage-log-gate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -50,6 +50,19 @@ test("the catalog is read from this copy of the plugin: every skills/ folder and
   assert.deepEqual(c.hooks, registeredHooks(hooksJson).map((h) => ({ name: h.name, event: h.event })));
   assert.ok(c.skills.includes("merge-review") && c.hooks.some((h) => h.name === "board-stop"), "board-stop was missing from the catalog that went stale at 1.242.0");
   assert.deepEqual(catalogOf(hooksJson, join(tmpdir(), "no-such-plugin")).skills, []);
+});
+
+test("every skill sits in exactly one category, every category names only skills that exist, and the row carries them in order", () => {
+  const dirs = readdirSync(join(ROOT, "skills")).filter((d) => existsSync(join(ROOT, "skills", d, "SKILL.md"))).sort();
+  const cats = categoriesOf(ROOT);
+  const named = cats.flatMap((c) => c.skills);
+  assert.deepEqual([...named].sort(), dirs, "a skill with no category, a category naming a missing skill, or a skill in two");
+  assert.equal(new Set(named).size, named.length);
+  assert.deepEqual(cats.map((c) => c.name), ["Plan", "Research", "Design", "Build", "Review and ship", "Run the system"]);
+  assert.deepEqual(catalogOf(hooksJson, ROOT).categories, cats);
+  assert.deepEqual(categoriesOf(join(tmpdir(), "no-such-plugin")), []);
+  const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+  for (const c of cats) assert.ok(readme.includes(`**${c.name}** — ${c.skills.map((s) => `\`${s}\``).join(" · ")}`), `README lists ${c.name} as skill-categories.json does`);
 });
 
 test("the row carries the catalog, and a written row that drops other skills or the catalog is not accepted", () => {

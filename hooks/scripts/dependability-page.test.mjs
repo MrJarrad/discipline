@@ -45,3 +45,20 @@ test("a skill list from before the merge shows each merged skill once, under its
 test("a row that missed both halves of a merged pair counts one miss for the new home", () => {
   assert.deepEqual(norm({ judged: { missed: [{ skill: "discover-scope" }, { skill: "shape-stress" }] } }).judged.missed.map((m) => m.skill), ["shape"]);
 });
+
+// Skill categories: the skills table groups rows under the catalog's categories, in its order, retired names last.
+test("skill rows group under the catalog's categories in order, a skill no category names goes last, and no categories means one group", () => {
+  const { grouped } = sandbox.window.DP;
+  const rows = [{ skill: "merge-review" }, { skill: "shape" }, { skill: "banana" }, { skill: "grilling" }];
+  const cats = [{ name: "Plan", skills: ["shape", "grilling"], gaps: [] }, { name: "Research", skills: ["research-synthesis"], gaps: ["x"] }, { name: "Review and ship", skills: ["merge-review"] }];
+  const g = JSON.parse(JSON.stringify(grouped(rows, cats)));
+  assert.deepEqual(g.map((x) => [x.name, x.rows.map((r) => r.skill)]), [["Plan", ["shape", "grilling"]], ["Research", []], ["Review and ship", ["merge-review"]], ["Not in this version", ["banana"]]]);
+  assert.deepEqual(g[1].gaps, ["x"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(grouped(rows, undefined))).map((x) => [x.name, x.rows.length]), [["", 4]]);
+});
+test("the catalog carries the newest version's categories", () => {
+  const c = catalog([{ plugin: { version: "1.254.0" }, catalog: { skills: ["a"] } }, { plugin: { version: "1.255.0" }, catalog: { skills: ["a"], categories: [{ name: "Plan", skills: ["a"] }] } }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.categories.map((x) => x.name))), ["Plan"]);
+  const lost = catalog([{ plugin: { version: "1.255.0" }, at: "2026-12-12T09:00Z", catalog: { skills: ["a"], categories: [{ name: "Plan", skills: ["a"] }] } }, { plugin: { version: "1.255.0" }, at: "2026-12-12T10:00Z", catalog: { skills: ["a"] } }]);
+  assert.equal(lost.categories.length, 1, "a newest row that lost its categories does not ungroup the page");
+});
