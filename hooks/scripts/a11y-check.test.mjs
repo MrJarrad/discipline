@@ -156,3 +156,28 @@ test("each Tab press costs the same on a long page as on a short one", { skip },
     assert.ok(long < short * 4 + 1500, `walk took ${long} ms on a long page, ${short} ms on a short one`);
   } finally { await browser.close(); }
 });
+
+test("focus inside an <object>'s document is judged there, not on the <object>", { skip }, async () => {
+  const f = page(`${BASE}<body><main><h1>A</h1><button>Before</button><object data="inner.html" type="text/html" aria-label="Embed" width="300" height="120"></object><button style="outline:none!important">After</button></main></body>`);
+  writeFileSync(join(f, "..", "inner.html"), `<!doctype html><title>i</title><style>:focus-visible{outline:2px solid #1a3fbf}</style><button>Inside</button>`);
+  const r = await check(f, { chromium, axe, widths: [1440] });
+  const bare = r.findings.filter((x) => x.sc === "2.4.7").map((x) => x.what).join(" ");
+  assert.doesNotMatch(bare, /object/, JSON.stringify(r.findings));
+  assert.match(bare, /After/, JSON.stringify(r.findings));
+});
+
+test("two controls that pass Tab only to each other are a trap", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button id="a">One</button><button id="b">Two</button><button>After</button></main><script>const a=document.getElementById("a"),b=document.getElementById("b");b.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();a.focus()}})</script></body>`, [1440]);
+  assert.ok(scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+});
+
+test("an open modal dialog that keeps Tab inside is not a trap, and the inert page behind it is not unreached", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Behind</button><dialog><button>Close</button><button>Save</button></dialog></main><script>document.querySelector("dialog").showModal()</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+  assert.ok(!scs(r).includes("2.1.1"), JSON.stringify(r.findings));
+});
+
+test("a page with no controls has nothing to reach: the keyboard criteria pass, not unmeasured", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><p>Text only.</p></main></body>`, [1440]);
+  assert.equal(r.criteria["2.1.1"], "pass", JSON.stringify(r.unmeasured));
+});

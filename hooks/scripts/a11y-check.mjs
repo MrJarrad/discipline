@@ -55,8 +55,9 @@ export const scFromTags = (tags) => tags.map((t) => /^wcag(\d)(\d)(\d+)$/.exec(t
 function controls([min]) {
   const visible = (el) => el.checkVisibility?.({ visibilityProperty: true, opacityProperty: false }) ?? el.getClientRects().length > 0;
   const name = (el) => `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.labels?.[0]?.textContent || "").trim().slice(0, 30)}"`;
+  const modal = document.querySelector("dialog:modal"); // an open modal dialog makes the rest of the page inert
   const tabbable = [...document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex='-1'])")]
-    .filter((el) => visible(el) && !el.disabled && !el.closest("[inert]") && el.tabIndex >= 0 && !(el.type === "radio"));
+    .filter((el) => visible(el) && !el.disabled && !el.closest("[inert]") && (!modal || modal.contains(el)) && el.tabIndex >= 0 && !(el.type === "radio"));
   const unreached = tabbable.filter((el) => !window.__ids?.has(el)).map(name);
   const small = [];
   for (const el of document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=switch], [role=checkbox]")) {
