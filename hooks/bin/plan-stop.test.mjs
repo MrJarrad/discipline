@@ -14,6 +14,8 @@ const user = (text) => ({ type: "user", message: { content: text } });
 const said = (text) => ({ type: "assistant", message: { content: [{ type: "text", text }] } });
 const called = (name, input = {}, id = "t") => ({ type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] } });
 const result = (id = "t") => ({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: "ok" }] } });
+/* what a background Agent call returns at once; a foreground one returns the subagent's report instead */
+const launchedAgent = (id = "t") => ({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: "Async agent launched successfully. The agent is working in the background." }] } });
 const plan = (...lines) => [called("mcp__hearthbot__update_progress_checklist", { text: ["Work", "", ...lines].join("\n") }, "p"), result("p")];
 const WAKE = '<wake reason="mention"><message>go</message></wake>';
 const SPAWN = '<wake reason="spawn"><message>start</message></wake>';
@@ -80,19 +82,19 @@ test("a running step needs something left running: a background agent, job, wake
   assert.equal(run([...base, called("Agent", { run_in_background: false }, "a"), result("a"), said("x")])?.decision, "block");
   for (const [n, i] of [["Agent", {}], ["Bash", { run_in_background: true }], ["Workflow", {}],
     ["mcp__claude-code-remote__send_later", {}], ["mcp__claude-code-remote__subscribe_pr_activity", {}], ["mcp__hearthbot__start_remote_control", {}]])
-    assert.equal(run([...base, called(n, i, "a"), result("a"), said("x")]), null, n);
+    assert.equal(run([...base, called(n, i, "a"), n === "Agent" ? launchedAgent("a") : result("a"), said("x")]), null, n);
 });
 
 test("a wait started before both the checklist and this turn does not keep a later running step alive", () => {
   const t = [user(WAKE), called("mcp__claude-code-remote__send_later", {}, "a"), result("a"), user("next"), ...plan("✱ Build"), said("x")];
   assert.equal(run(t)?.decision, "block");
   // launched after the checklist was posted in an earlier turn, and the new turn just answers a question: still running
-  const t2 = [user(WAKE), ...plan("✱ Build"), called("Agent", {}, "a"), result("a"), user("how's it going?"), said("still building")];
+  const t2 = [user(WAKE), ...plan("✱ Build"), called("Agent", {}, "a"), launchedAgent("a"), user("how's it going?"), said("still building")];
   assert.equal(run(t2), null);
 });
 
 test("review #307 red 1: an agent launched before the checklist still counts as running in a later turn, until its task-notification says it finished", () => {
-  const launched = [user(WAKE), called("Agent", {}, "toolu_A"), result("toolu_A"), ...plan("✱ Review (reviewer running)"), said("x")];
+  const launched = [user(WAKE), called("Agent", {}, "toolu_A"), launchedAgent("toolu_A"), ...plan("✱ Review (reviewer running)"), said("x")];
   const note = (status) => user(`<task-notification>\n<task-id>a1</task-id>\n<tool-use-id>toolu_A</tool-use-id>\n<status>${status}</status>\n</task-notification>`);
   const later = [...launched, user('<wake reason="external-event">PR subscribed</wake>'), said("nothing new")];
   assert.equal(run(launched), null);
@@ -183,4 +185,15 @@ test("DISC-461 review: ask_decision and post_thread_card count as cards; a misse
   const out = run([user(SPAWN), ...plan("✓ Build", "○ Look (waiting on look from Jarrad)"), ...card()]);
   assert.match(out.reason, /DISC-461/);
   assert.match(out.reason, /DISC-458/);
+});
+
+test("DISC-438: an Agent that ran in the foreground and returned its report inline is not counted as running", () => {
+  const ran = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_F"), result("toolu_F"), said("x")];
+  assert.equal(run(ran)?.decision, "block");
+  const quoting = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "toolu_F", content: [{ type: "text", text: "Reviewed the hook: a job running in the background shows output_file and launched successfully." }] }] } };
+  assert.equal(run([user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_F"), quoting, said("x")])?.decision, "block", "a report that quotes the launch words is still a foreground report");
+  const arrayForm = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "toolu_H", content: [{ type: "text", text: "Async agent launched successfully. Working." }] }] } };
+  assert.equal(run([user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_H"), arrayForm, said("x")]), null);
+  const pending = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_G"), said("x")];
+  assert.equal(run(pending), null, "a call with no result yet stays counted");
 });
