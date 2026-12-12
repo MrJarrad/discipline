@@ -42,9 +42,10 @@ every `unmeasured` line (text over an image or gradient) gets a by-hand contrast
 never the browser default.
 
 The Tab walk reads the focused element from the browser's accessibility tree, so focus inside custom
-elements, frames and a date field's parts is followed exactly; a frame on another site cannot be seen into
-and is listed as unmeasured. A criterion the run could not measure (reflow with no width under
-400px, a walk that did not come back round) reads `unmeasured`, never `pass`.
+elements, frames and a date field's parts is followed exactly; a frame the browser will not let the page
+read is listed as unmeasured. A criterion the run could not measure (reflow with no width under
+400px, a walk that did not come back round, a page that navigated while focus moved) reads
+`unmeasured`, never `pass`.
 
 **By hand,** for what a script cannot decide; each item is checked on the touched surface or written
 "not present":

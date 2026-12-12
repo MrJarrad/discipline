@@ -98,37 +98,70 @@ function stopOn(lookSrc) {
   return { shown: Boolean(shown), obscured, name: `<${el.tagName.toLowerCase()}> "${(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || el.getAttribute("name") || "").trim().slice(0, 30)}"` };
 }
 
-/* The element that holds focus, from the browser's own record: the accessibility tree of each frame
-   this page can reach marks it `focused`. Returns { key, objectId } or null, where null with focus
-   still on an <iframe> means it is inside a frame this page cannot reach (cross-origin). */
-async function focusedNode(cdp) {
-  const { frameTree } = await cdp.send("Page.getFrameTree");
-  const frames = [];
-  (function walk(t) { frames.push(t.frame.id); (t.childFrames || []).forEach(walk); })(frameTree);
-  for (const frameId of frames) {
-    let nodes;
-    try { ({ nodes } = await cdp.send("Accessibility.getFullAXTree", { frameId })); } catch { continue; }
-    const n = nodes.filter((x) => x.backendDOMNodeId && !/WebArea$/.test(x.role?.value || "") && x.properties?.some((p) => p.name === "focused" && p.value.value)).pop();
-    if (!n) continue;
-    const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: n.backendDOMNodeId });
-    return { key: `${frameId}:${n.backendDOMNodeId}`, objectId: object.objectId };
-  }
-  return null;
-}
+/* The element that holds focus. The page's active element is found first, through open shadow roots
+   and same-origin frames; it may still be a host whose focus is inside it (a closed shadow root, a date
+   field's parts, a video's controls) or an <iframe> of another origin. The browser's accessibility tree
+   below that one element marks the real focused node, so the cost of a press does not grow with the
+   page. A frame of another origin is read through its own tree when the browser allows it.
+   Returns { key, objectId }, "out" when focus is on the page itself (nothing focused), or
+   "opaque" when it is inside a frame this page cannot read. */
+const DEEP_ACTIVE = `(() => { let e = document.activeElement;
+  for (;;) {
+    if (e?.shadowRoot?.activeElement) { e = e.shadowRoot.activeElement; continue; }
+    let inner = null; try { inner = e?.tagName === "IFRAME" ? e.contentDocument?.activeElement : null; } catch {}
+    if (inner && inner !== inner.ownerDocument.body) { e = inner; continue; }
+    return !e || e === e.ownerDocument.body || e === e.ownerDocument.documentElement ? null : e;
+  } })()`;
+const focusedIn = (nodes) => nodes.filter((x) => x.backendDOMNodeId && !/WebArea$/.test(x.role?.value || "") && x.properties?.some((p) => p.name === "focused" && p.value.value)).pop();
 
-/* The page's own active element, through open shadow roots, for focus the accessibility tree leaves out. */
-async function activeNode(cdp) {
-  const { result } = await cdp.send("Runtime.evaluate", { expression: "(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e; })()" });
+const INNER_ACTIVE = "function () { let a = this.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; }";
+
+async function focusedNode(cdp) {
+  const { result } = await cdp.send("Runtime.evaluate", { expression: DEEP_ACTIVE });
+  if (!result.objectId) return "out";
+  for (let depth = 0; depth < 10; depth++) {
+    const { nodes } = await cdp.send("Accessibility.queryAXTree", { objectId: result.objectId });
+    const n = focusedIn(nodes);
+    if (n) {
+      const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: n.backendDOMNodeId });
+      return { key: `ax:${n.backendDOMNodeId}`, objectId: object.objectId };
+    }
+    // A host the tree leaves out (an inline custom element) with focus in its closed shadow root: ask the root itself.
+    const { node } = await cdp.send("DOM.describeNode", { objectId: result.objectId, depth: 1, pierce: true });
+    const closed = node.shadowRoots?.find((r) => r.shadowRootType === "closed");
+    if (!closed) break;
+    const { object: rootObj } = await cdp.send("DOM.resolveNode", { backendNodeId: closed.backendNodeId });
+    const { result: inner } = await cdp.send("Runtime.callFunctionOn", { objectId: rootObj.objectId, functionDeclaration: INNER_ACTIVE });
+    if (!inner.objectId) break;
+    result.objectId = inner.objectId;
+  }
   const { node } = await cdp.send("DOM.describeNode", { objectId: result.objectId });
-  return { key: `dom:${node.backendNodeId}`, objectId: result.objectId };
+  if (node.nodeName !== "IFRAME") return { key: `dom:${node.backendNodeId}`, objectId: result.objectId }; // focused but left out of the accessibility tree (aria-hidden, presentational)
+  // An <iframe> of another origin: read the frames under it, each through its own tree.
+  const { frameTree } = await cdp.send("Page.getFrameTree");
+  const find = (t) => (t.frame.id === node.frameId ? t : (t.childFrames || []).map(find).find(Boolean));
+  const frames = [];
+  (function walk(t) { if (t) { frames.push(t.frame.id); (t.childFrames || []).forEach(walk); } })(find(frameTree));
+  for (const frameId of frames) {
+    let tree;
+    try { tree = await cdp.send("Accessibility.getFullAXTree", { frameId }); } catch { continue; }
+    const f = focusedIn(tree.nodes);
+    if (!f) continue;
+    const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: f.backendDOMNodeId });
+    return { key: `${frameId}:${f.backendDOMNodeId}`, objectId: object.objectId };
+  }
+  return "opaque";
 }
 
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
-   unfocused look, then presses Tab until focus leaves the page, comes back to the first stop, stays
-   on the same element (a trap), or the limit is reached. Each stop is the element the browser says
-   has focus, so focus inside a custom element, a frame or a date field's parts is followed exactly.
-   Presses inside a cross-origin frame cannot be seen; they are counted in `opaque`, never a trap.
-   Returns { focusable, stops, trapped, finished, opaque }. */
+   unfocused look, then presses Tab until focus comes back round to the first stop, stays on the same
+   element (a trap), or the limit is reached. Each stop is the element the browser says has focus, so
+   focus inside a custom element, a frame or a date field's parts is followed exactly. Focus that lands
+   on the page itself (past the last control, or because the focused element was removed) is not yet
+   the end: one more press must bring it back to the first stop, or the walk goes on from where it
+   lands. Presses inside a frame the page cannot read are counted in `opaque`, never a trap. A page that
+   navigates or reloads while focus moves ends the walk with `navigated` (if Tab alone caused it, that
+   fails WCAG 3.2.1 On Focus). Returns { focusable, stops, trapped, finished, opaque, navigated }. */
 export async function tabWalk(page, limit) {
   const focusable = await page.evaluate(([lookSrc, sel]) => {
     const look = new Function(`return (${lookSrc})`)();
@@ -138,24 +171,27 @@ export async function tabWalk(page, limit) {
   }, [look.toString(), FOCUSABLE]);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("DOM.enable");
+  await cdp.send("Page.enable");
+  let navigated = false;
+  cdp.on("Page.frameNavigated", (e) => { if (!e.frame.parentId) navigated = true; }); // the page itself loaded a new document
   const stops = [];
-  let trapped = false, finished = false, opaque = 0, lastKey = null;
+  let trapped = false, finished = false, opaque = 0, lastKey = null, outs = 0;
   try {
-    for (let presses = 0; presses <= limit + opaque && opaque <= limit; presses++) {
+    for (let presses = 0; presses <= limit + opaque + outs && opaque <= limit && outs <= limit; presses++) {
       await page.keyboard.press("Tab");
-      let f = await focusedNode(cdp);
-      if (!f) {
-        const where = await page.evaluate(() => { const e = document.activeElement; return !e || e === document.body || e === document.documentElement ? "out" : e.tagName === "IFRAME" ? "frame" : "page"; });
-        if (where === "frame") { opaque++; lastKey = null; continue; }
-        if (where === "page") f = await activeNode(cdp); // focused but left out of the accessibility tree (aria-hidden, presentational)
-      }
-      if (!f) {
-        finished = stops.length > 0;
-        if (finished) break;
+      let f;
+      try { f = await focusedNode(cdp); } catch { f = null; }
+      if (navigated) break;
+      if (!f) { opaque++; lastKey = null; continue; } // the focused element could not be read
+      if (f === "opaque") { opaque++; lastKey = null; continue; }
+      if (f === "out") {
+        if (lastKey === "out") { finished = stops.length > 0; break; } // out twice running: round the whole page, or nothing to reach
+        lastKey = "out"; outs++;
         continue;
       }
       if (f.key === lastKey) { trapped = true; break; }
       if (stops.length && f.key === stops[0].key) { finished = true; break; }
+      if (stops.some((s) => s.key === f.key)) break; // circling a part of the page (an open dialog, a loop): not round the whole page, so unfinished
       lastKey = f.key;
       const { result, exceptionDetails } = await cdp.send("Runtime.callFunctionOn", { objectId: f.objectId, functionDeclaration: stopOn.toString(), arguments: [{ value: look.toString() }], returnByValue: true });
       if (exceptionDetails || !result.value) { opaque++; continue; }
@@ -163,7 +199,7 @@ export async function tabWalk(page, limit) {
       if (stops.length >= limit) break;
     }
   } finally { await cdp.detach().catch(() => {}); }
-  return { focusable, stops, trapped, finished, opaque };
+  return { focusable, stops, trapped, finished, opaque, navigated };
 }
 
 export async function check(target, { widths = [390, 1440], chromium } = {}) {
@@ -198,6 +234,7 @@ export async function check(target, { widths = [390, 1440], chromium } = {}) {
       const walk = await tabWalk(page, LIMITS.tabStops);
       const bare = [...new Set(walk.stops.filter((s) => !s.shown).map((s) => s.name))];
       const before = walk.focusable;
+      if (walk.navigated) add("focus", width, `the page navigated or reloaded while Tab moved focus after ${walk.stops.length} stop(s); moving focus must never change the page (WCAG 3.2.1)`);
       if (bare.length) add("focus", width, `${bare.length} element(s) show no focus indicator when reached with Tab: ${bare.slice(0, 5).join(", ")}`);
       numbers[width] = { rawColours: p.raw, namedValues: p.named, bytes: perf.bytes, cls: Number(perf.cls.toFixed(3)), tabStops: before };
       await page.close();

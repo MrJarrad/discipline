@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check, loadPlaywright, axeSource, scFromTags } from "./a11y-check.mjs";
+import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
 
 let chromium = null, axe = null;
 try { ({ chromium } = loadPlaywright()); axe = axeSource(); } catch { /* no browser or no axe-core on this machine: the browser tests skip */ }
@@ -125,4 +126,32 @@ test("a focusable host with many controls in a closed shadow root is followed to
 test("a date field that keeps focus in its own part is still caught as a trap", { skip }, async () => {
   const r = await run(`${BASE}<body><main><h1>A</h1><input type="date" aria-label="When"><button>After</button></main><script>document.querySelector("input").addEventListener("keydown",e=>{if(e.key==="Tab")e.preventDefault()})</script></body>`, [1440]);
   assert.ok(scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+});
+
+test("a control removed when it takes focus does not end the walk: the bare control after it is named, nothing reads unreached", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><button id="g">Gone on focus</button><button style="outline:none!important">After</button></main><script>document.getElementById("g").addEventListener("focus",e=>e.target.remove())</script></body>`, [1440]);
+  assert.deepEqual(scs(r), ["2.4.7"], JSON.stringify(r.findings));
+  assert.match(r.findings[0].what, /After/);
+});
+
+test("a page that navigates when a control takes focus marks the walk unmeasured, not a missed control", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><button id="n">Leaves on focus</button><button>After</button></main><script>if(!location.search)document.getElementById("n").addEventListener("focus",()=>{location.search="?gone"})</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.1"), JSON.stringify(r.findings));
+  assert.equal(r.criteria["2.1.1"], "unmeasured");
+  assert.ok(r.unmeasured.some((u) => /navigated/.test(u)), JSON.stringify(r.unmeasured));
+});
+
+test("each Tab press costs the same on a long page as on a short one", { skip }, async () => {
+  const { tabWalk } = await import("./open-check.mjs");
+  const browser = await chromium.launch(chromiumLaunchOptions()), time = async (n) => {
+    const p = await browser.newPage();
+    await p.setContent(`${BASE}<main><h1>A</h1>${"<p>Line of text <span>with</span> <em>parts</em></p>".repeat(n)}${"<button>B</button>".repeat(10)}</main>`);
+    const t = Date.now(); const w = await tabWalk(p, 50); await p.close();
+    assert.equal(w.finished, true); assert.equal(w.stops.length, 10);
+    return Date.now() - t;
+  };
+  try {
+    const short = await time(10), long = await time(4000);
+    assert.ok(long < short * 4 + 1500, `walk took ${long} ms on a long page, ${short} ms on a short one`);
+  } finally { await browser.close(); }
 });
