@@ -29,6 +29,7 @@ import {
   groupRectsIntoColumns,
   columnInternalGaps,
   scanFrameForColumnGaps,
+  spacingStepsFromValues,
   isSampleStable,
   totalColumnGapsAcrossFrames,
   isClippedOutOfView,
@@ -512,6 +513,34 @@ test("scanFrameForColumnGaps respects a caller-supplied widthRatio", () => {
   const withLowerRatio = scanFrameForColumnGaps(rects, { width: 428, height: 800 }, { widthRatio: 1.5 });
   assert.equal(withDefault.length, 0, "the 90px gap stays under the default 2x-of-48px (96px) threshold");
   assert.ok(withLowerRatio.length > 0, "a lower ratio (1.5x, 72px threshold) catches the same gap");
+});
+
+test("DISC-490: ordinary spacing just over twice the median gutter is not a hole when the page's own spacing steps cover it", () => {
+  // The Sakara shape (PF-1526): one column whose gutters measure 24.2px and one
+  // paragraph-to-image gap of 48.6px. Twice the median is 48.4px, so the rhythm
+  // rule alone calls the 48.6px gap a hole although 48px is a declared step.
+  const rects = [
+    tileAt(0, 0, 100, 100), tileAt(0, 124.2, 100, 100), tileAt(0, 248.4, 100, 100),
+    tileAt(0, 372.6, 100, 100), tileAt(0, 521.2, 100, 100), // 48.6px gap
+  ];
+  const viewport = { width: 428, height: 800 };
+  assert.equal(scanFrameForColumnGaps(rects, viewport).length, 1, "without steps the rhythm rule still reads it as a hole");
+  assert.equal(scanFrameForColumnGaps(rects, viewport, { spacingStepsPx: [8, 24, 48, 96] }).length, 0, "48.6px sits inside the declared 96px step");
+});
+
+test("DISC-490: a gap taller than the page's largest spacing step is still a hole", () => {
+  const rects = [
+    tileAt(0, 0, 100, 100), tileAt(0, 124.2, 100, 100), tileAt(0, 248.4, 100, 100),
+    tileAt(0, 372.6, 100, 100), tileAt(0, 672.6, 100, 100), // 200px gap, a missing tile
+  ];
+  const gaps = scanFrameForColumnGaps(rects, { width: 428, height: 800 }, { spacingStepsPx: [8, 24, 48, 96] });
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].height, 200);
+});
+
+test("DISC-490: spacingStepsFromValues keeps lengths in px, drops the rest, sorted and unique", () => {
+  assert.deepEqual(spacingStepsFromValues([96, 24, 24, 0, -4, NaN, null, 48, 9999]), [24, 48, 96]);
+  assert.deepEqual(spacingStepsFromValues([]), []);
 });
 
 test("totalColumnGapsAcrossFrames sums every sampled frame, the probe's second headline number", () => {

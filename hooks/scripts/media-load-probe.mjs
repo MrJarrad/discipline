@@ -99,6 +99,7 @@ import { readFileSync, statSync } from "node:fs";
 import {
   totalEmptyMediaAcrossFrames,
   totalColumnGapsAcrossFrames,
+  spacingStepsFromValues,
   frameCoveringRects,
   isVisibilityHidden,
   clippedVisibleRect,
@@ -318,6 +319,42 @@ export function resolveDriveMode(opts) {
   if (opts.interaction === "load") return { mode: "load" };
   if (opts.paced) return { mode: "paced" };
   return { mode: "fling", durationMs: opts.duration > 0 ? opts.duration : DEFAULT_FLING_DURATION_MS };
+}
+
+// DISC-490: the page's own spacing steps, read once. Injected via page.evaluate, so
+// self-contained. Walks the same-origin stylesheets for custom properties declared on
+// :root / html whose name says spacing (space, spacing, gap, gutter, margin, stack,
+// inset), resolves each to px through a hidden probe element (so rem, calc and clamp
+// resolve as the browser sees them at this viewport), and returns the raw px list;
+// `spacingStepsFromValues` (lib) filters and sorts it. A cross-origin sheet or a value
+// that is not a length is skipped, never an error: no steps read means the rhythm rule
+// alone decides the gaps, as before.
+export function readSpacingStepsPxInPage() {
+  const nameLooksLikeSpacing = /^--(?:[\w-]*-)?(?:space|spacing|gap|gutter|margin|stack|inset)(?:-[\w-]*)?$/i;
+  const names = new Set();
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules;
+    try { rules = Array.from(sheet.cssRules); } catch { continue; }
+    for (const rule of rules) {
+      if (!rule.style || !/^(?::root|html)\b/.test(rule.selectorText || "")) continue;
+      for (const prop of Array.from(rule.style)) if (prop.startsWith("--") && nameLooksLikeSpacing.test(prop)) names.add(prop);
+    }
+  }
+  const root = getComputedStyle(document.documentElement);
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;height:0;border:0;padding:0;margin:0";
+  document.body.appendChild(probe);
+  const px = [];
+  for (const name of names) {
+    const raw = root.getPropertyValue(name).trim();
+    if (!/\d/.test(raw) || raw.includes("%") || /^(?:#|rgb|hsl|url)/i.test(raw)) continue;
+    probe.style.width = "0px";
+    probe.style.width = `var(${name})`;
+    const w = parseFloat(getComputedStyle(probe).width);
+    if (Number.isFinite(w)) px.push(Math.round(w * 100) / 100);
+  }
+  probe.remove();
+  return px;
 }
 
 // Injected via page.evaluate — plain-DOM only, no canvas source-bitmap capture and no
@@ -623,6 +660,8 @@ async function run(opts) {
   // Background colour is read once, up front — the empty-colour reference
   // every frame's crop is classified against, plus any named placeholders.
   const { backgroundColor } = await page.evaluate(sampleMediaStateInPage);
+  // DISC-490: gaps are judged against the page's own spacing steps, read once.
+  const spacingStepsPx = spacingStepsFromValues(await page.evaluate(readSpacingStepsPxInPage).catch(() => []));
   const emptyColors = [parseCssColor(backgroundColor), ...opts.placeholderColors.map(parseCssColor)];
   const paintClassifyOptions = {
     tolerance: opts.colorTolerance,
@@ -697,10 +736,11 @@ async function run(opts) {
   const gaps = totalColumnGapsAcrossFrames(visibleRectsPerFrame, viewport, {
     tolerancePx: opts.gapTolerance,
     widthRatio: opts.gapWidthRatio,
+    spacingStepsPx,
   });
 
   await browser.close();
-  return { paint, gaps, frames: frames.length, dropped: droppedFrames, glideDropped: glideDroppedFrames, mode: driveMode.mode };
+  return { paint, gaps, spacingStepsPx, frames: frames.length, dropped: droppedFrames, glideDropped: glideDroppedFrames, mode: driveMode.mode };
 }
 
 async function main() {
@@ -728,6 +768,7 @@ async function main() {
     const v = repVerdict(r, opts.maxDroppedShare);
     r.verdict = v;
     console.log(formatRepLine(i, opts.reps, r, v));
+    if (i === 0) console.log(`gap judging: ${r.spacingStepsPx.length ? `page spacing steps ${r.spacingStepsPx.join(", ")} px (a gap no taller than the largest is spacing)` : "no spacing steps read from the page (frame rhythm only)"}`);
   }
   const paintSum = reps.reduce((s, r) => s + r.paint, 0);
   const gapSum = reps.reduce((s, r) => s + r.gaps, 0);

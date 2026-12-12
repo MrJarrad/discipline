@@ -473,7 +473,24 @@ export function median(values) {
 // the row-gap itself, comfortably past normal token-to-token variance) sets
 // how much taller than that rhythm a column's own gap must be before it
 // counts as a real hole, never a real row-gap.
-export function scanFrameForColumnGaps(rects, viewport, { tolerancePx = 24, widthRatio = 2, rowSpacingPx = tolerancePx * 4 } = {}) {
+// DISC-490: `spacingStepsPx` is the page's own declared spacing steps (CSS custom
+// properties such as --space-*, --gap-*, --grid-gap-*), read once in the page. A gap no
+// taller than the largest step (plus `STEP_ROUNDING_PX` for sub-pixel layout) is the
+// design's own spacing, never a hole, whatever the frame's median says: twice a 24px
+// median is 48px, and a 48.6px paragraph-to-image gap is ordinary spacing just past it.
+// Only a gap taller than every step can be a missing tile. No steps read: the rhythm
+// rule alone decides, as before.
+export const STEP_ROUNDING_PX = 1;
+const MAX_SPACING_STEP_PX = 400;
+
+// Keeps positive finite px lengths no larger than `MAX_SPACING_STEP_PX` (a token
+// that big is a layout size, not a spacing step), sorted and de-duplicated.
+export function spacingStepsFromValues(values) {
+  const px = values.filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_SPACING_STEP_PX);
+  return [...new Set(px)].sort((a, b) => a - b);
+}
+
+export function scanFrameForColumnGaps(rects, viewport, { tolerancePx = 24, widthRatio = 2, rowSpacingPx = tolerancePx * 4, spacingStepsPx = [] } = {}) {
   // PF-1475: a row layout leaves whitespace under a short tile beside a taller neighbour.
   // A gap is explained only for the part it really covers: the row-aligned taller
   // neighbour (same top as the tile above the gap) and any block wider than the gap that
@@ -505,7 +522,8 @@ export function scanFrameForColumnGaps(rects, viewport, { tolerancePx = 24, widt
   const candidateHeights = gapsByColumn.flatMap((gaps) => gaps.map((g) => g.height)).filter((h) => h > tolerancePx);
   if (candidateHeights.length === 0) return [];
   const rhythm = median(candidateHeights);
-  const threshold = rhythm * widthRatio;
+  const largestStep = spacingStepsPx.length ? Math.max(...spacingStepsPx) + STEP_ROUNDING_PX : 0;
+  const threshold = Math.max(rhythm * widthRatio, largestStep);
   // The rhythm is measured on every gap; only then is a hole the row layout explains set aside.
   return gapsByColumn.flatMap((gaps) => gaps.filter((g) => g.height > tolerancePx && g.height > threshold && uncoveredRun(g) > rowSpacingPx));
 }
