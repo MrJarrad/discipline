@@ -65,8 +65,11 @@ read is listed as unmeasured. A criterion the run could not measure (reflow with
 | 4.1.2 by ear | Each control in the touched flow has the right name, role and state: in a cloud thread read Playwright's `locator("body").ariaSnapshot()`; on the Mac, one VoiceOver pass |
 | The rest of AA | 1.3.4 orientation, 1.3.5 input purpose, 1.2.5 audio description, 2.5.1/2.5.2 pointer gestures and cancellation, 3.3.7 redundant entry, 3.2.x consistency: each checked where the surface has it |
 
-**Evidence.** One table per route, a row per criterion: pass, finding (with the fix or its backlog row),
-or not present. "Looks accessible" is never a row.
+**Evidence.** Per route, the findings first, ranked by severity: Level A failures (they shut someone out),
+then AA, then house rules, and within each the one met earliest in the main task first. Each finding row
+names its criterion, where it is, what a user meets, and the fix or its backlog row. Then every other
+criterion, grouped by principle (perceivable, operable, understandable, robust): pass, unmeasured with
+its by-hand result, or not present. "Looks accessible" is never a row.
 
 ## Exceed tier
 
