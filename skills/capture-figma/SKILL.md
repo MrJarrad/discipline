@@ -77,7 +77,7 @@ Emission questions (does this token reach rendered output?) are answered by **cu
 
 ## Coverage is a ledger, not a findings list
 
-Every node read under the named file+node is one row in the **coverage ledger** — a node with no row is red, and per-device/per-variant variance is a row per mode, never one value. Rule and row shape: `qa-acceptance` § The coverage ledger.
+Every node read under the named file+node is one row in the **coverage ledger** — a node with no row is red, and per-device/per-variant variance is a row per mode, never one value. Rule and row shape: `quality` § The coverage ledger.
 
 ## Semantics are never asked of the design file
 

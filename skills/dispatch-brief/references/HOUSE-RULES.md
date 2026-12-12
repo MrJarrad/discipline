@@ -6,7 +6,7 @@ verbatim inside `## Constraints` — copy the block below, do not restate it in 
 ```markdown
 ## House rules
 - **Design system** — `~/JHD/jhd-design-system/main`; generated tokens only, a matching
-  literal is still a defect; a raw colour/size/radius/space value is a defect; components only in their defined states (`design-system` § Components).
+  literal is still a defect; a raw colour/size/radius/space value is a defect; components only in their defined states (`design-craft` § Rules every system shares).
 - **Motion law** — `~/JHD/jhd-design-system/main/motion-law.md`; reuse an existing atom, never
   a new one; first painted frame of an enter is the from-state; exit is 2–4× faster than enter.
 - **Markup standard** — `markup-standard` skill; its definition of done is the bar for shipped

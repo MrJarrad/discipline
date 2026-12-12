@@ -36,7 +36,7 @@ wave; LCP ≤2.5s at p75. `priority` alone does not set `fetchPriority` on `next
 
 **Acceptance criterion:** tab through every control with `forced-colors: active` emulated
 in DevTools Rendering — a ring is visible on all of them. (This checks the ring only; that
-each control *works* is `qa-acceptance` § The eight row classes.)
+each control *works* is `quality` references/COVERAGE-LEDGER.md § The eight row classes.)
 
 - **DO:** make `outline` + `outline-offset` the baseline focus indicator (rounded outlines
   are supported everywhere in the current support matrix); keep `box-shadow`/`ring` as a

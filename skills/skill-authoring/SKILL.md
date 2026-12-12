@@ -3,7 +3,7 @@ name: skill-authoring
 description: >-
   Use when creating or editing a skill, rule, agent prompt or AGENTS.md, or when a
   skill's description fails to fire: triggers first, legible steps, small context
-  load. Task brief wording is prompt-craft.
+  load. Task brief wording is dispatch-brief.
 ---
 
 # Skill Authoring
@@ -26,7 +26,7 @@ Pointer rules:
 - **Front-load the trigger** — a description opens "Use when …" with the concrete symptoms and situations that should fire it. It is the only text scanned to decide whether the skill opens.
 - **One trigger per branch** — synonyms for the same case are one branch written twice; collapse them.
 - **No procedure in the description** — an agent acts on a workflow summary and skips the body. Don't repeat the skill name either.
-- **Close on the anti-trigger** — name the neighbouring case and its skill ("Reading the vault is vault-recall"), so two skills never claim one phrase.
+- **Close on the anti-trigger** — name the neighbouring case and its skill ("Whether a change may merge is merge-review"), so two skills never claim one phrase.
 - **Third person, 300 characters at most** (`skill-ceilings.test.mjs`).
 
 **Match force to the failure.** `MUST` and `ALWAYS` are for a rule the agent knows and rationalises past under pressure. A wrong shape or a missed step is fixed by a worked example or a checklist. An "unless it matters" clause on a working rule hands the agent its excuse; leave it off.
@@ -153,8 +153,7 @@ One commit per lesson, source first:
 
 | Skill | Owns |
 | --- | --- |
-| `prompt-craft` | Wording inside **task briefs** for doers |
-| `dispatch-brief` | Brief **structure** |
+| `dispatch-brief` | A task brief's structure and wording |
 | `agent-ops` | The eval gate and the rule budget |
 | `grilling` | Experience interview primitive — don't restate here |
 | `vault-write` | Where artifacts land in the vault |

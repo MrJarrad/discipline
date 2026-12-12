@@ -1,9 +1,10 @@
 ---
 name: dispatch-brief
 description: >-
-  Use before writing any Agent, subagent or thread brief: point at the contract,
-  keep it scoped, name the job, model, skills and evidence. Who does it is
-  routing; which model is model-routing.
+  Use before writing any Agent, subagent or thread brief, or reviewing the words
+  of a task prompt or handoff: point at the contract, keep it scoped, name the
+  job, model, skills and evidence, then word it at the right altitude. Who does
+  it is routing; which model is model-routing.
 ---
 
 # Dispatch Brief
@@ -14,10 +15,18 @@ description: >-
 
 **The brief carries the operator's words, never the thread's guesses**: the operator's
 words and images are the contract, quoted verbatim; no invented numbers; outcomes and
-their measurement, never a look or feel mechanism (`prompt-craft`); a confirmed read-back (`grilling`) is quoted in the
+their measurement, never a look or feel mechanism (§ Wording); a confirmed read-back (`grilling`) is quoted in the
 brief for any visual note; the thread's own additions are prefixed "thread:".
 
 Doer-blind facts: [BRIEF-CRAFT.md](references/BRIEF-CRAFT.md).
+
+## Wording
+
+**Altitude first, then specificity**: an execution brief is narrow on interfaces, constraints and
+acceptance and silent on implementation; a strategy brief (an operator's new idea included) is
+wide and never pre-decides the answer. A named candidate is one hypothesis among others. Look and
+feel are outcomes measured at his framing; a structural mechanism is always named. Rules and
+templates: [WORDING.md](references/WORDING.md).
 
 ## Interrogate the brief
 
@@ -59,7 +68,7 @@ The doer loads **`handoff-to-code`** under a Source contract.
 
 **One contract unit per build or design job, always** (plans and reviews: row 8) — one export `COMPONENT_SET`, one captured page, one
 component. A brief covering more than one is malformed at any model; the thread slices, one
-job each. Done-when names the **coverage ledger** (`qa-acceptance`)
+job each. Done-when names the **coverage ledger** (`quality`)
 ([ACCURACY.md](references/ACCURACY.md)).
 
 ## Locked decisions
@@ -84,7 +93,7 @@ kinds only, quote plus its source, banned mechanism content, gate-enforced:
 - **Goal** — what exists when done.
 - **Context** — contract pointer, repo/branch/cwd, primer.
 - **Constraints** — rulings quoted, gates, a `Skills:` line, push policy; a line-start **`Worktree: <absolute path>`** (job kind + sha; the gate reads it), **gate timeout** (suite length, foreground), **`Rung:`** (`routing` § Rung ladder) with done-when in its terms, **`Size:`** (`line | open | component | system`, `doer-rules.md` § Size class). Geometry/pipeline briefs state their **invariants**. **A look value binds every consumer to one token** — list consumers ([VALUE-CONSUMERS.md](references/VALUE-CONSUMERS.md)). A **measurement-named AC** (ratio, ΔE, CV) checks at the operator's crop first. A gate brief names **the contract path read at run time**; a pinning gate converts now. **Every brief above `line` carries the fixed House rules block** — [HOUSE-RULES.md](references/HOUSE-RULES.md), copied whole.
-- **Done-when** — the contract's verification; for UI, motion or prototype work **the preview built, published, opening hydrated, no error, link sent** to a page showing the change (`link-first-look-rounds`; `present-for-review` § Link checks); the operator is the cheapest visual gate. Built-region after-yes proof is **pixel proof at the operator's framing** — computed-style reads are not proof ([ACCURACY.md](references/ACCURACY.md)). **The read-back precedes the build**: above line, the doer's first return is `## Read-back` and it stops for `next: parent (go?)` before any edit — never on `line`, gate-warned; the thread's reply is one line (`doer-rules.md` § You are the doer; `spend-levers` rules 1, 3, 2026-09-22). Evidence is the ledger plus gate tails only, narrative to the progress file (`spend-levers` rule 2). **The read-back states which object a dimension sizes** — a bare number ("48 or 64px wide") is read back against the thing it measures (board, canvas, instance) before dispatch. **The brief restates the visible behaviour as a pixel check, not just the mechanism**, and states any thread trade against the look in the read-back, before the build (`hoverboard-loader-curve-lessons-2026-09-28` items 3–4). **Verification inside a job is one deterministic repro plus three reps**; a heavier sweep is its own job. **A UI job's done-when names a driven row per control type** ([ACCURACY.md](references/ACCURACY.md)). **A media-touching job's done-when names the `media-load-probe.mjs` count** (deployed build, phone viewport, CPU+network throttle, Chromium+WebKit) at 0 — `media-loading`.
+- **Done-when** — the contract's verification; for UI, motion or prototype work **the preview built, published, opening hydrated, no error, link sent** to a page showing the change (`link-first-look-rounds`; `present-for-review` § Link checks); the operator is the cheapest visual gate. Built-region after-yes proof is **pixel proof at the operator's framing** — computed-style reads are not proof ([ACCURACY.md](references/ACCURACY.md)). **The read-back precedes the build**: above line, the doer's first return is `## Read-back` and it stops for `next: parent (go?)` before any edit — never on `line`, gate-warned; the thread's reply is one line (`doer-rules.md` § You are the doer; `spend-levers` rules 1, 3, 2026-09-22). Evidence is the ledger plus gate tails only, narrative to the progress file (`spend-levers` rule 2). Read-back and verification sizing: [ACCURACY.md](references/ACCURACY.md) § Read-back and verification. **A UI job's done-when names a driven row per control type** ([ACCURACY.md](references/ACCURACY.md)). **A media-touching job's done-when names the `media-load-probe.mjs` count** (deployed build, phone viewport, CPU+network throttle, Chromium+WebKit) at 0 — `media-loading`.
 - **`## Interrogated`** — result, or "inline, clear".
 - **`## Progress`** — the progress-file path, above line (`doer-rules.md` § You are the
   doer). Default `<job evidence dir>/progress.md` in the vault; name it explicitly when the
@@ -125,7 +134,7 @@ Every continuation or slice brief carries `## State (untrusted draft; verify)`: 
 [ ] Done-when in contract terms
 [ ] Push policy
 [ ] Every number sourced or knobbed
-[ ] No look/feel mechanism prescribed; structural mechanism named (`prompt-craft`)
+[ ] Altitude chosen; no look/feel mechanism prescribed; structural mechanism named (§ Wording)
 [ ] Thread additions marked "thread:"
 [ ] One contract unit per build or design job
 [ ] Pixel proof named after the yes

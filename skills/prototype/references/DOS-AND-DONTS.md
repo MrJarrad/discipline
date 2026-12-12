@@ -23,7 +23,7 @@
 | Wire a **real database** unless persistence *is* the question | Noise |
 | **Generalise** for future features | One question only |
 | **Ship** the prototype UI bar to production | Gate on the environment, e.g. `NODE_ENV` |
-| Use a prototype when **`shape-stress`'s interview mode** (conversation) suffices | Conversation vs runnable — pick the cheaper tool |
+| Use a prototype when **`grilling`** (conversation) suffices | Conversation vs runnable — pick the cheaper tool |
 | Leave a prototype **rotting** without a verdict | Confuses the next reader |
 
 ---
@@ -42,6 +42,6 @@
 
 ## Examples
 
-**Good:** "Does the refund state machine handle partial refunds?" → terminal prototype → verdict filed with `vault-write` → deleted → handed to `shape-stress`.
+**Good:** "Does the refund state machine handle partial refunds?" → terminal prototype → verdict filed with `vault-write` → deleted → handed to `shape`.
 
 **Bad:** Full settings-page rewrite with tests "because we might need it later."

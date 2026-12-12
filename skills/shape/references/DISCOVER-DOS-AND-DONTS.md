@@ -1,4 +1,4 @@
-# Do's and Don'ts — discover-scope
+# Do's and Don'ts — shape, stage 1 (discover)
 
 ---
 
@@ -13,7 +13,7 @@
 | Tag every fact: **Confirmed / Assumed / Open** | Keeps the scope's confidence level honest |
 | Log **Contradictions** until resolved | No silent rewrites of what someone actually confirmed |
 | File uncommitted options as **idea rows** (`row-add.mjs`) cited in the Ideas backlog table | Separates exploration from commitment; the board shows them |
-| Hand off to `shape-stress` once shaping readiness is green | Right tool at the right time — this skill explores, that one converges |
+| Move to stage 2 once shaping readiness is green | Discovery explores, shaping converges |
 
 ---
 
@@ -21,7 +21,7 @@
 
 | Don't | Why |
 |-------|-----|
-| Write a **shaped plan** or start converging sections in this skill | That's `shape-stress` — this skill only produces the SCOPE it consumes |
+| Write a **shaped plan** or start converging sections during discovery | That's stage 2 — discovery only produces the SCOPE it consumes |
 | **Interview** with a long list of upfront questions | Overwhelming, and not how real discovery works |
 | Treat research **findings or ideas** as confirmed goals | The user owns commitment, not the research step |
 | **Silently overwrite** a confirmed fact | Breaks trust in the scope doc |
@@ -43,8 +43,8 @@ problem or the primary user).
 ### When the user says "just build it" / "skip ahead, we already know what we want"
 
 **Do:** Check whether it's genuinely already scoped — problem, goals, and
-constraints stated plainly with no open questions. If so, this skill doesn't need
-to run a full discovery loop; say so and move on (to `shape-stress` or straight to
+constraints stated plainly with no open questions. If so, the stage doesn't need
+to run a full discovery loop; say so and move on (to stage 2 or straight to
 build, per the ask). If gaps exist, name them in one line and offer a fast
 one-cycle discovery rather than a long interview.
 
@@ -54,7 +54,7 @@ scoped, and don't quietly skip validation on a request that only looks scoped.
 ### When the user says "write the plan / start building now"
 
 **Do:** Run the shaping readiness checklist. If it's green, hand off to
-`shape-stress`. If gaps remain, list them plainly and offer to close them or
+stage 2. If gaps remain, list them plainly and offer to close them or
 proceed with the gaps named.
 
 **Don't:** Refuse to move on when scope is genuinely ready, and don't silently
@@ -116,7 +116,7 @@ Shaping readiness
 [ ] Open questions deferred or answered
 [ ] No unresolved contradictions
 
-Ready for shape-stress once open questions are deferred with an owner or answered.
+Ready for stage 2 once open questions are deferred with an owner or answered.
 ```
 
 **What makes this good:** every fact is tagged; non-goals are explicit; the idea
@@ -146,5 +146,5 @@ Next question: who is the primary user - admin or end customer?
 
 ```
 Here's a full shaped plan with 12 features we'll build.
--> Wrong skill (that's shape-stress) and no gather/validate loop happened first.
+-> Wrong stage (that's stage 2) and no gather/validate loop happened first.
 ```

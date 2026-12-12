@@ -1,31 +1,8 @@
----
-name: discover-scope
-description: >-
-  Use for a new concept, "I'd like to explore", "I'm reconsidering a few things",
-  client or product discovery, or requirements still forming: gather, research,
-  validate into a living SCOPE doc. A settled idea is shape-stress.
----
+# Discover — the discovery cycle in full
 
-# Discover Scope
-
-Build a **scope**, iteratively — not a shaped plan, not code. Each cycle: gather →
-research (readonly) → validate → update the living SCOPE doc. This is the
-**Discover** phase of `quality`'s craft loop (Discover -> Shape -> Build ->
-Review): understand the problem and study what's real before anything gets
-proposed or built.
-
-Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this
-skill — quick-reference tables, branch-specific guidance, and a worked example.
-
-## Where this sits
-
-`discover-scope` owns exploring and validating the *problem* — turning a raw ask
-into a SCOPE doc that's honest about what's known, assumed, and still open.
-`shape-stress` (a sibling skill) owns *converging* a shape from context that's
-already gathered — six sections, stressed until a finished checklist is green.
-**Boundary: `discover-scope` feeds `shape-stress` — discovery produces the
-validated SCOPE that shaping then converges into a finished, buildable plan.**
-Don't shape inside this skill; don't restart discovery inside `shape-stress`.
+Part of [`shape`](../SKILL.md), stage 1. The body holds the stage's summary and exit bar;
+this file holds each step's detail. Worked example and branches:
+[DISCOVER-DOS-AND-DONTS.md](DISCOVER-DOS-AND-DONTS.md).
 
 ## The discovery cycle
 
@@ -130,28 +107,6 @@ ID. Only the user's explicit commitment moves something into Goals.
 
 - **More to learn** -> ask the single highest-leverage open question; loop again.
 - **User says it's ready to shape/build** -> run the shaping readiness checklist;
-  if gaps remain, name them plainly; if it's clear, hand off to `shape-stress`.
+  if gaps remain, name them plainly; if it's clear, move to stage 2 (shape).
 
-## Shaping readiness (exit bar)
-
-Scope is ready to hand to `shape-stress` when:
-
-- [ ] Problem statement is **Confirmed** (one paragraph)
-- [ ] At least one **Goal** is confirmed; **Non-goals** are explicit
-- [ ] No unresolved **Contradictions**
-- [ ] **Open questions** are either answered or explicitly deferred with an owner
-- [ ] Real constraints are captured (timeline, budget, compliance, technical —
-      whatever applies)
-
-Thin context is not a reason to stop early — tag more as Assumption and keep
-looping. It's also not a reason to stall: if the user wants to shape early with
-known gaps, name the gaps and let them decide.
-
-## Living vs. done
-
-A SCOPE doc is "living" for as long as discovery is active — it should be edited
-in place, cycle over cycle, with deltas surfaced each time, never silently
-rewritten. It's "done" (for this phase) only once the shaping readiness checklist
-is fully green *and* the user has signed off — at that point it hands off to
-`shape-stress` and stops changing under this skill. If new facts surface after
-handoff, that's a new discovery cycle, not a shaping edit.
+The exit bar (shaping readiness) and living vs done: [`shape`](../SKILL.md) § Stage 1.

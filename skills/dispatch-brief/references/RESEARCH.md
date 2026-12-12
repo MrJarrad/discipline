@@ -1,4 +1,4 @@
-# Research grounding — prompt-craft
+# Research grounding — dispatch-brief wording
 
 This skill is grounded in a deep-research pass (2026-07-04, gpt-5.2, grounded/cited) cross-read against the primary sources below. It is **not** written from intuition. Load-bearing claims and their sources:
 

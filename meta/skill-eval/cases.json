@@ -85,13 +85,13 @@
       "samples": 3
     },
     {
-      "id": "trigger-discover-scope",
+      "id": "trigger-shape-discover",
       "type": "trigger",
       "prompt": "I'd like to explore a new concept: a client portal for a ceramics studio. Requirements are still forming and I expect a lot of changes. Help me gather what we know and grow it into a validated scope.",
-      "provenance": "skills/discover-scope/SKILL.md description",
+      "provenance": "skills/shape/SKILL.md description (stage 1)",
       "maxTurns": 12,
       "expectSkills": [
-        "discover-scope"
+        "shape"
       ],
       "forbidSkills": [],
       "samples": 3
@@ -152,7 +152,7 @@
       "forbidSkills": [
         "routing",
         "research-synthesis",
-        "design-system"
+        "design-craft"
       ],
       "expectSkills": [],
       "samples": 3
@@ -276,15 +276,15 @@
       "samples": 3
     },
     {
-      "id": "s8-fence-recall-not-write",
-      "type": "fence",
+      "id": "trigger-vault-recall",
+      "type": "trigger",
       "prompt": "What did we decide last month about the dark theme? Check the vault notes.",
-      "provenance": "DISC-351 step 8: vault-write and vault-recall fence each other in their descriptions",
+      "provenance": "skills/vault-write/SKILL.md description: reading the vault before deriving (vault-recall merged in, 12 Dec 2026)",
       "maxTurns": 12,
-      "expectSkills": [],
-      "forbidSkills": [
+      "expectSkills": [
         "vault-write"
       ],
+      "forbidSkills": [],
       "samples": 3
     },
     {
@@ -484,6 +484,55 @@
       ],
       "forbidSkills": [],
       "samples": 9
+    },
+    {
+      "id": "disc490-trigger-acceptance-close",
+      "type": "trigger",
+      "prompt": "The checkout increment is built. Walk every acceptance criterion with evidence and tell me whether issue CK-12 can be closed.",
+      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): acceptance gate now in quality",
+      "maxTurns": 12,
+      "expectSkills": [
+        "quality"
+      ],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "disc490-trigger-prompt-wording",
+      "type": "trigger",
+      "prompt": "Review the wording of this task prompt before I hand it to another agent: 'Look at the nav and make it better, check everything.'",
+      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): prompt wording now in dispatch-brief",
+      "maxTurns": 12,
+      "expectSkills": [
+        "dispatch-brief"
+      ],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "disc490-trigger-ds-conformance",
+      "type": "trigger",
+      "prompt": "Check that the colours, spacing and radii in src/components/gallery.tsx conform to @jhd/design-system tokens and list any raw values.",
+      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): JHD web conformance now in design-craft",
+      "maxTurns": 12,
+      "expectSkills": [
+        "design-craft"
+      ],
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site"
+    },
+    {
+      "id": "disc490-trigger-plan-ready",
+      "type": "trigger",
+      "prompt": "Is the plan ready? Stress-test this proposal for the booking feature: outcomes, acceptance criteria and what is out of scope are only half written.",
+      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): stage 2 of the merged skill (was shape-stress)",
+      "maxTurns": 12,
+      "expectSkills": [
+        "shape"
+      ],
+      "forbidSkills": [],
+      "samples": 3
     }
   ]
 }

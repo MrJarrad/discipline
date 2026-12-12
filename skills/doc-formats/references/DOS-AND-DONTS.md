@@ -13,7 +13,7 @@ Read [REGISTRY.md](REGISTRY.md) and [NAMING.md](NAMING.md) first.
 | Check the **registry** for who already owns an artifact before templating it | Avoids duplicate/drifting docs |
 | Use **REGISTRY.md** to pick the right template | Right artifact, right shape |
 | Defer **content rules** to the owning skill | Separation of structure vs process |
-| Tag facts **[confirmed] / [assumed] / [open]** in SCOPE docs | Matches `discover-scope`'s own vocabulary |
+| Tag facts **[confirmed] / [assumed] / [open]** in SCOPE docs | Matches `shape`'s own vocabulary |
 | Write the **token and the rule, first, at the altitude it applies** | `state-the-rule` — anything past the rule is over-explain |
 
 ---
@@ -23,7 +23,7 @@ Read [REGISTRY.md](REGISTRY.md) and [NAMING.md](NAMING.md) first.
 | Don't | Why |
 |-------|-----|
 | Invent new section names | Breaks diffing across threads |
-| Template an artifact **`shape-stress`, `define-terms`, or `prototype` already owns** | Creates two sources of truth for the same content |
+| Template an artifact **`shape`, `define-terms`, or `prototype` already owns** | Creates two sources of truth for the same content |
 | Create a markdown template for a **task/issue** | Tasks live in dispatch briefs (`issue-triage`); a markdown stand-in drifts out of sync |
 | Put file paths in the body **outside a dedicated pointers section** | Goes stale fast |
 | Edit templates from **calling skills** | Single source of truth lives here |
@@ -35,7 +35,7 @@ Read [REGISTRY.md](REGISTRY.md) and [NAMING.md](NAMING.md) first.
 
 ### Writing a SCOPE doc
 
-**Do:** Read `SCOPE.template.md`, follow `discover-scope`'s gather/research/validate content rules, file it
+**Do:** Read `SCOPE.template.md`, follow `shape`'s gather/research/validate content rules, file it
 in the vault at `projects/<name>/artifacts/<slug>-scope.md`.
 
 ### Documenting how a product works

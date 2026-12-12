@@ -38,7 +38,7 @@ export is **guidance, not a spec** — following it is not required and departin
 not a deviation (operator ruling 2026-09-16: per-instance heading annotation is "a huge
 amount of design tech debt").
 
-**One implementation per component:** `design-system` owns the rule; a second file re-rendering the same design is a defect.
+**One implementation per component:** `design-craft` owns the rule; a second file re-rendering the same design is a defect.
 
 The full element-by-element table, the Tailwind class-discipline rules, and the **Exceed
 tier** (what "beyond this skill's own floor" means and when it applies) are in

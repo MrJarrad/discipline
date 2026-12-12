@@ -23,7 +23,7 @@ names**.
   It's a naming-review check on every new token — see [theming.md](theming.md).
 
 (The house starter collapses primitives into the semantic layer, so most names
-you touch are role names — see the tiers note in [SKILL.md](../SKILL.md).)
+you touch are role names — see the tiers note in [SKILL.md](JHD-WEB.md).)
 
 ### The compositional structure
 

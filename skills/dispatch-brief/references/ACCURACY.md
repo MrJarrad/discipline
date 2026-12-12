@@ -10,7 +10,7 @@ this task and outcome was sloppy."* The model is not the lever — brief shape a
 A contract unit is one export `COMPONENT_SET`, one captured page, one component, one motion
 source. A whole-surface brief is not an `opus` job; it is a slicing failure. The thread slices
 and dispatches one job per unit, each with its own ids, its own lock rows and its own coverage
-ledger (`qa-acceptance` § The coverage ledger).
+ledger (`quality` § The coverage ledger).
 
 **The layout-example pair travels with the job as context, not as a second unit.** Examples
 of the job's component live in their own export pair; the brief names it beside the
@@ -34,7 +34,7 @@ Applying a ruling to a new element is a look call: it goes to the operator as a 
 ## Driven rows for interactive UI
 
 An interactive-UI job's done-when names **one driven row per control type it ships** — real mouse
-and keyboard input against the running build, asserting open/pick/apply (`qa-acceptance` § The
+and keyboard input against the running build, asserting open/pick/apply (`quality` references/COVERAGE-LEDGER.md § The
 eight row classes). Screenshots and pixel diffs prove look, not function
 (`ui-controls-never-clicked-2026-10-05`).
 
@@ -50,3 +50,11 @@ computed-style checks three rounds running. Inside a blend, filter or clip group
 This proof runs after the operator's yes and never gates the link (`doer-rules.md` § Fixed evidence return).
 
 Figma-contract reviewer: a thread or subagent with the Figma tools only; check its tool list first. A reviewer without them has no Figma tools and no ToolSearch, returns "contract unverified", and the pass is redone (s75, pf #580: two rounds).
+
+## Read-back and verification
+
+- **The read-back states which object a dimension sizes** — a bare number ("48 or 64px wide") is read back against the thing it measures (board, canvas, instance) before dispatch.
+
+- **The brief restates the visible behaviour as a pixel check, not just the mechanism**, and states any thread trade against the look in the read-back, before the build (`hoverboard-loader-curve-lessons-2026-09-28` items 3–4).
+
+- **Verification inside a job is one deterministic repro plus three reps**; a heavier sweep is its own job.

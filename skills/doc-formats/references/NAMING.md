@@ -23,8 +23,8 @@ structure and naming; each artifact's owning skill (see `REGISTRY.md`) owns cont
 
 | Artifact | Path | Owner |
 | -------- | ---- | ----- |
-| Scope | `projects/<name>/artifacts/<slug>-scope.md` | `discover-scope` (template: `doc-formats`) |
-| Shape | `projects/<name>/artifacts/<slug>-shape.md` | `shape-stress` |
+| Scope | `projects/<name>/artifacts/<slug>-scope.md` | `shape` stage 1 (template: `doc-formats`) |
+| Shape | `projects/<name>/artifacts/<slug>-shape.md` | `shape` stage 2 |
 | Decision | `projects/<name>/decisions/` | `define-terms`, `vault-write` |
 
 Not templated as markdown at all: **issues/tasks** — see `REGISTRY.md`.
@@ -66,7 +66,7 @@ last_updated: YYYY-MM-DD
 | Avoid | Use instead |
 | ----- | ----------- |
 | `type: scope` | `artifact: scope` |
-| `project:` alone | `slug:` (matches `discover-scope`'s and `shape-stress`'s own vocabulary) |
+| `project:` alone | `slug:` (matches `shape`'s own vocabulary) |
 | `updated:` | `last_updated:` |
 
 ### Headings (H1)
@@ -74,4 +74,4 @@ last_updated: YYYY-MM-DD
 Pattern: `# {Artifact label} — {title}`
 
 Examples: `# Scope — Inventory sync`, `# Wave 6 — Memory + capture` (shape doc's own convention, owned by
-`shape-stress`).
+`shape`).

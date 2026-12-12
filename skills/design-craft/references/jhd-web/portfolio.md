@@ -52,7 +52,7 @@ path.
 
 ## Motion
 
-Tailwind `tw-animate-css` + CSS transitions — see [`motion`](../../motion/SKILL.md).
+Tailwind `tw-animate-css` + CSS transitions — see [`motion`](../../../motion/SKILL.md).
 Portfolio often inlines durations; promote to motion tokens when patterns repeat.
 
 ## Design docs
