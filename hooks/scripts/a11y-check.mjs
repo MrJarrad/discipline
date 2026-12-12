@@ -97,7 +97,7 @@ export async function check(target, { widths = [320, 1440], chromium, axe = axeS
       else if (!walk.finished && !walk.trapped) unmeasured.push(`${width}px: the Tab walk stopped after ${walk.stops.length} stops without coming back round, so keyboard reach, focus shown and focus hidden are partly measured`);
       if (walk.opaque) unmeasured.push(`${width}px: ${walk.opaque} Tab press(es) landed where the check cannot read (a frame the browser will not let the page into, or an element it would not describe); check those by hand`);
       if (width < LIMITS.reflow && c.overflow > 1) add("1.4.10", "reflow", width, `the page scrolls sideways by ${c.overflow}px at ${width}px`);
-      if (walk.trapped) add("2.1.2", "keyboard", width, `focus stops moving at ${walk.stops.at(-1).name}`);
+      if (walk.trapped) add("2.1.2", "keyboard", width, `focus cannot leave by Tab or Escape: it stays at or circles back from ${walk.stops.at(-1).name}`);
       if (walk.finished && !walk.trapped && c.unreached.length) add("2.1.1", "keyboard", width, `${c.unreached.length} visible control(s) never reached with Tab: ${c.unreached.slice(0, 5).join(", ")}`);
       const bare = [...new Set(walk.stops.filter((s) => !s.shown).map((s) => s.name))];
       if (bare.length) add("2.4.7", "keyboard", width, `${bare.length} stop(s) show no focus indicator: ${bare.slice(0, 5).join(", ")}`);

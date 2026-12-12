@@ -181,3 +181,18 @@ test("a page with no controls has nothing to reach: the keyboard criteria pass, 
   const r = await run(`${BASE}<body><main><h1>A</h1><p>Text only.</p></main></body>`, [1440]);
   assert.equal(r.criteria["2.1.1"], "pass", JSON.stringify(r.unmeasured));
 });
+
+test("a dialog that holds focus among its own controls is not a trap, even without aria-modal", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Behind</button><div role="dialog" aria-label="Consent"><button>M1</button><button id="m2">M2</button></div></main><script>m2.addEventListener("keydown",e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();document.querySelector("[role=dialog] button").focus()}})</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+});
+
+test("a loop that Escape lets focus out of is not a trap", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button id="a">One</button><button id="b">Two</button><button>After</button></main><script>let held=true;b.addEventListener("keydown",e=>{if(e.key==="Escape")held=false;if(held&&e.key==="Tab"&&!e.shiftKey){e.preventDefault();a.focus()}});a.addEventListener("keydown",e=>{if(e.key==="Escape"){held=false;b.focus()}})</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+});
+
+test("a frame that fails to load, placed last, does not stop the walk coming round", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><iframe title="Broken" src="file:///nonexistent/inner.html"></iframe></main></body>`, [1440]);
+  assert.ok(!r.unmeasured.some((u) => /without coming back round/.test(u)), JSON.stringify(r.unmeasured));
+});

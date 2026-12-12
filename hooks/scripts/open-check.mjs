@@ -154,6 +154,16 @@ async function focusedNode(cdp) {
   return "opaque";
 }
 
+/* Escape is the standard way out of a widget that holds focus: press it, then Tab, and see whether
+   focus leaves the stops it was circling. */
+async function escapes(page, cdp, cycle) {
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  let f;
+  try { f = await focusedNode(cdp); } catch { return true; } // the page changed: focus is no longer held
+  return f === "out" || f === "opaque" || !cycle.includes(f.key);
+}
+
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
    unfocused look, then presses Tab until focus comes back round to the first stop, stays on the same
    element (a trap), or the limit is reached. Each stop is the element the browser says has focus, so
@@ -161,7 +171,7 @@ async function focusedNode(cdp) {
    on the page itself (past the last control, or because the focused element was removed) is not yet
    the end: one more press must bring it back to the first stop, or the walk goes on from where it
    lands. Presses inside a frame the page cannot read are counted in `opaque`, never a trap. A loop over
-   part of the page that never leaves it is a trap too, unless an open modal dialog holds it. A page that
+   part of the page that never leaves it is a trap too, unless a dialog holds it or Escape lets focus out. A page that
    navigates or reloads while focus moves ends the walk with `navigated` (if Tab alone caused it, that
    fails WCAG 3.2.1 On Focus). Returns { focusable, stops, trapped, finished, opaque, navigated }. */
 export async function tabWalk(page, limit) {
@@ -184,21 +194,22 @@ export async function tabWalk(page, limit) {
       let f;
       try { f = await focusedNode(cdp); } catch { f = null; }
       if (navigated) break;
-      if (!f) { opaque++; lastKey = null; continue; } // the focused element could not be read
-      if (f === "opaque") { opaque++; lastKey = null; continue; }
+      if (!f) { opaque++; if (lastKey !== "out") lastKey = null; continue; } // the focused element could not be read
+      if (f === "opaque") { opaque++; if (lastKey !== "out") lastKey = null; continue; } // an unreadable frame between two landings on the page still counts as leaving it
       if (f === "out") {
         if (lastKey === "out") { finished = stops.length > 0 || focusable === 0; break; } // out twice running: round the whole page, or a page with nothing to reach
         lastKey = "out"; outs++;
         continue;
       }
-      if (f.key === lastKey) { trapped = true; break; }
+      if (f.key === lastKey) { trapped = !(await escapes(page, cdp, [f.key])); break; }
       if (stops.some((s) => s.key === f.key)) {
         // Back on a stop already walked. Round the whole page passes through the page itself (past the
-        // last control) first; a cycle that never left is a trap, unless an open modal dialog holds it
-        // (a correct cycle: the walk is then unfinished, never round the whole page).
+        // last control) first; a cycle that never left is a trap (WCAG 2.1.2), unless a dialog holds it
+        // (its own controls close it) or Escape lets focus out. Either way it is never round the whole page.
         if (outs) { finished = f.key === stops[0].key; break; }
-        const { result: m } = await cdp.send("Runtime.callFunctionOn", { objectId: f.objectId, functionDeclaration: "function () { return !!this.closest?.('dialog:modal, [aria-modal=true]'); }", returnByValue: true });
-        if (!m?.value) trapped = true;
+        const { result: m } = await cdp.send("Runtime.callFunctionOn", { objectId: f.objectId, functionDeclaration: "function () { return !!this.closest?.('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]'); }", returnByValue: true });
+        const cycle = stops.slice(stops.findIndex((s) => s.key === f.key)).map((s) => s.key);
+        if (!m?.value) trapped = !(await escapes(page, cdp, cycle));
         break;
       }
       lastKey = f.key;
