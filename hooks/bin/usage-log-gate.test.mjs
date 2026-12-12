@@ -372,3 +372,14 @@ test("each call is judged against the latest list logged before it", () => {
   const removed = usageFacts(path, { hooksJson, hookLog: [{ ...first, registered: all }, { ...second, registered: all.filter((h) => h.name !== "commit-gate") }, ...log] });
   assert.equal(removed.hooks["commit-gate"].missed, 2, "t2 and t3 came before the start that dropped it, so they are due");
 });
+
+test("interrupts: a stopped turn shows on the row with who stopped it; none shows as an empty list (DISC-485)", () => {
+  const { path } = transcript();
+  assert.deepEqual(usageFacts(path, { hooksJson, hookLog: fullLog() }).interrupts, []);
+  const log = [...fullLog(), { t: "2026-12-07T08:05:00Z", hook: "interrupt-note", event: "Interrupt", tool: "", toolUseId: "", session: SESSION, phase: "start", source: "user", reason: "stop", via: "terminal" }];
+  const f = usageFacts(path, { hooksJson, hookLog: log });
+  assert.deepEqual(f.interrupts, [{ at: "2026-12-07T08:05:00Z", source: "user", reason: "stop" }]);
+  assert.equal(f.hooks["interrupt-note"].event, "Interrupt");
+  assert.equal(f.hooks["interrupt-note"].ran, 1);
+  assert.equal(f.hooks["interrupt-note"].missed, 0, "an Interrupt is never due, so it is never a miss");
+});
