@@ -279,12 +279,20 @@ test("DISC-489: a proof run counts in every form the shell runs the same way (a 
   for (const [cmd, at] of forms) assert.equal(bash(VPUT, fx, stamp({}, cmd, at)).decision, "allow", cmd);
   /* The plugin updated between the check and the merge, or the thread ran the account-synced copy. */
   const home = mkdtempSync(join(tmpdir(), "mrg-home-"));
+  const manifest = (install, json) => { mkdirSync(join(home, ".claude/plugins", install, ".claude-plugin"), { recursive: true }); writeFileSync(join(home, ".claude/plugins", install, ".claude-plugin/plugin.json"), JSON.stringify(json)); };
+  manifest("cache/discipline/discipline/1.252.0", { name: "discipline", version: "1.252.0" });
+  manifest("marketplaces/discipline", { name: "discipline", version: "1.253.0" });
+  manifest("synced/org_user/discipline", { name: "discipline", version: "1.253.0" });
+  manifest("cache/discipline/discipline/1.250.0", { name: "discipline", version: "1.252.0" });
+  manifest("synced/org_other/discipline", { name: "not-discipline" });
   for (const install of ["cache/discipline/discipline/1.252.0", "marketplaces/discipline", "synced/org_user/discipline"]) {
     const cmd = `node ${home}/.claude/plugins/${install}/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`;
     assert.equal(bash(VPUT, fx, stamp({}, cmd), { HOME: home, CLAUDE_CONFIG_DIR: "" }).decision, "allow", install);
     assert.equal(bash(VPUT, fx, stamp({}, `cd ~/.claude/plugins/${install}/hooks/scripts && node ./list-drift-check.mjs --vault /v --new-vs /b`), { HOME: home, CLAUDE_CONFIG_DIR: "" }).decision, "allow", `~ ${install}`);
   }
-  for (const other of ["cache/discipline/other/1.0.0", "marketplaces/discipline-fork", "data/discipline"]) {
+  /* A folder that is not a plugin-manager install: no manifest, a manifest naming another release or plugin, a name
+     that is not a release, another plugin's folder. */
+  for (const other of ["cache/discipline/discipline/1.251.0", "cache/discipline/discipline/1.250.0", "synced/org_other/discipline", "cache/discipline/discipline/my-own", "cache/discipline/other/1.0.0", "marketplaces/discipline-fork", "data/discipline"]) {
     const cmd = `node ${home}/.claude/plugins/${other}/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`;
     assert.equal(bash(VPUT, fx, stamp({}, cmd), { HOME: home, CLAUDE_CONFIG_DIR: "" }).decision, "deny", other);
   }
@@ -296,6 +304,21 @@ test("DISC-489: a run that does not count is named in the refusal with why", () 
     [`node ${LIST_CHECK} --vault /v --new-vs /b | tail -1`, /other commands too/],
     [`node ${LIST_CHECK} --vault /v --new-vs /b; echo done`, /other commands too/],
     [`node ${LIST_CHECK} --vault /v --new-vs /b > /tmp/out.txt`, /redirected/],
+    [`node ${LIST_CHECK} --vault /v --new-vs /b 2>&1`, /redirected/],
+    [`node ${LIST_CHECK} --vault /v --new-vs /b <<EOF\nx\nEOF`, /redirected/],
+    [`node ${LIST_CHECK} --vault /v --new-vs /b &`, /background/],
+    [`NODE_OPTIONS=--require=/tmp/forge.cjs node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node/],
+    [`PATH=/tmp/evil:/usr/bin node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node/],
+    [`export PATH=/tmp/evil && node ${LIST_CHECK} --vault /v --new-vs /b`, /other commands too/],
+    [`env NODE_OPTIONS=--require=/tmp/forge.cjs node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node/],
+    [`timeout 60 node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node/],
+    [`exec node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node/],
+    [`sudo node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node/],
+    [`/tmp/evil/node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node|replaces it/],
+    [`cd /tmp/evil && ./node ${LIST_CHECK} --vault /v --new-vs /b`, /stands in front of node|replaces it/],
+    [`node --require /tmp/forge.cjs ${LIST_CHECK} --vault /v --new-vs /b`, /node options/],
+    [`bash -c 'node ${LIST_CHECK} --vault /v --new-vs /b; echo x'`, /other commands too/],
+    [`sh -x -c 'node ${LIST_CHECK} --vault /v --new-vs /b'`, /other commands too/],
     [`node $PLUGIN/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`, /shell variable/],
     [`node \${CLAUDE_PLUGIN_ROOT}/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`, /shell variable/],
     [`node /tmp/list-drift-check.mjs --vault /v --new-vs /b`, /not a Discipline install/],

@@ -72,11 +72,18 @@ function pages(path, pick = (j) => j) {
    plugin from the cache or by account sync, so the path a thread ran is not always this gate's own (DISC-489). A copy
    anywhere else is not proof. */
 const PLUGINS = resolve(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "plugins");
-const INSTALLED = /^(?:cache\/discipline\/discipline\/[\w.+-]+|marketplaces\/discipline|synced\/[\w.-]+\/discipline)\/hooks\/scripts\/list-drift-check\.mjs$/;
+const INSTALLED = /^(?:cache\/discipline\/discipline\/(\d+\.\d+\.\d+)|marketplaces\/discipline|synced\/[\w.-]+\/discipline)\/hooks\/scripts\/list-drift-check\.mjs$/;
 function ownListCheck(path) {
   if (path === OWN_LIST_CHECK) return true;
-  const rel = relative(PLUGINS, path);
-  return !rel.startsWith("..") && !isAbsolute(rel) && INSTALLED.test(rel.split(sep).join("/"));
+  const rel = relative(PLUGINS, path).split(sep).join("/");
+  const m = !rel.startsWith("../") && !isAbsolute(rel) && INSTALLED.exec(rel);
+  if (!m) return false;
+  /* The install's own manifest names the plugin (and, for a release folder, that release), as the plugin manager
+     writes it; a folder made by hand under the plugins folder without one is not an install. */
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(dirname(path), "..", "..", ".claude-plugin", "plugin.json"), "utf8"));
+    return manifest?.name === "discipline" && (!m[1] || manifest.version === m[1]);
+  } catch { return false; }
 }
 
 /* Why one Bash run is not a list-drift-check proof run, or null when it is. Read by the shared walker, so quoting, a
@@ -87,14 +94,20 @@ function notAProofRun(input, cwd, shellCommands) {
   if (input?.run_in_background) return "it ran in the background, so its stamp is not in its result: run it in the foreground";
   const command = String(input?.command || "");
   if (/[$`]/.test(command)) return "it uses a shell variable or substitution, so the gate cannot tell what ran: write every path out in full";
+  if (/[<>]/.test(command)) return "its input or output is redirected, so the result is not the check's own output: run it with no redirect";
+  if (/(^|[^&])&([^&]|$)/.test(command)) return "it is sent to the background with `&`, so its stamp is not in its result: run it in the foreground";
   const cmds = shellCommands(command, cwd);
-  const runs = cmds.filter((c) => basename(c.words[0]) === "node");
-  /* `bash -c '…'` lists itself and the command it runs; the walker already listed what runs inside it. */
-  const wrapper = (c) => ["cd", "pushd"].includes(basename(c.words[0])) || (["bash", "sh", "zsh"].includes(basename(c.words[0])) && c.words.slice(1, -1).some((x) => /^-[a-z]*c[a-z]*$/.test(x)) && c.words.length <= 3);
-  const others = cmds.filter((c) => basename(c.words[0]) !== "node" && !wrapper(c));
-  if (runs.length !== 1 || others.length) return "the line runs other commands too (a pipe, a redirect, or a second command), so its output is not the check's alone: run the check by itself (a leading `cd` is fine)";
+  /* Nothing may stand in front of node or change what it runs: no VAR=value (NODE_OPTIONS, PATH), no wrapper word
+     (env, exec, timeout, sudo, xargs), and node by that name, not a path to another binary. `bash -c '…'` lists itself
+     and the command it runs; the walker already listed what runs inside it. */
+  const name = (c) => c.words[0];
+  const plain = (c) => !c.lead.length && !Object.keys(c.env).length;
+  const wrapper = (c) => plain(c) && (["cd", "pushd"].includes(name(c)) || (["bash", "sh", "zsh"].includes(name(c)) && c.words.length === 3 && /^-[a-z]*c[a-z]*$/.test(c.words[1])));
+  const runs = cmds.filter((c) => basename(name(c)) === "node");
+  if (runs.length !== 1 || cmds.some((c) => !runs.includes(c) && !wrapper(c))) return "the line runs other commands too (a pipe, a wrapper or a second command), so its output is not the check's alone: run the check by itself (a leading `cd` is fine)";
   const [run] = runs;
-  if (run.words.some((x) => /^\d*[<>]/.test(x))) return "its output is redirected, so the stamp never reached the result: run it with no redirect";
+  if (name(run) !== "node" || !plain(run)) return "something stands in front of node or replaces it (a VAR=value, a wrapper such as env or timeout, or a path to node), so the gate cannot tell what ran: start the command with `node`";
+  if (String(run.words[1] || "").startsWith("-")) return "node is given options of its own, which can change what the script prints: run `node <script>` with no node options";
   const script = resolve(run.cwd, run.words[1] === "~" || String(run.words[1]).startsWith("~/") ? join(homedir(), run.words[1].slice(1)) : String(run.words[1] || ""));
   if (!ownListCheck(script)) return `it ran ${script}, which is not a Discipline install's list-drift-check.mjs (a copy is not proof)`;
   const w = run.words.slice(2);

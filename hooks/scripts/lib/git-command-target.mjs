@@ -98,9 +98,10 @@ const LEADERS = {
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 const ASSIGN = /^([A-Za-z_]\w*)=(.*)$/s;
 
-// Every simple command a Bash command line would run, in order, as `{ words, cwd, env }`: `words` with leading
+// Every simple command a Bash command line would run, in order, as `{ words, cwd, env, lead }`: `words` with leading
 // control words, wrappers and VAR=value stripped, `cwd` where the walk has reached, `env` the variables assigned or
-// exported in the line. A command nested in `bash -c`, eval, `env -S`, a shell's stdin or `"$(…)"` is listed too.
+// exported in the line, `lead` the words stripped from its front. A command nested in `bash -c`, eval, `env -S`,
+// a shell's stdin or `"$(…)"` is listed too.
 // Quoted text is one word, so a command that only mentions another (`grep 'git commit'`) lists as itself alone.
 export function shellCommands(command, baseCwd, depth = 0, inherited = {}) {
   const out = [];
@@ -155,7 +156,7 @@ export function shellCommands(command, baseCwd, depth = 0, inherited = {}) {
         }
       }
     }
-    if (w.length) out.push({ words: w, cwd: cur, env });
+    if (w.length) out.push({ words: w, cwd: cur, env, lead: seg.words.slice(0, seg.words.length - w.length) });
     chain += " " + seg.words.join(" ") + seg.docs.map((d) => "\n" + d.body).join("");
     for (let k = 0; k < seg.close; k++) if (stack.length) cur = stack.pop();
   }
