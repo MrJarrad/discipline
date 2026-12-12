@@ -1,5 +1,5 @@
 {
-  "about": "Every Discipline skill under one type of work, named as the routing Job table's jobs, so the brief, the plugin and the Usage page share one list. A new skill joins a category here in the same PR (skill-categories.test.mjs). Gaps are types of work no skill covers yet: scope calls for Jarrad, not to be built unasked.",
+  "about": "Every Discipline skill under one type of work, named as the routing Job table's jobs, so the brief, the plugin and the Usage page share one list. A new skill joins a category here in the same PR (hooks/scripts/lib/usage-facts.test.mjs). Gaps are types of work no skill covers yet: scope calls for Jarrad, not to be built unasked.",
   "categories": [
     { "name": "Plan", "job": "plan", "skills": ["shape", "grilling", "issue-triage", "define-terms", "summarise-meeting"], "gaps": [] },
     { "name": "Research", "job": "research", "skills": ["research-synthesis", "skill-review"], "gaps": [] },

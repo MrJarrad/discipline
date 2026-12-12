@@ -53,4 +53,6 @@ test("the catalog carries the newest version's categories", () => {
   const { catalog } = sandbox.window.DP;
   const c = catalog([{ plugin: { version: "1.254.0" }, catalog: { skills: ["a"] } }, { plugin: { version: "1.255.0" }, catalog: { skills: ["a"], categories: [{ name: "Plan", skills: ["a"] }] } }]);
   assert.deepEqual(JSON.parse(JSON.stringify(c.categories.map((x) => x.name))), ["Plan"]);
+  const lost = catalog([{ plugin: { version: "1.255.0" }, at: "2026-12-12T09:00Z", catalog: { skills: ["a"], categories: [{ name: "Plan", skills: ["a"] }] } }, { plugin: { version: "1.255.0" }, at: "2026-12-12T10:00Z", catalog: { skills: ["a"] } }]);
+  assert.equal(lost.categories.length, 1, "a newest row that lost its categories does not ungroup the page");
 });

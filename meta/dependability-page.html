@@ -216,7 +216,8 @@ window.DP = (() => {
   const catalog = (threads) => {
     const withList = threads.map(norm).filter((r) => r.catalog && list(r.catalog.skills).length);
     const top = withList.sort((a, b) => byVersion(b.plugin.version, a.plugin.version) || d3.descending(a.at || a.date || '', b.at || b.date || ''))[0];
-    return top ? { version: top.plugin.version || '', skills: list(top.catalog.skills), categories: list(top.catalog.categories), hooks: list(top.catalog.hooks) } : null;
+    const grouping = withList.find((r) => list(r.catalog.categories).length);
+    return top ? { version: top.plugin.version || '', skills: list(top.catalog.skills), categories: grouping ? list(grouping.catalog.categories) : [], hooks: list(top.catalog.hooks) } : null;
   };
   /* Skill rows under the type of work each serves, in the catalog's category order (rows carry categories from 1.255.0). A skill no
      category names (a retired one an old row still shows) goes last under "Not in this version"; with no categories, one unnamed group. */
@@ -442,7 +443,7 @@ dash.draw('skill-table', (tb) => {
   const groups = DP.grouped(dpRows('skill_table'), dpRows('skill_categories'));
   const head = (g) => {
     const tr = document.createElement('tr'); tr.className = 'dp-group';
-    const th = document.createElement('th'); th.colSpan = 11;
+    const th = document.createElement('th'); th.colSpan = tb.closest('table').tHead.rows[0].cells.length;
     const used = g.rows.filter((r) => r.loaded).length;
     const name = document.createElement('span'); name.textContent = g.name;
     const n = document.createElement('span'); n.className = 'dp-mute'; n.textContent = ` · ${g.rows.length} skill${g.rows.length === 1 ? '' : 's'}, ${used} loaded`;
