@@ -56,19 +56,19 @@ function github({ owner = "MrJarrad", repo = "jhd-portfolio", n = 711, head = HE
 let n = 0;
 const scratch = mkdtempSync(join(tmpdir(), "mrg-"));
 /* Run the gate on one tool call. Returns { decision, reason, gh } (gh: the stub's directory, for its call log). */
-function gateOn(input, fixture = {}, transcript = []) {
+function gateOn(input, fixture = {}, transcript = [], env = {}) {
   const gh = stubGh(fixture);
   const transcript_path = join(scratch, `t${n++}.jsonl`);
   writeFileSync(transcript_path, transcript.map((l) => JSON.stringify(l)).join("\n") + "\n");
   const r = spawnSync(process.execPath, [gate], {
     input: typeof input === "string" ? input : JSON.stringify({ cwd: tmpdir(), transcript_path, ...input }),
-    encoding: "utf8", env: { ...process.env, PATH: `${gh}:${process.env.PATH}`, GH_REPO: "" },
+    encoding: "utf8", env: { ...process.env, PATH: `${gh}:${process.env.PATH}`, GH_REPO: "", ...env },
   });
   assert.equal(r.status, 0, r.stderr);
   const out = r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : { permissionDecision: "allow", permissionDecisionReason: "" };
   return { decision: out.permissionDecision, reason: out.permissionDecisionReason, gh };
 }
-const bash = (command, fixture, transcript) => gateOn({ tool_name: "Bash", tool_input: { command } }, fixture, transcript);
+const bash = (command, fixture, transcript, env) => gateOn({ tool_name: "Bash", tool_input: { command } }, fixture, transcript, env);
 const PUT = (repo = "jhd-portfolio", num = 711, sha = HEAD) => `gh api -X PUT repos/MrJarrad/${repo}/pulls/${num}/merge -f merge_method=squash -f sha=${sha}`;
 
 /* ---- every command form: refused without the verdict, allowed with it ---- */
@@ -213,10 +213,10 @@ const VAULT = { repo: "jhd-vault", n: 10 };
 const VPUT = PUT("jhd-vault", 10);
 const LIST_CHECK = join(dirname(gate), "..", "scripts", "list-drift-check.mjs");
 const ORIGIN = "https://github.com/MrJarrad/jhd-vault";
-const use = (name, id, input) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name, input }] } });
+const use = (name, id, input, cwd) => ({ type: "assistant", ...(cwd ? { cwd } : {}), message: { role: "assistant", content: [{ type: "tool_use", id, name, input }] } });
 const res = (id, text) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "text", text }] }] } });
-const stamp = (over = {}, cmd = `node ${LIST_CHECK} --vault /home/user/wt/vault-pr --new-vs /home/user/wt/vault-main`) => [
-  use("Bash", "d", { command: cmd }),
+const stamp = (over = {}, cmd = `node ${LIST_CHECK} --vault /home/user/wt/vault-pr --new-vs /home/user/wt/vault-main`, { cwd, background } = {}) => [
+  use("Bash", "d", { command: cmd, ...(background ? { run_in_background: true } : {}) }, cwd),
   res("d", `list-drift-check: 0 failing finding(s) added over base.\n` + JSON.stringify({ listDriftCheck: { head: HEAD, base: "b".repeat(40), added: 0, clean: true, origin: ORIGIN, ...over } })),
 ];
 const RECORDS = ["projects/p/handovers/h.md", "projects/p/p-queue.md", "references/r.md"];
@@ -265,6 +265,55 @@ test("a drift stamp that does not clear is refused (other head, findings added, 
     assert.equal(r.decision, "deny", String(base));
     assert.match(r.reason, /compared the PR with itself/);
   }
+});
+
+test("DISC-489: a proof run counts in every form the shell runs the same way (a leading cd, quotes, a relative or ~ path, another installed release)", () => {
+  const fx = github({ ...VAULT, files: RECORDS });
+  const forms = [
+    [`cd /home/user/wt/vault-pr && node ${LIST_CHECK} --vault . --new-vs ../vault-main`],
+    [`node "${LIST_CHECK}" --vault "/home/user/wt/vault pr" --new-vs '/home/user/wt/vault-main'`],
+    [`node ./list-drift-check.mjs --vault /v --new-vs /b`, { cwd: dirname(LIST_CHECK) }],
+    [`cd ${dirname(LIST_CHECK)} && node list-drift-check.mjs --new-vs /b --vault /v --repo /r`],
+    [`bash -c 'node ${LIST_CHECK} --vault /v --new-vs /b'`],
+  ];
+  for (const [cmd, at] of forms) assert.equal(bash(VPUT, fx, stamp({}, cmd, at)).decision, "allow", cmd);
+  /* The plugin updated between the check and the merge, or the thread ran the account-synced copy. */
+  const home = mkdtempSync(join(tmpdir(), "mrg-home-"));
+  for (const install of ["cache/discipline/discipline/1.252.0", "marketplaces/discipline", "synced/org_user/discipline"]) {
+    const cmd = `node ${home}/.claude/plugins/${install}/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`;
+    assert.equal(bash(VPUT, fx, stamp({}, cmd), { HOME: home, CLAUDE_CONFIG_DIR: "" }).decision, "allow", install);
+    assert.equal(bash(VPUT, fx, stamp({}, `cd ~/.claude/plugins/${install}/hooks/scripts && node ./list-drift-check.mjs --vault /v --new-vs /b`), { HOME: home, CLAUDE_CONFIG_DIR: "" }).decision, "allow", `~ ${install}`);
+  }
+  for (const other of ["cache/discipline/other/1.0.0", "marketplaces/discipline-fork", "data/discipline"]) {
+    const cmd = `node ${home}/.claude/plugins/${other}/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`;
+    assert.equal(bash(VPUT, fx, stamp({}, cmd), { HOME: home, CLAUDE_CONFIG_DIR: "" }).decision, "deny", other);
+  }
+});
+
+test("DISC-489: a run that does not count is named in the refusal with why", () => {
+  const fx = github({ ...VAULT, files: RECORDS });
+  const cases = [
+    [`node ${LIST_CHECK} --vault /v --new-vs /b | tail -1`, /other commands too/],
+    [`node ${LIST_CHECK} --vault /v --new-vs /b; echo done`, /other commands too/],
+    [`node ${LIST_CHECK} --vault /v --new-vs /b > /tmp/out.txt`, /redirected/],
+    [`node $PLUGIN/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`, /shell variable/],
+    [`node \${CLAUDE_PLUGIN_ROOT}/hooks/scripts/list-drift-check.mjs --vault /v --new-vs /b`, /shell variable/],
+    [`node /tmp/list-drift-check.mjs --vault /v --new-vs /b`, /not a Discipline install/],
+    [`node ${LIST_CHECK} --vault /v --new-vs /b --fix`, /--fix/],
+    [`node ${LIST_CHECK} --vault /v`, /exactly --vault/],
+  ];
+  for (const [cmd, why] of cases) {
+    const r = bash(VPUT, fx, stamp({}, cmd));
+    assert.equal(r.decision, "deny", cmd);
+    assert.match(r.reason, /did not count/, cmd);
+    assert.match(r.reason, why, cmd);
+  }
+  const bg = bash(VPUT, fx, stamp({}, undefined, { background: true }));
+  assert.equal(bg.decision, "deny");
+  assert.match(bg.reason, /background/);
+  const other = bash(VPUT, fx, stamp({ origin: "https://github.com/someone/jhd-vault" }));
+  assert.equal(other.decision, "deny");
+  assert.match(other.reason, /someone\/jhd-vault/);
 });
 
 test("a red, unfinished or other-head check run on the vault head refuses the merge; none at all does not", () => {
