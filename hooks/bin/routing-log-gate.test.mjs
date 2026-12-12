@@ -25,7 +25,7 @@ const run = (lines, resolved = true, extra = {}) => {
   return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
 };
 const base = [ctx, turn("claude-sonnet-5-5")]; // 1000 in + 1000 out on sonnet = $0.012
-const row = (over = {}) => ({ date: "2026-12-06", project: "Discipline", thread: "Fix the gate", job: "build", model: "sonnet", outcome: "first-time", movedTo: "", costUsd: 0.01, prs: [], refs: [], follows: [], cleared: [], note: "", ...over });
+const row = (over = {}) => ({ date: "2026-12-06", project: "Discipline", projectId: "chan_x", thread: "Fix the gate", job: "build", model: "sonnet", outcome: "first-time", movedTo: "", costUsd: 0.01, prs: [], refs: [], follows: [], cleared: [], note: "", ...over });
 const write = (data, id = "w") => [use("mcp__claude-artifacts__db_write", id, { slug: "CHZxPikx482p3JehJTR2uC", ops: [{ op: "set", path: `${RUNS}/2026-12-06-cmsg_T1`, data }] }), res(id, "ok")];
 
 test("no row: the resolve is held with the exact row, facts filled in", () => {
@@ -33,7 +33,7 @@ test("no row: the resolve is held with the exact row, facts filled in", () => {
   assert.equal(r.permissionDecision, "deny");
   const why = r.permissionDecisionReason;
   assert.ok(why.includes(`${RUNS}/2026-12-06-cmsg_T1`) && why.includes(PAGE));
-  for (const s of ['"project":"Discipline"', '"thread":"Fix the gate"', '"model":"sonnet"', '"outcome":"first-time"', '"costUsd":0.01', '"session":"cse_1"', '"asks":1'])
+  for (const s of ['"project":"Discipline"', '"projectId":"chan_x"', '"thread":"Fix the gate"', '"model":"sonnet"', '"outcome":"first-time"', '"costUsd":0.01', '"session":"cse_1"', '"asks":1'])
     assert.ok(why.includes(s), s);
 });
 test("a row whose facts match clears it, by db_write or ArtifactData", () => {
@@ -46,6 +46,9 @@ test("a self-reported row is held with what differs", () => {
   assert.match(r.permissionDecisionReason, /model, outcome differ/);
   assert.match(run([...base, ...write(row({ costUsd: 5 }))]).permissionDecisionReason, /costUsd/);
   assert.match(run([...base, ...write(row({ job: "chores" }))]).permissionDecisionReason, /job/);
+});
+test("a row without the project id is held: the page names each id by its newest project name, so a renamed project never shows twice", () => {
+  assert.match(run([...base, ...write(row({ projectId: "" }))]).permissionDecisionReason, /projectId/);
 });
 test("a write that errored, a delete, or another page or collection does not count", () => {
   assert.equal(run([...base, use("mcp__claude-artifacts__db_write", "a", { slug: "CHZxPikx482p3JehJTR2uC", ops: [{ op: "set", path: `${RUNS}/d`, data: row() }] }), res("a", "refused", true)]).permissionDecision, "deny");

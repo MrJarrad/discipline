@@ -30,6 +30,7 @@ mcp__claude-artifacts__db_write  slug CHZxPikx482p3JehJTR2uC
 |---|---|---|
 | `date` | the day it resolves, `YYYY-MM-DD` | the clock |
 | `project` | Discipline, Portfolio, Capture, Canvas, Squish or Ideas, in that case | the session context |
+| `projectId` | the project's id, which stays when the project is renamed; the page shows each id under its newest current name | the session context |
 | `thread` | the thread's title, after any rename | the transcript |
 | `job` | the main job, one of the words below | the thread |
 | `model` | the model the thread's own last turn ran on, never a subagent's | the transcript |

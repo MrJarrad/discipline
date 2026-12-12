@@ -21,7 +21,7 @@ const PAGE_ID = PAGE.split("/").pop();
 const PAGE_UUID = "5b64bc1e-60f0-42c9-b499-a4750fb0c777";
 const TAG = "routing-log-gate:";
 /* follows is written from the hold but never compared: a trace the deadline cut short may come out longer on the next run. */
-const FACTS = ["project", "model", "outcome", "movedTo", "prs", "refs", "cleared"];
+const FACTS = ["project", "projectId", "model", "outcome", "movedTo", "prs", "refs", "cleared"];
 const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
@@ -63,7 +63,7 @@ export function scan(lines) {
 /* The row's facts as this hook works them out. */
 export function expected(facts, reviews, date, session) {
   const { outcome, movedTo } = outcomeOf(facts, reviews);
-  return { date, project: facts.project, thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
+  return { date, project: facts.project, projectId: facts.projectId || "", thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
     costUsd: facts.costUsd, reviewNos: reviews.nos, reviewsUnread: reviews.unread, prs: reviews.own || [], refs: reviews.refs || [],
     follows: reviews.follows || [], cleared: reviews.cleared || [], asks: facts.asks, session, source: "facts", ...(reviews.ui ? { ui: true } : {}) };
 }
