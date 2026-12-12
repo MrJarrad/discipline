@@ -250,5 +250,6 @@ test("DISC-482: with no assistant turns on disk the model comes from the hook in
   const r = run([ctx], true, { model: "claude-opus-5-5[1m]" });
   assert.equal(r.permissionDecision, "deny");
   assert.ok(r.permissionDecisionReason.includes('"model":"opus"'));
+  assert.ok(run([ctx], true, { model: { id: "claude-sonnet-5-5", display_name: "Sonnet 5.5" } }).permissionDecisionReason.includes('"model":"sonnet"'), "an object form {id, display_name} reads too");
   assert.equal(run([ctx, turn("claude-sonnet-5-5")], true, { model: "claude-opus-5-5" }).permissionDecisionReason.includes('"model":"sonnet"'), true, "the transcript still wins when it has the turns");
 });

@@ -99,7 +99,7 @@ function run() {
     if (holds >= 2) process.exit(0);
     const facts = transcriptFacts(input.transcript_path);
     /* A cloud coordinator keeps no transcript on disk; since Claude Code 2.1.345 the hook input itself names the model (DISC-482). */
-    const live = family(input.model);
+    const live = family(input.model?.id ?? input.model?.display_name ?? input.model);
     if (!facts.model && live) { facts.model = live; facts.models = [live]; }
     if (!facts.model) process.exit(0);
     const date = new Date(Number(process.env.DISCIPLINE_NOW_MS) || Date.now()).toISOString().slice(0, 10);
