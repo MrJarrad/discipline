@@ -12,7 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { transcriptFacts, prFacts, outcomeOf, jobOf } from "../scripts/lib/routing-facts.mjs";
+import { transcriptFacts, prFacts, outcomeOf, jobOf, family } from "../scripts/lib/routing-facts.mjs";
 
 export const PAGE = "https://claude.ai/artifact/CHZxPikx482p3JehJTR2uC";
 export const RUNS = "data/routing/runs";
@@ -98,6 +98,9 @@ function run() {
     const { row, holds } = scan(readFileSync(input.transcript_path, "utf8").split("\n"));
     if (holds >= 2) process.exit(0);
     const facts = transcriptFacts(input.transcript_path);
+    /* A cloud coordinator keeps no transcript on disk; since Claude Code 2.1.345 the hook input itself names the model (DISC-482). */
+    const live = family(input.model?.id ?? input.model?.display_name ?? input.model);
+    if (!facts.model && live) { facts.model = live; facts.models = [live]; }
     if (!facts.model) process.exit(0);
     const date = new Date(Number(process.env.DISCIPLINE_NOW_MS) || Date.now()).toISOString().slice(0, 10);
     const want = expected(facts, prFacts(facts.prLinks, gh, facts.threadId, Date.now, facts), date, process.env.CLAUDE_CODE_REMOTE_SESSION_ID || "");

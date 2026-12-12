@@ -537,3 +537,15 @@ test("DISC-459: with no transcript on disk, a resumed conversation this copy has
   assert.equal(startAs("fresh", "startup").stdout, "");
   assert.equal(startAs("fresh", "resume").stdout, "", "a conversation this copy started is not told on its own resume");
 });
+
+test("DISC-486: the SessionStart entry also fires on compact, so a compaction cannot summarise the stale notice away", async () => {
+  const { readFileSync } = await import("node:fs");
+  const hooks = JSON.parse(readFileSync(new URL("../hooks.json", import.meta.url), "utf8"));
+  const entry = hooks.hooks.SessionStart.find((h) => h.hooks.some((x) => /plugin-freshness\.mjs start/.test(x.command)));
+  assert.ok(entry, "plugin-freshness start is a SessionStart hook");
+  assert.deepEqual(entry.matcher.split("|").sort(), ["compact", "resume", "startup"]);
+  const e = env("1.181.0", "1.198.0");
+  const r = spawnSync(process.execPath, [hook, "start"], { input: JSON.stringify({ session_id: "c", source: "compact" }), env: e.env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /PLUGIN STALE|1\.198\.0/);
+});

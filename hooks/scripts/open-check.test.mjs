@@ -58,3 +58,10 @@ test("a page wider than the phone and a script error are load findings", { skip 
   assert.deepEqual(kinds(r), ["loads"]);
   assert.equal(r.findings.length, 2);
 });
+
+test("a bare control after a custom element with its own controls is still named, and the walk is not cut short", { skip }, async () => {
+  const r = await run(`<style>:focus-visible{outline:2px solid blue}.bare{outline:none!important}</style><body><main><h1>A</h1><x-card></x-card><button class="bare">After</button></main>
+<script>customElements.define("x-card",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML='<style>:focus-visible{outline:2px solid blue}</style><button>One</button><button>Two</button>'}})</script></body>`);
+  assert.deepEqual(kinds(r), ["focus"]);
+  assert.match(r.findings[0].what, /After/);
+});

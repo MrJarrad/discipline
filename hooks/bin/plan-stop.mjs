@@ -11,7 +11,7 @@
    The wait is read by key, never by wording: the line ends `(waiting on <word> …)` and <word> is one of WAITS. Anything
    else is refused with the list. A step with no wait is started now, or the thread forks around it (HARD-RULES 26(e)).
    This is the event-driven half of the watchdog: the coordinator reading every checklist on each wake is the second half,
-   and the coordinator's Idle backstop wake (HARD-RULES 26(d)) catches a thread that died mid-turn.
+   and the coordinator's Idle backstop wake (HARD-RULES 26(d)) is the backstop for any stall plan-stop and the wake check both miss.
    Every project: it needs no vault, so it blocks wherever a checklist exists, cloud included. Held at most once
    (stop_hook_active -> allow). No checklist, a thread resolved this turn, or a read or parse error -> silent exit 0.
    DISC-461 (operator 6 Dec: "just presenting me with something to make a decision without the context or the link to
@@ -34,10 +34,12 @@ const WAIT = /^(mcp__claude-code-remote__(send_later|subscribe_pr_activity|creat
 // Background jobs that report back (a background Agent or Bash, a Workflow): running from launch until a task-notification
 // naming their tool-use id reports a final status, whichever turn they were launched in (review #307 round 1, red 1).
 const FINISHED = /<status>(?:completed|failed|killed|stopped|cancelled|canceled|error)<\/status>/;
+const ASYNC = /^\s*Async agent launched successfully/;
 const TOOL_USE_ID = /<tool-use-id>([^<\s]+)<\/tool-use-id>/g;
 // What an open step may wait on. The first word after "waiting on" is one of these; detail may follow it.
 export const WAITS = ["review", "merge", "answer", "look", "go", "wake", "build", "thread"];
 const WAIT_END = /\(waiting on ([a-z]+)(?=[\s),:;.])[^()]*\)\s*$/i;
+const firstText = (c) => (typeof c === "string" ? c : Array.isArray(c) ? String(c.find((x) => typeof x?.text === "string")?.text ?? "") : "");
 const blocks = (c) => (Array.isArray(c) ? c : []);
 const LINK = /https:\/\/\S+/;
 const ROW = /\b[A-Z]{2,5}-\d+[a-z]?\b/;
@@ -61,12 +63,15 @@ export function steps(text) {
 export function readTranscript(text) {
   let pos = 0, turnStart = 0, checklist = null, checklistAt = -1, resolved = false, prior = null, asked = false, thread = false, cards = 0, linked = false;
   let finishedSince = -1, nextAt = -1;
-  const launches = [], jobs = new Set();
+  const launches = [], jobs = new Set(), agents = new Set();
   for (const raw of text.split("\n")) {
     if (!raw) continue;
     let e; try { e = JSON.parse(raw); } catch { continue; }
     pos++;
     const c = e.message?.content;
+    /* An Agent call counts as running only when its result says it launched in the background; one that ran in the foreground
+       returned its report inline and is over (DISC-438). A call with no result yet stays counted. */
+    if (e.type === "user") for (const b of blocks(c)) if (b?.type === "tool_result" && agents.delete(b.tool_use_id) && !ASYNC.test(firstText(b.content))) jobs.delete(b.tool_use_id);
     if (e.type !== "assistant" && raw.includes("<task-notification>") && FINISHED.test(raw)) for (const m of raw.matchAll(TOOL_USE_ID)) jobs.delete(m[1]);
     if (e.type === "user" && typeof c === "string" && c.includes('<wake reason="spawn"')) thread = true;
     if (e.type === "user" && !e.isMeta && !blocks(c).some((b) => b?.type === "tool_result")) {
@@ -85,7 +90,7 @@ export function readTranscript(text) {
         else if (/^mcp__hearthbot__(request_decision|ask_decision|post_thread_card)$/.test(n)) cards++;
         else if (n === "mcp__hearthbot__post_message" && LINK.test(inp.text || "")) linked = true;
         else if (WAIT.test(n)) launches.push(pos);
-        else if (n === "Workflow" || (n === "Agent" && inp.run_in_background !== false) || (n === "Bash" && inp.run_in_background === true)) jobs.add(b.id);
+        else if (n === "Workflow" || (n === "Agent" && inp.run_in_background !== false && agents.add(b.id)) || (n === "Bash" && inp.run_in_background === true)) jobs.add(b.id);
       }
     }
   }

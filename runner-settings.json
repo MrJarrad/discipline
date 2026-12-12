@@ -15,9 +15,7 @@
       "Bash(npx tsc:*)",
       "Bash(npm run typecheck:*)",
       "Bash(grep:*)",
-      "Bash(rg:*)",
-      "Bash(git merge:*)",
-      "Bash(git revert:*)"
+      "Bash(rg:*)"
     ],
     "deny": [
       "Bash(git push:*)",

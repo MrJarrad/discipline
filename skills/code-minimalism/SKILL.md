@@ -59,7 +59,7 @@ intensity — cutting them is not "minimal," it's broken:
 - **Input validation at trust boundaries** (auth, request bodies, external data).
 - **Error handling that prevents data loss.**
 - **Security measures** — authn/authz, secret handling, injection defenses.
-- **Accessibility basics.**
+- **Accessibility basics** (`markup-standard`'s accessibility pass).
 - **Tests** — fewer lines of *product* code, never fewer *tests* for real behavior.
 - **Anything the task explicitly asked for.**
 

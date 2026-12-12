@@ -40,7 +40,8 @@
    The prompt word cap is gone (DISC-351 step 5: "Remove the word cap");
    dispatch-brief's length target stays a writing target.
 
-   EXEMPT: `subagent_type` Explore and Plan — the parent's own reconnaissance.
+   EXEMPT: `subagent_type` Explore and Plan (the parent's own reconnaissance, which plan mode also starts by itself) and Claude's built-in utility agents
+   web-fetch, claude-code-guide and statusline-setup, whose model the job does not pick (DISC-481).
 
    The checks are exported as pure functions so the tests drive them directly;
    the CLI wrapper only does stdin/stdout. */
@@ -51,11 +52,11 @@ import { macJobProblems } from "../scripts/mac-job-check.mjs";
 import { loadavg, cpus } from "node:os";
 import { upsertLane, expandHome, withRegistryLock, loadRegistry } from "./progress-registry.mjs";
 
-// Parent reconnaissance, not a job dispatch — see the EXEMPT note above.
+// Parent reconnaissance and Claude's built-in utility agents, not job dispatches — see the EXEMPT note above.
 // The brief's own `Job:` line (build, design, research, review, release, plan) names the work; it wins over the agent type.
 export const jobFromBrief = (prompt = "") => /^\s*\**Job:\**\s*(build|design|research|review|release|plan)\b/im.exec(String(prompt))?.[1].toLowerCase() ?? null;
 
-export const EXEMPT_SUBAGENTS = new Set(["Explore", "Plan"]);
+export const EXEMPT_SUBAGENTS = new Set(["Explore", "Plan", "web-fetch", "claude-code-guide", "statusline-setup"]);
 
 // `cloud — job (model): task`. Em dash, because that is what routing and
 // dispatch-brief both write; a hyphen here would pass a description the law
