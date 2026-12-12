@@ -66,8 +66,8 @@ A thread resolves once nothing it owns is working or waiting (HARD-RULES 26(d)).
 the follow-ups a review named (amber and note on discipline always, elsewhere `line` size,
 else a backlog row); file results, decisions and lessons with `vault-write` (lessons:
 `release-deploy` RELEASE-PATH); flip its rows (`thread-end.mjs --id`, then
-`list-drift-check.mjs`); move its board card; remove its worktree; log its outcome row (`model-routing` OUTCOME-LOG); resolve. A handover note only when work
-continues with no owner. A full context is not an ending; the thread carries on.
+`list-drift-check.mjs`); move its board card; remove its worktree; log its outcome row (`model-routing` OUTCOME-LOG); name its next
+steps (HARD-RULES 26(c)); resolve. A full context is not an ending; the thread carries on.
 
 ## Resume vs fresh
 

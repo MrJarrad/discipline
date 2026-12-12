@@ -187,6 +187,40 @@ test("DISC-461 review: ask_decision and post_thread_card count as cards; a misse
   assert.match(out.reason, /DISC-458/);
 });
 
+// DISC-488 (operator 12 Dec, after a Portfolio audit thread finished with its fix order only in prose: "it just seems like it's not got
+// a clear next step"; "it's on the coordinator to ensure work doesn't stall"): a finishing thread names its next steps by key.
+const coord = (text) => [called("mcp__hearthbot__message_coordinator", { text }, "m"), result("m")];
+const resolve = () => [called("mcp__hearthbot__set_thread_resolved", { resolved: true }, "r"), result("r")];
+
+test("a thread whose checklist goes all done with no Next: is held once, and told to file rows and send their ids", () => {
+  const t = [user(SPAWN), ...plan("✓ Hunt duplicates", "✓ File the ranked audit (PR 2408)", "✓ Send Jarrad the summary"), said("An independent review of the note is next.")];
+  const out = run(t);
+  assert.equal(out?.decision, "block");
+  assert.match(out.reason, /DISC-488/);
+  assert.match(out.reason, /row-add\.mjs --to backlog/);
+  assert.match(out.reason, /"Next:"/);
+  assert.match(out.reason, /Next: none \(<why>\)/);
+  assert.equal(run(t, { stopActive: true }), null);
+});
+
+test("resolving with no Next: is held too; a Next: naming a row, or a Next: none line with its why, lets it finish", () => {
+  assert.equal(run([user(SPAWN), ...plan("✓ Audit"), user(WAKE), ...resolve(), said("done")])?.decision, "block");
+  assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord("Next: PF-1840 (behaviour harness), PF-1841"), said("done")]), null);
+  assert.equal(run([user(SPAWN), ...coord("Next: PF-1840"), ...plan("✓ Audit"), said("done")]), null, "either order in the finishing turn");
+  assert.equal(run([user(SPAWN), ...plan("✓ Refresh the mirror", "✓ Next: none (the mirror is current; nothing follows)"), said("done")]), null);
+});
+
+test("a Next: with no row id or a bare none does not count, nor one sent before the work finished", () => {
+  for (const text of ["Next: the canvas-first work will fold it in", "Next: none"])
+    assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord(text), said("done")])?.decision, "block", text);
+  assert.equal(run([user(SPAWN), ...coord("Next: PF-1"), ...plan("✓ Audit", "○ Fix (waiting on review of PR 9)"), user(WAKE), ...plan("✓ Audit", "✓ Fix"), said("done")])?.decision, "block", "named before the last step finished");
+});
+
+test("a coordinator (no spawn wake) and a thread with an open waiting step are not asked for Next:", () => {
+  assert.equal(run([user(WAKE), ...plan("✓ Read", "✓ Build"), said("ok")]), null);
+  assert.equal(run([user(SPAWN), ...plan("✓ Build", "○ Merge (waiting on review of PR 12)"), said("ok")]), null);
+});
+
 test("DISC-438: an Agent that ran in the foreground and returned its report inline is not counted as running", () => {
   const ran = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_F"), result("toolu_F"), said("x")];
   assert.equal(run(ran)?.decision, "block");
@@ -196,4 +230,12 @@ test("DISC-438: an Agent that ran in the foreground and returned its report inli
   assert.equal(run([user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_H"), arrayForm, said("x")]), null);
   const pending = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_G"), said("x")];
   assert.equal(run(pending), null, "a call with no result yet stays counted");
+});
+
+// Review round 1 (#352) ambers.
+test("a Next: line after a For Jarrad: line in one message counts as both; a no-checklist thread that named Next: earlier may resolve", () => {
+  assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord("For Jarrad: which blur? https://x\nNext: PF-1840"), said("done")]), null);
+  assert.equal(run([user(SPAWN), ...coord("Next: PF-1840"), said("ok"), user(WAKE), ...resolve(), said("done")]), null);
+  assert.equal(run([user(SPAWN), user(WAKE), ...resolve(), said("done")])?.decision, "block", "no checklist and no Next: is still held");
+  assert.equal(run([user(SPAWN), ...plan("✓ Audit"), ...coord("Next: (after PF-1840)"), said("done")])?.decision, "block", "an id only in parentheses is detail");
 });
