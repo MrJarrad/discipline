@@ -202,6 +202,86 @@ test("DISC-431: a Bash call with unreadable input never blocks the shell", () =>
 test("round 1 amber 2: a repo whose main has no docs inventory is skipped before any fetch", () => {
   const c = mkdtempSync(join(tmpdir(), "nodocs-"));
   git(c, "init", "-q", "-b", "main"); writeFileSync(join(c, "a.ts"), "a\n"); git(c, "add", "-A"); git(c, "commit", "-qm", "a");
-  git(c, "remote", "add", "origin", "https://github.com/MrJarrad/discipline.git");
-  assert.equal(bash("gh api -X PUT repos/MrJarrad/discipline/pulls/404/merge", { CARD_GATE_ROOT: c }).permissionDecision, "allow");
+  git(c, "remote", "add", "origin", "https://github.com/MrJarrad/capture-app.git");
+  assert.equal(bash("gh api -X PUT repos/MrJarrad/capture-app/pulls/404/merge", { CARD_GATE_ROOT: c }).permissionDecision, "allow");
+});
+
+// DISC-407: a repo whose cards live in the vault merges only with its cards in the paired vault change.
+// Fixture: a code origin with PR 9 from branch claude/feat touching hooks/bin/thing.mjs, and a vault origin whose
+// dc-inventory maps thing.mjs to dc-card-thing. The paired vault change is a same-named branch or a main commit naming the PR.
+const CARD = "projects/jhd-discipline/features/dc-card-thing.md";
+const vaultCardFixture = ({ vaultBranch = false, mainCommit = "", exempt = false, otherBranch = false }) => {
+  const o = mkdtempSync(join(tmpdir(), "dc-origin-"));
+  git(o, "init", "-q", "-b", "main");
+  mkdirSync(join(o, "hooks/bin"), { recursive: true });
+  writeFileSync(join(o, "hooks/bin/thing.mjs"), "a\n");
+  git(o, "add", "-A"); git(o, "commit", "-qm", "base");
+  git(o, "checkout", "-qb", otherBranch ? "claude/other" : "claude/feat");
+  writeFileSync(join(o, "hooks/bin/thing.mjs"), "b\n");
+  git(o, "add", "-A"); git(o, "commit", "-qm", exempt ? "change\n\nCard: no change — a comment only" : "change");
+  const head = git(o, "rev-parse", "HEAD");
+  git(o, "checkout", "-q", "main"); git(o, "merge", "-q", "--no-ff", "-m", "merge", otherBranch ? "claude/other" : "claude/feat");
+  git(o, "update-ref", "refs/pull/9/head", head); git(o, "update-ref", "refs/pull/9/merge", "HEAD");
+  const code = mkdtempSync(join(tmpdir(), "dc-clone-"));
+  execFileSync("git", ["clone", "-q", o, code]);
+
+  const v = mkdtempSync(join(tmpdir(), "vault-origin-"));
+  git(v, "init", "-q", "-b", "main");
+  mkdirSync(join(v, "projects/jhd-discipline/features"), { recursive: true });
+  writeFileSync(join(v, "projects/jhd-discipline/features/dc-inventory.md"), "## Hooks\n\n| Code | Card |\n| - | - |\n| `thing.mjs` | [[dc-card-thing]] |\n");
+  git(v, "add", "-A"); git(v, "commit", "-qm", "vault base");
+  if (vaultBranch) {
+    git(v, "checkout", "-qb", "claude/feat");
+    writeFileSync(join(v, CARD), "card\n"); git(v, "add", "-A"); git(v, "commit", "-qm", "card"); git(v, "checkout", "-q", "main");
+  }
+  if (mainCommit) { writeFileSync(join(v, CARD), "card\n"); git(v, "add", "-A"); git(v, "commit", "-qm", mainCommit); }
+  const vault = mkdtempSync(join(tmpdir(), "vault-clone-"));
+  execFileSync("git", ["clone", "-q", v, vault]);
+  return { code, vault, head };
+};
+const mergeDc = (f, extra = {}) => run9(f.code, f.vault, f.head, extra);
+const run9 = (code, vault, head, extra = {}) => {
+  const out = execFileSync(process.execPath, [hook], {
+    input: JSON.stringify({ tool_name: "mcp__github__merge_pull_request", cwd: tmpdir(), tool_input: { owner: "MrJarrad", repo: "discipline", pullNumber: 9, expectedHeadSha: head } }),
+    encoding: "utf8", env: { PATH: process.env.PATH, HOME: mkdtempSync(join(tmpdir(), "h-")), CARD_GATE_ROOT: code, ...(vault ? { VAULT_ROOT: vault } : {}), ...extra },
+  });
+  return { out, r: (out.trim() && JSON.parse(out).hookSpecificOutput) || { permissionDecision: "allow" } };
+};
+
+test("vault cards: a discipline PR with no card in the vault is denied, naming the card, both marks and the CLI", () => {
+  const { r } = mergeDc(vaultCardFixture({}));
+  assert.equal(r.permissionDecision, "deny");
+  assert.match(r.permissionDecisionReason, /dc-card-thing \(changed: hooks\/bin\/thing\.mjs\)/);
+  assert.match(r.permissionDecisionReason, /named exactly like this PR's branch/);
+  assert.match(r.permissionDecisionReason, /discipline #9/);
+});
+
+test("vault cards: a same-named vault branch carrying the card passes", () => {
+  assert.equal(mergeDc(vaultCardFixture({ vaultBranch: true })).r.permissionDecision, "allow");
+});
+
+test("vault cards: a vault main commit naming the PR (after its branch is gone) passes, in the list form too", () => {
+  assert.equal(mergeDc(vaultCardFixture({ mainCommit: "Cards for the hook (discipline #9)" })).r.permissionDecision, "allow");
+  assert.equal(mergeDc(vaultCardFixture({ mainCommit: "Cards (discipline #4, #9)" })).r.permissionDecision, "allow");
+});
+
+test("vault cards: a main commit naming another PR number does not count (#19 is not #9)", () => {
+  assert.equal(mergeDc(vaultCardFixture({ mainCommit: "Cards (discipline #19)" })).r.permissionDecision, "deny");
+});
+
+test("vault cards: a vault branch with a different name than the PR's branch does not count", () => {
+  assert.equal(mergeDc(vaultCardFixture({ vaultBranch: true, otherBranch: true })).r.permissionDecision, "deny");
+});
+
+test("vault cards: the escape commit passes and the reason is printed", () => {
+  const { out, r } = mergeDc(vaultCardFixture({ exempt: true }));
+  assert.equal(r.permissionDecision, "allow");
+  assert.match(JSON.parse(out).systemMessage, /a comment only/);
+});
+
+test("vault cards: no vault clone to read denies and names the CLI to run by hand", () => {
+  const f = vaultCardFixture({ vaultBranch: true });
+  const { r } = run9(f.code, "", f.head, { VAULT_ROOT: join(tmpdir(), "nowhere") });
+  assert.equal(r.permissionDecision, "deny");
+  assert.match(r.permissionDecisionReason, /vault-card-check\.mjs change --vault <vault clone> --project dc/);
 });

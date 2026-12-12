@@ -25,7 +25,8 @@ to exactly one feature, one card per feature (behaviour now, rulings verbatim, c
 module's change without its card, and a new module with no inventory row.
 **Created when:** a new product's first code PR (`new-product`). Projects whose cards already live in the vault
 (handoff toolkit, discipline, design system, hoverboard: `projects/<name>/features/`, checked by
-`vault-card-check.mjs`) keep them there; do not start a second set in the repo.
+`vault-card-check.mjs`) keep them there; do not start a second set in the repo. The merge call reads the paired
+vault change: a vault branch named exactly like the code PR's branch, or a vault commit on main naming `<repo> #<n>`.
 
 ### DOCUMENTATION
 
