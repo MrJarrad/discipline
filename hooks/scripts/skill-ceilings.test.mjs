@@ -80,7 +80,7 @@ const RATCHETS = [
   { skill: "grilling", ceiling: 1420 },
   { skill: "webapp-testing", ceiling: 1337 },
   { skill: "dispatch-brief", ceiling: 1372 },
-  { skill: "quality", ceiling: 1441 }, // took qa-acceptance (merged 12 Dec 2026, DISC-490); the old qa-acceptance ratchet carried over
+  { skill: "quality", ceiling: 1441 }, // took qa-acceptance (merged 12 Dec 2026, DISC-491); the old qa-acceptance ratchet carried over
   { skill: "diagnosing-bugs", ceiling: 1320 },
   { skill: "brand-voice", ceiling: 1412 },
 ];
