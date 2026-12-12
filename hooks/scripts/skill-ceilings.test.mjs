@@ -136,7 +136,6 @@ export const TRIGGER_PHRASES = {
   "motion": ["animation feels off", "easing"],
   "new-product": ["new app in the fleet"],
   "nextjs": ["Next.js", "App Router"],
-  "ops-inbox": ["what's on my plate", "draft my standup"],
   "status-board": ["Status Board", "board comment"],
   "present-for-review": ["preview link", "send him the link", "present it"],
   "prompt-craft": ["task prompt", "brief"],
