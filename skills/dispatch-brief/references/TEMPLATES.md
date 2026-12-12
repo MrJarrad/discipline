@@ -1,4 +1,4 @@
-# Templates & worked examples — prompt-craft
+# Templates & worked examples — dispatch-brief wording
 
 Skeletons are a starting point, not a form to fill blindly. XML tags are optional — headings work as well; the point is *separated sections* so data isn't read as instruction.
 

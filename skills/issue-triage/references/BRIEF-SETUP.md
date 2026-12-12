@@ -1,6 +1,6 @@
 # Brief setup job
 
-Skills to load: the load order in `routing` (`routing`, `model-routing`, `dispatch-brief`, `prompt-craft`), then `quality` and `issue-triage`.
+Skills to load: the load order in `routing` (`routing`, `model-routing`, `dispatch-brief`), then `quality` and `issue-triage`.
 
 You populate the *how*; you do not make scope or strategy calls.
 

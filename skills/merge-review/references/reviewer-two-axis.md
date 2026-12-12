@@ -12,7 +12,7 @@ or collapse findings across axes — one axis can clear while the other reds.
 Does the change conform to **house and repo craft**? Sources, in order:
 
 1. Documented repo standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, in-repo rules)
-2. House discipline: `design-craft`, `markup-standard`, `design-system` when UI
+2. House discipline: `design-craft` (with the project's system reference), `markup-standard` when UI
 3. Documented patterns in touched files (match surrounding code)
 
 Report violations of documented standards with cite (file + rule). Skip what tooling

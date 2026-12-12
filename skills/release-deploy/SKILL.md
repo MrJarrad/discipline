@@ -82,7 +82,7 @@ each step is independently reversible, and rehearse the rollback *before* you sh
 - Before ramping, know your **signals and thresholds**: error rate, latency, and one or two
   product-level success metrics for the feature. Write the abort threshold down *before* you flip.
 - **Smoke test** the golden path in production after each ramp step — the one user-observable thing
-  that proves the feature works end-to-end (see `qa-acceptance` for what "golden path" means).
+  that proves the feature works end-to-end (see `quality` § The acceptance gate for what "golden path" means).
 - If a signal crosses its threshold, **roll back first, diagnose second** (see `diagnosing-bugs`).
   The flag-off is free; a lingering regression is not.
 

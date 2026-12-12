@@ -11,7 +11,7 @@ and must not be re-templated here.
 
 **Template:** `SCOPE.template.md`
 **Purpose:** Discovery scope — confirmed vs assumed vs open; pre-shaping.
-**Owning skill (content/process):** `discover-scope`
+**Owning skill (content/process):** `shape` (stage 1)
 **Storage:** the vault, `projects/<name>/artifacts/<slug>-scope.md`, filed with `vault-write`.
 
 ### FEATURE DOCS (every product repo)
@@ -41,7 +41,7 @@ module's change without its card, and a new module with no inventory row.
 
 ### The shaped project doc
 
-**Owning skill:** `shape-stress` — exactly six sections (Context, Exploration & References, Outcomes,
+**Owning skill:** `shape` (stage 2) — exactly six sections (Context, Exploration & References, Outcomes,
 Acceptance Criteria, Constraints & Known Risks, Out of Scope). **Storage:** the vault,
 `projects/<name>/artifacts/<slug>-shape.md`.
 
@@ -72,5 +72,5 @@ See [NAMING.md](NAMING.md) for filenames.
    an artifact a sibling skill already owns.
 2. **Headings are stable** — threads diff against the same section order.
 3. **Assumptions tagged** — `[confirmed]` / `[assumed]` / `[open]` in prose or tables, matching
-   `discover-scope`'s own tagging vocabulary.
+   `shape`'s own tagging vocabulary.
 4. **Links, not walls** — full URLs in an Exploration/References-style section; no dumped file trees.

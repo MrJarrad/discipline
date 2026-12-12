@@ -42,7 +42,7 @@ than the builder's **same current** locked table.
 
 ## Evidence return
 
-The return carries the **coverage ledger**: rule and row shape, `qa-acceptance` § The coverage ledger.
+The return carries the **coverage ledger**: rule and row shape, `quality` § The coverage ledger.
 
 Under a **Source contract** (a Design Handoff export) an item is a node: `node id · binding ·
 token/class (codeSyntax.WEB) · built at file:line · measured value · status`, one row per node

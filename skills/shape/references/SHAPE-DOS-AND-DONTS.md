@@ -1,4 +1,4 @@
-# Do's and Don'ts — shape-stress
+# Do's and Don'ts — shape, stage 2 (shape and stress)
 
 ---
 

@@ -1,4 +1,4 @@
-# prompt-craft — both altitudes and the slicing rule in full
+# Brief wording — both altitudes and the slicing rule in full
 
 ## Shared foundations (both altitudes)
 

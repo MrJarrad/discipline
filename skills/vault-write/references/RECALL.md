@@ -1,22 +1,8 @@
----
-name: vault-recall
-description: >-
-  Use when starting a task or mid-work to check the vault for earlier decisions,
-  lessons, references or analysis before deriving an answer again. Writing is
-  vault-write.
----
+# Reading the vault — entry points, defaults and the gate in detail
 
-# Vault Recall
-
-**Trigger:** Use when starting a task or during any work to recall decisions, learnings, captured references, or prior analysis from the vault.
-
-**Anti-trigger:** Writing or authoring vault records; any read outside the vault working tree.
-
-## Working tree
-
-All `~/JHD/vault/...` paths below mean inside the vault worktree the thread was given (`vault-write` § Working tree).
-
----
+Part of [`vault-write`](../SKILL.md) § Reading. Reads mirror writes: the same working tree
+and the same thing-then-aspect map (`vault-write` § Thing-then-aspect), so neither is
+restated here.
 
 ## Entry points — thing-then-aspect (ruling 2026-08-02)
 
@@ -63,7 +49,7 @@ than guessing a single folder — the folder is determined by thing-then-aspect,
 
 ---
 
-## Check-before-derive rule — the gate
+## Check-before-derive — the gate in full
 
 **Before making a project-scoped decision**, check `projects/<name>/decisions/` for prior calls + lineage.
 
@@ -77,7 +63,7 @@ than guessing a single folder — the folder is determined by thing-then-aspect,
 
 **Before any queue row asks the operator for a change to a Figma component or a ruled convention**, grep `fleet/rulings` for the property or convention — a banked ruling answers it (figma-defaults-show-everything, 2026-10-01: component defaults are all-on; audits check names and value sets, not defaults).
 
-A vault hit replaces re-derivation; a miss is a signal to write the record after the work (via **vault-write**).
+A vault hit replaces re-derivation; a miss is a signal to write the record after the work (`vault-write` § Step 1).
 
 ---
 
@@ -88,14 +74,4 @@ Recalled notes are **point-in-time claims**. Before acting on them, verify:
 - Build/deploy status against live systems
 - Project and dispatch assignments against the current thread list
 
-A note may be authored correctly but now stale. Stale signals a new record (superseding the old) via **vault-write**, not a contradiction. A project `<name>-handover.md` is last-left with a date — if that date is old, say so, then trust git + the hub. Do not treat it as still-green. Live health (listener, Claude parked) lives only in the cockpit.
-
----
-
-## The vault context map
-
-The vault holds our graph organized thing-then-aspect: `coordinator/` + one
-`projects/<name>/` folder per project (hub, primers, decisions, audits, artifacts) +
-`fleet/` for cross-project rulings and lessons + `references/` + `estate/` — all linked
-by `[[wikilinks]]`. Recall means landing on the right project's hub (or `fleet/` for
-doctrine) and following its edges to assemble working context for the task at hand.
+A note may be authored correctly but now stale. Stale signals a new record (superseding the old) (`vault-write`), not a contradiction. A project `<name>-handover.md` is last-left with a date — if that date is old, say so, then trust git + the hub. Do not treat it as still-green. Live health (listener, Claude parked) lives only in the cockpit.

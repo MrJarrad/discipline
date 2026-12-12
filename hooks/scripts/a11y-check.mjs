@@ -16,7 +16,7 @@
                 the page read them) is followed. A frame it cannot read, or a page that navigates while
                 focus moves, is listed as unmeasured. A criterion the run could not measure reads "unmeasured".
      targets    house: at a phone width every control that is not a link inside running text is at
-                least 44 by 44px (`design-system` components.md, touch-primary)
+                least 44 by 44px (`design-craft` references/jhd-web/components.md, touch-primary)
      motion     house: with reduced motion asked for, nothing is still animating after the page settles
 
    What a script cannot decide (non-text contrast, text resize and spacing, dragging alternatives,

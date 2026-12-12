@@ -4,7 +4,7 @@ description: >-
   Use for a quick concept, try the X approach in code, v2 of Y to try, or a
   state, data-shape or what-should-this-look-like question: throwaway code
   (terminal app or UI variants), deleted or absorbed after. Requirements still
-  forming is discover-scope.
+  forming is shape.
 ---
 
 # Prototype
@@ -52,7 +52,7 @@ Getting the branch wrong wastes the whole prototype. If ambiguous and the reques
 
 Capture the **answer** durably before deleting: record it with `vault-write` (project decision), naming the question it answered.
 
-Suggest the next step: shape the validated decision with `shape-stress`, or if it's already clear enough, hand it straight to dispatch as a vertical slice.
+Suggest the next step: shape the validated decision with `shape`, or if it's already clear enough, hand it straight to dispatch as a vertical slice.
 
 The baton from a prototype job is `next: operator`, never a reviewer (`routing`).
 
@@ -64,10 +64,10 @@ ruled what a toggle needs to show; the full build is rung 4, after the pick. Ide
 
 ## Pipeline position
 
-Optional during **`discover-scope`** or **`shape-stress`** — before committing to a shaped plan.
+Optional during either stage of **`shape`** — before committing to a shaped plan.
 
 ```
-discover-scope → [prototype?] → shape-stress → dispatch
+shape: discover → [prototype?] → shape → dispatch
 ```
 
 ---
@@ -76,9 +76,9 @@ discover-scope → [prototype?] → shape-stress → dispatch
 
 | Skill | When |
 | ----- | ---- |
-| `shape-stress` | Prototype validated — shape into a project |
+| `shape` | Prototype validated — shape into a project |
 | dispatch | Embed the prototype's decision in a vertical-slice brief |
-| `shape-stress` (interview mode) | Question is plan risk, not something runnable — conversation, not code |
+| `grilling` | Question is plan risk, not something runnable — conversation, not code |
 | `design-modules` | Prototype validated an interface shape |
 | `test-first` | Production red-green work after the decision lands |
 

@@ -1,6 +1,6 @@
 # Design job
 
-Skills for this work: `quality`, `design-craft`, `design-system`, `motion`, `capture-figma`,
+Skills for this work: `quality`, `design-craft` (and its system reference, e.g. `references/jhd-web/JHD-WEB.md`), `motion`, `capture-figma`,
 `capture-website`, `capture-motion-source` (motion tool sources), `audit-build`. On an
 explicit design-review ask ("design-review", "review the experience", "user-test this"),
 load `design-review` whole; synthetic users, real users or AT-with-people depth only when

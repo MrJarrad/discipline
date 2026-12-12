@@ -1,16 +1,17 @@
 ---
 name: vault-write
 description: >-
-  Use when writing a note, decision, ruling, lesson, reference, process log or
-  project hub to the vault, or filing what the operator uploaded or pasted.
-  Reading the vault is vault-recall.
+  Use when starting a task or mid-work to check the vault for earlier decisions,
+  lessons or references before deriving an answer again, or writing a note, decision,
+  ruling, lesson, reference, process log or project hub to it, or filing what the
+  operator uploaded or pasted.
 ---
 
 # Vault Write
 
-**Trigger:** Use when writing any note, process log, or reference to `~/JHD/vault`.
+**Trigger:** Use when reading the vault before deriving an answer, or writing any note, process log, or reference to `~/JHD/vault`.
 
-**Anti-trigger:** Reading or recalling from the vault; any write outside the vault working tree.
+**Anti-trigger:** any read or write outside the vault working tree.
 
 ## Working tree
 
@@ -25,16 +26,18 @@ The vault working tree is the vault worktree the thread was given (cloud clone `
 - **GitHub 500 on push is transient:** back off 2/4/8/16 s, retry later, keep the commits local and never call them banked meanwhile.
 - **A lease-guarded history rewrite needs a total push freeze** — thread saves and the Mac runner's own claim/done commits included — from preflight to DONE; run it outside the queue (operator Terminal or a `JOB=`-aware detached launch).
 
+## Reading — check before you derive
+
+Before a project decision, check `projects/<name>/decisions/`; before a call binding every project, `fleet/rulings/`; before re-learning a technique, `fleet/lessons/`; before re-capturing a source, `references/`; before telling the operator something was not done, grep the backlog and `evidence/`. A hit replaces re-deriving; a miss means write the record after. Recalled notes are point-in-time: verify paths, flags and status against reality. Entry points and detail: [RECALL.md](references/RECALL.md).
+
 ---
 
 ## Thing-then-aspect — the organizing principle (ruling 2026-08-02)
 
 Every placement decision answers two questions, in this order: **WHICH THING** (which
 project, or the fleet/estate if cross-project), **then WHAT KIND** of knowledge about it
-(hub, primer, decision, audit, artifact, reference, ruling, lesson). Never type-first
-scattering across a flat `memories/`/`decisions/`/`documents/`/`hubs/` split — that
-schema is retired. See `~/JHD/vault/coordinator/thing-then-aspect-organization-2026-08-02.md`
-for the ruling.
+(hub, primer, decision, audit, artifact, reference, ruling, lesson). See `~/JHD/vault/coordinator/thing-then-aspect-organization-2026-08-02.md`
+for the ruling. Never type-first folders (a flat `memories/`, `decisions/`, `documents/`, `hubs/` split): that schema is retired.
 
 ## Step 1 — which thing
 
@@ -54,8 +57,7 @@ for the ruling.
   `fleet/rulings/reference-database-schema.md`).
 - **Machine setup, repo-docs mirrors, the estate map** → `~/JHD/vault/estate/`.
 
-If a project has no folder yet under `projects/`, creating it is part of this write —
-see **New-project trio** below; don't park the note at the vault root waiting for one.
+A project with no folder yet gets one in this write (**New-project trio** below).
 
 ## New-project trio — created together, same action
 

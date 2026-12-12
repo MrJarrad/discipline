@@ -70,4 +70,4 @@ last_updated: <YYYY-MM-DD>
 - [ ] Open questions answered or deferred with an owner
 - [ ] Constraints captured
 
-<!-- When this checklist is green, hand off to shape-stress to converge into the six-section shape. -->
+<!-- When this checklist is green, move to shape stage 2 to converge into the six-section shape. -->

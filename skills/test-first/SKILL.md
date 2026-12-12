@@ -3,7 +3,7 @@ name: test-first
 description: >-
   Use for TDD, test-first work, or tests that should survive refactors: one
   failing test at a time through the public interface, red then green, vertical
-  slices. Checking criteria is qa-acceptance; browser E2E is webapp-testing.
+  slices. Checking criteria is quality; browser E2E is webapp-testing.
 ---
 
 # Test First

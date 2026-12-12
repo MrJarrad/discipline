@@ -101,7 +101,7 @@ The practitioner consensus (expert testimony, not controlled study — flag as s
 - **Quality is the adoption lever.** Nathan Curtis: *"A system's quality must meet
   or exceed the quality threshold held by a product team, lest the product not
   trust or respect it enough to adopt it."* Governance is an earned-trust problem,
-  not a policing problem. This maps cleanly onto [`quality`](../../quality/SKILL.md).
+  not a policing problem. This maps cleanly onto [`quality`](../../../quality/SKILL.md).
 - **Policing usage without policing correctness backfires.** Adobe Spectrum's team
   found a linter that merely flagged hardcoded values made things *worse* — devs
   grabbed the nearest matching token instead of the *correct* semantic one. Enforce
@@ -111,7 +111,7 @@ The practitioner consensus (expert testimony, not controlled study — flag as s
   extension with a stated reason > silent override.
 
 **Composition lineage:** the tokens → components → patterns/blocks → templates
-ladder ([`design-craft`](../../design-craft/SKILL.md)) descends from Brad Frost's
+ladder ([`design-craft`](../../SKILL.md)) descends from Brad Frost's
 Atomic Design; Frost places tokens as the "subatomic" layer beneath atoms. — [bradfrost.com](https://bradfrost.com/blog/post/design-tokens-atomic-design-%E2%9D%A4%EF%B8%8F/) · [EightShapes/Curtis](https://www.knapsack.cloud/blog/nathan-curtis-co-founder-at-eightshapes-balancing-reuse-and-customization-in-ui-design)
 
 ## Low-confidence flags

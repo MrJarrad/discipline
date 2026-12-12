@@ -11,7 +11,7 @@ description: >-
 One coherent slice: vault files, GitHub remote, first PR, Status Board, and the Mac
 container. Steps 1 to 5 run in the cloud thread; step 6 is the one Mac step.
 
-Before any **web** product ships UI, load `design-system`. Do not invent a second visual
+Before any **web** product ships UI, load `design-craft` and its JHD web reference (`references/jhd-web/JHD-WEB.md`). Do not invent a second visual
 language.
 
 ## When to use
@@ -19,7 +19,7 @@ language.
 - The operator asks for a **new JHD product**, new GitHub remote, or "new app in the fleet."
 - A shape is approved and the next step is **repo and vault standup**, not build.
 
-Scope still forming is `discover-scope` or `shape-stress` first.
+Scope still forming is `shape` first.
 
 ## Playbook
 
@@ -77,7 +77,7 @@ Open the PR. It merges by routing HARD-RULES 6 like any product code.
 ### 5. Web products — house system
 
 - Consume `@jhd/design-system`; **do not vendor** tokens or Action CSS into the app repo.
-- UI briefs name the `design-system` skill.
+- UI briefs name the `design-craft` skill.
 - Consumers supply Suisse via `--font-suisse`.
 
 Native products bind the same Figma variables in Swift (the Capture.app pattern).

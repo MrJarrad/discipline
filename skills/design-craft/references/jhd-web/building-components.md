@@ -1,7 +1,7 @@
 # How components are built
 
 The mental model beneath the whole system: what the layers are, how each is built
-from the one below, and why a component is more than its markup. [`design-craft`](../../design-craft/SKILL.md)
+from the one below, and why a component is more than its markup. [`design-craft`](../../SKILL.md)
 owns the universal composition ladder; this is the **concrete build on our stack**
 (tokens → shadcn/Radix → CVA → blocks). Read them together.
 
@@ -75,7 +75,7 @@ every facet — miss one and it's half-built:
 5. **Motion** — enter/exit/press transitions are *part of the component*, not a
    later coat of paint. A dialog that pops in, a button that presses down 1px, a
    pane that animates its width — the motion is authored with the component. (The
-   easing/timing *decisions* follow [`motion`](../../motion/SKILL.md); the
+   easing/timing *decisions* follow [`motion`](../../../motion/SKILL.md); the
    point here is that motion is in scope, not optional.)
 6. **Accessibility** — focus management, keyboard, ARIA (Radix gives most free),
    hit-target size, reduced-motion.
@@ -150,7 +150,7 @@ Understanding the ladder is half; the skill *holds you to it* through:
 - **Rule-zero** — install/compose from the system; never hand-roll a primitive it
   ships ([components.md](components.md)).
 - **Extend, don't override** — a new need becomes a CVA variant or a new token,
-  deliberately; not a one-off `className` or inline value ([SKILL.md](../SKILL.md)).
+  deliberately; not a one-off `className` or inline value ([SKILL.md](JHD-WEB.md)).
 - **The composition rule** — pages are blocks in templates; raw markup on a page
   is a bug (design-craft).
 - **The conformance checklist** — grep-able anti-patterns that catch raw values,

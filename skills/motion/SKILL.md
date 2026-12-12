@@ -95,7 +95,7 @@ Law-specific classes (**false overlap**, **raster-soup**, **glyph-stagger**, **l
 ## Motion law
 
 **This skill does not own the law.** House law lives with the product, not this plugin:
-`~/JHD/jhd-design-system/motion-law.md` — the `design-system` skill points there.
+`~/JHD/jhd-design-system/motion-law.md` — design-craft's JHD web reference (`references/jhd-web/JHD-WEB.md`) points there.
 Captured reference law lives in the capture folder as `motion-law.md`. Product-specific
 rows may live in vault decisions or tempo modules named in the brief.
 

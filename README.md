@@ -21,23 +21,23 @@ loads `design-craft` and `motion`. No role names, no menus.
 
 ## What's inside
 
-**46 skills** — craft and delivery discipline that any agent can draw on.
+**40 skills** — craft and delivery discipline that any agent can draw on.
 
 **Dispatch** — who does the work, on what model, in what brief:
 
 - `routing` — decide WHO handles the work; chain-loads the three below
-- `model-routing` · `dispatch-brief` · `prompt-craft`
+- `model-routing` · `dispatch-brief`
 - `doer-rules.md` — standing rules a thread and its subagents carry
 
-**Discovery & shaping** — `discover-scope` · `shape-stress` · `define-terms` · `doc-formats` · `issue-triage` · `prototype` · `grilling`
+**Discovery & shaping** — `shape` · `define-terms` · `doc-formats` · `issue-triage` · `prototype` · `grilling`
 
-**Design & build** — `design-craft` · `design-system` · `motion` · `markup-standard` · `design-modules` · `architect-systems` · `code-minimalism` · `nextjs` · `media-loading` · `banana`
+**Design & build** — `design-craft` · `motion` · `markup-standard` · `design-modules` · `architect-systems` · `code-minimalism` · `nextjs` · `media-loading`
 
 **Capture & audit** — `capture-figma` · `handoff-to-code` · `capture-website` · `capture-motion-source` · `audit-build` · `design-review`
 
-**Verify & ship** — `merge-review` · `quality` · `qa-acceptance` · `verify-finding` · `test-first` · `webapp-testing` · `diagnosing-bugs` · `present-for-review` · `release-deploy`
+**Verify & ship** — `merge-review` · `quality` · `verify-finding` · `test-first` · `webapp-testing` · `diagnosing-bugs` · `present-for-review` · `release-deploy`
 
-**Research & knowledge** — `research-synthesis` · `vault-recall` · `vault-write`
+**Research & knowledge** — `research-synthesis` · `vault-write`
 
 **Ops & meta** — `status-board` · `summarise-meeting` · `brand-voice` · `agent-ops` · `skill-authoring` · `skill-review` · `new-product`
 

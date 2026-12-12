@@ -17,7 +17,7 @@ rung. Skipping comprehension to ship a small diff is the failure mode, not the g
 This is the **coding job** — the code a build job *writes*. It is a different lever from
 [`model-routing`](../model-routing/SKILL.md) (which *model* runs the task, fewer tokens
 because the tier is cheaper) and from [`quality`](../quality/SKILL.md) (is the output
-best-in-class). It composes with both. Adapted from the **Ponytail** plugin
+best-in-class, and its security floor). It composes with both. Adapted from the **Ponytail** plugin
 ([github.com/DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)).
 
 ## The ladder — stop at the first rung that holds
@@ -53,18 +53,11 @@ just wants the thing built and a note.
 
 ## The safety floor — lazy, not negligent
 
-Minimalism *stops at the trust boundary.* These are **never** on the chopping block, at any
-intensity — cutting them is not "minimal," it's broken:
-
-- **Input validation at trust boundaries** (auth, request bodies, external data).
-- **Error handling that prevents data loss.**
-- **Security measures** — authn/authz, secret handling, injection defenses.
-- **Accessibility basics** (`markup-standard`'s accessibility pass).
-- **Tests** — fewer lines of *product* code, never fewer *tests* for real behavior.
-- **Anything the task explicitly asked for.**
-
-If "make it minimal" would remove one of these, you keep it and say why. Removing validation
-to save lines is the anti-pattern this skill exists to prevent, not enable.
+Minimalism *stops at the trust boundary.* The security floor is `quality` § Trust-boundary
+diffs (validation, data-loss error handling, authn/authz and secrets, tests for real
+behaviour), plus `markup-standard`'s accessibility pass and anything the task explicitly asked
+for: none of it is ever on the chopping block, at any intensity. If "make it minimal" would
+remove one, keep it and say why.
 
 ## Marking a deliberate shortcut
 
@@ -85,7 +78,7 @@ is longer than the code, delete the explanation* — the code is already clear.
 
 1. **Understand** the problem fully — read the surrounding code and the real requirement.
 2. **Climb the ladder** for each unit of code; stop at the first rung that holds.
-3. **Hold the safety floor** — validation/security/error-handling/tests are exempt from cutting.
+3. **Hold the safety floor** — `quality`'s security floor and the accessibility pass are exempt from cutting.
 4. **Write the minimum**; mark deliberate shortcuts with a `ponytail:` comment (ceiling + path). A comment states the constraint and what checks it, never session lineage.
 5. **Read the diff back** — anything that isn't earning its lines comes out.
 

@@ -55,7 +55,7 @@ test("the catalog is read from this copy of the plugin: every skills/ folder and
 test("the row carries the catalog, and a written row that drops other skills or the catalog is not accepted", () => {
   const path = transcript([use("a", "Skill", { skill: "engineering:debug" }), result("a", "body")]);
   const want = usageFacts(path, { hooksJson, pluginRoot: ROOT });
-  assert.ok(want.catalog.skills.length > 40 && want.catalog.hooks.length > 15);
+  assert.ok(want.catalog.skills.length >= 40 && want.catalog.hooks.length > 15);
   assert.equal(mismatch(want, want), "");
   assert.match(mismatch({ ...want, otherSkills: [] }, want), /otherSkills/);
   assert.match(mismatch({ ...want, catalog: { skills: [], hooks: [] } }, want), /catalog/);

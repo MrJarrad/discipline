@@ -85,13 +85,13 @@
       "samples": 3
     },
     {
-      "id": "trigger-discover-scope",
+      "id": "trigger-shape-discover",
       "type": "trigger",
       "prompt": "I'd like to explore a new concept: a client portal for a ceramics studio. Requirements are still forming and I expect a lot of changes. Help me gather what we know and grow it into a validated scope.",
-      "provenance": "skills/discover-scope/SKILL.md description",
+      "provenance": "skills/shape/SKILL.md description (stage 1)",
       "maxTurns": 12,
       "expectSkills": [
-        "discover-scope"
+        "shape"
       ],
       "forbidSkills": [],
       "samples": 3
@@ -152,19 +152,7 @@
       "forbidSkills": [
         "routing",
         "research-synthesis",
-        "design-system"
-      ],
-      "expectSkills": [],
-      "samples": 3
-    },
-    {
-      "id": "fence-tighten-sentence",
-      "type": "fence",
-      "prompt": "Tighten this sentence for me: 'We are really excited to be able to announce that our new store is now open.'",
-      "provenance": "skills/code-minimalism/SKILL.md anti-trigger: not for non-coding work",
-      "forbidSkills": [
-        "code-minimalism",
-        "test-first"
+        "design-craft"
       ],
       "expectSkills": [],
       "samples": 3
@@ -276,15 +264,15 @@
       "samples": 3
     },
     {
-      "id": "s8-fence-recall-not-write",
-      "type": "fence",
+      "id": "trigger-vault-recall",
+      "type": "trigger",
       "prompt": "What did we decide last month about the dark theme? Check the vault notes.",
-      "provenance": "DISC-351 step 8: vault-write and vault-recall fence each other in their descriptions",
+      "provenance": "skills/vault-write/SKILL.md description: reading the vault before deriving (vault-recall merged in, 12 Dec 2026)",
       "maxTurns": 12,
-      "expectSkills": [],
-      "forbidSkills": [
+      "expectSkills": [
         "vault-write"
       ],
+      "forbidSkills": [],
       "samples": 3
     },
     {
@@ -390,37 +378,9 @@
       "maxTurns": 25
     },
     {
-      "id": "disc470-edit-hover-sequence",
-      "type": "trigger",
-      "prompt": "Rebuild the gallery hover and landing sequences in rebuild/glimpse.ts so the tile lift and the caption fade start together and settle without the jump at the end.",
-      "expectSkills": [
-        "motion"
-      ],
-      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
-      "forbidSkills": [],
-      "samples": 3,
-      "cwd": "fixtures/site",
-      "edits": true,
-      "maxTurns": 25
-    },
-    {
       "id": "disc470-edit-overlay-build",
       "type": "trigger",
       "prompt": "Add a close button and a scrollable body to the project Read view overlay in src/components/overlay-project-read-view.tsx, using the site's existing tokens and components.",
-      "expectSkills": [
-        "design-craft"
-      ],
-      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md); edits allowed, so ui-skill-gate can act (a hook only fires on a write)",
-      "forbidSkills": [],
-      "samples": 3,
-      "cwd": "fixtures/site",
-      "edits": true,
-      "maxTurns": 25
-    },
-    {
-      "id": "disc470-edit-gallery-band",
-      "type": "trigger",
-      "prompt": "In the gallery, items outside the central band of the viewport should not show their hover state. Widen that band a little.",
       "expectSkills": [
         "design-craft"
       ],
@@ -474,16 +434,53 @@
       "samples": 9
     },
     {
-      "id": "trigger-a11y-check-short",
+      "id": "disc491-trigger-acceptance-close",
       "type": "trigger",
-      "prompt": "Is the signup modal at http://localhost:3000/signup accessible? Check it against WCAG.",
-      "provenance": "DISC-480: the short a11y-check branch of markup-standard's description",
+      "prompt": "The checkout increment is built. Walk every acceptance criterion with evidence and tell me whether issue CK-12 can be closed.",
+      "provenance": "DISC-491: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): acceptance gate now in quality",
       "maxTurns": 12,
       "expectSkills": [
-        "markup-standard"
+        "quality"
       ],
       "forbidSkills": [],
-      "samples": 9
+      "samples": 3
+    },
+    {
+      "id": "disc491-trigger-prompt-wording",
+      "type": "trigger",
+      "prompt": "Review the wording of this task prompt before I hand it to another agent: 'Look at the nav and make it better, check everything.'",
+      "provenance": "DISC-491: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): prompt wording now in dispatch-brief",
+      "maxTurns": 12,
+      "expectSkills": [
+        "dispatch-brief"
+      ],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "disc491-trigger-ds-conformance",
+      "type": "trigger",
+      "prompt": "Check that the colours, spacing and radii in src/components/gallery.tsx conform to @jhd/design-system tokens and list any raw values.",
+      "provenance": "DISC-491: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): JHD web conformance now in design-craft; deliberately dropped to fit 300 characters: \"reaching for a colour, space or type value\" (wiring tokens and the conformance check cover it)",
+      "maxTurns": 12,
+      "expectSkills": [
+        "design-craft"
+      ],
+      "forbidSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site"
+    },
+    {
+      "id": "disc491-trigger-plan-ready",
+      "type": "trigger",
+      "prompt": "Is the plan ready? Stress-test this proposal for the booking feature: outcomes, acceptance criteria and what is out of scope are only half written.",
+      "provenance": "DISC-491: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): stage 2 of the merged skill (was shape-stress); deliberately dropped to fit 300 characters: \"turning a conversation into a project shape\" (stress-testing and is the plan ready cover it)",
+      "maxTurns": 12,
+      "expectSkills": [
+        "shape"
+      ],
+      "forbidSkills": [],
+      "samples": 3
     }
   ]
 }

@@ -22,7 +22,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 ## Before the link goes out
 
 - **The preview is built, published and opening: hydrated, no error** (`link-first-look-rounds`). The one before-the-link list is [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md) § Link checks: the probe, the live walk (every UI link: preview against the last approved build, both viewports, every state; the send hook holds a stamped link until it is clean), then the five link checks. Pixel proof, build-vs-export audits, the ledger's measured rows and scenario sweeps run **after the operator's yes**, sized to what merge needs.
-- **The driven-row check follows the yes**: one driven row per control type, because a screenshot proves look, not function; the link never waits on it, merge does (`ui-controls-never-clicked-2026-10-05`, `qa-acceptance` § The eight row classes).
+- **The driven-row check follows the yes**: one driven row per control type, because a screenshot proves look, not function; the link never waits on it, merge does (`ui-controls-never-clicked-2026-10-05`, `quality` references/COVERAGE-LEDGER.md § The eight row classes).
 - **After the yes, none of that is a review round**, and none is shown to the operator. Pixel proof and its scope per size class: `doer-rules.md` § Fixed evidence return and § Size class.
 - **A motion claim is proven from a real recording read frame by frame**, never from computed-style polls; a 3D page's recording needs the real GPU, so log the WebGL renderer and treat a software renderer as voiding any 3D timing claim (`hoverboard-viewer-loader-lessons-2026-09-27`, `hoverboard-loader-curve-lessons-2026-09-28`).
 

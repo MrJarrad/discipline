@@ -28,7 +28,7 @@ So the job of a meta description is one: make the result read well enough to ear
 - **Plain sentences, never a keyword list.** Google warns against "long strings of keywords" (snippets page):
   one or two sentences, never a list of disciplines.
 - **No fixed shape across a set.** Lines in a set vary how they open and move (HOUSE-VOICE rule 6); a brief never
-  prescribes a sentence formula or a mandatory ending (`prompt-craft`).
+  prescribes a sentence formula or a mandatory ending (`dispatch-brief` § Wording).
 
 ## Structured data
 Marked-up facts are visible on the page: "Your structured data must be a true representation of the page

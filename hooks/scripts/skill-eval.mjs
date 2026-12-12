@@ -112,7 +112,7 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         maxTurnsOverride: true,
         strictMcpConfig: true,
         // Probes run in bypassPermissions against the real tree; a haiku probe
-        // once edited skills/design-system/SKILL.md mid-run. File-writing tools are
+        // once edited a skill's SKILL.md mid-run. File-writing tools are
         // blocked on every probe, MCP servers are not loaded (strictMcpConfig) and
         // subagents are blocked; hooks still run, so "read-only" holds as far as the
         // plugin's hooks go.

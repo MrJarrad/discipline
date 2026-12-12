@@ -16,7 +16,7 @@ This is architecture **in the large**: where the seams go across the whole syste
 
 - **This skill** — more than one module in play, and the question is how they split and relate; also the step-back after a third round on one problem, or any plan or review of an existing system, where the question is whether the structure is the cause and the unit is everything sharing it (`dispatch-brief` row 8).
 - **`design-modules`** — exactly one module in play, and the question is its interface shape. If you're down to one module, you're done here; hand off.
-- **`shape-stress` / `discover-scope`** — the question is *what to build and why* (scope, outcomes, constraints), not the technical structure. Structure comes after shape.
+- **`shape`** — the question is *what to build and why* (scope, outcomes, constraints), not the technical structure. Structure comes after shape.
 - **Trivial change** (one file, one function, a config tweak) — no decomposition decision exists. Just make the change.
 
 ## Vocabulary
@@ -53,7 +53,7 @@ Run these in order for any non-trivial decomposition. Each has a completion crit
 
 - **→ `design-modules`** (downward, always). This skill stops at the module boundary; `design-modules` starts there. The output of move 5 *is* the input to `design-modules`. If, while shaping a module's interface, `design-modules` finds the module is entangled with the whole system (its interface can't be made small because the seam is in the wrong place), it escalates *back* here to move the seam. The seam is the shared object; neither skill redraws the other's side of it.
 - **→ `define-terms`** (for ADRs). Architecture decisions are sticky and consequential; when one crystallises, record it via `define-terms`' ADR mechanics rather than in prose here.
-- **← `shape-stress` / `discover-scope`** (upstream). Those skills settle *what* to build; this one settles *how it's structured*. Don't start decomposing before the scope is shaped — you'll architect the wrong system.
+- **← `shape`** (upstream). It settles *what* to build; this one settles *how it's structured*. Don't start decomposing before the scope is shaped — you'll architect the wrong system.
 
 ## Rejected framings
 
