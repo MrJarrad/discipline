@@ -196,3 +196,8 @@ test("a frame that fails to load, placed last, does not stop the walk coming rou
   const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><iframe title="Broken" src="file:///nonexistent/inner.html"></iframe></main></body>`, [1440]);
   assert.ok(!r.unmeasured.some((u) => /without coming back round/.test(u)), JSON.stringify(r.unmeasured));
 });
+
+test("a loop of several stops that Escape switches off, without moving focus, is not a trap", { skip }, async () => {
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><button id="w1">W1</button><button id="w2">W2</button><button>After</button></main><script>let held=true;document.addEventListener("keydown",e=>{if(e.key==="Escape")held=false});w2.addEventListener("keydown",e=>{if(held&&e.key==="Tab"&&!e.shiftKey){e.preventDefault();w1.focus()}})</script></body>`, [1440]);
+  assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
+});

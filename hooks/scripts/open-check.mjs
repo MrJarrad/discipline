@@ -154,14 +154,17 @@ async function focusedNode(cdp) {
   return "opaque";
 }
 
-/* Escape is the standard way out of a widget that holds focus: press it, then Tab, and see whether
-   focus leaves the stops it was circling. */
+/* Escape is the standard way out of a widget that holds focus: press it, then Tab up to once round
+   the stops it was circling, and see whether focus leaves them. */
 async function escapes(page, cdp, cycle) {
   await page.keyboard.press("Escape");
-  await page.keyboard.press("Tab");
-  let f;
-  try { f = await focusedNode(cdp); } catch { return true; } // the page changed: focus is no longer held
-  return f === "out" || f === "opaque" || !cycle.includes(f.key);
+  for (let i = 0; i < cycle.length; i++) {
+    await page.keyboard.press("Tab");
+    let f;
+    try { f = await focusedNode(cdp); } catch { return true; } // the page changed: focus is no longer held
+    if (f === "out" || f === "opaque" || !cycle.includes(f.key)) return true;
+  }
+  return false;
 }
 
 /* tabWalk(page, limit) — the keyboard walk both checks share. Remembers each focusable element's
