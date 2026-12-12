@@ -78,6 +78,7 @@ export const FOCUSABLE = "a[href], button, input, select, textarea, summary, ifr
 function stopOn(lookSrc) {
   const look = new Function(`return (${lookSrc})`)();
   const part = this;
+  if (!part.isConnected) return { gone: true }; // removed as it took focus: nothing on screen to judge
   let el = part;
   const root = el.getRootNode();
   if (root instanceof el.ownerDocument.defaultView.ShadowRoot && /^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO|DETAILS)$/.test(root.host.tagName)) el = root.host;
@@ -195,6 +196,7 @@ export async function tabWalk(page, limit) {
       lastKey = f.key;
       const { result, exceptionDetails } = await cdp.send("Runtime.callFunctionOn", { objectId: f.objectId, functionDeclaration: stopOn.toString(), arguments: [{ value: look.toString() }], returnByValue: true });
       if (exceptionDetails || !result.value) { opaque++; continue; }
+      if (result.value.gone) continue;
       stops.push({ key: f.key, ...result.value });
       if (stops.length >= limit) break;
     }

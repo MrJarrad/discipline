@@ -129,9 +129,10 @@ test("a date field that keeps focus in its own part is still caught as a trap", 
 });
 
 test("a control removed when it takes focus does not end the walk: the bare control after it is named, nothing reads unreached", { skip }, async () => {
-  const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><button id="g">Gone on focus</button><button style="outline:none!important">After</button></main><script>document.getElementById("g").addEventListener("focus",e=>e.target.remove())</script></body>`, [1440]);
+  const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><button id="g">Gone on focus</button><button style="outline:none!important">After</button></main><script>document.getElementById("g").addEventListener("focus",e=>setTimeout(()=>e.target.remove(),0))</script></body>`, [1440]);
   assert.deepEqual(scs(r), ["2.4.7"], JSON.stringify(r.findings));
   assert.match(r.findings[0].what, /After/);
+  assert.doesNotMatch(r.findings[0].what, /Gone/);
 });
 
 test("a page that navigates when a control takes focus marks the walk unmeasured, not a missed control", { skip }, async () => {
