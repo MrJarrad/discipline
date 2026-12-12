@@ -14,7 +14,7 @@ Which of this plugin's skills a brief must name once a domain is in play.
 | Image generation | banana |
 | Images/video visible on screen (posters, entrance, hover, scroll/drag) | media-loading — every job touching media, not shipping-web-UI only |
 | Figma plugin work (handoff, annotation readers) | capture-figma; the source of truth is `figma-plugins/main/handoff/<plugin>/` — fixes land in that repo and rebuild `code.js`, never through the generative in-app editor |
-| Meetings / ops, transcripts | ops-inbox, which chains summarise-meeting |
+| Meeting transcripts | summarise-meeting |
 | A project's Status Board (create, update all, comments not waking) | status-board |
 | Prior decisions, learnings | vault-recall before deriving; vault-write to land |
 | Requirements still forming | discover-scope |
