@@ -1,3 +1,10 @@
+1.251.0 — ops-inbox retired (DISC-487; operator 12 Dec, card "Retire the ops-inbox skill from Discipline?": "Retire it"; his "go" 12 Dec 07:52 UTC):
+DISC-487 (#347), ops-inbox:
+Why. ops-inbox drove the July Ops Inbox worker built for the Studio Rotate and Huge work; the Ops Inbox connector is no longer on the account, so the skill could not run and only took room in every thread's skill listing (11 Dec skills and hooks audit).
+Fix. skills/ops-inbox removed with its routing LIBRARIES row, trigger test entry, README listing and skill-twins mappings; summarise-meeting stands alone. 46 skills.
+Rule budget: no numbered rule added. Tests: 1,761 pass, 0 fail (independent review merge: yes at 203fa4a).
+encoded: 1.251.0 — vault backlog DISC-487.
+
 1.250.0 — the rest of the 11 Dec weekly review's fixes: the walk before a preview link finds what Jarrad would, build skills load when the work needs them, and usage rows see other plugins and carry their own catalog (DISC-470, DISC-471, DISC-477 to DISC-479; operator 11 Dec on the weekly review: "that seems pointless, it's just monitoring with no actions"; his "go" 11 Dec 19:24 UTC to releasing #341, #342 and #345 together):
 DISC-471 (#345), the preview walk:
 Why. The walk before a look link was prose ("check each item of the round", interactive or motion work only), so a thread looked only where it changed something, on one viewport, in one state. In the week to 11 Dec Jarrad still found a Read view control with no pointer cursor, a header that vanished after the hover band came out, a footer fix checked on mobile when he meant desktop, a board landing off-centre after a fix, and a bandit entering with Time Circuits off.
