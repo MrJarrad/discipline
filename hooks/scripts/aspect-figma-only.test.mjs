@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const flat = (p) => readFileSync(join(root, p), "utf8").replace(/\s+/g, " ");
-const HOME = "skills/design-system/references/naming.md";
+const HOME = "skills/design-craft/references/jhd-web/naming.md";
 
 test("design-system naming.md states layout aspect heights are Figma-only, once", () => {
   const t = flat(HOME);

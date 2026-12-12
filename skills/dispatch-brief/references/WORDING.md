@@ -1,14 +1,8 @@
----
-name: prompt-craft
-description: >-
-  Use when writing or reviewing the words of a task prompt, brief or handoff for
-  another agent: choose execution or strategy altitude, then tune specificity. A
-  brief's structure is dispatch-brief.
----
+# Wording — the words inside a brief
 
-# Prompt Craft
+Part of `dispatch-brief` § Wording. The brief's structure is the skill body; this file is how its words are written so the doer ships best-in-class output.
 
-The prompt is a real lever, not packaging. In our own model bake-off, fixing one task's prompt changed what **every** model produced — a better brief beat a bigger model. This skill is the craft of writing that brief so the doer ships best-in-class output. It is the sibling of dispatch-brief authoring (which sets task *structure* — fields, slicing, routing); this skill sets the *words inside the description*.
+The prompt is a real lever, not packaging: in our own model bake-off, fixing one task's prompt changed what every model produced — a better brief beat a bigger model.
 
 ## The one rule: choose the altitude first, then tune specificity
 
@@ -70,14 +64,6 @@ is a steer to arithmetic (portfolio nav, 2026-09-10).
 - **DO:** "Nav sits on the page grid: the `<header>` is the `display: grid` container, links placed by `grid-column`"
 - **DON'T:** "Nav on the grid"
 
-## Relationship to sibling skills
-
-- **Dispatch-brief authoring** — task *structure*: which fields, vertical slicing, routing. This skill writes the *description* those fields carry. Use both: structure decides the task exists and how it's wired; prompt-craft makes its words land.
-- **`quality`** — the bar every prompt (and its output) is held to: best-in-class, with evidence, or returned not-done.
-- **`discover-scope` / `research-synthesis`** — when the strategy brief's answer needs real discovery, those carry the method.
-
 ## References
 
-Shared foundations, both altitude templates in full, brief-to-skills guidance, the
-good-vs-bad test and the vertical-slicing rule: [ALTITUDES.md](references/ALTITUDES.md).
-Copyable shapes: [TEMPLATES.md](references/TEMPLATES.md). Sourcing: [RESEARCH.md](references/RESEARCH.md).
+Shared foundations, both altitude templates in full, brief-to-skills guidance, the good-vs-bad test and the vertical-slicing rule: [ALTITUDES.md](ALTITUDES.md). Copyable shapes: [TEMPLATES.md](TEMPLATES.md). Sourcing: [RESEARCH.md](RESEARCH.md).

@@ -11,7 +11,7 @@ description: >-
 
 A workflow step, not a persona: run it in a context that did not write the work (a fresh subagent, or a separate thread) with this skill loaded.
 
-Skills to invoke for this work: `quality`, `qa-acceptance`, `verify-finding`, `markup-standard`, `audit-build` when UI is touched. Model: `model-routing` picks it; the review sits at or above the builder's tier, and a higher tier needs written justification in `## Interrogated`.
+Skills to invoke for this work: `quality`, `verify-finding`, `markup-standard`, `audit-build` when UI is touched. Model: `model-routing` picks it; the review sits at or above the builder's tier, and a higher tier needs written justification in `## Interrogated`.
 
 **You inform the merge decision; you do not own it.** You return **severity-ranked
 findings**, never a bare PASS/BLOCK verdict. Merge = **gates green (full suite: the gate-run tail on the PR) + no red finding open**

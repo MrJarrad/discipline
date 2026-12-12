@@ -18,7 +18,7 @@
 | Respect **`prefers-reduced-motion`** (keep opacity/color, drop movement) | Accessibility — reduced, not zero |
 | Use the **Before/After/Why** markdown table when reviewing UI motion | Required format, see below |
 | Use **springs** for interruptible gestures and "alive" elements | Maintain velocity when interrupted; CSS keyframes don't |
-| **Load motion law** before sequencing work — [LAW.md](LAW.md) | House: `design-system` → `motion-law.md`; capture: folder `motion-law.md`; brief path first |
+| **Load motion law** before sequencing work — [LAW.md](LAW.md) | House: `design-craft` JHD web reference → `motion-law.md`; capture: folder `motion-law.md`; brief path first |
 | **Flash-before-enter:** paint **from-state on first frame** | Craft Block — always |
 | **Hidden-complete:** hold **from-state while hidden**; play **full travel** once visible | Craft Block — always |
 | **Implement law rows** — overlap, raster, type-enter, clocks — from the loaded instance | Numbers come from law + tokens, not this skill |

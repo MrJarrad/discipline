@@ -1,10 +1,10 @@
 ---
 name: design-craft
 description: >-
-  Use when building, changing or reviewing anything a user sees (a page, component,
-  overlay, hover state, layout or type) on an existing design system, or to make it
-  look right, feel premium or polish this UI: its tokens and components first,
-  verified visually. Defining the system is design-system.
+  Use when building, changing or reviewing anything users see (page, component,
+  overlay, hover state, layout, type), reaching for a colour, space or type value,
+  checking conformance with @jhd/design-system, or to make it look right or polish
+  this UI: its tokens and components first, checked visually.
 ---
 
 # Design Craft
@@ -40,7 +40,10 @@ When you move UI onto a design system, adopt its **conventions and real componen
 **Hard rule — never hand-roll what the system provides.** Before building ANY component, check the system first: shadcn components, blocks, charts, and the registry directory (third-party registries). Pull and compose those. Build something custom **only** when it genuinely doesn't exist in the system *and* the operator has agreed it should be custom — **surface that decision before building it, never quietly hand-roll.** (Composing screens *out of* the system's primitives is expected; reinventing a primitive/component the system already ships is the violation.) Necessary *integration glue* — wiring a component to an API/SSE/data source — is not "a custom component" and doesn't need this gate.
 
 ## On arrival in a project
-1. **Find the system.** Locate this project's design system + usage guide (check the repo: `AGENTS.md`, a tokens/design dir, a `shared/` foundation). Read it before touching UI.
+1. **Find the system.** Locate this project's design system + usage guide (check the repo: `AGENTS.md`, a tokens/design dir, a `shared/` foundation). Read it before touching UI. The systems this plugin carries:
+   - **JHD web** (`@jhd/design-system`: portfolio, Skillz, any JHD web product) — [references/jhd-web/JHD-WEB.md](references/jhd-web/JHD-WEB.md): its Figma-named tokens, Action/Badge, the panel kit, setup and conformance.
+   - **House tool look** (React Bits + Geist, for tools) — no reference file yet (DISC-466); use the tool repo's own guide.
+   - **Native** (Capture.app) binds the same Figma variables in Swift, not a CSS copy (`fleet/rulings/jhd-design-system.md`); **Figma plugins** stay Figma, out of scope here.
 2. **Reach for what exists first.** Use the project's tokens, components, and patterns. "Almost the same but slightly different" is the enemy — use the system as-is or extend it; invent only with a stated reason.
 
 ## The visual bar (design-review / explicit look-right)
@@ -62,8 +65,15 @@ Render the surface at real viewports (desktop + mobile) — don't approve UI fro
 ## Config panels
 A config, knob or tuning panel defaults to the house config-panel standard (`config-panel.md` in jhd-design-system, derived from the live jarrad.design/hoverboard panel) — compose it, never fork it (`config-panel-standard-and-nice-motion-2026-10-05`).
 
+## Rules every system shares
+- **Name by role, not by value** (`--content-default-primary`, not `#333`); pair each foreground with its background and check WCAG AA per pair in both themes; one source per axis (one radius root, one spacing scale, one type ramp).
+- **Dark mode is a token swap**: tokens declared once, a theme class flips values; never per-component `dark:` colour overrides.
+- **One implementation per component or block.** Each design component maps to one file; routes, blocks and animation wrappers compose that instance, never re-render its markup or restate its text styles. Variation goes through its props/variants. A conform job names the **design**, not a file: find every rendering of it in the repo and conform all of them (ruling 2026-09-14).
+- **Components only in their defined states** (**activated** persists; **pressed** is momentary, gone on release). A state the system doesn't define is flagged to the operator as a question, never kept or added silently (`2026-10-18-pressed-vs-activated`).
+- **Diff-scoped literal gate.** A new literal in the diff equal to a value the system's `tokens.generated.css` already has a token for fails the job: `hooks/scripts/token-literal-diff.mjs --tokens <tokens.generated.css> [--repo <path>]` (exit 1 names `file:line` and the token). Pre-existing literals elsewhere stay parked.
+
 ## System changes are deliberate
-Need a new token/component? Propose it as a system change with rationale + where else it's reused — don't quietly inline a one-off.
+Need a new token/component? Propose it as a system change with rationale + where else it's reused — don't quietly inline a one-off. A question about a system value raised on one screen (a dim colour, an icon stroke) is offered as the global fix first: the token changes in the system, with its gate.
 
 This is the universal layer. Each project's *specific* how (its own tokens + patterns) lives in that repo's usage guide — read it on arrival. Sits under `quality` (the bar).
 

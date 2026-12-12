@@ -3,7 +3,7 @@ name: brand-voice
 description: >-
   Use when writing or reviewing words a user reads: meta descriptions, page
   titles, App Store copy, marketing, onboarding, microcopy, error messages,
-  changelogs, in one brand voice read aloud. Task prompts are prompt-craft.
+  changelogs, in one brand voice read aloud. Task prompts are dispatch-brief.
 ---
 
 # Brand Voice
@@ -15,7 +15,7 @@ Load [references/HOUSE-VOICE.md](references/HOUSE-VOICE.md) first, on every use:
 ## The one rule — voice is applied, never improvised
 Every line of shipped copy traces to the brand's voice definition: its **traits**, its **lexicon**, its **say/don't-say**. No off-brand phrasing, no generic "AI voice," no per-writer drift. **Improvised tone is a bug, not a shortcut.** If the voice guide doesn't cover the case, **extend the guide, then write** — don't quietly invent a one-off tone. This holds regardless of which brand you're writing for — it's the rule beneath all the rest. The house voice is the floor under every brand; a project's voice guide adds only project specifics (traits, lexicon, surface quirks) and never restates it.
 
-Before drafting from the operator's instruction, restate it literally (which parts, joined how) — `prompt-craft` § Restate the instruction literally.
+Before drafting from the operator's instruction, restate it literally (which parts, joined how) — `dispatch-brief` references/WORDING.md § Restate the instruction literally.
 
 ## On arrival — find the voice
 1. **Load the house voice** ([references/HOUSE-VOICE.md](references/HOUSE-VOICE.md)), then **locate the project's voice definition.** Check the repo: `AGENTS.md`, a brand/tone-of-voice doc, a `VISION.md`, existing *shipped* copy (App Store listing, marketing site, in-app strings). Read it before writing a word.
@@ -74,7 +74,7 @@ Read the copy **aloud**. If it sounds like a generic assistant, like a *differen
 This skill owns how published copy *sounds* (sites, apps, case studies, App Store, microcopy, posts). It is **not**:
 - **Operator-facing chat and agent output styles** → out of scope; the house voice never applies there.
 - **Visual / layout / typography** → `design-craft`.
-- **The task prompt / brief** you write to another agent → `prompt-craft`.
+- **The task prompt / brief** you write to another agent → `dispatch-brief`.
 - **Keyword strategy and ranking** → not owned here. Page titles and meta descriptions are copy and are owned here ([references/METADATA.md](references/METADATA.md)); the tags and head hygiene are `markup-standard`'s.
 - **Legal / compliance wording** (privacy, ToS, disclaimers) → the `legal` skill, if installed.
 - **Information architecture** — *what* sections exist and in what order (that's structure; voice is how each reads).

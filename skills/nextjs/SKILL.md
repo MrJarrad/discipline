@@ -13,7 +13,7 @@ specific to Next.js — the file conventions, the Cache Components model, Server
 the OpenNext-on-Cloudflare path. It does not restate what a sibling skill already owns: once
 code is running on a Worker, the external `workers-best-practices` and `wrangler` skills (if
 installed) own the Workers production bar; the token/markup bar for anything this skill renders
-is [`design-system`](../design-system/SKILL.md) and
+is [`design-craft`](../design-craft/SKILL.md) and
 [`markup-standard`](../markup-standard/SKILL.md); test and perf mechanics are
 [`webapp-testing`](../webapp-testing/SKILL.md); Core Web Vitals bar is **Law 9** in
 [`design-craft/references/TECHNICAL-DESIGN.md`](../design-craft/references/TECHNICAL-DESIGN.md).

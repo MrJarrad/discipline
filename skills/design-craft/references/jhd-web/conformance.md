@@ -45,7 +45,7 @@ UI; a hit is a raw value that should be a token.
 - **Verified at real viewports** — desktop *and* mobile, named (design-craft's
   visual-truth rule). A code diff alone doesn't approve UI.
 - **House motion law** — JHD web products on the house system: motion reviewed
-  via the [`motion`](../../motion/SKILL.md) skill (grammar, type-enter recipe,
+  via the [`motion`](../../../motion/SKILL.md) skill (grammar, type-enter recipe,
   token-bound clocks). Product-specific chrome
   rows stay in the product until promoted to house law.
 

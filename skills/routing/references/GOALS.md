@@ -30,5 +30,5 @@ In this order: **the live link first, and it matters most**; the numbers before 
 
 ## Build and estimate standards
 
-- **Props and tokens.** Everything is built so colours, dimensions and the like swap through props and tokens (`design-system`; props by default, `dispatch-brief/references/HOUSE-RULES.md`). This is what makes routes cheap to compare and a rebuild cheap to do.
+- **Props and tokens.** Everything is built so colours, dimensions and the like swap through props and tokens (`design-craft`; props by default, `dispatch-brief/references/HOUSE-RULES.md`). This is what makes routes cheap to compare and a rebuild cheap to do.
 - **Rebuilding is cheap.** A feature rebuilt from scratch takes seconds to hours, and the long part is testing. Estimate and compare routes by testing and verification time, and never use human-scale estimates such as "a week".

@@ -3,7 +3,7 @@ name: routing
 description: >-
   Use at thread start and whenever work arrives (a request, plan step, issue or
   follow-up) to decide who handles it before any tool is touched. Loads
-  model-routing, dispatch-brief and prompt-craft.
+  model-routing and dispatch-brief.
 ---
 
 # Routing — who does the work
@@ -18,10 +18,10 @@ without loading it, is a routing failure **even if the output is correct**.
 
 1. This skill — the job and its mandatory skills from the tables below.
 2. `model-routing` — the job-shape × complexity tree; set `Agent` model explicitly.
-3. `dispatch-brief` — structure the brief.  4. `prompt-craft` — write its words.
-5. **Interrogate the brief** (`dispatch-brief` § Interrogate the brief), then start the thread or `Agent`.
+3. `dispatch-brief` — structure and word the brief.
+4. **Interrogate the brief** (`dispatch-brief` § Interrogate the brief), then start the thread or `Agent`.
 
-A brief written without all five loaded is malformed. Load by real Skill invocations
+A brief written without all four loaded is malformed. Load by real Skill invocations
 **every time**; a thread loads its start's `Skills:` line before the first tool
 (`ui-skill-gate.mjs` backs UI and motion edits).
 
@@ -94,11 +94,11 @@ ruling from the rung below is in hand.
 | Work smells like | Job | Mandatory skills in the brief |
 |---|---|---|
 | "research", "cutting edge", compare/market | research | research-synthesis |
-| "implement", "build", "fix", "refactor" | build | quality, verify-finding, test-first, qa-acceptance (+ UI/Figma skills as needed) |
+| "implement", "build", "fix", "refactor" | build | quality, verify-finding, test-first (+ UI/Figma skills as needed) |
 | "match the figma", "feels too big", "animation feels off" | design | design-craft, capture-figma or audit-build, motion |
 | "design-review", "user-test this" | design | **design-review** (whole), audit-build if in scope |
-| "is it fixed?", "review this", "ready to merge" | review | merge-review, quality, qa-acceptance, verify-finding, markup-standard |
-| "release", "deploy", "ship it" (post-review) | release | quality, qa-acceptance, release-deploy (§ release gate) |
+| "is it fixed?", "review this", "ready to merge" | review | merge-review, quality, verify-finding, markup-standard |
+| "release", "deploy", "ship it" (post-review) | release | quality, release-deploy (§ release gate) |
 | plan approved; "triage" | plan | issue-triage (`references/BRIEF-SETUP.md`) |
 | "quick concept", "explore the X approach" | build or design | prototype |
 | "still broken", second failed fix | build | diagnosing-bugs; third failure: plan, architect-systems |

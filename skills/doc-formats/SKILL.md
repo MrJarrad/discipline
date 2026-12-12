@@ -25,7 +25,7 @@ Templates live in `templates/` next to this file.
 
 | Template | Use when | Owning skill |
 | -------- | -------- | ------------ |
-| [SCOPE.template.md](templates/SCOPE.template.md) | Discovery scope — confirmed/assumed/open, before shaping | `discover-scope` |
+| [SCOPE.template.md](templates/SCOPE.template.md) | Discovery scope — confirmed/assumed/open, before shaping | `shape` |
 | [feature-docs/](templates/feature-docs/) (README, INVENTORY, CARD) | Every product repo's how-it-works docs: a start page, an inventory mapping each module to one feature, and one card per feature, in `docs/features/` | any skill shipping product code |
 | [DOCUMENTATION.template.md](templates/DOCUMENTATION.template.md) | A cross-cutting subsystem no single feature owns (deploy, styles) | any skill writing docs |
 
@@ -46,7 +46,7 @@ optional blocks.
 
 ### 3. Write
 
-- Follow the content rules of the **calling skill** (e.g. `discover-scope`'s gather/research/validate
+- Follow the content rules of the **calling skill** (e.g. `shape`'s gather/research/validate
   cycle for SCOPE content).
 - This skill owns **structure and naming**; calling skills own **process** and the quality bar
   (`quality`).

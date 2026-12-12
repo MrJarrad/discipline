@@ -5,7 +5,7 @@ cloud sessions, 2026-09-28 → 10-01). The brief states the fact; it does not re
 
 1. **A literal `Skills:` line, on its own line.** The dispatch gate reads only a line starting `Skills:`
    and warns unless it names a skill by its folder name (or `plugin:skill`), or is exactly `Skills: none`. The template shows it:
-   `Skills: quality, qa-acceptance`.
+   `Skills: quality, verify-finding`.
 2. **Subagents never see the operator's messages.** A brief for an operator-requested structural
    change (a `git mv`, a route rename) quotes the operator verbatim, with any standing authority
    ruling, or the safety guard blocks the doer on the thread's paraphrase ("Modify Shared

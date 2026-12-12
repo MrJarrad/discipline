@@ -37,7 +37,7 @@ nothing still animating under reduced motion. Exit 0 is clean; exit 1 lists each
 every `unmeasured` line (text over an image or gradient) gets a by-hand contrast read.
 
 **Focus style.** The indicator every stop shows is the design system's one `focus-visible` pattern
-(`design-system` components.md § One focus-visible pattern), visible in forced-colours mode
+(`design-craft` references/jhd-web/components.md § One focus-visible pattern), visible in forced-colours mode
 (`design-craft` TECHNICAL-DESIGN Law 2). An element built outside the house parts carries the same pattern,
 never the browser default.
 

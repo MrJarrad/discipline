@@ -20,7 +20,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying th
 - Match reference site / Gill / Figma feel — grill at experience altitude OR operator skip, then dispatch with tape/reference path + locked AC; do not invent ACs
 - "Grill this"
 - Coordinator cannot write acceptance criteria without inventing requirements
-- `shape-stress` interview mode (this skill is the interview primitive)
+- `shape`'s stress loop (this skill is the interview primitive)
 - A brief (build **or** fix round) assumes a property the operator could settle in
   one line (§ Assumption gate)
 
@@ -124,7 +124,7 @@ Confirm shared understanding with the operator before dispatch or build.
 
 - **`define-terms`** — when a repo is open, sharpen vocabulary and update
   `CONTEXT.md` as terms crystallise during grilling.
-- **`shape-stress`** — calls this skill for interview mode; patches the six-section
+- **`shape`** — calls this skill in its stress loop; patches the six-section
   draft after each round.
 - **`dispatch-brief`** — carries the Locked decisions block verbatim into every brief.
 
