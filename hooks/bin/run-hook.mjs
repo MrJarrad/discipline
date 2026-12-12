@@ -7,6 +7,7 @@
    untouched, and appends two lines to ~/.claude/hook-runs.jsonl:
      { t, hook, event, tool, toolUseId, session, phase: "start" }            before the hook runs
      { t, hook, event, tool, toolUseId, session, phase: "end", outcome, ms }  when it ends
+   An Interrupt line also carries source, reason and via: who stopped the turn (DISC-485).
    outcome: block (exit 2, or a deny / block decision), spoke (it printed anything else: context or a message), pass (silent
    exit 0), error (any other exit or a crash), timeout (Claude Code stopped the wrapper: the hook is stopped too). A start
    with no end is a run that was killed outright. usage-facts.mjs sets the log against the calls each hook should have seen.
@@ -41,7 +42,8 @@ export function outcomeOf(status, stdout = "") {
 
 export function record(hook, input, phase, extra = {}, now = Date.now()) {
   return { t: new Date(now).toISOString(), hook, event: input?.hook_event_name || "", tool: input?.tool_name || "",
-    toolUseId: input?.tool_use_id || "", session: input?.session_id || "", phase, ...extra };
+    toolUseId: input?.tool_use_id || "", session: input?.session_id || "", phase,
+    ...(input?.hook_event_name === "Interrupt" ? { source: input.source || "", reason: input.reason || "", via: input.via || "" } : {}), ...extra };
 }
 
 /* Append one line. The folder is made only when missing, one level, so a strange path fails at once instead of hanging. */
