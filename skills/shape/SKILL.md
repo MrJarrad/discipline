@@ -2,9 +2,9 @@
 name: shape
 description: >-
   Use for a new concept, "I'd like to explore", "I'm reconsidering a few things",
-  client or product discovery, is the plan ready, anything else for the plan, or
-  stress-testing a proposal: discover into a living SCOPE doc, then shape six sections
-  until green. The interview is grilling.
+  requirements still forming, client or product discovery, is the plan ready, anything
+  else for the plan, or stress-testing a proposal: discover into a living SCOPE doc,
+  then shape six sections until green.
 ---
 
 # Shape

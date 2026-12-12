@@ -461,7 +461,7 @@
       "id": "disc490-trigger-ds-conformance",
       "type": "trigger",
       "prompt": "Check that the colours, spacing and radii in src/components/gallery.tsx conform to @jhd/design-system tokens and list any raw values.",
-      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): JHD web conformance now in design-craft",
+      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): JHD web conformance now in design-craft; deliberately dropped to fit 300 characters: \"reaching for a colour, space or type value\" (wiring tokens and the conformance check cover it)",
       "maxTurns": 12,
       "expectSkills": [
         "design-craft"
@@ -474,7 +474,7 @@
       "id": "disc490-trigger-plan-ready",
       "type": "trigger",
       "prompt": "Is the plan ready? Stress-test this proposal for the booking feature: outcomes, acceptance criteria and what is out of scope are only half written.",
-      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): stage 2 of the merged skill (was shape-stress)",
+      "provenance": "DISC-490: skills merged 12 Dec 2026 (vault projects/jhd-discipline/audits/2026-12-12-skills-overlap-and-coverage-review.md): stage 2 of the merged skill (was shape-stress); deliberately dropped to fit 300 characters: \"turning a conversation into a project shape\" (stress-testing and is the plan ready cover it)",
       "maxTurns": 12,
       "expectSkills": [
         "shape"
