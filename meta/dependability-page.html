@@ -183,7 +183,13 @@ window.DP = (() => {
   const list = (v) => { const o = obj(v); return Array.isArray(o) ? o : []; };
   const fmtDay = d3.utcFormat('%Y-%m-%d');
   const since = (days) => fmtDay(d3.utcDay.offset(d3.utcDay.floor(new Date()), -(days - 1)));
-  const norm = (r) => ({ ...r, plugin: obj(r.plugin) || {}, skills: list(r.skills), otherSkills: list(r.otherSkills), catalog: obj(r.catalog), hooks: obj(r.hooks) || {}, blocks: list(r.blocks), context: obj(r.context) || {}, judged: obj(r.judged), asks: list(r.asks) });
+  /* Skills merged into another (1.254.0, DISC-491): rows written before the merge name the old skill, so each old name is read as
+     its new home and its history counts there, never as a separate "never used" row. banana was retired with no home. */
+  const MERGED = { 'qa-acceptance': 'quality', 'prompt-craft': 'dispatch-brief', 'design-system': 'design-craft', 'discover-scope': 'shape', 'shape-stress': 'shape', 'vault-recall': 'vault-write' };
+  const home = (name) => MERGED[name] || name;
+  const homeAll = (v) => list(v).map((m) => (m && m.skill ? { ...m, skill: home(m.skill) } : m));
+  const homeJudged = (j) => (j ? { ...j, missed: homeAll(j.missed), extra: homeAll(j.extra) } : j);
+  const norm = (r) => ({ ...r, plugin: obj(r.plugin) || {}, skills: homeAll(r.skills), otherSkills: list(r.otherSkills).map((o) => (o && o.twin ? { ...o, twin: home(o.twin) } : o)), catalog: obj(r.catalog), hooks: obj(r.hooks) || {}, blocks: list(r.blocks), context: obj(r.context) || {}, judged: homeJudged(obj(r.judged)), asks: list(r.asks) });
   /* The vault's project list (CLAUDE.md, Projects); a project seen in the rows but not here is added after them. */
   const PROJECTS = ['Discipline', 'Portfolio', 'Canvas', 'Squish', 'Capture', 'Ideas'];
   const inScope = (project) => (r) => !project || (r.project || 'Unknown') === project;
@@ -213,7 +219,7 @@ window.DP = (() => {
   const pct = (x) => (x == null || isNaN(x) ? '—' : d3.format('.0%')(x));
   const num = (x) => (x == null || isNaN(x) ? '—' : d3.format(',')(Math.round(x)));
   const missedSkills = (r) => list(r.judged?.missed).map((m) => m.skill);
-  return { obj, list, norm, named, recent, catalog, pct, num, since, missedSkills, PROJECTS, inScope, byVersion };
+  return { obj, list, norm, named, recent, catalog, pct, num, since, missedSkills, PROJECTS, inScope, byVersion, home };
 })();
 
 dash.calc('summary', {
