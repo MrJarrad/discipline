@@ -474,12 +474,13 @@ export function median(values) {
 // how much taller than that rhythm a column's own gap must be before it
 // counts as a real hole, never a real row-gap.
 // DISC-490: `spacingStepsPx` is the page's own declared spacing steps (CSS custom
-// properties such as --space-*, --gap-*, --grid-gap-*), read once in the page. A gap no
-// taller than the largest step (plus `STEP_ROUNDING_PX` for sub-pixel layout) is the
-// design's own spacing, never a hole, whatever the frame's median says: twice a 24px
-// median is 48px, and a 48.6px paragraph-to-image gap is ordinary spacing just past it.
-// Only a gap taller than every step can be a missing tile. No steps read: the rhythm
-// rule alone decides, as before.
+// properties such as --space-*, --gap-*, --grid-gap-*), read once in the page. A gap
+// whose height lands on one step, or on the sum of two (a margin plus a gutter), within
+// `STEP_ROUNDING_PX` for sub-pixel layout, is the design's own spacing, never a hole,
+// whatever the frame's median says: twice a 24px median is 48px, and a 48.6px
+// paragraph-to-image gap is the 48px step. A gap that fits no step is judged by the
+// rhythm rule as before, so a missing tile is not hidden by a large section token.
+// No steps read: the rhythm rule alone decides.
 export const STEP_ROUNDING_PX = 1;
 const MAX_SPACING_STEP_PX = 400;
 
@@ -522,10 +523,10 @@ export function scanFrameForColumnGaps(rects, viewport, { tolerancePx = 24, widt
   const candidateHeights = gapsByColumn.flatMap((gaps) => gaps.map((g) => g.height)).filter((h) => h > tolerancePx);
   if (candidateHeights.length === 0) return [];
   const rhythm = median(candidateHeights);
-  const largestStep = spacingStepsPx.length ? Math.max(...spacingStepsPx) + STEP_ROUNDING_PX : 0;
-  const threshold = Math.max(rhythm * widthRatio, largestStep);
+  const threshold = rhythm * widthRatio;
+  const isSpacingStep = (h) => spacingStepsPx.some((a) => Math.abs(h - a) <= STEP_ROUNDING_PX || spacingStepsPx.some((b) => Math.abs(h - a - b) <= STEP_ROUNDING_PX));
   // The rhythm is measured on every gap; only then is a hole the row layout explains set aside.
-  return gapsByColumn.flatMap((gaps) => gaps.filter((g) => g.height > tolerancePx && g.height > threshold && uncoveredRun(g) > rowSpacingPx));
+  return gapsByColumn.flatMap((gaps) => gaps.filter((g) => g.height > tolerancePx && g.height > threshold && !isSpacingStep(g.height) && uncoveredRun(g) > rowSpacingPx));
 }
 
 // Across every sampled frame of the driven interaction — the probe's second

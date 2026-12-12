@@ -93,13 +93,17 @@ Two independent counts, both must be **0**:
      as a genuine hole, never a real row-gap).
   4. Judge it against the page's own **spacing steps** too (DISC-490): the probe
      reads the page's spacing custom properties once (`--space-*`, `--gap-*`,
-     `--grid-gap-*`, gutter, margin, stack, inset, on `:root`, resolved to px at the
-     run's viewport) and prints them as `gap judging: page spacing steps …`. A gap no
-     taller than the largest step (plus 1 px for sub-pixel layout) is the design's
-     own spacing, never a hole: a 48.6 px paragraph-to-image gap beside 24 px
-     gutters sits just past twice the median but inside a 96 px step. Only a gap
-     taller than every step can be a missing tile. A page that declares no steps
-     prints `no spacing steps read` and the rhythm rule above decides alone.
+     `--grid-gap-*`, gutter, margin, stack, inset, declared directly on `:root`/`html`
+     in a same-origin stylesheet, resolved to px at the run's viewport; steps over
+     400 px are layout sizes and ignored; `letter-`, `word-`, `line-`, `border-`,
+     `offset-` and `sidebar-` names are skipped) and prints them as
+     `gap judging: page spacing steps …`. A gap whose height is one step, or two
+     added (a margin plus a gutter), within 1 px for sub-pixel layout, is the
+     design's own spacing, never a hole: a 48.6 px paragraph-to-image gap beside 24 px
+     gutters is the 48 px step. A gap that fits no step goes to the rhythm rule above,
+     so a large section token cannot hide a missing tile. Tokens declared only inside
+     `@layer`, `@media` or a cross-origin stylesheet are not read; then the run prints
+     `no spacing steps read` and the rhythm rule decides alone.
 
 **One frame, one moment.** Each sample reads the boxes, takes the screenshot, then reads the
 boxes again; if anything moved by more than 1 px between the two reads (the page was still scrolling under a

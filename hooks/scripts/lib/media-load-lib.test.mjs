@@ -525,7 +525,25 @@ test("DISC-490: ordinary spacing just over twice the median gutter is not a hole
   ];
   const viewport = { width: 428, height: 800 };
   assert.equal(scanFrameForColumnGaps(rects, viewport).length, 1, "without steps the rhythm rule still reads it as a hole");
-  assert.equal(scanFrameForColumnGaps(rects, viewport, { spacingStepsPx: [8, 24, 48, 96] }).length, 0, "48.6px sits inside the declared 96px step");
+  assert.equal(scanFrameForColumnGaps(rects, viewport, { spacingStepsPx: [8, 24, 48, 96] }).length, 0, "48.6px is the declared 48px step");
+});
+
+test("DISC-490: a large section token does not hide a missing tile smaller than it", () => {
+  const rects = [
+    tileAt(0, 0, 100, 100), tileAt(0, 124.2, 100, 100), tileAt(0, 248.4, 100, 100),
+    tileAt(0, 372.6, 100, 100), tileAt(0, 621, 100, 100), // 148.4px gap, no step or sum of two matches
+  ];
+  const gaps = scanFrameForColumnGaps(rects, { width: 428, height: 800 }, { spacingStepsPx: [8, 24, 48, 64, 160] });
+  assert.equal(gaps.length, 1);
+});
+
+test("DISC-490: a gap that is the sum of two steps (margin plus gutter) is spacing", () => {
+  const rects = [
+    tileAt(0, 0, 100, 100), tileAt(0, 124.2, 100, 100), tileAt(0, 248.4, 100, 100),
+    tileAt(0, 372.6, 100, 100), tileAt(0, 544.6, 100, 100), // 72px gap = 48 + 24
+  ];
+  assert.equal(scanFrameForColumnGaps(rects, { width: 428, height: 800 }).length, 1, "no steps: the rhythm rule flags it");
+  assert.equal(scanFrameForColumnGaps(rects, { width: 428, height: 800 }, { spacingStepsPx: [8, 24, 48] }).length, 0);
 });
 
 test("DISC-490: a gap taller than the page's largest spacing step is still a hole", () => {

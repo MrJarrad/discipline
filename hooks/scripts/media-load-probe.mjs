@@ -331,13 +331,14 @@ export function resolveDriveMode(opts) {
 // alone decides the gaps, as before.
 export function readSpacingStepsPxInPage() {
   const nameLooksLikeSpacing = /^--(?:[\w-]*-)?(?:space|spacing|gap|gutter|margin|stack|inset)(?:-[\w-]*)?$/i;
+  const notASpacingStep = /letter|word|line|border|offset|sidebar/i;
   const names = new Set();
   for (const sheet of Array.from(document.styleSheets)) {
     let rules;
     try { rules = Array.from(sheet.cssRules); } catch { continue; }
     for (const rule of rules) {
       if (!rule.style || !/^(?::root|html)\b/.test(rule.selectorText || "")) continue;
-      for (const prop of Array.from(rule.style)) if (prop.startsWith("--") && nameLooksLikeSpacing.test(prop)) names.add(prop);
+      for (const prop of Array.from(rule.style)) if (prop.startsWith("--") && nameLooksLikeSpacing.test(prop) && !notASpacingStep.test(prop)) names.add(prop);
     }
   }
   const root = getComputedStyle(document.documentElement);
@@ -768,7 +769,7 @@ async function main() {
     const v = repVerdict(r, opts.maxDroppedShare);
     r.verdict = v;
     console.log(formatRepLine(i, opts.reps, r, v));
-    if (i === 0) console.log(`gap judging: ${r.spacingStepsPx.length ? `page spacing steps ${r.spacingStepsPx.join(", ")} px (a gap no taller than the largest is spacing)` : "no spacing steps read from the page (frame rhythm only)"}`);
+    if (i === 0) console.log(`gap judging: ${r.spacingStepsPx.length ? `page spacing steps ${r.spacingStepsPx.join(", ")} px (a gap that is one step, or two added, is spacing)` : "no spacing steps read from the page (frame rhythm only)"}`);
   }
   const paintSum = reps.reduce((s, r) => s + r.paint, 0);
   const gapSum = reps.reduce((s, r) => s + r.gaps, 0);
