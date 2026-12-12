@@ -1,9 +1,10 @@
 ---
 name: vault-write
 description: >-
-  Use when checking the vault for earlier decisions, lessons or references before
-  deriving an answer again, or writing a note, decision, ruling, lesson, reference,
-  process log or project hub to it, or filing what the operator uploaded or pasted.
+  Use when starting a task or mid-work to check the vault for earlier decisions,
+  lessons or references before deriving an answer again, or writing a note, decision,
+  ruling, lesson, reference, process log or project hub to it, or filing what the
+  operator uploaded or pasted.
 ---
 
 # Vault Write
@@ -36,7 +37,7 @@ Before a project decision, check `projects/<name>/decisions/`; before a call bin
 Every placement decision answers two questions, in this order: **WHICH THING** (which
 project, or the fleet/estate if cross-project), **then WHAT KIND** of knowledge about it
 (hub, primer, decision, audit, artifact, reference, ruling, lesson). See `~/JHD/vault/coordinator/thing-then-aspect-organization-2026-08-02.md`
-for the ruling.
+for the ruling. Never type-first folders (a flat `memories/`, `decisions/`, `documents/`, `hubs/` split): that schema is retired.
 
 ## Step 1 — which thing
 
@@ -56,8 +57,7 @@ for the ruling.
   `fleet/rulings/reference-database-schema.md`).
 - **Machine setup, repo-docs mirrors, the estate map** → `~/JHD/vault/estate/`.
 
-If a project has no folder yet under `projects/`, creating it is part of this write —
-see **New-project trio** below; don't park the note at the vault root waiting for one.
+A project with no folder yet gets one in this write (**New-project trio** below).
 
 ## New-project trio — created together, same action
 

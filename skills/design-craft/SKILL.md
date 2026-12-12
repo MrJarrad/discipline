@@ -2,9 +2,9 @@
 name: design-craft
 description: >-
   Use when building, changing or reviewing anything users see (page, component,
-  overlay, hover state, layout, type), reaching for a colour, space or type value,
-  checking conformance with @jhd/design-system, or to make it look right or polish
-  this UI: its tokens and components first, checked visually.
+  overlay, hover state, layout, type), wiring tokens or theme, checking conformance
+  with @jhd/design-system, or to make it look right, feel premium or polish this UI:
+  its tokens and components first, checked visually.
 ---
 
 # Design Craft
@@ -68,7 +68,7 @@ A config, knob or tuning panel defaults to the house config-panel standard (`con
 ## Rules every system shares
 - **Name by role, not by value** (`--content-default-primary`, not `#333`); pair each foreground with its background and check WCAG AA per pair in both themes; one source per axis (one radius root, one spacing scale, one type ramp).
 - **Dark mode is a token swap**: tokens declared once, a theme class flips values; never per-component `dark:` colour overrides.
-- **One implementation per component or block.** Each design component maps to one file; routes, blocks and animation wrappers compose that instance, never re-render its markup or restate its text styles. Variation goes through its props/variants. A conform job names the **design**, not a file: find every rendering of it in the repo and conform all of them (ruling 2026-09-14).
+- **One implementation per component or block.** Each design component maps to one file; routes, blocks and animation wrappers compose that instance, never re-render its markup or restate its text styles. Variation goes through its props/variants, matching the export's variant axes. A conform job names the **design**, not a file: find every rendering of it in the repo (grep the style classes, the slot names, any file duplicating the markup) and conform all of them (ruling 2026-09-14).
 - **Components only in their defined states** (**activated** persists; **pressed** is momentary, gone on release). A state the system doesn't define is flagged to the operator as a question, never kept or added silently (`2026-10-18-pressed-vs-activated`).
 - **Diff-scoped literal gate.** A new literal in the diff equal to a value the system's `tokens.generated.css` already has a token for fails the job: `hooks/scripts/token-literal-diff.mjs --tokens <tokens.generated.css> [--repo <path>]` (exit 1 names `file:line` and the token). Pre-existing literals elsewhere stay parked.
 

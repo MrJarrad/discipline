@@ -1,10 +1,10 @@
 ---
 name: quality
 description: >-
-  Use when about to claim a task done, mark an issue done, close an increment,
-  route it to review, judge an output good enough to ship, or write a coverage
-  ledger: every acceptance criterion verified with evidence, at the best-in-class
-  bar. Whether a change may merge is merge-review.
+  Use when about to claim a task done, mark an issue done, close an increment, route
+  it to review, judge an output good enough to ship, or write a coverage ledger or
+  evidence return: every acceptance criterion verified with evidence, best-in-class.
+  Merge calls are merge-review.
 ---
 
 # Quality

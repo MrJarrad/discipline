@@ -1,4 +1,4 @@
-# Do's and Don'ts — design-system
+# Do's and Don'ts — JHD web (`@jhd/design-system`)
 
 ---
 

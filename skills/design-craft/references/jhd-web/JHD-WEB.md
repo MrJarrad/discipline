@@ -81,11 +81,11 @@ Component conventions (CVA, `data-slot`, focus ring): [components.md](components
 
 ## Starting a JHD web product
 
-Follow [references/setup.md](setup.md): add `@jhd/design-system` as a dependency from `~/JHD/jhd-design-system`, wire `--font-suisse`, import package CSS — **do not** scaffold Vite+Geist+shadcn as the JHD path.
+Follow [setup.md](setup.md): add `@jhd/design-system` as a dependency from `~/JHD/jhd-design-system`, wire `--font-suisse`, import package CSS — **do not** scaffold Vite+Geist+shadcn as the JHD path.
 
 ## Reference instance — portfolio
 
-`~/JHD/portfolio/main` is the living **composition** example: how tokens and Action look in production. Token **source of truth** moves to the package when CSS lands; until then read `src/app/globals.css` sections 1–11. Details: [references/portfolio.md](portfolio.md).
+`~/JHD/portfolio/main` is the living **composition** example: how tokens and Action look in production. Token **source of truth** moves to the package when CSS lands; until then read `src/app/globals.css` sections 1–11. Details: [portfolio.md](portfolio.md).
 
 ## Conformance & review
 

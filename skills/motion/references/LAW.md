@@ -70,7 +70,7 @@ When no law is loaded:
 
 | Skill | Role |
 | --- | --- |
-| **design-system** | House motion law for JHD web — grammar + type-enter bound to package tokens |
+| **design-craft** (JHD web reference) | House motion law for JHD web — grammar + type-enter bound to package tokens |
 | **capture-website** | Writes `motion-law.md` for a reference site (full design law includes type, color, layout, spacing, motion) |
 | **capture-motion-source** | Fills the motion slice of the same law shape from video/Jitter/AE/Lottie |
 | **motion** (this skill) | Craft + reader — load law, implement, review |
