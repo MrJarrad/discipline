@@ -252,6 +252,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
     session, plugin: { loaded: listed.length > 0, version, skillsOffered: listed.length },
     skills, otherSkills: others, catalog: catalogOf(hooksJson, pluginRoot), hooksLogged: logged, hooks, blocks, blocksSeen: transcriptBlocks.length,
     asks, work: workOf(uses),
+    interrupts: runs.filter((r) => r.hook === "interrupt-note" && r.phase === "start").map((r) => ({ at: r.t, source: r.source || "", reason: r.reason || "" })),
     context: { startTokens: startContext, pluginTokens: tokens(listingChars + style.length), listing: tokens(listingChars), style: tokens(style.length),
       skillsLoaded: tokens(skillChars) },
     at: new Date(now).toISOString(),

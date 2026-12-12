@@ -116,3 +116,12 @@ test("a SessionStart start line carries the hooks this copy registers; other eve
   assert.equal(starts[1].registered, undefined);
   assert.equal(rows.find((r) => r.phase === "end").outcome, "pass");
 });
+
+test("an Interrupt run logs who stopped the turn (DISC-485)", () => {
+  const d = dir();
+  go(d, "silent.mjs", { hook_event_name: "Interrupt", session_id: "s1", source: "user", reason: "stop", via: "terminal" });
+  const [start] = lines(d);
+  assert.deepEqual([start.source, start.reason, start.via], ["user", "stop", "terminal"]);
+  go(d, "silent.mjs");
+  assert.equal(lines(d).at(-1).source, undefined, "other events carry no source");
+});
