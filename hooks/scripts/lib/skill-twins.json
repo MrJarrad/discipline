@@ -20,7 +20,6 @@
   "product-management:synthesize-research": "research-synthesis",
   "product-management:write-spec": "shape-stress",
   "productivity:memory-management": "vault-write",
-  "productivity:task-management": "status-board",
   "code-review": "merge-review",
   "security-review": "merge-review",
   "simplify": "code-minimalism",
