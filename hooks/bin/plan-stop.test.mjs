@@ -190,6 +190,10 @@ test("DISC-461 review: ask_decision and post_thread_card count as cards; a misse
 test("DISC-438: an Agent that ran in the foreground and returned its report inline is not counted as running", () => {
   const ran = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_F"), result("toolu_F"), said("x")];
   assert.equal(run(ran)?.decision, "block");
+  const quoting = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "toolu_F", content: [{ type: "text", text: "Reviewed the hook: a job running in the background shows output_file and launched successfully." }] }] } };
+  assert.equal(run([user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_F"), quoting, said("x")])?.decision, "block", "a report that quotes the launch words is still a foreground report");
+  const arrayForm = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "toolu_H", content: [{ type: "text", text: "Async agent launched successfully. Working." }] }] } };
+  assert.equal(run([user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_H"), arrayForm, said("x")]), null);
   const pending = [user(WAKE), ...plan("✱ Review"), called("Agent", {}, "toolu_G"), said("x")];
   assert.equal(run(pending), null, "a call with no result yet stays counted");
 });

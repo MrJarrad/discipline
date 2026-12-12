@@ -28,11 +28,12 @@ const WAIT = /^(mcp__claude-code-remote__(send_later|subscribe_pr_activity|creat
 // Background jobs that report back (a background Agent or Bash, a Workflow): running from launch until a task-notification
 // naming their tool-use id reports a final status, whichever turn they were launched in (review #307 round 1, red 1).
 const FINISHED = /<status>(?:completed|failed|killed|stopped|cancelled|canceled|error)<\/status>/;
-const ASYNC = /launched successfully|running in the background|output_file/i;
+const ASYNC = /^\s*Async agent launched successfully/;
 const TOOL_USE_ID = /<tool-use-id>([^<\s]+)<\/tool-use-id>/g;
 // What an open step may wait on. The first word after "waiting on" is one of these; detail may follow it.
 export const WAITS = ["review", "merge", "answer", "look", "go", "wake", "build", "thread"];
 const WAIT_END = /\(waiting on ([a-z]+)(?=[\s),:;.])[^()]*\)\s*$/i;
+const firstText = (c) => (typeof c === "string" ? c : Array.isArray(c) ? String(c.find((x) => typeof x?.text === "string")?.text ?? "") : "");
 const blocks = (c) => (Array.isArray(c) ? c : []);
 const LINK = /https:\/\/\S+/;
 
@@ -58,7 +59,7 @@ export function readTranscript(text) {
     const c = e.message?.content;
     /* An Agent call counts as running only when its result says it launched in the background; one that ran in the foreground
        returned its report inline and is over (DISC-438). A call with no result yet stays counted. */
-    if (e.type === "user") for (const b of blocks(c)) if (b?.type === "tool_result" && agents.delete(b.tool_use_id) && !ASYNC.test(JSON.stringify(b.content ?? ""))) jobs.delete(b.tool_use_id);
+    if (e.type === "user") for (const b of blocks(c)) if (b?.type === "tool_result" && agents.delete(b.tool_use_id) && !ASYNC.test(firstText(b.content))) jobs.delete(b.tool_use_id);
     if (e.type !== "assistant" && raw.includes("<task-notification>") && FINISHED.test(raw)) for (const m of raw.matchAll(TOOL_USE_ID)) jobs.delete(m[1]);
     if (e.type === "user" && typeof c === "string" && c.includes('<wake reason="spawn"')) thread = true;
     if (e.type === "user" && !e.isMeta && !blocks(c).some((b) => b?.type === "tool_result")) {
