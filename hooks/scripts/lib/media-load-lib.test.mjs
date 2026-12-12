@@ -537,13 +537,22 @@ test("DISC-490: a large section token does not hide a missing tile smaller than 
   assert.equal(gaps.length, 1);
 });
 
-test("DISC-490: a gap that is the sum of two steps (margin plus gutter) is spacing", () => {
+test("DISC-490: a gap that is the step plus the frame gutter is spacing", () => {
   const rects = [
     tileAt(0, 0, 100, 100), tileAt(0, 124.2, 100, 100), tileAt(0, 248.4, 100, 100),
-    tileAt(0, 372.6, 100, 100), tileAt(0, 544.6, 100, 100), // 72px gap = 48 + 24
+    tileAt(0, 372.6, 100, 100), tileAt(0, 544.6, 100, 100), // 72px gap = 48 + the 24.2px gutter
   ];
   assert.equal(scanFrameForColumnGaps(rects, { width: 428, height: 800 }).length, 1, "no steps: the rhythm rule flags it");
   assert.equal(scanFrameForColumnGaps(rects, { width: 428, height: 800 }, { spacingStepsPx: [8, 24, 48] }).length, 0);
+});
+
+test("DISC-490: a dense spacing scale does not hide a 148px hole", () => {
+  const dense = Array.from({ length: 24 }, (_, i) => (i + 1) * 4);
+  const rects = [
+    tileAt(0, 0, 100, 100), tileAt(0, 124.2, 100, 100), tileAt(0, 248.4, 100, 100),
+    tileAt(0, 372.6, 100, 100), tileAt(0, 621, 100, 100), // 148.4px gap
+  ];
+  assert.equal(scanFrameForColumnGaps(rects, { width: 428, height: 800 }, { spacingStepsPx: dense }).length, 1);
 });
 
 test("DISC-490: a gap taller than the page's largest spacing step is still a hole", () => {

@@ -95,10 +95,10 @@ Two independent counts, both must be **0**:
      reads the page's spacing custom properties once (`--space-*`, `--gap-*`,
      `--grid-gap-*`, gutter, margin, stack, inset, declared directly on `:root`/`html`
      in a same-origin stylesheet, resolved to px at the run's viewport; steps over
-     400 px are layout sizes and ignored; `letter-`, `word-`, `line-`, `border-`,
-     `offset-` and `sidebar-` names are skipped) and prints them as
-     `gap judging: page spacing steps …`. A gap whose height is one step, or two
-     added (a margin plus a gutter), within 1 px for sub-pixel layout, is the
+     400 px are layout sizes and ignored; names with a `letter-`, `word-`, `line-`, `border-`,
+     `offset-` or `sidebar-` segment are skipped) and prints them as
+     `gap judging: page spacing steps …`. A gap whose height is one step, or one step
+     plus the frame's own gutter (the median above), within 1 px for sub-pixel layout, is the
      design's own spacing, never a hole: a 48.6 px paragraph-to-image gap beside 24 px
      gutters is the 48 px step. A gap that fits no step goes to the rhythm rule above,
      so a large section token cannot hide a missing tile. Tokens declared only inside

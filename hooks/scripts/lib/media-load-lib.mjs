@@ -475,7 +475,7 @@ export function median(values) {
 // counts as a real hole, never a real row-gap.
 // DISC-490: `spacingStepsPx` is the page's own declared spacing steps (CSS custom
 // properties such as --space-*, --gap-*, --grid-gap-*), read once in the page. A gap
-// whose height lands on one step, or on the sum of two (a margin plus a gutter), within
+// whose height lands on one step, or on one step plus the frame's own gutter (the median), within
 // `STEP_ROUNDING_PX` for sub-pixel layout, is the design's own spacing, never a hole,
 // whatever the frame's median says: twice a 24px median is 48px, and a 48.6px
 // paragraph-to-image gap is the 48px step. A gap that fits no step is judged by the
@@ -524,7 +524,7 @@ export function scanFrameForColumnGaps(rects, viewport, { tolerancePx = 24, widt
   if (candidateHeights.length === 0) return [];
   const rhythm = median(candidateHeights);
   const threshold = rhythm * widthRatio;
-  const isSpacingStep = (h) => spacingStepsPx.some((a) => Math.abs(h - a) <= STEP_ROUNDING_PX || spacingStepsPx.some((b) => Math.abs(h - a - b) <= STEP_ROUNDING_PX));
+  const isSpacingStep = (h) => spacingStepsPx.some((a) => Math.abs(h - a) <= STEP_ROUNDING_PX || Math.abs(h - a - rhythm) <= STEP_ROUNDING_PX);
   // The rhythm is measured on every gap; only then is a hole the row layout explains set aside.
   return gapsByColumn.flatMap((gaps) => gaps.filter((g) => g.height > tolerancePx && g.height > threshold && !isSpacingStep(g.height) && uncoveredRun(g) > rowSpacingPx));
 }
