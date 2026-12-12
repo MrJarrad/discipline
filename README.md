@@ -21,25 +21,21 @@ loads `design-craft` and `motion`. No role names, no menus.
 
 ## What's inside
 
-**40 skills** — craft and delivery discipline that any agent can draw on.
+**40 skills**, grouped by the type of work they serve (the same jobs `routing` starts; the list lives in `skills/routing/references/skill-categories.json`):
 
-**Dispatch** — who does the work, on what model, in what brief:
+**Plan** — `shape` · `grilling` · `issue-triage` · `define-terms` · `summarise-meeting`
 
-- `routing` — decide WHO handles the work; chain-loads the three below
-- `model-routing` · `dispatch-brief`
-- `doer-rules.md` — standing rules a thread and its subagents carry
+**Research** — `research-synthesis` · `skill-review`
 
-**Discovery & shaping** — `shape` · `define-terms` · `doc-formats` · `issue-triage` · `prototype` · `grilling`
+**Design** — `design-craft` · `motion` · `brand-voice` · `capture-figma` · `capture-website` · `capture-motion-source` · `audit-build` · `design-review`
 
-**Design & build** — `design-craft` · `motion` · `markup-standard` · `design-modules` · `architect-systems` · `code-minimalism` · `nextjs` · `media-loading`
+**Build** — `architect-systems` · `design-modules` · `code-minimalism` · `markup-standard` · `nextjs` · `handoff-to-code` · `media-loading` · `prototype` · `test-first` · `webapp-testing` · `diagnosing-bugs` · `verify-finding`
 
-**Capture & audit** — `capture-figma` · `handoff-to-code` · `capture-website` · `capture-motion-source` · `audit-build` · `design-review`
+**Review and ship** — `quality` · `merge-review` · `present-for-review` · `release-deploy`
 
-**Verify & ship** — `merge-review` · `quality` · `verify-finding` · `test-first` · `webapp-testing` · `diagnosing-bugs` · `present-for-review` · `release-deploy`
+**Run the system** — `routing` · `model-routing` · `dispatch-brief` · `vault-write` · `status-board` · `doc-formats` · `skill-authoring` · `agent-ops` · `new-product`
 
-**Research & knowledge** — `research-synthesis` · `vault-write`
-
-**Ops & meta** — `status-board` · `summarise-meeting` · `brand-voice` · `agent-ops` · `skill-authoring` · `skill-review` · `new-product`
+`routing` decides who handles the work and chain-loads `model-routing` and `dispatch-brief`; `doer-rules.md` holds the standing rules a thread and its subagents carry.
 
 **Jobs, not roles.** Work is described by its job (build, design, research, review, release, plan) and the skills it loads; there are no standing personas. Two steps run in a separate context by design: `merge-review` (the reviewer never marks its own homework) and the release gate in `release-deploy` (one release at a time, after a clean review).
 
