@@ -101,7 +101,7 @@
         ]
       },
       {
-        "matcher": "mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message)",
+        "matcher": "mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message|start_thread|message_thread)",
         "hooks": [
           {
             "type": "command",
