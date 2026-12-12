@@ -20,8 +20,8 @@ const turn = (model, usage = { input_tokens: 1000, output_tokens: 1000, cache_re
 const use = (name, id, input) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name, input }] } });
 const res = (id, text, is_error = false) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, is_error, content: [{ type: "text", text }] }] } });
 const file = (lines) => { const p = join(dir, `t${n++}.jsonl`); writeFileSync(p, lines.map((l) => JSON.stringify(l)).join("\n") + "\n"); return p; };
-const run = (lines, resolved = true) => {
-  const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__hearthbot__set_thread_resolved", tool_input: { resolved }, transcript_path: file(lines) }), encoding: "utf8", env: { ...process.env, DISCIPLINE_NOW_MS: String(NOW), CLAUDE_CODE_REMOTE_SESSION_ID: "cse_1", PATH: "/nonexistent" } });
+const run = (lines, resolved = true, extra = {}) => {
+  const out = execFileSync(process.execPath, [gate], { input: JSON.stringify({ tool_name: "mcp__hearthbot__set_thread_resolved", tool_input: { resolved }, transcript_path: file(lines), ...extra }), encoding: "utf8", env: { ...process.env, DISCIPLINE_NOW_MS: String(NOW), CLAUDE_CODE_REMOTE_SESSION_ID: "cse_1", PATH: "/nonexistent" } });
   return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
 };
 const base = [ctx, turn("claude-sonnet-5-5")]; // 1000 in + 1000 out on sonnet = $0.012
@@ -243,4 +243,12 @@ test("hooks.json runs the gate on set_thread_resolved, and the reference names t
   assert.ok(hooks.some((h) => h.matcher === "mcp__hearthbot__set_thread_resolved" && h.hooks.some((x) => x.command.includes("routing-log-gate.mjs"))));
   const ref = readFileSync(join(here, "..", "..", "skills", "model-routing", "references", "OUTCOME-LOG.md"), "utf8");
   assert.ok(ref.includes(PAGE) && ref.includes(RUNS));
+});
+
+test("DISC-482: with no assistant turns on disk the model comes from the hook input, not a silent pass", () => {
+  assert.equal(run([ctx]).permissionDecision, "allow");
+  const r = run([ctx], true, { model: "claude-opus-5-5[1m]" });
+  assert.equal(r.permissionDecision, "deny");
+  assert.ok(r.permissionDecisionReason.includes('"model":"opus"'));
+  assert.equal(run([ctx, turn("claude-sonnet-5-5")], true, { model: "claude-opus-5-5" }).permissionDecisionReason.includes('"model":"sonnet"'), true, "the transcript still wins when it has the turns");
 });

@@ -164,7 +164,7 @@ test("a long brief is never refused or warned for its length", () => {
 
 // --- Exemptions -----------------------------------------------------------
 
-test("Explore and Plan are exempt — parent reconnaissance, not a dispatch", () => {
+test("Explore, Plan and the built-in utility agents are exempt — not job dispatches", () => {
   for (const subagent_type of EXEMPT_SUBAGENTS) {
     const verdict = checkAgentDispatch({ ...MALFORMED, subagent_type });
     assert.equal(verdict.ok, true, subagent_type);
@@ -172,8 +172,8 @@ test("Explore and Plan are exempt — parent reconnaissance, not a dispatch", ()
   }
 });
 
-test("the exemption is exactly two subagents, not every unnamed one", () => {
-  assert.deepEqual([...EXEMPT_SUBAGENTS].sort(), ["Explore", "Plan"]);
+test("the exemption is exactly five named subagents, not every unnamed one", () => {
+  assert.deepEqual([...EXEMPT_SUBAGENTS].sort(), ["Explore", "Plan", "claude-code-guide", "statusline-setup", "web-fetch"]);
   assert.equal(checkAgentDispatch({ ...MALFORMED, subagent_type: "general-purpose" }).ok, false);
 });
 
