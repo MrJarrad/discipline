@@ -2,8 +2,7 @@
 name: summarise-meeting
 description: >-
   Use when given a meeting transcript and asked for notes, a write-up, actions or
-  what we aligned on: decisions, actions and disagreements with quotes. Also run
-  by the ops-inbox meeting pipeline.
+  what we aligned on: decisions, actions and disagreements with quotes.
 ---
 
 # Summarise Meeting

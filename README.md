@@ -21,7 +21,7 @@ loads `design-craft` and `motion`. No role names, no menus.
 
 ## What's inside
 
-**47 skills** — craft and delivery discipline that any agent can draw on.
+**46 skills** — craft and delivery discipline that any agent can draw on.
 
 **Dispatch** — who does the work, on what model, in what brief:
 
@@ -39,7 +39,7 @@ loads `design-craft` and `motion`. No role names, no menus.
 
 **Research & knowledge** — `research-synthesis` · `vault-recall` · `vault-write`
 
-**Ops & meta** — `ops-inbox` · `status-board` · `summarise-meeting` · `brand-voice` · `agent-ops` · `skill-authoring` · `skill-review` · `new-product`
+**Ops & meta** — `status-board` · `summarise-meeting` · `brand-voice` · `agent-ops` · `skill-authoring` · `skill-review` · `new-product`
 
 **Jobs, not roles.** Work is described by its job (build, design, research, review, release, plan) and the skills it loads; there are no standing personas. Two steps run in a separate context by design: `merge-review` (the reviewer never marks its own homework) and the release gate in `release-deploy` (one release at a time, after a clean review).
 
