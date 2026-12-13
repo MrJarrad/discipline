@@ -840,7 +840,7 @@ export function checkAgentDispatch(toolInput = {}, { now = Date.now(), house } =
       item: "local-justification",
       reason:
         `Dispatch blocked — local: a \`local —\` dispatch names which local need it has, on its own line: ` +
-        `\`Local because: (a) <verifying or presenting the deployed surface>\`, \`(b) <the machine-bound stack>\` or ` +
+        `\`Local because: (a) <verifying or presenting the deployed surface>\`, \`(b) <his machine's device or stack: Chrome, computer control, GPU>\` or ` +
         `\`(c) <this machine's own state>\` (routing HARD-RULES 9). Anything else goes to cloud: ` +
         `"if it can be cloud it should be" (DISC-232).`,
     };

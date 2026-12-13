@@ -40,7 +40,10 @@ One vault PR, before or in parallel with the repo:
 - The new-project trio: `vault-write` § New-project trio (folder shape, estate-map row,
   repo-docs mirror).
 - The brief `projects/<name>/<name>-brief.md`: what it is, its goals and what they
-  measure, where to look. It is every thread's first read.
+  measure, where to look, and a "How we work" line that names the Mac route: cloud
+  threads build and write to the vault; anything needing his Chrome, computer control,
+  a real GPU or a local stack starts as a Remote Control session from the thread
+  (`routing` `MAC-JOBS.md` § When a job is Mac work). It is every thread's first read.
 - `projects/<name>/<name>-queue.md` and `projects/<name>/<name>-backlog.md`, each with
   the project's `prefix:` in frontmatter. A prefix belongs to exactly one project: grep
   the other projects' files for it first.
