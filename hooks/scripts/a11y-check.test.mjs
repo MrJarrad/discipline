@@ -201,3 +201,16 @@ test("a loop of several stops that Escape switches off, without moving focus, is
   const r = await run(`${BASE}<body><main><h1>A</h1><button>Before</button><button id="w1">W1</button><button id="w2">W2</button><button>After</button></main><script>let held=true;document.addEventListener("keydown",e=>{if(e.key==="Escape")held=false});w2.addEventListener("keydown",e=>{if(held&&e.key==="Tab"&&!e.shiftKey){e.preventDefault();w1.focus()}})</script></body>`, [1440]);
   assert.ok(!scs(r).includes("2.1.2"), JSON.stringify(r.findings));
 });
+
+/* Radix's roving-focus group, as it renders: the root is tabindex 0, its items tabindex -1, and focusing the root hands focus on
+   to the selected item (or the first) before the browser paints. Tab therefore only ever reports the item. */
+const roving = (role, label, items, selected) => `<div role="${role}" aria-label="${label}" tabindex="0" style="outline:none;display:flex">${items.map((t, i) => `<button type="button" role="radio" aria-checked="${i === selected}" tabindex="-1">${t}</button>`).join("")}</div>`;
+const ROVING_JS = `<script>for (const g of document.querySelectorAll("[role=radiogroup]")) g.addEventListener("focus", (e) => { if (e.target === g) (g.querySelector("[aria-checked=true]") || g.querySelector("button")).focus(); });</script>`;
+
+test("a roving-focus group root that hands focus to its selected item is reached, at a phone and a desktop width", { skip }, async () => {
+  for (const [role, label] of [["radiogroup", "Date range"], ["radiogroup", "Plan"]]) {
+    const r = await run(`${BASE}<body><main><h1>A</h1>${roving(role, label, ["7d", "30d", "90d"], 1)}<button>After</button></main>${ROVING_JS}</body>`, [320, 1440]);
+    assert.ok(!scs(r).includes("2.1.1"), JSON.stringify(r.findings));
+    assert.equal(r.criteria["2.1.1"], "pass");
+  }
+});
