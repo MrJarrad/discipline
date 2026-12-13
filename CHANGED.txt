@@ -1,3 +1,9 @@
+1.256.0 — a job that needs his Chrome, computer control or a real GPU is Mac work, started as a Remote Control session from the thread (operator's "yes" 13 Dec 16:38 UTC to releasing #364):
+Why. Tally's thread treated live Chrome and computer control as cloud work: routing rule 9 clause (b) named only machine-bound stacks, nothing said to start the Remote Control session at once, and Tally's brief named no Mac route.
+Fix (#364). HARD-RULES 9(b) and routing rule 9 rewritten in place: (b) is his machine's devices and stacks (signed-in Chrome, computer control, a real GPU, the :4411 listener, Capture.app helper). MAC-JOBS.md gains § When a job is Mac work (name the need the turn you see it, start the session on the laptop-time go, build the cloud steps meanwhile). new-product puts the Mac route in every new brief's "How we work" line. agent-dispatch-gate's refusal text names the new (b); the (a)/(b)/(c) letters it checks are unchanged. Vault: briefs and the ruling 2026-11-29-mac-jobs-run-as-remote-control-sessions updated (#2566), routing card paired (#2572).
+Rule budget: no numbered rule added (23). Tests: whole suite at the PR head 1,828 tests, 1,827 pass, 0 fail, 1 skipped. Review: #364 merge: yes at 526f6d3.
+encoded: 1.256.0 — vault ruling 2026-11-29-mac-jobs-run-as-remote-control-sessions (update 13 Dec).
+
 1.255.0 — skills grouped by type of work, the coordinator's resolve checks a thread named its next steps, and routing rows carry the project id (DISC-493, DISC-492, DISC-494; operator 12 Dec 16:42 UTC: "could we also categorise the skills somehow? this maybe useful in the actual plugin as well as the board", his card 16:46 UTC: "Six, matching routing's jobs"; his "Yes" 12 Dec 17:15 UTC to releasing #362, #360 and #361 together):
 DISC-493 (#362), skill categories:
 Why. 40 skills listed flat on the Usage page, and the README kept its own seven groups that matched nothing else.
