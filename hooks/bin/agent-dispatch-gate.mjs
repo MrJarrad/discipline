@@ -104,7 +104,7 @@ export function normaliseDescription(description = "", { model = "", job = null,
 }
 
 // DISC-232: a local dispatch names one of routing HARD-RULES 9's three local needs, (a) deployed
-// surface, (b) machine-bound stack, (c) this machine's state, followed by its words.
+// surface, (b) his machine's device or stack, (c) this machine's state, followed by its words.
 export const LOCAL_BECAUSE = /^\s*\**Local because\**:\s*\(([abc])\)\s*\S/im;
 
 /* Does this Bash command launch an agent? `claude` with `-p`/`--print`/`--cloud`,
