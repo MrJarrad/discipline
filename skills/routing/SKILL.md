@@ -38,7 +38,7 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 
 1. **Research never stays home** → a research job (`research-synthesis`); never from memory or Explore.
 2. **Figma reads go through `capture-figma` in the job** — the brief names file+node, the thread or subagent doing the job reads live, the coordinator **locates** only.
-3. **Built-vs-design checks go through `audit-build`**, as design. 4. **Live-site references go through `capture-website`.**
+3. **Built-vs-design checks go through `audit-build`**, as design. 4. **Site references and product reviews: `capture-website`.**
 5. **Explore/Plan are reconnaissance only** — never a substitute for work a skill owns.
 6. **Threads merge and ship: vault-only PRs on a reviewer's `merge: yes`, plugin releases and product code on his typed go.** **Merge condition: gates green + no red finding open**; one review per change, LIGHT default. Merge asks: `present-for-review` § 6.
 7. **Grill before dispatch** — frontier not empty → `grilling` locks the tree; decisions go verbatim into the brief. Look or motion build: `grilling` § Feel questions; an open ask is built first (`Size: open`).

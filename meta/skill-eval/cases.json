@@ -133,6 +133,18 @@
       "samples": 3
     },
     {
+      "id": "trigger-capture-website-product-review",
+      "type": "trigger",
+      "prompt": "We're building our own analytics tool to replace Umami. Review Umami (https://umami.is) for us: every page, section and function of the product, so we know what to match.",
+      "provenance": "skills/capture-website/SKILL.md description and routing HARD-RULES 4 (14 Dec 2026, Tally); replaces disc470-trigger-overlay-build, which disc470-edit-overlay-build covers through the hook that loads build skills",
+      "maxTurns": 12,
+      "expectSkills": [
+        "capture-website"
+      ],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
       "id": "fence-typo-fix",
       "type": "fence",
       "prompt": "Fix the typo 'recieve' in the README intro line.",
@@ -322,18 +334,6 @@
         "handoff-to-code"
       ],
       "samples": 5
-    },
-    {
-      "id": "disc470-trigger-overlay-build",
-      "type": "trigger",
-      "prompt": "Add a close button and a scrollable body to the project Read view overlay in src/components/overlay-project-read-view.tsx, using the site's existing tokens and components.",
-      "expectSkills": [
-        "design-craft"
-      ],
-      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md)",
-      "forbidSkills": [],
-      "samples": 3,
-      "cwd": "fixtures/site"
     },
     {
       "id": "disc470-fence-data-change",

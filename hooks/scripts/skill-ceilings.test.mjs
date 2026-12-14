@@ -72,7 +72,7 @@ for (const { skill, ceiling, before } of CEILINGS) {
 // Ratchet ceilings: every body held at its measured size, none over 1,500 words (DISC-351 s8 moved the
 // branch-only sections into each skill's references/). A new rule fits by retiring one.
 const RATCHETS = [
-  { skill: "capture-website", ceiling: 1455 },
+  { skill: "capture-website", ceiling: 1444 }, // 1455 -> 1444 (14 Dec 2026, held at measured size): Step 0 gains the product-review walk; the repeated "capture-figma never sees a runtime" clause is retired
   { skill: "media-loading", ceiling: 1392 },
   { skill: "model-routing", ceiling: 1448 },
   { skill: "present-for-review", ceiling: 1189 }, // +3: the pointer to § Communication forms
