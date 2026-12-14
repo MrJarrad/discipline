@@ -18,6 +18,8 @@
    stamp in this session (DISC-395: a foreground Bash run of a Discipline install's list-drift-check.mjs with --vault
    and --new-vs and nothing after it, read by the shared walker, DISC-489) naming the pinned head, a clean tree and no failing finding added over its base, and no red or unfinished
    check run on the head (DISC-360 R15; none at all is fine, the vault runs no PR-triggered Actions).
+   Every merge is also refused when its title, body or a commit message puts a closing keyword before an open PR, or an
+   open issue in another repo, since merging would close it (`closingRefs` below; DISC-502).
    Every merge is also refused when its changed paths include evidence, a root probe script or a handover
    (`repoClean` below; DISC-444 repos stay clean by default).
    Fails closed: unreadable input, a PR gh cannot read, or any crash denies, naming why. Every import is inside the
@@ -174,6 +176,37 @@ function checkRunsProblem(runs, head) {
   return null;
 }
 
+/* DISC-502: what a merge would close by a closing keyword in its text. GitHub closes an issue or PR named after close(s|d),
+   fix(es|ed) or resolve(s|d) (any case, an optional colon) in a PR's title or body, or in a commit message landing on the
+   default branch, as #n, GH-n, owner/repo#n or its github.com URL. 14 Dec 2026: vault #2629's body said "fix
+   MrJarrad/discipline#370", and merging that record closed the open, reviewed discipline #370. Returns each reference
+   once: { owner, repo, number, phrase }, a bare #n or GH-n in the merging repo. */
+const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([\w.-]+)\/([\w.-]+)#(\d+)|https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)|(?:#|GH-)(\d+))\b/gi;
+export function closingRefs(texts, owner, repo) {
+  const refs = new Map();
+  for (const text of texts)
+    for (const m of String(text || "").matchAll(CLOSING)) {
+      const [o, r, n] = m[1] ? [m[1], m[2], m[3]] : m[4] ? [m[4], m[5], m[6]] : [owner, repo, m[7]];
+      const key = `${o}/${r}#${n}`.toLowerCase();
+      if (!refs.has(key)) refs.set(key, { owner: o, repo: r, number: Number(n), phrase: m[0] });
+    }
+  return [...refs.values()];
+}
+/* null, or why the merge would close something that should stay open: an open PR anywhere, or an open issue in another
+   repo. An issue in the merging repo is what "Fixes #12" is for. A reference the gate cannot read is refused too. */
+function closesOpenWork(pr, commits, t) {
+  const self = `${t.owner}/${t.repo}`.toLowerCase();
+  for (const ref of closingRefs([pr?.title, pr?.body, ...commits.map((c) => c?.commit?.message)], t.owner, t.repo)) {
+    const cross = `${ref.owner}/${ref.repo}`.toLowerCase() !== self;
+    let item;
+    try { item = api(`repos/${ref.owner}/${ref.repo}/issues/${ref.number}`); }
+    catch (e) { return `its text says "${ref.phrase}", which GitHub reads as a closing keyword, and the gate cannot read ${ref.owner}/${ref.repo}#${ref.number} (${e.message}). Reword it (for example "built in" or "see"), then merge`; }
+    if (item?.state === "open" && (cross || item?.pull_request))
+      return `its text says "${ref.phrase}", which GitHub reads as a closing keyword: merging would close the open ${item.pull_request ? "PR" : "issue"} ${ref.owner}/${ref.repo}#${ref.number}. Reword it in the PR title, body or commit message (for example "built in" or "see"; edit the body with \`gh api -X PATCH repos/${t.owner}/${t.repo}/pulls/${t.pullNumber} -F body=@<file>\`), then merge`;
+  }
+  return null;
+}
+
 /* Repos stay clean: null, or what the change would leave in the repo that does not belong there, by the rules a path
    alone answers (`pathFindings` in scripts/repo-clean-check.mjs; the reviewer runs the whole check on a clone). The
    repo's own `.repo-clean.json` at the head is read only when something is found. */
@@ -199,6 +232,8 @@ function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAP
       head = String(api(`${base}/pulls/${t.pullNumber}`)?.head?.sha || "");
       if (!SHA.test(head)) throw new Error(`gh api ${base}/pulls/${t.pullNumber}: no head sha in the result`);
     }
+    const closes = closesOpenWork(api(`${base}/pulls/${t.pullNumber}`), pages(`${base}/pulls/${t.pullNumber}/commits`), t);
+    if (closes) return `${pr} — ${closes}.`;
     const isVault = /^mrjarrad$/i.test(t.owner) && /^jhd-vault$/i.test(t.repo);
     const files = pages(`${base}/pulls/${t.pullNumber}/files`);
     const unclean = repoClean(files.filter((f) => f.status !== "removed"), base, head, isVault, pathFindings);

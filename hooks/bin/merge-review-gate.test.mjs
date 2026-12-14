@@ -38,13 +38,15 @@ function stubGh(fixture) {
 const calls = (dir) => (existsSync(join(dir, "calls.log")) ? readFileSync(join(dir, "calls.log"), "utf8").trim().split("\n") : []);
 
 /* What GitHub holds for one PR. comments/reviews are [login, body, at?]; files are names or { pages: [[...], ...] }. */
-function github({ owner = "MrJarrad", repo = "jhd-portfolio", n = 711, head = HEAD, me = "MrJarrad", comments = [], reviews = [], files = repo === "jhd-vault" ? undefined : ["src/app/page.tsx"], checks = [], allow } = {}) {
+function github({ owner = "MrJarrad", repo = "jhd-portfolio", n = 711, head = HEAD, me = "MrJarrad", comments = [], reviews = [], files = repo === "jhd-vault" ? undefined : ["src/app/page.tsx"], checks = [], allow, title = "A change", body = "", commits = [], issues = {} } = {}) {
   const base = `repos/${owner}/${repo}`;
   const post = (k) => ([login, body, at = "2026-11-09T08:00:00Z"]) => ({ body, user: { login }, [k]: at });
   const named = (list) => list.map((filename) => ({ filename, status: "added", additions: 1 }));
   return {
     ...(me ? { user: { login: me } } : {}),
-    [`${base}/pulls/${n}`]: { number: n, state: "open", head: { sha: head } },
+    [`${base}/pulls/${n}`]: { number: n, state: "open", head: { sha: head }, title, body },
+    [`${base}/pulls/${n}/commits`]: commits.map((message) => ({ commit: { message } })),
+    ...Object.fromEntries(Object.entries(issues).map(([ref, v]) => [`repos/${ref.replace("#", "/issues/")}`, v])),
     [`${base}/issues/${n}/comments`]: comments.map(post("created_at")),
     [`${base}/pulls/${n}/reviews`]: reviews.map(post("submitted_at")),
     ...(allow ? { [`${base}/contents/.repo-clean.json`]: { content: Buffer.from(JSON.stringify({ allow })).toString("base64") } } : {}),
@@ -370,6 +372,41 @@ test("a path the repo names in .repo-clean.json merges", () => {
   const fx = { files: ["tests/captures/base.png"], comments: [["MrJarrad", YES]] };
   assert.equal(bash(PUT(), github(fx)).decision, "deny");
   assert.equal(bash(PUT(), github({ ...fx, allow: { evidence: ["tests/captures/**"] } })).decision, "allow");
+});
+
+/* ---- DISC-502: a merge never closes another open PR or issue by a closing keyword in its text ---- */
+// 14 Dec 2026: vault #2629's body said "fix MrJarrad/discipline#370"; GitHub read it as a closing keyword and the records
+// merge closed the open, reviewed discipline #370.
+const OPEN_PR = { state: "open", pull_request: { url: "x" } };
+test("a merge whose body puts a closing keyword before an open PR in another repo is refused, naming the phrase", () => {
+  const fx = { ...VAULT, files: RECORDS, body: "Record: cause found, fix MrJarrad/discipline#370 reviewed merge: yes.", issues: { "MrJarrad/discipline#370": OPEN_PR } };
+  const r = bash(VPUT, github(fx), stamp());
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /fix MrJarrad\/discipline#370/);
+  assert.match(r.reason, /closing keyword/);
+  assert.equal(bash(VPUT, github({ ...fx, body: "Record: cause found, built in MrJarrad/discipline#370, reviewed merge: yes." }), stamp()).decision, "allow");
+});
+
+test("every closing form GitHub reads is caught in the title, body and commit messages: keyword, colon, URL", () => {
+  const issues = { "MrJarrad/discipline#370": OPEN_PR };
+  for (const [where, text] of [["title", "Closes MrJarrad/discipline#370"], ["body", "resolved: MrJarrad/discipline#370"], ["body", "Fixes https://github.com/MrJarrad/discipline/pull/370"], ["commits", "FIXED MrJarrad/discipline#370"]]) {
+    const fx = { comments: [["MrJarrad", YES]], issues, ...(where === "commits" ? { commits: ["wip", text] } : { [where]: text }) };
+    assert.equal(bash(PUT(), github(fx)).decision, "deny", `${where}: ${text}`);
+  }
+});
+
+test("a closing keyword is let through when it closes what is meant to close: a closed PR, or an issue in the same repo", () => {
+  const fx = { comments: [["MrJarrad", YES]] };
+  assert.equal(bash(PUT(), github({ ...fx, body: "fix MrJarrad/discipline#370", issues: { "MrJarrad/discipline#370": { state: "closed", pull_request: {} } } })).decision, "allow");
+  assert.equal(bash(PUT(), github({ ...fx, body: "Fixes #12", issues: { "MrJarrad/jhd-portfolio#12": { state: "open" } } })).decision, "allow");
+  assert.equal(bash(PUT(), github({ ...fx, body: "Fixes #13", issues: { "MrJarrad/jhd-portfolio#13": OPEN_PR } })).decision, "deny", "an open PR in the same repo");
+  assert.equal(bash(PUT(), github({ ...fx, body: "a prefix MrJarrad/discipline#370 and fixture MrJarrad/discipline#370" })).decision, "allow", "no keyword: no read");
+});
+
+test("a closing reference the gate cannot read is refused, naming it", () => {
+  const r = bash(PUT(), github({ comments: [["MrJarrad", YES]], body: "closes Other/private#5" }));
+  assert.equal(r.decision, "deny");
+  assert.match(r.reason, /closes Other\/private#5/);
 });
 
 test("a gate that cannot load merge-after-review.mjs refuses the merge instead of letting it through", () => {
