@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE, RUNS } from "./routing-log-gate.mjs";
-import { transcriptFacts, costOf, outcomeOf, prFacts, jobOf, prRefs, postLinks, isUiFile, clearedOf, tracedTo, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
+import { changesLook, transcriptFacts, costOf, outcomeOf, prFacts, jobOf, prRefs, postLinks, isUiFile, clearedOf, tracedTo, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "routing-log-gate.mjs");
@@ -222,6 +222,31 @@ test("PR facts: the PRs a body names, UI files, and the job word", () => {
   assert.equal(jobOf("fix", ui), "design-build");
   assert.equal(jobOf("copy", ui), "copy", "only a build or fix is re-worded");
   assert.equal(jobOf("fix", { ui: false }), "fix");
+});
+test("a comment-only sweep of UI files is build, not design-build (DISC-499)", () => {
+  const f = (filename, patch) => ({ filename, patch });
+  const comments = "@@ -1,4 +1,4 @@\n // old note\n-// the header is sticky\n+// the header stays pinned\n-/** Props */\n+{/* nav */}\n+\n-<!-- x -->";
+  assert.equal(changesLook(f("src/components/Header.tsx", comments)), false, "only comment and blank lines changed");
+  assert.equal(changesLook(f("src/components/Header.tsx", comments + "\n-  padding: 4px;")), true, "one code line makes it a look change");
+  assert.equal(changesLook(f("src/components/Header.tsx", "@@\n-const x = 1; // note\n+const x = 2; // note")), true, "a trailing comment on code is code");
+  assert.equal(changesLook(f("src/components/Header.tsx", undefined)), true, "no patch to read still counts");
+  for (const code of ["+* { box-sizing: border-box; }", "+*,", "+*::before { margin: 0 }", "-/* x */ color: red;", "+/* x */ color: blue;", "+{/* nav */}<Nav />",
+    "+<!-- x --><div class=\"y\">", "+*/ .a { color: red }", "+* + *,", "+* > .a,", "+  * b", "+  * 2)", "+ * a */ .x { }", "+  *[Symbol.iterator]() {", "+--- x", "-  --brand: red;"])
+    assert.equal(changesLook(f("src/components/Header.tsx", `@@\n${code}`)), true, `code, not a comment: ${code}`);
+  for (const note of ["+/* a */", "+{/* a */}", "+<!-- a -->", "+/** one line */", "+// ---", "-"])
+    assert.equal(changesLook(f("src/components/Header.tsx", `@@\n${note}`)), false, `comment: ${note}`);
+  for (const code of ["+{/* eyebrow */ heading}", "+/* open", "+ * a JSDoc middle line", "+ */", "+/* a */ /* b */", "+{/* a */ x}"])
+    assert.equal(changesLook(f("a.tsx", `@@\n${code}\n+<Hero />`)), true, `read alone, never across lines: ${code}`);
+  assert.equal(changesLook(f("a.tsx", "@@\n+/**\n+ * Props\n+ */")), true, "a multi-line block is code: that sweep stays a design-build (safe side)");
+  assert.equal(changesLook(f("a.tsx", "@@\n+{/* nav */ }")), false, "a spaced JSX closer, whole line");
+  for (const file of ["a.css", "a.html", "a.vue", "a.svelte", "a.astro"]) assert.equal(changesLook(f(file, "@@\n+// tweak")), true, `// is not a comment in ${file}`);
+  assert.equal(changesLook(f("a.scss", "@@\n+// tweak")), false, "// is a comment in scss");
+  assert.equal(changesLook(f("src/lib/x.ts", "@@\n-a\n+b")), false, "not a UI file");
+  const gh = (patch) => (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1" })
+    : args[1].includes("/files") ? JSON.stringify([{ filename: "src/components/Header.tsx", patch }]) : "[]";
+  assert.equal(prFacts([{ repo: "o/r", number: 1 }], gh("@@\n-// a\n+// b"), "cmsg_T1").ui, false);
+  assert.equal(jobOf("build", { ui: false }), "build");
+  assert.equal(prFacts([{ repo: "o/r", number: 1 }], gh("@@\n-// a\n+color: red;"), "cmsg_T1").ui, true);
 });
 test("verdicts are read before any trace, so tracing never crowds them out", () => {
   const order = [];

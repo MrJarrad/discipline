@@ -134,6 +134,26 @@ const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*
 const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || SWIFT_VIEW.test(f) || (!DATA_PATH.test(f) && (UI_NAME.test(f) || UI_PLACE.test(f))));
 
+/* Whether a changed line is only a comment (DISC-499): blank, or one whole-line comment, `//`, `/* *\/`, `{/* *\/}` or `<!-- -->`,
+   with nothing after its closer. Each line is judged on its own. Nothing is tracked across lines and nothing is guessed: a line
+   inside a multi-line block comment, a bare `*` line, or code on the same line as a comment is code, so a JSDoc-block sweep stays
+   a design-build (the safe side; three reviews found a new way for every scan that followed a comment across lines). `//` is not
+   a comment in plain CSS, HTML, Vue, Svelte or Astro files, where it is text or a broken rule. */
+const LINE_COMMENT = /^(\/\*(?:(?!\*\/).)*\*\/|\{\s*\/\*(?:(?!\*\/).)*\*\/\s*\}|<!--(?:(?!-->).)*-->)$/;
+const NO_SLASHES = /\.(css|html?|vue|svelte|astro)$/i;
+export const commentLine = (text, filename = "") => {
+  const t = text.trim();
+  return t === "" || LINE_COMMENT.test(t) || (t.startsWith("//") && !NO_SLASHES.test(filename));
+};
+/* Whether a changed file changes what is built (DISC-499): a UI file counts unless its diff adds and removes only comment or blank
+   lines. A comment sweep builds no look, so it is `build`, not `design-build`. A file with no patch (too large, binary,
+   renamed with no edit) cannot be read, so it still counts. */
+export const changesLook = (f) => {
+  if (!isUiFile(f?.filename || "")) return false;
+  if (typeof f?.patch !== "string" || !f.patch) return true;
+  return f.patch.split("\n").some((l) => (l[0] === "+" || l[0] === "-") && !commentLine(l.slice(1), f.filename));
+};
+
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
 export function prRefs(body, repo) {
   const out = new Set();
@@ -176,7 +196,7 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
       const n = new Set(noVerdicts.map((v) => v.sha)).size;
       if (n >= 2) redo += 1; else if (n === 1) caught += 1;
       const files = api(`repos/${repo}/pulls/${number}/files?per_page=100`) || [];
-      ui ||= files.some((f) => isUiFile(f?.filename || ""));
+      ui ||= files.some(changesLook);
       toTrace.push({ repo, base: pr.base?.sha, files });
     } catch (e) {
       const answer = (() => { try { return JSON.parse(String(e?.stdout || "")); } catch { return null; } })();
