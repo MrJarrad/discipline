@@ -8,9 +8,7 @@ Operator, 1 Dec 2026: the view should be "a way for me to understanding if model
 
 ## Pick the thread's model when the thread starts
 
-Portfolio, 1 Dec 2026: every thread ran on the project default, so the hard work never ran on a bigger model. The coordinator picks the thread's own model from the job table below when it starts the thread (`start_thread` `model`: `haiku`, `sonnet`, `opus` or `fable`). A coordinator sets a thread's model only on Jarrad's word, so the standing instruction is this line in every project's instructions (added by Jarrad in each project's settings):
-
-> Coordinators start each thread on the model Discipline's routing table gives its job (skills/model-routing, Thread models): Haiku for mechanical work (vault mirror refreshes, routine checks); Sonnet by default; Opus for motion and design builds; the table's hard-work tier (Fable while Jarrad's Fable resets last, then Opus) for hard debugging and perf, independent merge reviews and design calls judged by eye; Fable on a step Opus got stuck on, and for published copy.
+Portfolio, 1 Dec 2026: every thread ran on the project default, so the hard work never ran on a bigger model. The coordinator picks the thread's own model from the job table below when it starts the thread (`start_thread` `model`: `haiku`, `sonnet`, `opus` or `fable`). A coordinator sets a thread's model only on Jarrad's word, so the standing instruction is the thread-models line in the vault's CLAUDE.md (every project's instructions are one line pointing there, jhd-vault #2786); it points at the table in SKILL.md and restates none of it.
 
 `hooks/bin/thread-model-gate.mjs` holds a `start_thread` that names no model (or a word that is not one) with the table, or whose instructions have no `Skills:` line (routing § Load order); the same start again within the hour goes through, so a refused model never strands the work. When `start_thread` refuses `fable`, the thread starts on `opus`.
 
