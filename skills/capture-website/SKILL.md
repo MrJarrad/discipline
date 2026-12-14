@@ -22,7 +22,9 @@ blog post, etc.). For the target page(s), skim once and record section order top
 bottom by name (hero, logo-strip, feature-grid, testimonial, footer). This is the
 skeleton — capture.mjs's geometry.json rects get read against it, not the reverse.
 Values captured against no skeleton are noise. **A product or competitor review targets every
-page, section and function, signed-in screens included:** [references/PRODUCT-WALK.md](references/PRODUCT-WALK.md).
+page, section and function, signed-in screens included, and records each page's structure,
+controls and interactions:** [references/PRODUCT-WALK.md](references/PRODUCT-WALK.md). Name the
+product the capture serves here; Stage 4 ends with its Calls.
 
 **Stage 1 — deterministic extraction (scripted, one command per script):**
 
@@ -78,32 +80,15 @@ list loses the system's intent; the styles are how its tokens are *meant* to com
 Class names in page.html and custom-property names in design-system.json usually reveal
 the site's own role names — prefer their vocabulary to invented labels.
 
-**Serialize the style layer as `style-roles.json`, not just prose — this is mandatory,
-not optional.** Run:
-
-```
-node scripts/build-reference-tokens.mjs <capture-dir> <capture-dir>/style-roles.json <name> <source-url> [MARKETING|APP|DOCS]
-```
-
-This reads the Stage 1 artifacts already banked in `<capture-dir>` (`tokens.json`,
-`geometry.json`, `scripts.json`, `styles/*.css`, `motion-samples.json`) and assembles them
-into `schemas/reference-tokens.schema.json` (v1) — typed rows for `typeRoles`,
-`spacingScale`, `palette`, `radii`, `motionVocabulary` (declared CSS transitions/animations
-merged with `motion-samples.json`'s measured ones — `observed: true` when live sampling
-actually caught it firing, `declared: true` when the cascade merely states it, both when
-proven), and `stack` (framework/meta-framework/animation-library/scroll-tech detection from
-`scripts.json`'s bundle URLs — Next/Nuxt/Astro, React/Vue, GSAP/Framer Motion/Lenis/
-ScrollMagick, or a plain CMS stack — another axis capture-figma has no equivalent of, since
-it never sees a runtime or a script tag). `<slug>-analysis.md`'s prose still carries the narrative
-(why it matters, the honest gaps, the soft layers) — `style-roles.json` is what lets a
-script gap-compare this reference against another token set without an LLM re-reading that
-prose. A capture without a `style-roles.json` sidecar is not Stage-2-complete.
+**Serialize the style layer as `style-roles.json`** (mandatory: a capture without it is not
+Stage-2-complete): `node scripts/build-reference-tokens.mjs <capture-dir> <capture-dir>/style-roles.json <name> <source-url> [MARKETING|APP|DOCS]`.
+What it reads and writes: [references/STYLE-ROLES.md](references/STYLE-ROLES.md).
 
 **Bank `motion-law.md` — mandatory for Stage 2 when motion exists or is inferred.** Use
 [references/motion-law-template.md](references/motion-law-template.md) — same shape as
 [`motion`](../motion/references/LAW.md). This is **the site's design law for motion**,
-not house law. Do not score the reference against JHD house motion law unless the brief
-is an adopt/adapt decision. When `motion-environment.json` has `tapeRequired: true`, law
+not house law: describe it as theirs, never scored against JHD house motion law; what we take
+from it is a row of the Calls (Stage 4). When `motion-environment.json` has `tapeRequired: true`, law
 rows must cite tape; CSS-only law on a canvas site is a **defect**.
 
 To compare a reference against JHD's own tokens (or against another reference) once both
@@ -146,9 +131,22 @@ Plus the two soft layers, as data not vibes:
 geometry rect, token row, CSS line). Mark each value `observed` or `inferred`; never
 promote an inferred value into a system decision silently.
 
-**Stage 4 — package:** `vault/references/<name>/` = the artifacts + `style-roles.json` +
+**Stage 4 — package and call:** `vault/references/<name>/` = the artifacts + `style-roles.json` +
 `motion-law.md` + `<name>-analysis.md`; a sibling `<name>.md` vault reference note whose "Why it's here" cites the
 folder. Brief downstream agents with the **folder path** — never a URL.
+
+The analysis describes their system; the reference note decides ours. It ends with `## Calls`
+for the product the capture serves (its `projects:`), look references included: one row per
+page, pattern and component read, judged against that product today.
+
+| Theirs | Ours today | Call | Row | Why |
+| --- | --- | --- | --- | --- |
+| Grouped left sidebar | Four tabs under a header | adopt | TY-44 | one place per report |
+
+`adopt` takes it, `improve` does better (Why says how), `skip` leaves it (Why says why).
+Each adopt or improve cites the row it was filed as in that product's backlog, so no finding stays
+only in the analysis; a list the brief names does not narrow them. The vault's
+`scripts/reference-calls-check.mjs` refuses a capture note without them.
 
 ## Re-capture — diff by layer
 
