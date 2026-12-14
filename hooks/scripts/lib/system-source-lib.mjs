@@ -194,10 +194,13 @@ export function resolveImport(file, spec, sys) {
    the system; each file's answer is kept for the run. */
 const composed = new Map();
 export function fromSystem(file, spec, sys, path = new Set()) {
-  if (spec === sys.uiAlias || spec.startsWith(`${sys.uiAlias}/`)) return true;
+  if (spec === sys.uiAlias) return true;
   if (sys.icons && (spec === sys.icons || spec.startsWith(`${sys.icons}/`))) return true;
+  const viaAlias = spec.startsWith(`${sys.uiAlias}/`);
   const hit = resolveImport(file, spec, sys);
-  if (!hit) return false;
+  // Through the ui alias, a file that cannot be read here (a shared ui package) counts when it names a shadcn primitive;
+  // one that can is held to the same rule as a relative import, so a hand-written ui/site-select.tsx is judged by composition.
+  if (!hit) return viaAlias && SHADCN_UI.has(spec.split("/").pop().replace(/\.[a-z]+$/i, "").toLowerCase());
   if (isPrimitive(hit, sys.ui)) return true;
   const key = `${sys.root}\0${hit}`;
   if (composed.has(key)) return composed.get(key);

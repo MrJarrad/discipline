@@ -121,6 +121,11 @@ test("shadcn's ui folder, tests and a repo with no system pass; a Pro block is j
   writeFileSync(join(r, "src/dashboard/components/ui/site-select.tsx"), "export const S = () => <select />;\n");
   assert.ok(checkRepo(r).findings.some((f) => f.file === "src/dashboard/components/ui/site-select.tsx" && f.what === "<select>"), "checkRepo lists it");
   assert.ok(!checkRepo(r).findings.some((f) => /ui\/(native-select|select)\.tsx$/.test(f.file)), "primitives stay unlisted");
+  // Round 7 delta, amber 1: importing that hand-written ui file through the ui alias does not make it the system's.
+  const sitePage = "// system: SiteSelect\nimport { SiteSelect } from '@/components/ui/site-select';\nexport default () => <main><SiteSelect /></main>;";
+  assert.match(go(write(join(r, "src/dashboard/blocks/site-page.tsx"), sitePage)), /SiteSelect/, "a hand-written ui file through the alias");
+  const okPage = "// system: Select\nimport { Select } from '@/components/ui/select';\nexport default () => <main><Select /></main>;";
+  assert.equal(go(write(join(r, "src/dashboard/blocks/ok-page.tsx"), okPage)), null, "a primitive through the alias");
   // Round 6, amber 1: a marked exception says why and cites where he agreed it.
   for (const why of ["x", "Jarrad said fine", "agreed in XX-1 by him"])
     assert.match(go(write(join(r, "src/dashboard/blocks/marked.tsx"), `// system: Card\nimport { Card } from '@/components/ui/card';\n<Card><select /> {/* system-exempt: ${why} */}</Card>`)), /renders <select>/, why);
