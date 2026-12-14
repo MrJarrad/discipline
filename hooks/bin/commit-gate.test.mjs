@@ -217,6 +217,44 @@ test("a commit that stages no plugin.json version bump never runs the version-ma
   }
 });
 
+// ---- Release-cadence gate (DISC-526) ----------------------------------------
+// The discipline plugin releases at most once a day, from the daily release train.
+
+function asDiscipline(dir) {
+  execFileSync("git", ["-C", dir, "remote", "add", "origin", "https://github.com/MrJarrad/discipline.git"]);
+  execFileSync("git", ["-C", dir, "update-ref", "refs/remotes/origin/main", "HEAD"]); // its base commit set the version just now
+}
+
+test("DISC-526: a second discipline release inside a day is refused, naming the train", () => {
+  const dir = makeReleaseRepo("1.73.0");
+  try {
+    asDiscipline(dir);
+    const result = runGate(dir, 'git commit -m "release: 1.73.0"', { DISCIPLINE_LEDGER_GATE: "0" });
+    assert.match(result.stdout, /permissionDecision":"deny"/);
+    assert.match(result.stdout, /Release-cadence gate/);
+    assert.match(result.stdout, /daily release train/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("DISC-526: a release he asked for now in this thread goes early; another repo is never gated", () => {
+  const dir = makeReleaseRepo("1.73.0");
+  const other = makeReleaseRepo("1.73.0");
+  try {
+    asDiscipline(dir);
+    const t = join(dir, "t.jsonl");
+    writeFileSync(t, JSON.stringify({ type: "user", message: { content: '<wake><message from="human" id="cmsg_01NOW">release it now</message></wake>' } }) + "\n");
+    const input = JSON.stringify({ cwd: dir, transcript_path: t, tool_input: { command: 'DISCIPLINE_RELEASE_NOW=cmsg_01NOW git commit -m "release: 1.73.0"' } });
+    const stdout = execFileSync(process.execPath, [gatePath], { input, encoding: "utf8", env: { ...process.env, DISCIPLINE_LEDGER_GATE: "0" } });
+    assert.equal(stdout, "", "his own ask in this thread lets it through");
+    assert.equal(runGate(other, 'git commit -m "release: 1.73.0"', { DISCIPLINE_LEDGER_GATE: "0" }).stdout, "", "no discipline origin, no cadence gate");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(other, { recursive: true, force: true });
+  }
+});
+
 // ---- Lesson-ledger gate ---------------------------------------------------
 // A release commit (staged plugin.json version bump) must not land while a
 // fleet lesson or ruling is still `queued`.

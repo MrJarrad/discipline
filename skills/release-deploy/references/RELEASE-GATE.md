@@ -13,7 +13,7 @@ its path (`SKILL.md` § Which path) and verify reality matches the claim.
 - A passing gate-run tail on the **exact HEAD** being released
 - Working tree clean
 - Scope named (branch or commit range) — release exactly that, never a branch the brief does not name
-- The operator's go where the path requires one: a look or behaviour change and a visitor-facing switch (`RELEASE-PATH.md` § Release follows merge), and a plugin release (`routing` rule 6)
+- The operator's go only where `routing` OPERATOR-REPLIES § What needs Jarrad lists one: a look or behaviour change and a visitor-facing switch (`RELEASE-PATH.md` § Release follows merge); a plugin release needs none
 - One release at a time — queue, don't interleave
 
 Any gap → stop, name it, don't release.

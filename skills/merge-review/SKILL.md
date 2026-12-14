@@ -28,18 +28,18 @@ Fail any and **return immediately**, naming it — a moving tree or a red build 
 3. **A look thread review is solicited only with the operator's yes recorded** — mechanism-only changes are exempt and review immediately ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
 4. **Round budget remains** (below).
 
-## Round cap — two rounds, then the operator
+## Round cap — three rounds, then the step-back
 
 A **round** is one reviewer verdict on one change. **One review round is the default; hard
-cap: 2 review rounds per change.** Name the round (`round 1 of 2`) atop every verdict.
-**Round 2 exists only for a red finding** and re-validates *that red and regressions it
+cap: 3 review rounds per change.** Name the round (`round 1 of 3`) atop every verdict.
+**Rounds 2 and 3 exist only for a red finding** and re-validate *that red and regressions it
 touched*, never a fresh sweep; **amber and note are follow-ups** (fixed in-session per `routing` baton row (discipline always; elsewhere `line` size, else banked) and
-`routing` § Thread close-out; the lock's notes ledger holds any left over) — not another round. **A round-two reviewer is a fresh agent**
-(`routing` § Resume vs fresh) reading the round-one findings **by path**, never carried
-from memory of writing them. **There is no round 3 on your own**: at the cap the loop
-**halts** — return the open findings, **next: operator** (`lean-lane-cadence`, 2026-09-16).
-A round past the cap exists only when Jarrad approves it, on a card or in words (the operator's call, never the thread's);
-the gate reads that approval from the PR (§ Verdict).
+`routing` § Thread close-out; the lock's notes ledger holds any left over) — not another round. **Each later round is a fresh agent**
+(`routing` § Resume vs fresh) reading the earlier findings **by path**, never carried
+from memory of writing them; **round 3 runs on the hard-work tier** (`model-routing`). It starts on its own: a round
+count is a technical call, never his (DISC-527, operator 14 Dec 2026). **Red still open after round 3 is the step-back**
+(`routing` HARD-RULES 18, `architect-systems`): the thread briefs it wide and the step-back owns the next move; he
+hears only when it recommends a rebuild or a scope change (`routing` OPERATOR-REPLIES § What needs Jarrad).
 
 **Look-judged work reviews after the operator's yes**; merge on `merge: yes`, red = fix, no round 2 ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
 
@@ -125,19 +125,18 @@ it. One you could not re-validate downgrades to note.
 
 ## Verdict
 
-Open with **round N of 2** and the **tier**, the two axes, ranked findings, the counts
+Open with **round N of 3** and the **tier**, the two axes, ranked findings, the counts
 (`n red, n amber`), and end on the verdict line. Merge is met when gates are green and **no red
 finding** is open; the thread remits.
 
-**Verdict shape, the one definition the merge gates read** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. The first line is exactly `## Review — round N of 2, tier X, head <40-hex>` with the full sha. The last line is exactly `merge: yes` or `merge: no`, nothing else on it; the counts sit on the line above.
+**Verdict shape, the one definition the merge gates read** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. The first line is exactly `## Review — round N of 3, tier X, head <40-hex>` with the full sha (a heading written `of 2` before DISC-527 still reads for rounds 1 and 2). The last line is exactly `merge: yes` or `merge: no`, nothing else on it; the counts sit on the line above.
 
-**A round Jarrad approved past the cap** (DISC-518): the heading reads `## Review — round N of M, tier X, head <40-hex>` with M = N and 3 or more (`round 3 of 3`; round 4 is `round 4 of 4` and needs its own approval). The gate counts it only with his approval on the PR: a post by a trusted login whose first line is exactly `round-approval: M — card <card id>` (his recorded card answer) or `round-approval: M — typed: "<his words>"` (his typed words, quoted). The posting thread copies the id or words from what he answered; it never writes an approval he has not given. Without that post the review reads `unapproved` and the merge is refused.
 
 ## Baton (next owner — never Agent)
 
 - **Any red open** → **next: build** (`resume`) with the red findings and their re-validation.
 - **No red open** → return the findings; the thread presents (**`present-for-review`**) and remits.
-- **Round 2 with red still open** → **halt**; **next: operator**.
+- **Round 3 with red still open** → **halt**; **next: step-back** (§ Round cap).
 
 ## Safety
 
