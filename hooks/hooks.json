@@ -71,6 +71,15 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__start_remote_control",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" rc-go-gate.mjs"
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__(post_message|post_widget|post_thread_card|ask_decision|request_decision|edit_message)",
         "hooks": [
           {

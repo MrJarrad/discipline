@@ -36,7 +36,7 @@ export function verdict(input) {
   if (/message_compose/i.test(String(input.widget ?? input.name ?? input.type ?? ""))) return null;
   const rehost = [input.decision_ids, input.decision_id].flat().filter(Boolean);
   if (rehost.length)
-    return `a thread's card stays in its thread, beside the message that opens with its review link and Check list; it is never re-hosted (decision_ids ${rehost.join(", ")}). Post one line per open ask instead: the thread's own ask quoted as written, the link he reviews from, and the thread link [<thread title>](#<thread ts>); he answers on the card in the thread. A go on a release, product code or a Mac action stays a plain question here`;
+    return `a thread's card stays in its thread, beside the message that opens with its review link and Check list; it is never re-hosted (decision_ids ${rehost.join(", ")}). Post one line per open ask instead: the thread's own ask quoted as written, the link he reviews from, and the thread link [<thread title>](#<thread ts>); he answers on the card in the thread. A go on a release, product code or a Mac action is a plain question he answers in its thread`;
   const body = typeof input.text === "string" ? input.text : "", question = typeof input.question === "string" ? input.question : "";
   const text = flat(`${body}\n${question}`);
   const link = URL.test(JSON.stringify(input));
