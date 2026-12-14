@@ -782,6 +782,18 @@ async function trackpad(page, dir, total, wait, budget) {
   while (v > 0.5 && budget.ms > 0) { v *= 0.94; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await wait(16); }
 }
 const position = (page) => page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
+/** Lets the page's own scroll glide come to rest, in its held time (at most SETTLE_MS of it). A page that scrolls
+    itself (the portfolio does) re-applies its own position on every frame while it glides, so a jump made mid-glide
+    was undone: the walk's "back at the top" was read at scroll 117, then 2200 once the jump went in mid-flight. */
+async function glide(page) {
+  let y = (await position(page)).y;
+  for (let t = 0; t < SETTLE_MS; t += FILM.quietMs) {
+    for (let s = 0; s < FILM.quietMs; s += FILM.stepMs) await advance(page, FILM.stepMs);
+    const now = (await position(page)).y;
+    if (Math.abs(now - y) < 1) return;
+    y = now;
+  }
+}
 /** Real trackpad flicks toward a fraction of the page for up to GESTURE_MS of the page's time, then the rest in one
     jump, so a long page costs seconds, not minutes; the gestures have already run every scroll handler on the way. */
 const scrollTo = (page, frac) => gesture(page, async (wait, budget) => {
@@ -790,14 +802,16 @@ const scrollTo = (page, frac) => gesture(page, async (wait, budget) => {
     await trackpad(page, 1, Math.min(2500, max * frac - y), wait, budget);
     ({ y, max } = await position(page));
   }
-  if (max > 0 && y < max * frac - 2) { await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac)); await wait(32); }
+  if (max > 0 && y < max * frac - 2) { await glide(page); await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac)); await wait(32); }
 });
 /** Mouse notches back up (the way a header comes back), a jump for the rest of a long page, then notches at the top. */
 const notchesToTop = (page) => gesture(page, async (wait, budget) => {
   const notch = async () => { await page.mouse.wheel(0, -100); await wait(140); };
   while ((await position(page)).y > 0 && budget.ms > 0) await notch();
+  await glide(page);
   if ((await position(page)).y > 600) { await page.evaluate(() => scrollTo(0, 600)); await wait(32); }
   for (let i = 0; i < 8 && (await position(page)).y > 0; i++) await notch();
+  await glide(page);
   if ((await position(page)).y > 0) { await page.evaluate(() => scrollTo(0, 0)); await wait(32); }
 });
 
@@ -812,8 +826,12 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
    time: before each picture the walk waits for every request in flight and every picture still decoding, so content
    that arrives arrives at the same step on every walk (a phone overlay's pictures read 8 cells on one walk, 3 on
    the next). */
-const holdTime = (page) => page.evaluate(() => window.__liveWalkTime.hold());
-const releaseTime = (page) => page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
+/* Holds nest: a hover's three films (coming over, leaving, still) run in one hold, so no machine time passes
+   between them. Released between films, the page ran for however long the machine took to get to the next one, and
+   the tail of a fade crossed the lingers threshold on one walk and not the next (one cell, a different one each
+   walk, at a quarter of the speed). */
+const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.hold()); page.__holds = (page.__holds ?? 0) + 1; };
+const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
 /** Waits (on the machine's clock, at most FILM.netMs) until no request is in flight and no picture is still
     decoding. Streaming media is left out: it never finishes, and video is held. */
 async function quiet(page) {
@@ -907,9 +925,13 @@ async function walkHovers(page, vp, ctxBase, home = page.url()) {
     const ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
     log(`hover ${name}: filming`);
     await approach(...rest);
-    const into = await filmInput(page, () => approach(...centre(box), { rest: false }));
-    const leave = await filmInput(page, () => approach(...rest, { rest: false }));
-    const still = await filmInput(page, null);
+    await holdTime(page);
+    let into, leave, still;
+    try {
+      into = await filmInput(page, () => approach(...centre(box), { rest: false }));
+      leave = await filmInput(page, () => approach(...rest, { rest: false }));
+      still = await filmInput(page, null);
+    } finally { await releaseTime(page); }
     if (away()) throw new Error(`the pointer over ${name} took the page to ${page.url()}`);
     const live = new Set([...into.live, ...leave.live, ...still.live]);
     out.push(...filmFindings({ ...into, live }, ctx("hovering")).map(shots(into)), ...filmFindings({ ...leave, live }, ctx("leaving")).map(shots(leave)));
@@ -1062,22 +1084,31 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
     // Settled means nothing still moves, not only that no CSS animation runs: the portfolio moves its page with
     // its own frame loop (a scroll's glide, a rise), which document.getAnimations() never lists, so a snapshot
     // could land mid-glide and a link read 8 px up on one walk and 11 px down on the next. Read until two reads
-    // FILM.quietMs apart agree (at most SETTLE_MS).
-    let snap = await page.evaluate(() => window.__liveWalk.snapshot());
-    for (const t0 = Date.now(); Date.now() - t0 < SETTLE_MS; ) {
-      await page.waitForTimeout(FILM.quietMs);
-      const again = await page.evaluate(() => window.__liveWalk.snapshot());
-      const same = sameLayout(snap, again);
-      snap = again;
-      if (same) break;
-    }
-    if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
-    log(`${name}: frames`);
-    await page.evaluate(() => window.__liveWalkTime.stillVideos());
-    const f0 = decodePng(await page.screenshot());
-    await page.waitForTimeout(400);
-    const f1 = decodePng(await page.screenshot());
-    await page.evaluate(() => window.__liveWalkTime.resume());
+    // FILM.quietMs apart agree (at most SETTLE_MS), in the page's held time like the films: on a busy machine the
+    // page painted a frame every few seconds, so two reads 300 ms apart on the machine's clock agreed with nothing
+    // having run between them, and the stop was read part way back to the top (scroll 117 of 7617).
+    await holdTime(page);
+    let snap, f0, f1;
+    try {
+      const read = async () => { await quiet(page); return page.evaluate(() => window.__liveWalk.snapshot()); };
+      snap = await read();
+      for (let t = 0; t < SETTLE_MS; ) {
+        for (let s = 0; s < FILM.quietMs; s += FILM.stepMs) await advance(page, FILM.stepMs);
+        t += FILM.quietMs;
+        const again = await read();
+        const same = sameLayout(snap, again);
+        snap = again;
+        if (same) break;
+      }
+      if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
+      log(`${name}: frames`);
+      // Two pictures 400 ms of the page's time apart: what moves on its own between them is left out of the compare.
+      await page.evaluate(() => window.__liveWalkTime.stillVideos());
+      f0 = decodePng(await page.screenshot());
+      for (let s = 0; s < 400; s += FILM.stepMs) await advance(page, FILM.stepMs);
+      f1 = decodePng(await page.screenshot());
+      await page.evaluate(() => window.__liveWalkTime.resume());
+    } finally { await releaseTime(page); }
     stops.push({ name, ...snap, frames: [f0, f1] });
     log(`${url} ${vp.name}: ${name} (${snap.rows.length} elements, scroll ${snap.scrollY} of ${snap.scrollHeight})`);
   };
