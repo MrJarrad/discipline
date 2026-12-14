@@ -719,34 +719,43 @@ const settleInPage = () => new Promise((resolve) => {
   tick();
 });
 
-async function trackpad(page, dir, total, until = Infinity) {
+/* Gestures run in the page's own time too (14 Dec 2026): the waits between wheel events, and the budget a long page
+   gets before the rest is one jump, are steps of the held clock, not the machine's. On a slow machine a gesture
+   otherwise reached a different point of the page, or a header's hide-on-scroll a different state, on each walk.
+   Chromium's own wheel smoothing is off (walk()), so each event scrolls by its delta at once, as a trackpad does. */
+async function gesture(page, body) {
+  const cdp = await page.context().newCDPSession(page);
+  await holdTime(page, cdp);
+  const budget = { ms: GESTURE_MS };
+  const wait = async (ms) => { budget.ms -= ms; await advance(page, ms); };
+  try { return await body(wait, budget); } finally { await releaseTime(page, cdp); await cdp.detach().catch(() => {}); }
+}
+async function trackpad(page, dir, total, wait, budget) {
   let sent = 0;
-  for (const d of [1, 2, 4, 6, 9, 12, 15]) { await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(8); }
-  while (sent < total * 0.6 && Date.now() < until) { await page.mouse.wheel(0, dir * 24); sent += 24; await page.waitForTimeout(8); }
+  for (const d of [1, 2, 4, 6, 9, 12, 15]) { await page.mouse.wheel(0, dir * d); sent += d; await wait(8); }
+  while (sent < total * 0.6 && budget.ms > 0) { await page.mouse.wheel(0, dir * 24); sent += 24; await wait(8); }
   let v = 24;
-  while (v > 0.5 && Date.now() < until) { v *= 0.94; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(16); }
+  while (v > 0.5 && budget.ms > 0) { v *= 0.94; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await wait(16); }
 }
 const position = (page) => page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
-/** Real trackpad flicks toward a fraction of the page for up to GESTURE_MS, then the rest in one jump, so a long
-    page costs seconds, not minutes; the gestures have already run every scroll handler on the way. */
-async function scrollTo(page, frac) {
-  const until = Date.now() + GESTURE_MS;
+/** Real trackpad flicks toward a fraction of the page for up to GESTURE_MS of the page's time, then the rest in one
+    jump, so a long page costs seconds, not minutes; the gestures have already run every scroll handler on the way. */
+const scrollTo = (page, frac) => gesture(page, async (wait, budget) => {
   let { y, max } = await position(page);
-  while (max > 0 && y < max * frac - 2 && Date.now() < until) {
-    await trackpad(page, 1, Math.min(2500, max * frac - y), until);
+  while (max > 0 && y < max * frac - 2 && budget.ms > 0) {
+    await trackpad(page, 1, Math.min(2500, max * frac - y), wait, budget);
     ({ y, max } = await position(page));
   }
-  if (max > 0 && y < max * frac - 2) await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac));
-}
+  if (max > 0 && y < max * frac - 2) { await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac)); await wait(32); }
+});
 /** Mouse notches back up (the way a header comes back), a jump for the rest of a long page, then notches at the top. */
-async function notchesToTop(page) {
-  const notch = async () => { await page.mouse.wheel(0, -100); await page.waitForTimeout(140); };
-  const until = Date.now() + GESTURE_MS;
-  while ((await position(page)).y > 0 && Date.now() < until) await notch();
-  if ((await position(page)).y > 600) await page.evaluate(() => scrollTo(0, 600));
+const notchesToTop = (page) => gesture(page, async (wait, budget) => {
+  const notch = async () => { await page.mouse.wheel(0, -100); await wait(140); };
+  while ((await position(page)).y > 0 && budget.ms > 0) await notch();
+  if ((await position(page)).y > 600) { await page.evaluate(() => scrollTo(0, 600)); await wait(32); }
   for (let i = 0; i < 8 && (await position(page)).y > 0; i++) await notch();
-  if ((await position(page)).y > 0) await page.evaluate(() => scrollTo(0, 0));
-}
+  if ((await position(page)).y > 0) { await page.evaluate(() => scrollTo(0, 0)); await wait(32); }
+});
 
 /* Films are stepped, not recorded (14 Dec 2026). A browser with no GPU paints the portfolio's desktop at about one
    frame a second, so a recorder caught a 300 ms fade in one or two frames, at whatever moment the machine happened to
@@ -766,8 +775,10 @@ async function releaseTime(page, cdp) {
   await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
 }
 /** Moves the page's time on by ms (timers and frames fire, transitions advance), then pictures it. */
+/** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance. */
+const advance = (page, ms) => page.evaluate((n) => { window.__liveWalkTime.step(n); for (const a of document.getAnimations()) if (a.playState === "running") a.currentTime = (a.currentTime ?? 0) + n; }, ms);
 async function step(page, ms) {
-  if (ms > 0) await page.evaluate((n) => { window.__liveWalkTime.step(n); for (const a of document.getAnimations()) if (a.playState === "running") a.currentTime = (a.currentTime ?? 0) + n; }, ms);
+  if (ms > 0) await advance(page, ms);
   const png = await page.screenshot();
   return { png: png.toString("base64"), cells: cellFeatures(decodePng(png)) };
 }
@@ -1059,7 +1070,7 @@ export function parseArgs(argv) {
 
 export async function walk({ url, base, states = [], only, throttle = 0, require: req = createRequire(join(process.cwd(), "x")) }) {
   const { chromium } = req("playwright");
-  const browser = await chromium.launch(chromiumLaunchOptions());
+  const browser = await chromium.launch(chromiumLaunchOptions({ args: ["--disable-smooth-scrolling"] }));
   const findings = [];
   try {
     for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
