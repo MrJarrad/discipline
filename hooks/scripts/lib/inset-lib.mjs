@@ -87,12 +87,16 @@ export function readInsetsInPage(opts = {}) {
     const t = el.getAttribute("aria-label") ? "" : (el.tagName === "SELECT" ? el.selectedOptions[0]?.text ?? "" : el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 28);
     return [keyOf(el), t && `"${t}"`].filter(Boolean).join(" ");
   };
-  // Clipped away: screen-reader-only text (Tailwind v3 clip, v4 clip-path: inset(50%)) or a 1 px box around it.
+  // Clipped away: screen-reader-only text, a box of 1 px or less that cuts off what is in it (overflow hidden or
+  // clip, Tailwind v3 clip, v4 clip-path: inset(50%)). A display:contents wrapper, a zero-size anchor that lets its
+  // content show, or a clip-path on a full-size box (a reveal) hides nothing, so its content is still judged.
   const clipped = (el) => {
     for (let e = el; e && e !== document.body; e = e.parentElement) {
-      const cs = getComputedStyle(e), r = e.getBoundingClientRect();
-      if (r.width <= 1 || r.height <= 1) return true;
-      if ((cs.clipPath && cs.clipPath !== "none") || (cs.clip && cs.clip !== "auto" && cs.position === "absolute")) return true;
+      const cs = getComputedStyle(e);
+      if (cs.display === "contents") continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 1 && r.height > 1) continue;
+      if (/hidden|clip/.test(cs.overflow) || (cs.clipPath && cs.clipPath !== "none") || (cs.clip && cs.clip !== "auto" && /absolute|fixed/.test(cs.position))) return true;
     }
     return false;
   };
@@ -167,7 +171,7 @@ export function readInsetsInPage(opts = {}) {
     if (!shown(el) || clipped(el)) continue;
     const cs = getComputedStyle(el), b = el.getBoundingClientRect();
     if (b.width < 12 || b.height < 12) continue;
-    selects.push({ box: label(el), key: keyOf(el), h: b.height, radius: Math.max(0, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.height / 2) - parseFloat(cs.borderLeftWidth)), inner: { x: b.left + parseFloat(cs.borderLeftWidth) + scrollX, y: b.top + parseFloat(cs.borderTopWidth) + scrollY, w: b.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth), h: b.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) }, boxRect: { x: Math.round(b.left), y: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height) } });
+    selects.push({ box: label(el), key: keyOf(el), h: b.height, drawn: cs.appearance === "none" ? (cs.backgroundImage !== "none" ? "background" : "none") : "native", radius: Math.max(0, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.height / 2) - parseFloat(cs.borderLeftWidth)), inner: { x: b.left + parseFloat(cs.borderLeftWidth) + scrollX, y: b.top + parseFloat(cs.borderTopWidth) + scrollY, w: b.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth), h: b.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) }, boxRect: { x: Math.round(b.left), y: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height) } });
   }
   // What the box gives its content on the far side, the natural value to match (a select's text sits 12 px in).
   for (const g of out) { const v = least.get(g.el)[g.opposite]; g.opposite = framed.get(g.el).sides.has(g.opposite) && Number.isFinite(v) ? Math.round(v * 10) / 10 : null; delete g.el; }
@@ -197,7 +201,7 @@ export function insetFindings(raw, ctx = {}) {
     const more = g.count > 1 ? ` (and ${g.count - 1} more on that side)` : "";
     return {
       ...ctx, kind: "inset", key: `${g.key ?? g.box} ${g.side}`,
-      detail: `${g.item} ${near} the ${g.side} edge of ${g.box}${more}; the least is ${g.min}px (${steps(g.min, raw.unit)} of ${raw.unit}px from ${raw.unitFrom}); give it ${want}px (${steps(want, raw.unit)})${matchOpposite ? `, to match its ${OPPOSITE[g.side]} side (${g.opposite}px)` : ""}`,
+      detail: `${g.item} ${near} the ${g.side} edge of ${g.box}${more}; the least is ${g.min}px (${steps(g.min, raw.unit)} of ${raw.unit}px from ${raw.unitFrom}); give it ${want}px (${steps(want, raw.unit)})${matchOpposite ? `, to match its ${OPPOSITE[g.side]} side (${g.opposite}px)` : ""}${g.fix ? `; ${g.fix}` : ""}`,
       measured: { gap: g.gap, min: g.min, unit: raw.unit, box: g.boxRect },
     };
   });
@@ -223,7 +227,12 @@ export async function measureNativeArrows(page, raw) {
     const gaps = { left: cut(x0 - sel.inner.x + ink.first), right: cut(sel.inner.x + sel.inner.w - x1 + img.width - 1 - ink.last) };
     for (const side of ["right", "left"]) {
       if (gaps[side] >= min - 1) continue;
-      raw.gaps.push({ box: sel.box, key: sel.key, side, item: side === "right" ? "the select's arrow" : "the select's text", kind: "icon", gap: gaps[side], min: Math.round(min * 10) / 10, opposite: gaps[side === "right" ? "left" : "right"], boxRect: sel.boxRect });
+      // Padding cannot move what the browser draws: its own arrow stays about 3 px in, a background chevron sits
+      // where background-position puts it. The advice names what does move it.
+      const fix = side === "left" ? null : sel.drawn === "native"
+        ? "the browser draws this arrow about 3px in whatever the padding: set appearance: none and draw the chevron as an icon"
+        : sel.drawn === "background" ? "move its background-position" : null;
+      raw.gaps.push({ box: sel.box, key: sel.key, side, item: side === "right" ? "the select's arrow" : "the select's text", kind: "icon", gap: gaps[side], min: Math.round(min * 10) / 10, opposite: gaps[side === "right" ? "left" : "right"], boxRect: sel.boxRect, fix });
     }
   }
   return raw;

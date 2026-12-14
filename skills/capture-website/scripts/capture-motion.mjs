@@ -147,11 +147,13 @@ const hoverTargets = await page.evaluateHandle(() => {
     if (r.width < 4 || r.height < 4) continue;
     const kind = el.tagName + '|' + String(el.getAttribute('class') || '');
     if (kinds.has(kind)) continue;
-    kinds.add(kind); out.push(el);
-    if (out.length >= 40) break;
+    kinds.add(kind);
+    if (out.length < 40) out.push(el); else window.__motionHoverMore = (window.__motionHoverMore || 0) + 1;
   }
   return out;
 }).then(async (h) => [...(await h.getProperties()).values()].map((p) => p.asElement()).filter(Boolean));
+const hoverMore = await page.evaluate(() => window.__motionHoverMore || 0);
+if (hoverMore) console.log(`capture-motion: hovered 40 kinds of target; ${hoverMore} more kinds not hovered`);
 for (const el of hoverTargets) {
   try {
     await el.hover({ timeout: 2000 });

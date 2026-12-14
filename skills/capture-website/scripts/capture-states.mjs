@@ -45,6 +45,7 @@ export function trackHandlersInPage() {
 
 /* In the page: data marks, elements that respond but are not controls, tagged for Node. */
 function tagMarksInPage({ perKind, max }) {
+  window.__capMarksSkipped = 0;
   const CONTROL = "a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],[role=combobox],[aria-haspopup]";
   const handled = (el) => {
     if (window.__capHandlers?.has(el)) return true;
@@ -54,16 +55,18 @@ function tagMarksInPage({ perKind, max }) {
   };
   const seen = new Map(), out = [];
   for (const el of document.querySelectorAll("body *")) {
-    if (out.length >= max) break;
     if (el.matches(CONTROL) || el.closest(CONTROL)) continue;
     const inSvg = !!el.closest("svg") && el.tagName.toLowerCase() !== "svg";
     if (!(handled(el) || (inSvg && getComputedStyle(el).cursor === "pointer") || el.matches("[role=row][tabindex],tr[tabindex]"))) continue;
     if (Object.keys(el).some((k) => k.startsWith("__reactContainer$")) || el === document.body) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.width * r.height > innerWidth * innerHeight * 0.3 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    const kind = `${el.tagName.toLowerCase()}${inSvg ? " in a chart" : ""}|${String(el.getAttribute("class") || "").split(/\s+/).sort().join(".")}`;
-    if ((seen.get(kind) ?? 0) >= perKind) continue;
-    if ([...seen.keys()].length >= max / perKind && !seen.has(kind)) continue;
+    // Named as a person would call it: a chart's shapes, a table's rows, a list's items, else a node (Umami's
+    // journey draws its nodes as HTML boxes); the classes only split one kind from another.
+    const tag = el.tagName.toLowerCase();
+    const word = inSvg ? `${tag} in a chart` : el.matches("tr,[role=row]") ? "row" : el.matches("li,[role=listitem],[role=option]") ? "list item" : "node";
+    const kind = `${word}|${String(el.getAttribute("class") || "").split(/\s+/).sort().join(".")}`;
+    if (out.length >= max || (seen.get(kind) ?? 0) >= perKind || ([...seen.keys()].length >= max / perKind && !seen.has(kind))) { window.__capMarksSkipped = (window.__capMarksSkipped ?? 0) + 1; continue; }
     seen.set(kind, (seen.get(kind) ?? 0) + 1);
     const id = "m" + String(out.length + 1).padStart(2, "0");
     el.setAttribute("data-capture-mark", id);
@@ -311,6 +314,8 @@ async function captureViewport(browserOrCtx, url, out, vp, persistent) {
       await page.keyboard.press("Escape"); await page.waitForTimeout(300);
     } catch (e) { entry.unwalked = String(e.message).split("\n")[0].slice(0, 160); }
   }
+  const marksSkipped = await page.evaluate(() => window.__capMarksSkipped ?? 0);
+  if (marksSkipped) result.unobserved.push({ state: `${marksSkipped} more data marks`, why: `each repeats a kind walked (${MARKS_PER_KIND} of each, ${MAX_MARKS} in all), so its states are those` });
   if (!marks.length) result.unobserved.push({ state: "data marks", why: "no chart node, bar or row with a click or hover of its own on this page" });
   result.unobserved.push({ state: "empty", why: "an empty list, table or chart needs a record with no data: open it by hand on test data (PRODUCT-WALK.md § 2)" });
   if (!persistent) await context.close();
@@ -362,7 +367,7 @@ export function drawnDelta(before, after) {
   return { added, removed, restyled };
 }
 
-/** The kinds of data mark it picked ("circle in a chart", "tr"), each also a Calls row. */
+/** The kinds of data mark it picked ("circle in a chart", "row", "list item", "node"), each also a Calls row. */
 export const markKindsIn = (doc) => [...new Set(doc.viewports.flatMap((v) => (v.marks ?? []).map((m) => m.kind)))].sort();
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

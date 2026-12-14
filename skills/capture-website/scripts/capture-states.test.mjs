@@ -54,7 +54,12 @@ browserTest("opens the select, measures the open listbox, picks another tab, and
   assert.equal(node?.states.hover?.showed?.text, "40% dropoff", JSON.stringify(v.marks));
   assert.ok(node.states.picked.drew.added >= 1, JSON.stringify(node.states.picked));
   assert.ok(existsSync(join(out, node.states.picked.around)));
-  assert.deepEqual(markKindsIn(doc), ["circle in a chart"]);
+  assert.deepEqual(markKindsIn(doc), ["circle in a chart", "node"]);
+  // Umami's journey nodes are HTML boxes: named as nodes, not by their tag; a pick restyles them.
+  const hnode = v.marks.find((m) => m.kind === "node");
+  assert.ok(hnode.states.picked.drew.restyled >= 1, JSON.stringify(hnode.states.picked));
+  // The third circle and the third box repeat a walked kind: counted, never dropped without trace.
+  assert.ok(v.unobserved.some((u) => u.state === "2 more data marks"), JSON.stringify(v.unobserved));
 });
 
 test("a pick's change is counted: added, removed and restyled elements (DISC-516)", () => {

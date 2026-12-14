@@ -52,6 +52,9 @@ browserTest("finds the flush chevron, the touching canvas buttons and count, and
   ]);
   // Tally's own select (a native select, the browser's arrow) and a background-image chevron, read in pixels.
   assert.match(findings.find((f) => f.key === "select#native right").detail, /the select's arrow sits [0-4]px from the right edge/);
+  // Padding cannot move a native arrow or a background chevron: the advice names what does (review round 2).
+  assert.match(findings.find((f) => f.key === "select#native right").detail, /appearance: none and draw the chevron as an icon/);
+  assert.match(findings.find((f) => f.key === "select#bgchev right").detail, /move its background-position/);
   // A box 2px from its container is under one step, with no slack for boxes.
   assert.match(findings.find((f) => f.key === "div#zoomcanvas top").detail, /button "Zoom in" sits 2px from the top edge/);
   assert.deepEqual(opened, ["desktop: Last 7 days"]);
@@ -62,6 +65,20 @@ browserTest("a clean page exits 0", { timeout: 60000 }, () => {
   const html = "data:text/html," + encodeURIComponent('<style>:root{--spacing:.25rem}button{display:inline-flex;gap:8px;align-items:center;height:36px;padding:0 12px;border:1px solid #ccc;border-radius:8px;background:#fff}</style><button>Last 7 days <svg width="16" height="16"></svg></button>');
   const r = spawnSync(process.execPath, [join(dir, "inset-check.mjs"), "--url", html, "--viewport", "desktop"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
+});
+
+browserTest("content under a display:contents wrapper, a zero-size anchor or a clip-path reveal is still judged; sr-only text is not", { timeout: 60000 }, () => {
+  const card = (id, inner) => `<div id="${id}" class="card">${inner}</div>`;
+  const html = "data:text/html," + encodeURIComponent(`<style>:root{--spacing:4px}.card{width:220px;height:60px;border:1px solid #ccc;margin:12px;padding:0}</style>
+    <div id="a" style="display:contents">${card("ca", "Flush text")}</div>
+    <a id="b" href="#" style="display:block;width:0;height:0">${card("cb", "Flush text")}</a>
+    <div id="c" style="clip-path:inset(0)">${card("cc", "Flush text")}</div>
+    <div class="card" style="padding:12px"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Hidden label</span>Inset text</div>`);
+  const r = spawnSync(process.execPath, [join(dir, "inset-check.mjs"), "--url", html, "--viewport", "desktop", "--json"], { encoding: "utf8" });
+  assert.equal(r.status, 1, r.stderr);
+  const lefts = JSON.parse(r.stdout).findings.filter((f) => f.key.endsWith(" left"));
+  assert.equal(lefts.length, 3, JSON.stringify(lefts));
+  assert.ok(lefts.every((f) => /"Flush text" touches the left edge/.test(f.detail)), JSON.stringify(lefts));
 });
 
 test("a rounded coloured border is not ink; content inside it is (DISC-517)", () => {

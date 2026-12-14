@@ -84,7 +84,14 @@
       <div id="tip" role="tooltip" hidden style="position:absolute;background:#18181b;color:#fff;padding:4px 8px;border-radius:6px">40% dropoff</div>
     </div>
   </div>
+  <div class="row" id="hjourney">
+    <div class="hnode" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px">/</div>
+    <div class="hnode" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px">/work</div>
+    <div class="hnode" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px">/contact</div>
+  </div>
 <script>
+  // Umami's journey draws its nodes as HTML boxes: a pick marks the path through them.
+  for (const n of document.querySelectorAll(".hnode")) n.addEventListener("click", () => { for (const m of document.querySelectorAll(".hnode")) m.style.background = m === n ? "#dbeafe" : ""; });
   // A journey that draws its paths only once a node is picked (Umami's, 14 Dec), with a hover tooltip.
   const lines = document.getElementById("lines"), tip = document.getElementById("tip");
   for (const n of document.querySelectorAll(".node")) {
