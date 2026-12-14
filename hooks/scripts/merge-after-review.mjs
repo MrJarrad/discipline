@@ -73,7 +73,7 @@ export function gateRunTail(comments, headSha, trusted = []) {
    by `at` when given (comments and reviews interleave). Returns `{ verdict, sha }` or null, where verdict is "yes",
    "no", or "unreadable" for a review on the head whose last line is not the verdict line: that one fails closed,
    so a later malformed review is never passed over in favour of an older yes. */
-export const VERDICT_SHAPE = "first line `## Review — round N of 2, tier X, head <the full 40-hex head sha>`, last line exactly `merge: yes` or `merge: no`; a round past 2 reads `round N of M` (M = N, 3 or more) and counts only with his approval posted by a trusted login as a line `round-approval: M — card <card id>` or `round-approval: M — typed: \"<his words>\"` (DISC-518)";
+export const VERDICT_SHAPE = "first line `## Review — round N of 2, tier X, head <the full 40-hex head sha>`, last line exactly `merge: yes` or `merge: no`; a round past 2 reads `round N of M` (M = N, 3 or more) and counts only with his approval posted by a trusted login as the first line of its own post `round-approval: M — card <card id>` or `round-approval: M — typed: \"<his words>\"` (DISC-518)";
 const REVIEW_HEADING = /^## Review — round (\d+) of (\d+), tier [A-Za-z][A-Za-z-]*, head ([0-9a-f]{40})$/;
 const ROUND_APPROVAL = /^round-approval: (\d+) — (?:card \S+|typed: ".+")$/;
 /* The heading's round fits its cap: cap 2 (the default) or an extra-round cap of 3 or more that the round reaches exactly. */
@@ -92,7 +92,7 @@ export function reviewVerdict(items, headSha, trusted = []) {
   for (const { c } of timed) {
     if (!ok.includes(String(c.author?.login || "").toLowerCase())) continue;
     const a = ROUND_APPROVAL.exec(String(c.body || "").split("\n")[0].trimEnd());
-    if (a) approved.add(Number(a[1]));
+    if (a && !readVerdict(c.body)) approved.add(Number(a[1])); // a review never carries its own approval
   }
   let found = null;
   for (const { c } of timed) {

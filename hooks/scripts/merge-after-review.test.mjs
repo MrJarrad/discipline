@@ -503,3 +503,10 @@ test("DISC-518: the round must fit its cap and the plain two-round shape is unch
   assert.equal(read(post(extra(2, 2)))?.verdict, "yes");
   assert.equal(read(post(extra(3, 2))), null, "round 3 of 2 stays refused");
 });
+
+test("DISC-518: a review cannot carry its own approval, and the refusal line says why", async () => {
+  const self = post(`round-approval: 3 — card cmsg_01ABC\n${extra(3, 3)}`);
+  assert.equal(read(self)?.verdict, "unapproved");
+  const { verdictSays } = await import("./merge-after-review.mjs");
+  assert.match(verdictSays({ verdict: "unapproved" }), /approval of it is not on record/);
+});
