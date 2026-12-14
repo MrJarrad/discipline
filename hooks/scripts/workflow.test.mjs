@@ -844,3 +844,27 @@ test("DISC-450: the runner's standing allows leave merging and reverting to the 
   assert.ok(allow.includes("Bash(git commit:*)"));
   assert.deepEqual(allow.filter((a) => /git (merge|revert|push|reset)/.test(a)), []);
 });
+
+// ---- reportPlugins (DISC-503): a run can prove which plugin roots it loaded ----
+
+test("buildArgs: reportPlugins streams the run (stream-json, verbose) so its init event can be read", () => {
+  const args = buildArgs({ prompt: "hi", model: "haiku", reportPlugins: true });
+  assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
+  assert.ok(args.includes("--verbose"));
+  assert.equal(buildArgs({ prompt: "hi" })[buildArgs({ prompt: "hi" }).indexOf("--output-format") + 1], "json");
+});
+
+test("runClaude: with reportPlugins, returns the init event's plugins and scores the result event", async () => {
+  const plugins = [{ name: "discipline", path: "/cand", source: "discipline@inline" }];
+  const stdout = [
+    { type: "system", subtype: "hook_started" },
+    { type: "system", subtype: "init", plugins },
+    { type: "assistant", message: { content: [] } },
+    { type: "result", subtype: "success", is_error: false, result: "done", num_turns: 1, total_cost_usd: 0.01 },
+  ].map((e) => JSON.stringify(e)).join("\n");
+  const r = await runClaude({ prompt: "hi", label: "x", reportPlugins: true }, "spec", { spawnImpl: fakeSpawn({ stdout }) });
+  assert.equal(r.outcome, OUTCOME.SUCCESS);
+  assert.equal(r.result, "done");
+  assert.equal(r.costUsd, 0.01);
+  assert.deepEqual(r.plugins, plugins);
+});

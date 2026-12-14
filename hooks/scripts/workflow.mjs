@@ -321,12 +321,13 @@ const spawnEnv = {
 export function buildArgs({
   prompt, model = "sonnet", allowedTools, disallowedTools,
   jsonSchema, effort, permissionMode = "bypassPermissions", maxTurns, maxBudgetUsd, fallbackModel,
-  sessionId, pluginDir, strictMcpConfig,
+  sessionId, pluginDir, strictMcpConfig, reportPlugins,
 }) {
   const args = [
     "-p", prompt,
     "--model", model,
-    "--output-format", "json",
+    // reportPlugins (DISC-503): stream the run so its init event, which names every loaded plugin's root, can be read.
+    ...(reportPlugins ? ["--output-format", "stream-json", "--verbose"] : ["--output-format", "json"]),
     "--permission-mode", permissionMode,
     "--append-system-prompt-file", operatorRulesPath,
     "--settings", runnerSettingsPath,
@@ -349,6 +350,16 @@ export function buildArgs({
   return args;
 }
 
+// readStream(stdout) -> { parsed, plugins }: a stream-json run's result event (the object --output-format json
+// prints) and the plugins its init event names, each { name, path, source }. Throws when there is no result event.
+export function readStream(out) {
+  const events = out.split("\n").flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+  const parsed = events.findLast((e) => e?.type === "result");
+  if (!parsed) throw new Error("no result event");
+  const init = events.find((e) => e?.type === "system" && e.subtype === "init");
+  return { parsed, plugins: Array.isArray(init?.plugins) ? init.plugins : null };
+}
+
 // Max bytes of stderr retained per spawn — enough for a useful failure tail
 // without letting a runaway process grow an unbounded in-memory buffer or
 // stall waiting on a full OS pipe (the pipe-fill stall this constant fixes).
@@ -362,7 +373,7 @@ export const STDERR_TAIL_BYTES = 64 * 1024;
 export function runClaude({
   prompt, model = "sonnet", cwd = process.cwd(), allowedTools, disallowedTools, job, skills,
   jsonSchema, effort, permissionMode = "bypassPermissions", maxTurns, maxBudgetUsd, fallbackModel,
-  sessionId, label, pluginDir, sessionSalt, rulings, strictMcpConfig,
+  sessionId, label, pluginDir, sessionSalt, rulings, strictMcpConfig, reportPlugins,
 }, specName, { spawnImpl = spawn, timeoutMs } = {}) {
   return new Promise((resolve) => {
     const finalPrompt = composePrompt(prompt, skills, rulings);
@@ -376,7 +387,7 @@ export function runClaude({
     const resolvedSessionId = sessionId ?? (label ? deterministicSessionId(seed) : undefined);
     const args = buildArgs({
       prompt: finalPrompt, model, allowedTools, disallowedTools, jsonSchema, effort,
-      permissionMode, maxTurns, maxBudgetUsd, fallbackModel, sessionId: resolvedSessionId, pluginDir, strictMcpConfig,
+      permissionMode, maxTurns, maxBudgetUsd, fallbackModel, sessionId: resolvedSessionId, pluginDir, strictMcpConfig, reportPlugins,
     });
 
     const startedAt = Date.now();
@@ -419,7 +430,7 @@ export function runClaude({
     });
     child.on("close", (code) => {
       try {
-        const parsed = JSON.parse(out);
+        const { parsed, plugins } = reportPlugins ? readStream(out) : { parsed: JSON.parse(out) };
         // Nonzero exit or a truthy is_error is always a hard failure, no
         // exceptions — the exit code (or is_error flag) is the ground truth,
         // never text the agent happened to print.
@@ -430,6 +441,7 @@ export function runClaude({
           result: parsed.result ?? out,
           numTurns: parsed.num_turns,
           costUsd: parsed.total_cost_usd ?? parsed.cost_usd,
+          ...(reportPlugins && { plugins }),
         });
       }
       catch {
@@ -502,7 +514,7 @@ export async function runWorkflow(spec, log, { spawnImpl } = {}) {
       log({
         type: "agent", label: a.label, ok: r.ok, outcome: r.outcome, sessionId: r.sessionId,
         numTurns: r.numTurns, maxTurns: a.maxTurns, costUsd: r.costUsd, durationMs: r.durationMs,
-        rulings: rulingIds, rulingPairs, result: r.result?.slice?.(0, 4000),
+        rulings: rulingIds, rulingPairs, result: r.result?.slice?.(0, 4000), plugins: r.plugins,
       });
       return full;
     }));
