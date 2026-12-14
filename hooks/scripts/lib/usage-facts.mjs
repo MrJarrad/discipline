@@ -213,13 +213,27 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
   const reached = (u) => results.has(u.id) && !refused(u) && (!u.at || u.at >= liveFrom);
   /* The hooks each copy of the plugin loaded in this thread: Claude Code reads hooks.json at every start (a wake or resume
      restarts it, and then loads whatever copy is current), so a hook a later release or update added is not due before the
-     start that loaded it, and one an update removed is not due after. The wrapper logs the list on each SessionStart line; a
-     call is judged against the latest list logged before it. A log with no list (before this release) falls back to the current
-     hooks.json (DISC-473). */
-  const lists = runs.filter((r) => Array.isArray(r.registered) && r.registered.length).sort((a, b) => (a.t < b.t ? -1 : 1));
-  const listAt = (at) => (lists.filter((r) => !at || r.t <= at).pop() || lists[0]).registered;
-  const inList = (list, h) => list.some((x) => x.name === h.name && x.event === h.event);
-  const universe = lists.length ? [...new Map(lists.flatMap((r) => r.registered).map((h) => [`${h.name}|${h.event}`, h])).values()] : registeredHooks(hooksJson);
+     start that loaded it, and one an update removed is not due after. A call belongs to the span of the latest SessionStart
+     line before it, and is judged against the hooks that span's copy loaded (DISC-473):
+       the list the wrapper logged on that start line;
+       for the last span with no list, this copy's hooks.json, since the copy resolving the thread is the one its last start loaded;
+       for an earlier span with no list (a copy older than 1.249.0, or calls before the first start line the log still holds),
+       the list is unknown, so a hook is due there only if it ran in that span: hooks load for a whole span.
+     Judging an unknown span by a later start's list counted every call before an update as a miss of the hooks the update
+     added (DISC-497: vault-push-gate and ui-skill-gate "missed" thousands of calls on four threads that began on 1.248.0). */
+  const startLines = runs.filter((r) => r.event === "SessionStart" && r.phase !== "end").sort((a, b) => (a.t < b.t ? -1 : 1));
+  const last = startLines.length - 1;
+  const spanOf = (at) => (at ? startLines.filter((r) => r.t <= at).length - 1 : last);
+  const current = registeredHooks(hooksJson);
+  const listOf = (i) => (Array.isArray(startLines[i]?.registered) && startLines[i].registered.length ? startLines[i].registered : i === last ? current : null);
+  const key = (name, event) => `${name.split(" ")[0]}|${event}`;
+  const ranInSpan = new Set(runs.filter((r) => r.phase !== "end" && /ToolUse$/.test(r.event)).map((r) => `${spanOf(r.t)}|${key(r.hook, r.event)}`));
+  const dueIn = (i, h) => { const list = listOf(i); return list ? list.some((x) => x.name === h.name && x.event === h.event) : ranInSpan.has(`${i}|${key(h.name, h.event)}`); };
+  const spans = [-1, ...startLines.keys()];
+  const universe = [...new Map([
+    ...spans.flatMap((i) => listOf(i) || []),
+    ...current.filter((h) => spans.some((i) => !listOf(i) && ranInSpan.has(`${i}|${key(h.name, h.event)}`))),
+  ].map((h) => [`${h.name}|${h.event}`, h])).values()];
   const hooks = {};
   for (const h of universe) {
     const base = h.name.split(" ")[0];
@@ -232,7 +246,7 @@ export function usageFacts(path, { hooksJson = {}, hookLog = [], pluginRoot = ""
       spoke: ends.filter((r) => r.outcome === "spoke").length, errored: ends.filter((r) => ["error", "timeout"].includes(r.outcome)).length + killed,
       expected: 0, missed: 0 };
     if (/ToolUse$/.test(h.event)) {
-      const due = uses.filter((u) => fires(h.matcher, u.name) && reached(u) && (!lists.length || inList(listAt(u.at), h)) && (h.event !== "PostToolUse" || !results.get(u.id).error));
+      const due = uses.filter((u) => fires(h.matcher, u.name) && reached(u) && dueIn(spanOf(u.at), h) && (h.event !== "PostToolUse" || !results.get(u.id).error));
       const ranFor = new Set(starts.map((r) => r.toolUseId));
       row.expected = due.length;
       row.missed = logged ? due.filter((u) => !ranFor.has(u.id)).length : 0;
