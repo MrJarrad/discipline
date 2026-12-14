@@ -17,15 +17,23 @@ let repo;
 
 before(() => {
   repo = mkdtempSync(join(tmpdir(), "cloud-upload-gate-"));
-  // The portfolio's own scripts, as its package.json has them on 14 Dec.
+  // The portfolio's deploy-related scripts as its package.json has them on 14 Dec, plus `ship`, a made-up script that
+  // calls another script.
   writeFileSync(join(repo, "package.json"), JSON.stringify({ scripts: {
+    preview: "opennextjs-cloudflare build && node scripts/sentry-sourcemaps.mjs && opennextjs-cloudflare preview",
+    deploy: "echo 'REFUSED: production goes live only through pnpm release:promote <version-id> (see docs/release-deploy.md). Upload a version with pnpm run upload.' >&2; exit 1",
+    "deploy:staging": "node scripts/wrangler-vars.mjs --exec staging -- opennextjs-cloudflare build --env staging && node scripts/sentry-sourcemaps.mjs && opennextjs-cloudflare deploy --env staging",
     upload: "opennextjs-cloudflare build && node scripts/sentry-sourcemaps.mjs && opennextjs-cloudflare upload",
-    ship: "pnpm run upload",
-    build: "next build",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "release:promote": "node scripts/release-promote.mjs",
-    preview: "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    build: "next build",
+    ship: "pnpm run upload",
   } }));
   mkdirSync(join(repo, "sub"));
+  mkdirSync(join(repo, "scripts"));
+  // workers-upload.sh holds its upload in an array and runs "${UPLOAD[@]}"; workers-build.sh only builds.
+  writeFileSync(join(repo, "scripts", "workers-upload.sh"), "#!/usr/bin/env bash\n# Deploy command\nif x; then\n  UPLOAD=(npx opennextjs-cloudflare upload --env staging)\nfi\n\"${UPLOAD[@]}\"\necho 'never promote with a bare wrangler versions deploy'\n");
+  writeFileSync(join(repo, "scripts", "workers-build.sh"), "#!/usr/bin/env bash\n# the upload runs in workers-upload.sh (wrangler deploy is not used)\nnpx opennextjs-cloudflare build --env staging\n");
 });
 after(() => rmSync(repo, { recursive: true, force: true }));
 
@@ -45,6 +53,23 @@ test("in a cloud session every Worker upload or deploy is refused, however it is
     "node ~/.claude/plugins/discipline/hooks/scripts/release-build.mjs --repo /home/user/jhd-portfolio",
     "CLOUDFLARE_API_TOKEN=x npx wrangler versions upload",
     "bash -c 'npx wrangler deploy'",
+    // review round 1: launchers, directory flags, wrappers and bin paths
+    "pnpm wrangler deploy --env=production",
+    "pnpm opennextjs-cloudflare upload",
+    "yarn wrangler versions upload",
+    "pnpm -C . run upload",
+    "pnpm --dir sub/.. upload",
+    "npm --prefix . run upload",
+    "pnpm --dir=. upload",
+    "corepack pnpm run upload",
+    "pnpm deploy:staging",
+    "node scripts/wrangler-vars.mjs --exec staging -- opennextjs-cloudflare upload",
+    "/usr/bin/env wrangler deploy",
+    "npx -p wrangler wrangler deploy",
+    "node node_modules/wrangler/bin/wrangler.js deploy",
+    "wrangler -e staging versions upload",
+    "bash scripts/workers-upload.sh",
+    "./scripts/workers-upload.sh",
   ]) assert.ok(decide(c, repo, CLOUD), c);
 });
 
@@ -60,6 +85,13 @@ test("reads, builds, dry runs and promotes are not uploads, and pass", () => {
     "node release-build.mjs --repo x --dry-run",
     "grep 'wrangler deploy' README.md",
     "git push -u origin claude/x",
+    "npx wrangler versions deploy 1234@100% --yes",
+    "pnpm cf-typegen",
+    "pnpm deploy",
+    "pnpm add -D wrangler@4",
+    "grep -rn 'wrangler deploy' docs",
+    "bash scripts/workers-build.sh",
+    "node --check hooks/scripts/release-build.mjs --dry-run",
   ]) assert.equal(decide(c, repo, CLOUD), null, c);
 });
 

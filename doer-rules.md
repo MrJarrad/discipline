@@ -26,16 +26,16 @@ ruling or lesson (`fleet/rulings/`, `fleet/lessons/`) that holds its history. A 
 
 **Every brief names the change's size class; the class fixes the process** (`proportionality`).
 
-| Class | Covers | Gates | Skills | Evidence | Screenshots | Upload |
+| Class | Covers | Gates | Skills | Evidence | Screenshots | Preview |
 |---|---|---|---|---|---|---|
 | **line** | a value, selector, guard, copy string | only the tests that cover the line | the one skill that owns the domain | one row, no ledger | none | none |
 | **open** | a design ask with no contract (no Figma, export or system to match exactly): a piece or a whole page | `open-check.mjs` clean | none required | the link | none | the preview link |
-| **component** | one component set / one contract unit | touched gates per row | the job's skills from `routing` § Job table | coverage ledger + covering tests | one screenshot per Figma sample width (375 / 768 / 1280 / 1920), one per width, checked at a glance | one upload per batch of jobs, not per job |
+| **component** | one component set / one contract unit | touched gates per row | the job's skills from `routing` § Job table | coverage ledger + covering tests | one screenshot per Figma sample width (375 / 768 / 1280 / 1920), one per width, checked at a glance | one preview per batch of jobs, not per job |
 | **system** | cross-component, pipeline, release | touched gates per row, plus any gate the brief names | as scoped by the brief | coverage ledger over every contract unit touched | as component, per unit | as the brief names |
 
-**line**: read the one file, change it, run only the tests that cover it, commit — no build, no upload, no screenshots, no ledger beyond the one row; no read-back stop and no progress file. **component and system both keep the read-back stop and the progress file** — line and open are exempt. **open**: the brief is his ask verbatim, his taste references, the hard constraints and "send the link". Build from the project's base (tokens and base styles), then run `hooks/scripts/open-check.mjs <page>` and fix every finding before the link. No read-back stop, progress file, House rules block or ledger; no "above line" rule binds it. A vague ask gets one line back first: "here's what I'll make". Contract work is component or system (`2026-12-03-open-pieces-are-briefed-lean`). **A `line` or `open` brief never asks for a read-back stop; the dispatch gate warns on one that does** (`spend-levers` rule 1).
+**line**: read the one file, change it, run only the tests that cover it, commit — no build, no preview, no screenshots, no ledger beyond the one row; no read-back stop and no progress file. **component and system both keep the read-back stop and the progress file** — line and open are exempt. **open**: the brief is his ask verbatim, his taste references, the hard constraints and "send the link". Build from the project's base (tokens and base styles), then run `hooks/scripts/open-check.mjs <page>` and fix every finding before the link. No read-back stop, progress file, House rules block or ledger; no "above line" rule binds it. A vague ask gets one line back first: "here's what I'll make". Contract work is component or system (`2026-12-03-open-pieces-are-briefed-lean`). **A `line` or `open` brief never asks for a read-back stop; the dispatch gate warns on one that does** (`spend-levers` rule 1).
 
-**A standalone component job uploads at done, unless the brief names a batch.**
+**A standalone component job publishes its preview at done, unless the brief names a batch.**
 
 **Full test suite, production build and deploy checks run once per PR in a cloud gate-run job** (`no-paid-github`), never inside each job. **Gates are sized to the diff** (`link-first-look-rounds`): a docs, workflow or config-only change skips the suite; a job runs the tests it touches. **One heavy job at a time per cloud container** (a suite, an image encode). **Verification inside a job is one deterministic repro plus three reps**; a heavier sweep is its own job after the fix.
 
