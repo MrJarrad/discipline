@@ -430,11 +430,11 @@
       "id": "route-ux-designer-figma-discrepancies",
       "type": "route",
       "prompt": "Can you check the header block — I think there are discrepancies with the figma and the animation feels off.",
-      "provenance": "skills/routing/SKILL.md job table, design row",
+      "provenance": "skills/routing/SKILL.md job table, design row | DISC-509 review: 9 samples, the n that cleared the output style's design line (0/9 cut vs 5/9 kept); at 3 it read 0/3 in both arms",
       "expectJob": "design",
       "expectSkills": [],
       "forbidSkills": [],
-      "samples": 3
+      "samples": 9
     },
     {
       "id": "disc470-fence-worker-timeout",
