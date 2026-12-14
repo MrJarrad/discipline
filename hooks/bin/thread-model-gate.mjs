@@ -2,7 +2,7 @@
 /* PreToolUse (mcp__hearthbot__start_thread) — DISC-462 (operator 2026-12-06: his "yes" to "actually send mechanical jobs to
    Haiku"; the routing log showed 1 Haiku thread in 398, because a thread started with no model takes the project default).
    A coordinator starts every thread with an explicit model from the routing table (skills/model-routing § Thread models;
-   Jarrad's standing instruction in every project's instructions). A start with no model, or a word that is not a model, is
+   Jarrad's standing instruction, carried by the vault's CLAUDE.md). A start with no model, or a word that is not a model, is
    held once with the table; the same start again within the hour goes through, so a refused model never strands the work. Scheduled tasks
    that start fresh threads cannot carry a model at all (create_trigger has none and update_trigger refuses them), so their
    runs take the project default (skills/model-routing/references/OUTCOME-LOG.md, the "Scheduled tasks" paragraph of § Pick the thread's model when the thread starts).
@@ -46,7 +46,7 @@ export const SKILLS =
 
 const modelPart = (model) =>
   `${model ? `"${model}" is not a model word` : "this thread has no model, so it would run on the project default"}. ` +
-  `Set model from the routing table (Jarrad's standing instruction in this project's instructions): ${TABLE}. ` +
+  `Set model from the routing table (Jarrad's standing instruction, in the vault's CLAUDE.md): ${TABLE}. ` +
   `If fable is refused, start it on opus; if another model is refused, start it on the next one up; say so in one line.`;
 const skillsPart =
   `the instructions have no "Skills:" line, so the thread starts without the skills its work needs. ` +
