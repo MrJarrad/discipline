@@ -14,7 +14,8 @@
    a session this tool starts now runs in auto mode anywhere on the Mac with no prompt to him per command, so the prompt that
    used to stop a live change unasked is gone and this hook is the gate. Probed 14 Dec: it is still the only route by which a
    cloud thread runs commands on the Mac (the remote-devices folder shell is a Linux VM, no Mac binaries, no network).
-     instructions         must open "Changes: none." (read-only) or "Changes: <what it changes>."; missing is refused.
+     instructions         must open (first line) "Changes: none." (read-only) or "Changes: <what it changes>."; missing is
+                          refused, and anything after "none" but a read-only remark counts as a change.
      Changes not none     the go message must be his first message after the thread's latest question before it
                           (post_message with a "?" outside links): a go answers the thread's ask, never the brief or request
                           that opened the thread, nor a later message after another answer; an id it cannot find is refused.
@@ -49,7 +50,7 @@ export function events(jsonl) {
       if (/<wake\b|<coordinator-relay\b|<relay\b/.test(t)) out.push({ wake: t });
     } else if (e.type === "assistant" && Array.isArray(e.message?.content)) {
       for (const b of e.message.content)
-        if (b?.type === "tool_use" && /post_message$/.test(b.name || "") && /\?/.test(String(b.input?.text || "").replace(/\S+:\/\/\S+/g, "")))
+        if (b?.type === "tool_use" && /post_message$/.test(b.name || "") && /\?/.test(String(b.input?.text || "").replace(/\]\([^)]*\)|\S+:\/\/\S+/g, "")))
           out.push({ asked: true });
     }
   }
@@ -58,7 +59,9 @@ export function events(jsonl) {
 export const wakes = (jsonl) => events(jsonl).filter((e) => e.wake).map((e) => e.wake);
 /** "none", the declared changes, or null when the instructions declare nothing. */
 export const changes = (instructions) =>
-  (typeof instructions === "string" && instructions.match(/^\s*Changes:[ \t]*(.+?)(?:\.\s|\.?$|\n)/im)?.[1].trim()) || null;
+  (typeof instructions === "string" && instructions.trimStart().match(/^Changes:[ \t]*(.+?)(?:\.\s|\.?$|\n)/i)?.[1].trim()) || null;
+/** A read-only declaration: "none", optionally with a read-only remark, and nothing else. */
+const isNone = (declared) => /^none(?:\s*[,;(-]\s*read[- ]only\)?)?$/i.test(declared);
 
 const FIX =
   "Ask the go in this thread as a plain question, naming every step it covers, Mac steps included, and start the session on the message where he " +
@@ -74,7 +77,7 @@ export function verdict(input, jsonl) {
     return `${TAG} not started. The session runs in auto mode on his Mac, so its instructions open with what it changes: "Changes: none." for a read-only job, or "Changes: <each live or Mac change>." naming what his go covers.`;
   const id = typeof input?.message_id === "string" ? input.message_id.trim() : "";
   const isGo = (e) => e.wake && hisMessages(e.wake).some((t) => (id ? attr(t, "id") === id : attr(t, "trigger") === "true"));
-  const none = /^none\b/i.test(declared);
+  const none = isNone(declared);
   if (id && !all.some(isGo)) return none ? "unknown-id" : `${TAG} not started. message_id ${id} is not a message Jarrad wrote in this thread, and this session declares changes (${declared}), so it cannot start on it. ${FIX}`;
   if (!id && !isGo(all[all.length - 1]))
     return `${TAG} not started. This turn answers no message Jarrad wrote in this thread (it was woken by a relay or a scheduled wake), so the Mac session would start without his go for this step. ${FIX}`;

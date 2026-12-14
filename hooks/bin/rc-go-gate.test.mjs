@@ -93,7 +93,14 @@ test("review round 1: a ? inside a link is no question, and a stale question doe
   assert.equal(verdict({ message_id: "cmsg_E", instructions: LIVE }, stale), "ok", "his first answer after the question passes");
 });
 
-test("review round 1: the Changes line is found on any line, and 'none, read-only' is none", () => {
+test("review round 2: the Changes line is the first line; only 'none' or 'none, read-only' is read-only", () => {
   const t = jsonl(user(human("cmsg_R", "check something")));
-  assert.equal(verdict({ message_id: "cmsg_R", instructions: "Read-only probe.\nChanges: none, read-only." }, t), "ok");
+  assert.equal(verdict({ message_id: "cmsg_R", instructions: "Changes: none, read-only.\nProbe." }, t), "ok");
+  assert.match(verdict({ message_id: "cmsg_R", instructions: "Changes: none, then deploy to production." }, t), /his request, not his go/);
+  assert.match(verdict({ message_id: "cmsg_R", instructions: "Deploy the Worker to production.\nChanges: none." }, t), /"Changes: none\."/);
+});
+
+test("review round 2: a ? in a markdown link target is no question", () => {
+  const t = jsonl(ask("Started: [the thread](/x?thread=cmsg_1)"), user(human("cmsg_D", "now deploy")));
+  assert.match(verdict({ message_id: "cmsg_D", instructions: LIVE }, t), /his request, not his go/);
 });
