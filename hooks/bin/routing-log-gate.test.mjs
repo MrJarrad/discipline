@@ -25,7 +25,7 @@ const run = (lines, resolved = true, extra = {}) => {
   return out.trim() ? JSON.parse(out).hookSpecificOutput : { permissionDecision: "allow" };
 };
 const base = [ctx, turn("claude-sonnet-5-5")]; // 1000 in + 1000 out on sonnet = $0.012
-const row = (over = {}) => ({ date: "2026-12-06", project: "Discipline", projectId: "chan_x", thread: "Fix the gate", job: "build", model: "sonnet", outcome: "first-time", movedTo: "", costUsd: 0.01, prs: [], refs: [], follows: [], cleared: [], note: "", ...over });
+const row = (over = {}) => ({ date: "2026-12-06", project: "Discipline", projectId: "chan_x", thread: "Fix the gate", job: "build", model: "sonnet", outcome: "first-time", movedTo: "", costUsd: 0.01, prs: [], refs: [], follows: [], cleared: [], caught: 0, note: "", ...over });
 const write = (data, id = "w") => [use("mcp__claude-artifacts__db_write", id, { slug: "CHZxPikx482p3JehJTR2uC", ops: [{ op: "set", path: `${RUNS}/2026-12-06-cmsg_T1`, data }] }), res(id, "ok")];
 
 test("no row: the resolve is held with the exact row, facts filled in", () => {
@@ -92,9 +92,11 @@ test("cost: cache writes by duration and reads at each model's rate", () => {
   assert.equal(costOf("claude-opus-5-5", u), 5 + 8 + 0.2);
   assert.equal(costOf("<synthetic>", u), 0);
 });
-test("outcome: a move up is escalated, a merge: no is a redo, an unread PR is unknown, else first time", () => {
-  assert.deepEqual(outcomeOf({ models: ["sonnet", "opus"] }, { nos: 1, unread: 0 }), { outcome: "escalated", movedTo: "opus" });
-  assert.deepEqual(outcomeOf({ models: ["opus", "sonnet"] }, { nos: 1, unread: 1 }), { outcome: "redo", movedTo: "" });
+test("outcome: a move up is escalated, two merge: no on one PR is a redo, one is the review working (DISC-498), an unread PR is unknown, else first time", () => {
+  assert.deepEqual(outcomeOf({ models: ["sonnet", "opus"] }, { redo: 1, unread: 0 }), { outcome: "escalated", movedTo: "opus" });
+  assert.deepEqual(outcomeOf({ models: ["opus", "sonnet"] }, { nos: 1, redo: 1, unread: 1 }), { outcome: "redo", movedTo: "" });
+  assert.deepEqual(outcomeOf({ models: ["sonnet"] }, { nos: 1, redo: 0, caught: 1, unread: 0 }), { outcome: "first-time", movedTo: "" }, "one round-1 no that round 2 fixed");
+  assert.deepEqual(outcomeOf({ models: ["sonnet"] }, { nos: 2, redo: 0, caught: 2, unread: 0 }), { outcome: "first-time", movedTo: "" }, "one no on each of two PRs");
   assert.deepEqual(outcomeOf({ models: ["sonnet"] }, { nos: 0, unread: 1 }), { outcome: "unknown", movedTo: "" });
   assert.deepEqual(outcomeOf({ models: ["sonnet"] }, { nos: 0, unread: 0 }), { outcome: "first-time", movedTo: "" });
 });
@@ -117,6 +119,31 @@ test("review verdicts on the thread's PRs are read as the merge gate reads them"
   assert.deepEqual(three(prFacts(prs, refused('{"message":"API rate limit exceeded for installation.","status":"403"}'), "cmsg_T1")), { nos: 0, unread: 2, prs: 0 }, "a rate-limit 403 is unread");
   const bodyThenLimit = (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1" }) : refused('{"message":"Not Found","status":"404"}')();
   assert.deepEqual(three(prFacts([prs[0]], bodyThenLimit, "cmsg_T1")), { nos: 0, unread: 1, prs: 1 }, "a failure after the PR is claimed is unread");
+});
+test("redo is two merge: no on one PR; one no on each of two PRs is caught twice (DISC-498)", () => {
+  const no = (n) => ({ body: `## Review — round ${n} of 2, tier FULL, head ${String(n).repeat(40)}\n\nred.\n\nmerge: no` });
+  const prs = [{ repo: "o/r", number: 1 }, { repo: "o/r", number: 2 }];
+  const gh = (noCount) => (args) => {
+    const m = args[1].match(/^repos\/o\/r\/(?:pulls|issues)\/(\d)(\/.*)?$/);
+    if (!m) return "[]";
+    if (!m[2]) return JSON.stringify({ body: "?thread=cmsg_T1" });
+    return args[1].includes("/issues/") ? JSON.stringify(Array.from({ length: noCount[m[1]] }, (_, i) => no(i + 1))) : "[]";
+  };
+  const r = (c) => { const f = prFacts(prs, gh(c), "cmsg_T1"); return { nos: f.nos, redo: f.redo, caught: f.caught }; };
+  assert.deepEqual(r({ 1: 1, 2: 0 }), { nos: 1, redo: 0, caught: 1 });
+  assert.deepEqual(r({ 1: 1, 2: 1 }), { nos: 2, redo: 0, caught: 2 });
+  assert.deepEqual(r({ 1: 2, 2: 0 }), { nos: 2, redo: 1, caught: 0 });
+  /* DISC-500: the same verdict on one head, posted as a comment and as a review, is one no; a no on a second head is a second. */
+  const both = (heads) => (args) => {
+    if (/^repos\/o\/r\/pulls\/1$/.test(args[1])) return JSON.stringify({ body: "?thread=cmsg_T1" });
+    const mk = (h) => ({ body: `## Review — round 1 of 2, tier LIGHT, head ${h.repeat(40)}\n\nred.\n\nmerge: no` });
+    if (args[1].includes("/issues/1/comments")) return JSON.stringify([mk(heads[0])]);
+    if (args[1].includes("/pulls/1/reviews")) return JSON.stringify([mk(heads[1])]);
+    return "[]";
+  };
+  const twice = (heads) => { const f = prFacts([prs[0]], both(heads), "cmsg_T1"); return { nos: f.nos, redo: f.redo, caught: f.caught }; };
+  assert.deepEqual(twice(["a", "a"]), { nos: 2, redo: 0, caught: 1 }, "one head, two posts");
+  assert.deepEqual(twice(["a", "b"]), { nos: 2, redo: 1, caught: 0 }, "two heads");
 });
 test("the latest links are read; links past the limit or the deadline are unread", () => {
   const three = ({ nos, unread, prs }) => ({ nos, unread, prs });
