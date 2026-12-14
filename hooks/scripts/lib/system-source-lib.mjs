@@ -183,8 +183,9 @@ const noExt = (p) => p.replace(CODE, "").replace(/\/index$/, "");
 export function resolveImport(file, spec, sys) {
   const files = codeFiles(sys.root);
   if (spec.startsWith(".")) { const want = noExt(relative(sys.root, resolve(dirname(file), spec)).split(sep).join("/")); return files.find((f) => noExt(f) === want) || null; }
-  const tail = aliasFolder(spec, sys.root);
-  if (tail == null) return null;
+  const raw = aliasFolder(spec, sys.root);
+  if (raw == null) return null;
+  const tail = noExt(raw); // shadcn-svelte imports `$lib/components/ui/button/index.js`
   return files.find((f) => noExt(f) === tail || noExt(f).endsWith(`/${tail}`)) || null;
 }
 
@@ -200,7 +201,7 @@ export function fromSystem(file, spec, sys, path = new Set()) {
   const hit = resolveImport(file, spec, sys);
   // Through the ui alias, a file that cannot be read here (a shared ui package) counts when it names a shadcn primitive;
   // one that can is held to the same rule as a relative import, so a hand-written ui/site-select.tsx is judged by composition.
-  if (!hit) return viaAlias && SHADCN_UI.has(spec.split("/").pop().replace(/\.[a-z]+$/i, "").toLowerCase());
+  if (!hit) return viaAlias && SHADCN_UI.has(noExt(spec).split("/").pop().toLowerCase());
   if (isPrimitive(hit, sys.ui)) return true;
   const key = `${sys.root}\0${hit}`;
   if (composed.has(key)) return composed.get(key);

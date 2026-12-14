@@ -188,6 +188,12 @@ test("other layouts: SvelteKit's $lib ui folder and a monorepo's shared ui packa
   mkdirSync(join(sk, "src/lib/components/ui/select"), { recursive: true });
   writeFileSync(join(sk, "components.json"), JSON.stringify({ aliases: { components: "$lib/components", ui: "$lib/components/ui" } }));
   assert.equal(go(write(join(sk, "src/lib/components/ui/select/select.svelte"), "<select></select>")), null);
+  // Round 7 delta, amber 1: shadcn-svelte's documented import form, `.../button/index.js`, names the Button primitive.
+  mkdirSync(join(sk, "src/lib/components/ui/button"), { recursive: true });
+  writeFileSync(join(sk, "src/lib/components/ui/button/button.svelte"), "<button><slot /></button>");
+  writeFileSync(join(sk, "src/lib/components/ui/button/index.ts"), "export { default as Button } from './button.svelte';");
+  for (const from of ["$lib/components/ui/button/index.js", "$lib/components/ui/button/index", "$lib/components/ui/button"])
+    assert.equal(go(write(join(sk, "src/routes/+page.svelte"), `<!-- system: Button -->\n<script>import { Button } from "${from}";</script>\n<Button>Go</Button>`)), null, from);
   const mono = repo({ system: false });
   mkdirSync(join(mono, "packages/ui/src/components"), { recursive: true });
   mkdirSync(join(mono, "apps/web/components"), { recursive: true });
