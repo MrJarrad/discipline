@@ -9,7 +9,7 @@
                 names, roles and values (4.1.2), alt text (1.1.1), labels, target size (2.5.8) and the rest
                 axe can decide. Text axe cannot measure (over an image or gradient) is listed as unmeasured.
      reflow     1.4.10: at a width under 400px nothing scrolls sideways
-     keyboard   2.1.1 every visible control is reached with Tab; 2.1.2 focus never sticks;
+     keyboard   2.1.1 every visible control is reached with Tab (a tabindex container that hands focus to a control inside it, such as a Radix roving-focus root, is reached when that control is); 2.1.2 focus never sticks;
                 2.4.7 every stop shows focus; 2.4.11 no stop is hidden whole under something else.
                 The walk reads the focused element from the browser's accessibility tree, so focus inside
                 custom elements, date fields and frames (of another origin too, where the browser lets
@@ -58,7 +58,10 @@ function controls([min]) {
   const modal = document.querySelector("dialog:modal"); // an open modal dialog makes the rest of the page inert
   const tabbable = [...document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex='-1'])")]
     .filter((el) => visible(el) && !el.disabled && !el.closest("[inert]") && (!modal || modal.contains(el)) && el.tabIndex >= 0 && !(el.type === "radio"));
-  const unreached = tabbable.filter((el) => !window.__ids?.has(el)).map(name);
+  /* A container that is tabbable only through its own tabindex (a Radix roving-focus root) hands focus to a descendant the moment it
+     takes it, so Tab reports the descendant and never the container: it is reached when any control inside it was. */
+  const delegated = (el) => !el.matches("a[href], button, input, select, textarea, summary") && [...(window.__ids?.keys() ?? [])].some((r) => r !== el && el.contains(r));
+  const unreached = tabbable.filter((el) => !window.__ids?.has(el) && !delegated(el)).map(name);
   const small = [];
   for (const el of document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=switch], [role=checkbox]")) {
     if (!visible(el) || getComputedStyle(el).display === "inline") continue;
