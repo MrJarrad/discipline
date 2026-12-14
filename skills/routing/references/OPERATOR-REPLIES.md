@@ -14,6 +14,7 @@ names the vault ruling (`fleet/rulings/`) or lesson that holds its history.
 
 - choice: decision card in its thread (§ Asks), recommended option first, plus "Something else" (no second where the tool adds one); only for what he sees, never a no-visible-effect call.
 - preview ready: ONE link-preview message "Preview ready: <page>" that opens with what to review. `[Open preview](url)` (never a bare URL), then a numbered **Check** list of at most five lines (where to look, what to try, what right looks like), then "Say yes, or what's off." Background (what was built, numbers, caveats, a fix's Problem and Solution) is one short line below, or on the board, never above the link (`2026-12-07-asks-lead-with-what-to-review`).
+- a go (§ What needs Jarrad): a plain question in its thread.
 - goal progress, perf, counts: chart with one line of context.
 - two or three directions: comparison card; plan or how-to: step card.
 - copy, memos, text to paste: editable draft.
@@ -27,7 +28,7 @@ A claim about a third-party tool, our access to it, or what a product can do, in
 
 ## What needs Jarrad (the one list)
 
-**His gates, and only these** (`2026-12-14-jarrad-directs-not-gates`); any other step is the thread's, held by gates and review: (1) a look or behaviour change: his yes on the preview; (2) a creative, aesthetic or scope choice, how an interaction behaves, a rebuild a step-back recommends, a goal's outcome line: a card; (3) a go in its thread for a release visitors would see, a second auto-rollback, a Mac session that changes something, a destructive step; (4) laptop time: "Is now a good time to take over your Mac?"; (5) a platform approval prompt, or a fact only he has.
+**His gates, and only these** (`2026-12-14-jarrad-directs-not-gates`); any other step is the thread's: (1) a look or behaviour change: his yes on the preview; (2) a creative, aesthetic or scope choice, how an interaction behaves, a rebuild a step-back recommends, a goal's outcome line: a card; (3) a go in its thread for a release visitors would see, a second auto-rollback, a Mac session that changes something, a destructive step; (4) laptop time, asked first (`MAC-JOBS.md`); (5) a platform approval prompt, or a fact only he has.
 
 **Not his:** plugin releases (the daily train), product code no visitor notices, review rounds, merging. `row-add` refuses `--go-for release|merge` (`2026-10-15-release-follows-merge`).
 
