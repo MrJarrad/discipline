@@ -36,8 +36,10 @@ cap: 2 review rounds per change.** Name the round (`round 1 of 2`) atop every ve
 touched*, never a fresh sweep; **amber and note are follow-ups** (fixed in-session per `routing` baton row (discipline always; elsewhere `line` size, else banked) and
 `routing` § Thread close-out; the lock's notes ledger holds any left over) — not another round. **A round-two reviewer is a fresh agent**
 (`routing` § Resume vs fresh) reading the round-one findings **by path**, never carried
-from memory of writing them. **There is no round 3**: at the cap the loop
+from memory of writing them. **There is no round 3 on your own**: at the cap the loop
 **halts** — return the open findings, **next: operator** (`lean-lane-cadence`, 2026-09-16).
+A round past the cap exists only when Jarrad approves it, on a card or in words (the operator's call, never the thread's);
+the gate reads that approval from the PR (§ Verdict).
 
 **Look-judged work reviews after the operator's yes**; merge on `merge: yes`, red = fix, no round 2 ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
 
@@ -128,6 +130,8 @@ Open with **round N of 2** and the **tier**, the two axes, ranked findings, the 
 finding** is open; the thread remits.
 
 **Verdict shape, the one definition the merge gates read** (`reviewVerdict()` in `hooks/scripts/merge-after-review.mjs`). Posted on the PR as a comment or a PR review. The first line is exactly `## Review — round N of 2, tier X, head <40-hex>` with the full sha. The last line is exactly `merge: yes` or `merge: no`, nothing else on it; the counts sit on the line above.
+
+**A round Jarrad approved past the cap** (DISC-518): the heading reads `## Review — round N of M, tier X, head <40-hex>` with M = N and 3 or more (`round 3 of 3`; round 4 is `round 4 of 4` and needs its own approval). The gate counts it only with his approval on the PR: a post by a trusted login whose first line is exactly `round-approval: M — card <card id>` (his recorded card answer) or `round-approval: M — typed: "<his words>"` (his typed words, quoted). The posting thread copies the id or words from what he answered; it never writes an approval he has not given. Without that post the review reads `unapproved` and the merge is refused.
 
 ## Baton (next owner — never Agent)
 

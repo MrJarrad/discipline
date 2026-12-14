@@ -53,7 +53,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product (fresh, main inside, and nothing changed beyond the PR's `Preview scope:`), which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
 - **The thread confirms the link opens hydrated with no error before sending it**, loading it itself; evidence is read after the yes (`link-first-look-rounds`; checks in `doer-rules.md` § Repo and safety), and an "unverified" the doer could have checked is sent back, not relayed.
-- **Cloud portfolio previews:** a `preview/*` push publishes `https://preview-<branch>-jhd-preview-staging.jh-229.workers.dev`.
+- **A cloud thread publishes a preview by pushing, never uploading.** Its own upload always ends in a 401: the proxy replaces wrangler's upload token, whatever the token's scope (DISC-99, PF-1016); `cloud-upload-gate` refuses it first. Push the commit the way the product's CLAUDE.md § Cloud sessions names; Workers Builds uploads it. A preview is not a release and takes no go: a product whose preview needs a push outside the thread's own branch gets a backlog row, never a card.
 
 ### 5. Native from a cloud thread
 

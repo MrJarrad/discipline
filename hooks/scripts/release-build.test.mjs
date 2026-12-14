@@ -110,7 +110,7 @@ test("--dry-run prints the step sequence and touches nothing (no worktree create
   try {
     const out = execFileSync("node", [scriptPath, "--repo", repo, "--dry-run"], {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+      env: { ...process.env, CLAUDE_CODE_REMOTE: "", PATH: `${binDir}:${process.env.PATH}` },
     });
     assert.match(out, /would run, in order/);
     assert.match(out, /worktree-add/);
@@ -130,12 +130,31 @@ test("full run against a scratch repo installs/builds/uploads via the fake pnpm 
   try {
     const out = execFileSync("node", [scriptPath, "--repo", repo], {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+      env: { ...process.env, CLAUDE_CODE_REMOTE: "", PATH: `${binDir}:${process.env.PATH}` },
     });
     assert.match(out, /version id: cafe1234-0000/);
     assert.match(out, /preview url: https:\/\/cafe1234-fakeapp\.example\.workers\.dev/);
     const worktrees = execFileSync("git", ["-C", repo, "worktree", "list"], { encoding: "utf8" });
     assert.equal(worktrees.trim().split("\n").length, 1, "the worktree must be removed after a successful build");
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+    rmSync(binDir, { recursive: true, force: true });
+  }
+});
+
+test("a cloud session refuses before any step: its upload would end in a 401 (the proxy replaces wrangler's upload token)", () => {
+  const repo = makeScratchRepo();
+  const binDir = mkdtempSync(join(tmpdir(), "release-build-bin-"));
+  makeFakePnpmBin(binDir);
+  try {
+    let err;
+    try {
+      execFileSync("node", [scriptPath, "--repo", repo], { encoding: "utf8", stdio: "pipe", env: { ...process.env, CLAUDE_CODE_REMOTE: "true", PATH: `${binDir}:${process.env.PATH}` } });
+    } catch (e) { err = e; }
+    assert.equal(err?.status, 1);
+    assert.match(String(err.stderr), /did not build or upload: a cloud session cannot upload/);
+    const worktrees = execFileSync("git", ["-C", repo, "worktree", "list"], { encoding: "utf8" });
+    assert.equal(worktrees.trim().split("\n").length, 1, "no worktree is made");
   } finally {
     rmSync(repo, { recursive: true, force: true });
     rmSync(binDir, { recursive: true, force: true });
@@ -164,7 +183,7 @@ test("law: bare-layout repo — builds via a sibling worktree beside main, never
   try {
     const out = execFileSync("node", [scriptPath, "--repo", root], {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+      env: { ...process.env, CLAUDE_CODE_REMOTE: "", PATH: `${binDir}:${process.env.PATH}` },
     });
     assert.match(out, /version id: cafe1234-0000/);
 
@@ -192,7 +211,7 @@ test("law: bare-layout repo — a --repo entry ending in /main normalises to the
   try {
     const out = execFileSync("node", [scriptPath, "--repo", mainDir], {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+      env: { ...process.env, CLAUDE_CODE_REMOTE: "", PATH: `${binDir}:${process.env.PATH}` },
     });
     assert.match(out, /version id: cafe1234-0000/);
   } finally {
@@ -211,7 +230,7 @@ test("law: bare-layout repo — a failing step still removes the sibling worktre
     assert.throws(() => {
       execFileSync("node", [scriptPath, "--repo", root], {
         encoding: "utf8",
-        env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+        env: { ...process.env, CLAUDE_CODE_REMOTE: "", PATH: `${binDir}:${process.env.PATH}` },
       });
     });
     const currentBranch = execFileSync("git", ["-C", mainDir, "branch", "--show-current"], {
@@ -236,7 +255,7 @@ test("a failing step exits non-zero and removes the worktree it created", () => 
     assert.throws(() => {
       execFileSync("node", [scriptPath, "--repo", repo], {
         encoding: "utf8",
-        env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+        env: { ...process.env, CLAUDE_CODE_REMOTE: "", PATH: `${binDir}:${process.env.PATH}` },
       });
     });
     const worktrees = execFileSync("git", ["-C", repo, "worktree", "list"], { encoding: "utf8" });

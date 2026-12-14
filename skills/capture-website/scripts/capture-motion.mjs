@@ -137,8 +137,24 @@ const environment = await page.evaluate(`(${DETECT_ENV_FN})()`);
 samples.push(...await page.evaluate(`${SAMPLE_CSS_FN}(1500, 16, 'load')`));
 samples.push(...await page.evaluate(`${SAMPLE_GSAP_FN}('load')`));
 
-const hoverTargets = await page.$$('a, button, [role="button"]');
-for (const el of hoverTargets.slice(0, 12)) {
+// One of each kind (tag and classes), not the first twelve on the page: a nav of links used to fill the sample
+// before a chart, a row or a card was ever hovered (DISC-516). Elements a pointer cursor marks count too.
+const hoverTargets = await page.evaluateHandle(() => {
+  const kinds = new Set(), out = [];
+  for (const el of document.querySelectorAll('a, button, [role="button"], [role="tab"], [role="row"], summary, svg *, [class*="card"], [tabindex]')) {
+    if (!el.matches('a, button, [role="button"], [role="tab"], summary') && getComputedStyle(el).cursor !== 'pointer') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    const kind = el.tagName + '|' + String(el.getAttribute('class') || '');
+    if (kinds.has(kind)) continue;
+    kinds.add(kind);
+    if (out.length < 40) out.push(el); else window.__motionHoverMore = (window.__motionHoverMore || 0) + 1;
+  }
+  return out;
+}).then(async (h) => [...(await h.getProperties()).values()].map((p) => p.asElement()).filter(Boolean));
+const hoverMore = await page.evaluate(() => window.__motionHoverMore || 0);
+if (hoverMore) console.log(`capture-motion: hovered 40 kinds of target; ${hoverMore} more kinds not hovered`);
+for (const el of hoverTargets) {
   try {
     await el.hover({ timeout: 2000 });
     samples.push(...await page.evaluate(`${SAMPLE_CSS_FN}(400, 16, 'hover')`));

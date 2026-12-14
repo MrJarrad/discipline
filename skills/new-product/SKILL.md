@@ -41,7 +41,7 @@ One vault PR, before or in parallel with the repo:
   repo-docs mirror).
 - The brief `projects/<name>/<name>-brief.md`: what it is, its goals and what they
   measure, where to look, and a "How we work" line that names the Mac route: cloud
-  threads build and write to the vault; anything needing his Chrome, computer control,
+  threads build and write to the vault; anything needing his Chrome,
   a real GPU or a local stack starts as a Remote Control session from the thread
   (`routing` `MAC-JOBS.md` § When a job is Mac work). It is every thread's first read.
 - `projects/<name>/<name>-queue.md` and `projects/<name>/<name>-backlog.md`, each with
