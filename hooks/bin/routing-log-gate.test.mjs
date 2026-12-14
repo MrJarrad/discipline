@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE, RUNS } from "./routing-log-gate.mjs";
-import { transcriptFacts, costOf, outcomeOf, prFacts, jobOf, prRefs, postLinks, isUiFile, clearedOf, tracedTo, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
+import { changesLook, transcriptFacts, costOf, outcomeOf, prFacts, jobOf, prRefs, postLinks, isUiFile, clearedOf, tracedTo, projectName, LIMIT, DEADLINE } from "../scripts/lib/routing-facts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const gate = join(here, "routing-log-gate.mjs");
@@ -195,6 +195,20 @@ test("PR facts: the PRs a body names, UI files, and the job word", () => {
   assert.equal(jobOf("fix", ui), "design-build");
   assert.equal(jobOf("copy", ui), "copy", "only a build or fix is re-worded");
   assert.equal(jobOf("fix", { ui: false }), "fix");
+});
+test("a comment-only sweep of UI files is build, not design-build (DISC-499)", () => {
+  const f = (filename, patch) => ({ filename, patch });
+  const comments = "@@ -1,4 +1,4 @@\n // old note\n-// the header is sticky\n+// the header stays pinned\n-/**\n- * Props\n- */\n+{/* nav */}\n+\n-<!-- x -->";
+  assert.equal(changesLook(f("src/components/Header.tsx", comments)), false, "only comment and blank lines changed");
+  assert.equal(changesLook(f("src/components/Header.tsx", comments + "\n-  padding: 4px;")), true, "one code line makes it a look change");
+  assert.equal(changesLook(f("src/components/Header.tsx", "@@\n-const x = 1; // note\n+const x = 2; // note")), true, "a trailing comment on code is code");
+  assert.equal(changesLook(f("src/components/Header.tsx", undefined)), true, "no patch to read still counts");
+  assert.equal(changesLook(f("src/lib/x.ts", "@@\n-a\n+b")), false, "not a UI file");
+  const gh = (patch) => (args) => args[1] === "repos/o/r/pulls/1" ? JSON.stringify({ body: "?thread=cmsg_T1" })
+    : args[1].includes("/files") ? JSON.stringify([{ filename: "src/components/Header.tsx", patch }]) : "[]";
+  assert.equal(prFacts([{ repo: "o/r", number: 1 }], gh("@@\n-// a\n+// b"), "cmsg_T1").ui, false);
+  assert.equal(jobOf("build", { ui: false }), "build");
+  assert.equal(prFacts([{ repo: "o/r", number: 1 }], gh("@@\n-// a\n+color: red;"), "cmsg_T1").ui, true);
 });
 test("verdicts are read before any trace, so tracing never crowds them out", () => {
   const order = [];

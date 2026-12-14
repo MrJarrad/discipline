@@ -134,6 +134,18 @@ const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*
 const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || SWIFT_VIEW.test(f) || (!DATA_PATH.test(f) && (UI_NAME.test(f) || UI_PLACE.test(f))));
 
+/* A line a comment sweep touches: blank, or only a comment (`//`, a block comment's open, middle or close, a JSX comment, an
+   HTML comment). */
+const COMMENT_LINE = /^(\/\/|\/\*|\*|\{\s*\/\*|<!--|-->)|^$/;
+/* Whether a changed file changes what is built (DISC-499): a UI file counts unless its diff adds and removes only comment or blank
+   lines. A comment sweep builds no look, so it is `build`, not `design-build`. A file with no patch (too large, binary,
+   renamed with no edit) cannot be read, so it still counts. */
+export const changesLook = (f) => {
+  if (!isUiFile(f?.filename || "")) return false;
+  if (typeof f?.patch !== "string" || !f.patch) return true;
+  return f.patch.split("\n").some((l) => /^[+-](?![+-]{2}\s)/.test(l) && !COMMENT_LINE.test(l.slice(1).trim()));
+};
+
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
 export function prRefs(body, repo) {
   const out = new Set();
@@ -172,7 +184,7 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
       const verdicts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`].flatMap((p) => api(p) || []);
       nos += verdicts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
       const files = api(`repos/${repo}/pulls/${number}/files?per_page=100`) || [];
-      ui ||= files.some((f) => isUiFile(f?.filename || ""));
+      ui ||= files.some(changesLook);
       toTrace.push({ repo, base: pr.base?.sha, files });
     } catch (e) {
       const answer = (() => { try { return JSON.parse(String(e?.stdout || "")); } catch { return null; } })();
