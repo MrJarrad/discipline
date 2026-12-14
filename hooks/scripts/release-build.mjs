@@ -92,6 +92,12 @@ function main() {
     console.log(`  [cleanup] git -C ${gitDir} worktree remove ${worktreePath}`);
     process.exit(0);
   }
+  // A cloud session's upload always ends in a 401: the network proxy replaces wrangler's one-time upload token
+  // (DISC-99, PF-1016; hooks/bin/cloud-upload-gate.mjs refuses the direct command for the same reason).
+  if (process.env.CLAUDE_CODE_REMOTE === "true") {
+    console.error("release-build: did not build or upload: a cloud session cannot upload a Worker version (the network proxy replaces wrangler's upload token, so it ends in a 401). Main's preview is built by Cloudflare Workers Builds on the push; run this from a Mac session if a hand-built version is needed.");
+    process.exit(1);
+  }
 
   let uploadOutput = "";
   for (const step of steps) {

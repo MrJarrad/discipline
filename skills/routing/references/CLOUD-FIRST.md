@@ -7,5 +7,6 @@ Long-running work for cloud-eligible projects (portfolio, hoverboard) runs in cl
   re-upload of an expired unchanged file does not happen); Drive My Drive/JHD/Drop is secondary
   (connector caps downloads at 10 MB). Read R2 by REST `/r2/buckets/jhd-drop/objects` — `wrangler r2
   object list` does not exist — with `CLOUDFLARE_ACCOUNT_ID` in the environment and in the brief.
-- **Mac-only work** follows [MAC-JOBS.md](MAC-JOBS.md). Previews need no Mac: cloud cannot `upload`
-  portfolio versions, but a `preview/*` push publishes the Workers Builds alias (`present-for-review`).
+- **Mac-only work** follows [MAC-JOBS.md](MAC-JOBS.md). Previews need no Mac: a cloud session never uploads
+  a version (the proxy replaces wrangler's upload token, a 401 every time; `cloud-upload-gate` refuses it); a push
+  publishes it through Cloudflare Workers Builds (`present-for-review` § 4).
