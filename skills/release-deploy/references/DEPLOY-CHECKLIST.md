@@ -43,7 +43,7 @@ Parent procedure: [`skills/release-deploy/SKILL.md`](../SKILL.md).
 - [ ] Ramp step 1 (internal/operator) → smoke **passed**, signals clean over hold window — evidence: `<...>`
 - [ ] Ramp step 2 (small %) → smoke **passed**, signals clean — evidence: `<...>`
 - [ ] Ramp step 3 (wider / 100%) → smoke **passed**, signals clean — evidence: `<...>`
-- [ ] **User-visible** flag flip? → the operator's go first (`routing` rule 6), not self-flipped.
+- [ ] **User-visible** flag flip? → the operator's go first (`routing` OPERATOR-REPLIES § What needs Jarrad), not self-flipped.
 
 ### 5. Rollback readiness (fill even on a clean release)
 - [ ] Flag-off tested to instantly revert behaviour — evidence: `<...>`

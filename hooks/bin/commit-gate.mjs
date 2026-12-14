@@ -33,6 +33,8 @@
    from a session unrelated to this commit, is a warning in the gate's output,
    never a refusal. Lessons are unaffected — a queued lesson still blocks
    every release, same as before. */
+/* Fourth gate: RELEASE CADENCE (DISC-526). A release commit in the discipline repo inside 20 hours of the last version
+   bump on origin/main is refused, unless he asked for it now in this thread (hooks/scripts/lib/release-cadence.mjs). */
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -45,7 +47,9 @@ import {
 } from "../scripts/lesson-ledger.mjs";
 import { gitTarget } from "../scripts/lib/git-command-target.mjs";
 import { runTypecheckSync } from "./run-typecheck.mjs";
+import { cadenceProblem, lastReleaseAt } from "../scripts/lib/release-cadence.mjs";
 import { resolveVault, stopVerdict, CLOUD_VAULT } from "../scripts/lib/resolve-vault.mjs";
+import { stagedSystemProblems } from "../scripts/lib/system-source-staged.mjs";
 
 function readHookInput() {
   try { return JSON.parse(readFileSync(0, "utf8") || "{}"); }
@@ -90,6 +94,15 @@ if (touchesSkills) {
   if (!frontmatterResult.ok) {
     deny(`Frontmatter gate: invalid skill frontmatter — commit blocked.\n${frontmatterResult.summary}`);
   }
+}
+
+// System-source gate (DISC-519) — the same rules system-source-gate holds edits to, on the staged markup, so a UI file written
+// through Bash (a heredoc, a script, a registry install) meets them too: no native control the repo's design system ships,
+// and a true `system:` record on each new UI file. What the same command stages first (`git add -A && git commit`, `commit -a`) is read from the
+// working tree. Repos with no components.json pass.
+const systemProblems = stagedSystemProblems(cwd, { command });
+if (systemProblems.length) {
+  deny(`System-source gate: UI in this repo comes from its design system — commit blocked.\n${systemProblems.join("\n")}`);
 }
 
 // Lesson-ledger gate — only when this commit's staged changes bump the
@@ -139,6 +152,15 @@ if (bumpedTo) {
       `stage a matching marketplace.json bump in this same commit.`,
     );
   }
+}
+
+// Release-cadence gate (DISC-526): the discipline plugin releases at most once a day, from the daily release train.
+// Only in the discipline repo itself (its origin), so other products' version bumps are untouched.
+if (bumpedTo && /[/:]MrJarrad\/discipline(?:\.git)?$/i.test(spawnSync("git", ["-C", cwd, "remote", "get-url", "origin"], { encoding: "utf8" }).stdout?.trim() || "")) {
+  let transcript = "";
+  try { transcript = input.transcript_path ? readFileSync(input.transcript_path, "utf8") : ""; } catch {}
+  const problem = cadenceProblem({ command, lastS: lastReleaseAt(cwd), nowS: Math.floor(Date.now() / 1000), transcript });
+  if (problem) deny(problem);
 }
 
 if (process.env.DISCIPLINE_LEDGER_GATE !== "0") {

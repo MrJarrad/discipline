@@ -196,10 +196,17 @@ test("DISC-178: a go for a release is refused through both doors with the rule's
     assert.match(r.reason, /--go-for visitor-change/);
     assert.match(r.reason, /--go-for second-rollback/);
   }
-  for (const goFor of ["merge", "visitor-change", "second-rollback", "mac", "destructive"])
+  for (const goFor of ["visitor-change", "second-rollback", "mac", "destructive"])
     assert.equal(rowAdd({ vault: mkVault(), prefix: "ZZ", to: "queue", kind: "go", goFor, searched: SEARCHED, text: "Release with SITE_MODE holding -> live?", offline: true }).ok, true, goFor);
   assert.equal(rowAdd({ vault: mkVault(), prefix: "ZZ", to: "backlog", status: "waiting on operator", kind: "go", goFor: "mac", text: "Is now a good time to take over your Mac (about 10 minutes)?", offline: true }).ok, true);
   assert.equal(rowAdd({ vault: mkVault(), prefix: "ZZ", to: "backlog", owner: "Agent", text: "Release?", offline: true }).ok, true, "a plain open backlog row is not an operator ask");
+});
+
+test("DISC-525: a go for a merge is refused, naming what stays his", () => {
+  const r = rowAdd({ vault: mkVault(), prefix: "ZZ", to: "queue", kind: "go", goFor: "merge", searched: SEARCHED, text: "Merge the reviewed PR?", offline: true });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /What needs Jarrad/);
+  assert.match(r.reason, /--go-for visitor-change/);
 });
 
 test("a go names what it is for from the list; anything else is refused with the list", () => {
@@ -448,7 +455,8 @@ test("the CLI reads --kind, --link, --go-for and repeated --rulings", () => {
   assert.match(cli().stderr, /--kind look\|decision\|go\|info/);
   assert.equal(cli("--kind", "look", "--rulings", RULING, "--rulings", RULING.replace("pf-1553", "pf-9"), "--link", LINK).status, 0);
   assert.equal(cli("--kind", "go", "--go-for", "release", "--searched", SEARCHED).status, 1);
-  assert.equal(cli("--kind", "go", "--go-for", "merge", "--searched", SEARCHED).status, 0);
+  assert.equal(cli("--kind", "go", "--go-for", "merge", "--searched", SEARCHED).status, 1);
+  assert.equal(cli("--kind", "go", "--go-for", "mac", "--searched", SEARCHED).status, 0);
 });
 
 test("an `idea` row needs no owner label (idea lifecycle)", () => {

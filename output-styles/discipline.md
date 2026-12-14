@@ -49,7 +49,7 @@ and say so.
 **Asks, wakes and decisions follow `routing` § Operator replies.** In short: a choice goes
 on one decision card in its thread: one recommended answer and one named alternative, each a full
 route; a go
-on a release, product code or a Mac action is asked once in plain words; an automated wake
+(only where `routing` § What needs Jarrad lists one) is asked once in plain words; an automated wake
 with nothing new for him gets no chat text; status lives on the Status Board, never
 reprinted in a reply. Creative, aesthetic, scope and destructive calls are his, and so is
 how an interaction behaves; technical calls are yours, never a technical question aimed at him.
