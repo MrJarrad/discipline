@@ -10,6 +10,13 @@
      message_id given     passes when this thread's transcript holds a message of his (from="human") with that id; an id it
                           cannot find is held once an hour (a compacted history may have lost it), then passes.
      message_id missing   passes when the turn's latest wake is a message of his; otherwise refused, naming the fix.
+   DISC-519 (operator 14 Dec 2026, Claude desktop setting "Let cloud sessions run commands here in auto mode", turned on):
+   a session this tool starts now runs in auto mode anywhere on the Mac with no prompt to him per command, so the prompt that
+   used to stop a live change unasked is gone and this hook is the gate. Probed 14 Dec: it is still the only route by which a
+   cloud thread runs commands on the Mac (the remote-devices folder shell is a Linux VM, no Mac binaries, no network).
+     instructions         must open "Changes: none." (read-only) or "Changes: <what it changes>."; missing is refused.
+     Changes not none     the go message must come after a question this thread posted (post_message with a "?"): a go
+                          answers the thread's ask, never the brief or request that opened the thread.
    No transcript or no wake in it (not a project thread) passes. Any read or parse error passes silently. */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -29,32 +36,49 @@ const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 /** Every <message> tag he wrote (from="human") in a block of wake text. */
 export const hisMessages = (text) => (text.match(/<message\b[^>]*>/g) || []).filter((t) => attr(t, "from") === "human");
 
-/** The wakes in a transcript (JSONL text), oldest first: each user entry that carries a wake or a relay. */
-export function wakes(jsonl) {
+/** The transcript (JSONL text) in order: wakes (user entries carrying a wake or a relay) and the thread's questions
+    (post_message calls whose text asks one). */
+export function events(jsonl) {
   const out = [];
   for (const line of jsonl.split("\n")) {
     if (!line.trim()) continue;
     let e; try { e = JSON.parse(line); } catch { continue; }
-    if (e.type !== "user") continue;
-    const t = textOf(e);
-    if (/<wake\b|<coordinator-relay\b|<relay\b/.test(t)) out.push(t);
+    if (e.type === "user") {
+      const t = textOf(e);
+      if (/<wake\b|<coordinator-relay\b|<relay\b/.test(t)) out.push({ wake: t });
+    } else if (e.type === "assistant" && Array.isArray(e.message?.content)) {
+      for (const b of e.message.content)
+        if (b?.type === "tool_use" && /post_message$/.test(b.name || "") && /\?/.test(b.input?.text || "")) out.push({ asked: true });
+    }
   }
   return out;
 }
+export const wakes = (jsonl) => events(jsonl).filter((e) => e.wake).map((e) => e.wake);
+/** "none", the declared changes, or null when the instructions declare nothing. */
+export const changes = (instructions) =>
+  (typeof instructions === "string" && instructions.trim().match(/^Changes:\s*(.+?)(?:\.\s|\.?$|\n)/i)?.[1].trim()) || null;
 
 const FIX =
-  "Ask the go in this thread, naming every step it covers, Mac steps included, and start the session on the message where he " +
+  "Ask the go in this thread as a plain question, naming every step it covers, Mac steps included, and start the session on the message where he " +
   "typed that go (message_id), never on another message of his. A go he gave in the project chat and the coordinator forwarded covers cloud steps only (OPERATOR-REPLIES § Asks).";
 
 /** "ok", "unknown-id" (held once) or a refusal reason. */
 export function verdict(input, jsonl) {
-  const all = wakes(jsonl);
+  const ev = events(jsonl);
+  const all = ev.filter((e) => e.wake);
   if (!all.length) return "ok";
+  const declared = changes(input?.instructions);
+  if (!declared)
+    return `${TAG} not started. The session runs in auto mode on his Mac, so its instructions open with what it changes: "Changes: none." for a read-only job, or "Changes: <each live or Mac change>." naming what his go covers.`;
   const id = typeof input?.message_id === "string" ? input.message_id.trim() : "";
-  if (id) return all.some((w) => hisMessages(w).some((t) => attr(t, "id") === id)) ? "ok" : "unknown-id";
-  const latest = all[all.length - 1];
-  if (hisMessages(latest).some((t) => attr(t, "trigger") === "true")) return "ok";
-  return `${TAG} not started. This turn answers no message Jarrad wrote in this thread (it was woken by a relay or a scheduled wake), so the Mac session would start without his go for this step and refuse a live change. ${FIX}`;
+  const isGo = (e) => e.wake && hisMessages(e.wake).some((t) => (id ? attr(t, "id") === id : attr(t, "trigger") === "true"));
+  if (id && !all.some(isGo)) return "unknown-id";
+  if (!id && !isGo(all[all.length - 1]))
+    return `${TAG} not started. This turn answers no message Jarrad wrote in this thread (it was woken by a relay or a scheduled wake), so the Mac session would start without his go for this step. ${FIX}`;
+  if (/^none$/i.test(declared)) return "ok";
+  const at = id ? ev.findIndex(isGo) : ev.length - 1 - [...ev].reverse().findIndex(isGo);
+  if (ev.slice(0, at).some((e) => e.asked)) return "ok";
+  return `${TAG} not started. It declares changes (${declared}) but the message it starts on answers no question this thread asked, so it is his request, not his go, and in auto mode nothing on the Mac asks him again. ${FIX}`;
 }
 
 export function heldBefore(key, t, file = FILE()) {
