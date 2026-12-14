@@ -42,7 +42,7 @@ When you move UI onto a design system, adopt its **conventions and real componen
 ## On arrival in a project
 1. **Find the system.** Locate this project's design system + usage guide (check the repo: `AGENTS.md`, a tokens/design dir, a `shared/` foundation). Read it before touching UI. The systems this plugin carries:
    - **JHD web** (`@jhd/design-system`: portfolio, Skillz, any JHD web product) — [references/jhd-web/JHD-WEB.md](references/jhd-web/JHD-WEB.md): its Figma-named tokens, Action/Badge, the panel kit, setup and conformance.
-   - **House tool look** (React Bits + Geist, for tools) — no reference file yet (DISC-466); use the tool repo's own guide.
+   - **House design system** (React Bits Pro + Geist: tools and every project except the portfolio) — install Pro's real source into the product repo through the `react-bits-pro` MCP server (this plugin connects it with `REACTBITS_LICENSE_KEY`); never rebuild a Pro look from previews or screenshots. No MCP tools, or a 401/403 → say so and stop, never rebuild. Source stays in that private repo (licence: never the vault, a public repo or a shared library). Tokens: the vault's React Bits Pro token bridge.
    - **Native** (Capture.app) binds the same Figma variables in Swift, not a CSS copy (`fleet/rulings/jhd-design-system.md`); **Figma plugins** stay Figma, out of scope here.
 2. **Reach for what exists first.** Use the project's tokens, components, and patterns. "Almost the same but slightly different" is the enemy — use the system as-is or extend it; invent only with a stated reason.
 
