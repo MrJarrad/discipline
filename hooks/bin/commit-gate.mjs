@@ -46,6 +46,7 @@ import {
 import { gitTarget } from "../scripts/lib/git-command-target.mjs";
 import { runTypecheckSync } from "./run-typecheck.mjs";
 import { resolveVault, stopVerdict, CLOUD_VAULT } from "../scripts/lib/resolve-vault.mjs";
+import { stagedSystemProblems } from "../scripts/lib/system-source-staged.mjs";
 
 function readHookInput() {
   try { return JSON.parse(readFileSync(0, "utf8") || "{}"); }
@@ -90,6 +91,14 @@ if (touchesSkills) {
   if (!frontmatterResult.ok) {
     deny(`Frontmatter gate: invalid skill frontmatter — commit blocked.\n${frontmatterResult.summary}`);
   }
+}
+
+// System-source gate (DISC-518) — the same rules system-source-gate holds edits to, on the staged markup, so a UI file written
+// through Bash (a heredoc, a script, a registry install) meets them too: no native control the repo's design system ships,
+// and a true `system:` record on each new UI file. Repos with no components.json pass.
+const systemProblems = stagedSystemProblems(cwd);
+if (systemProblems.length) {
+  deny(`System-source gate: UI in this repo comes from its design system — commit blocked.\n${systemProblems.join("\n")}`);
 }
 
 // Lesson-ledger gate — only when this commit's staged changes bump the

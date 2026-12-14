@@ -73,8 +73,8 @@ const measureElements = (selectors) => {
 Reuse this function across audits — no need to rewrite it each time. Screenshots are for
 composition checks only, after the numbers agree. Insets (content against a box's edge, open
 overlays included) are measured by `hooks/scripts/inset-check.mjs --url <page>` against the
-page's spacing step, so a build with no design frame (a React Bits Pro screen) is still measured. UI built by hand where the repo's design system ships the piece (a native select, a
-hand-styled card or table) is listed by `hooks/scripts/system-source-check.mjs --repo <path>`; each is a defect.
+page's spacing step, so a build with no design frame (a React Bits Pro screen) is still measured. A native control where the repo's design system ships the piece, and a UI file whose `system:` record is
+missing or untrue, are listed by `hooks/scripts/system-source-check.mjs --repo <path>`; each is a defect.
 
 ### 3. Diff into a defect list
 One row per mismatch: **block · property · design value · built value · fix**. Convert

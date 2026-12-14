@@ -2,21 +2,22 @@
 /* PreToolUse (Write|Edit|MultiEdit) — DISC-518. In a repo that installs a design system (a components.json), UI comes from it.
    Jarrad, 14 Dec 2026: "we haven't actually used the component available already" (Tally's native selects, their arrow
    against the border, where React Bits Pro ships a Select), then "i think we need to broaden this in discipline and in the not
-   for tally. the dropdown is just an example". Two holds:
-   1. Look first. A thread's first UI edit in a repo whose components.json names registries (React Bits Pro's) is held until
-      the thread has searched the system for what it builds: a react-bits-pro MCP call (recommend, search_library, plan_page,
-      get_item, compare_previews, install_command) or a `shadcn` search, view, list, info or add. Once a thread (state in
-      ~/.claude/system-source-gate.json by session and agent id), so a search that fails never strands the work. This is the
-      hold that reaches what no pattern can name (an empty state, a pattern, motion): the build sees what exists before it builds.
-   2. Use what exists. An edit that adds native or hand-built UI the system ships (a control, a card or sidebar surface, a
-      badge, a button link, a table, a skeleton or spinner, a hand-drawn chart) is refused every time, naming the component.
-      Only what an edit adds counts; a Write is judged against the file on disk. Rules: hooks/scripts/lib/system-source-lib.mjs.
+   for tally. the dropdown is just an example". An edit is refused, every time, when:
+   1. it adds a native control the system ships (a select, dialog, button, table...), naming the component;
+   2. it makes a new UI file without a true record of where its pieces come from (`system:` naming the components and blocks it
+      imports, `custom: <what and why>` for a piece the system lacks, or `system: installed @<registry>/<item>`), or breaks the
+      record a file already has;
+   3. it makes a new UI file (not an installed one) and the thread has not searched the system since its last new UI file: a
+      react-bits-pro MCP lookup (recommend, search_library, plan_page, get_item, get_preview, compare_previews) or a `shadcn`
+      search, view, list, info or docs. The count of lookups at each new file is kept in ~/.claude/system-source-gate.json by
+      session and agent id; with no readable transcript the hold is not made.
+   Rules: hooks/scripts/lib/system-source-lib.mjs. Files written through Bash meet the same rules at commit (commit-gate).
    Any read or parse error passes silently. */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOW, MARKUP, SKIP, advice, countKinds, fileFindings, isSystemSource, systemOf } from "../scripts/lib/system-source-lib.mjs";
+import { HOW, MARKUP, SKIP, changeProblems, header, inUiFolder, isUi, systemOf } from "../scripts/lib/system-source-lib.mjs";
 
 const TAG = "system-source-gate:";
 const read = (p) => { try { return readFileSync(String(p), "utf8"); } catch { return ""; } };
@@ -37,17 +38,26 @@ export function beforeAfter(tool, input = {}) {
   return { path, before: now, after };
 }
 
-/* Whether the thread has searched the system: a react-bits-pro MCP call or a shadcn lookup in its transcript. */
-export function looked(transcript) {
+const LOOKUP_MCP = /^mcp__[\w-]*react-bits-pro__(recommend|search_library|plan_page|get_item|compare_previews|get_preview)$/;
+const LOOKUP_CLI = /\bshadcn(@[\w.-]+)?\s+(search|view|list|info|docs)\b/;
+/* How many times the thread has searched the system: react-bits-pro lookups and shadcn lookups among the tool calls the
+   assistant made in its transcript (text that only mentions one, a prompt or a tool result, is not a call). */
+export function lookups(transcript) {
+  let n = 0;
   for (const line of String(transcript).split("\n")) {
     if (!line.includes('"tool_use"')) continue;
-    if (/"name"\s*:\s*"mcp__[\w-]*react-bits-pro__(recommend|search_library|plan_page|get_item|compare_previews|install_command|get_preview)"/.test(line)) return true;
-    if (/"name"\s*:\s*"Bash"/.test(line) && /\bshadcn(@[\w.-]+)?\s+(search|view|list|info|add|docs)\b/.test(line)) return true;
+    let entry;
+    try { entry = JSON.parse(line); } catch { continue; }
+    const content = entry?.message?.role === "assistant" ? entry.message.content : null;
+    for (const c of Array.isArray(content) ? content : []) {
+      if (c?.type !== "tool_use") continue;
+      if (LOOKUP_MCP.test(String(c.name)) || (c.name === "Bash" && LOOKUP_CLI.test(String(c.input?.command || "")))) n++;
+    }
   }
-  return false;
+  return n;
 }
 
-/* decide(input, { sys, transcript, state, now }) -> { deny, state }; pure given the system and transcript (tests pass both). */
+/* decide(input, { sys, transcript, state }) -> { deny, state }; pure given the system and transcript (tests pass both). */
 export function decide(input, opts = {}) {
   const state = opts.state || {};
   const ba = beforeAfter(input.tool_name, input.tool_input);
@@ -55,23 +65,21 @@ export function decide(input, opts = {}) {
   const sys = "sys" in opts ? opts.sys : systemOf(ba.path);
   if (!sys) return { deny: null, state };
   const rel = relative(sys.root, ba.path);
-  if (rel.startsWith("..") || SKIP.test(rel) || isSystemSource(rel, ba.after, sys.components)) return { deny: null, state };
+  if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return { deny: null, state };
 
-  const after = fileFindings(ba.path, ba.after, sys);
-  const had = countKinds(fileFindings(ba.path, ba.before, sys));
-  const seen = {};
-  const added = after.filter((c) => (seen[c.what] = (seen[c.what] || 0) + 1) > (had[c.what] || 0));
-  if (added.length)
-    return { deny: `${TAG} this edit builds by hand what the design system already ships, so it would look and behave unlike the rest of the product (Tally's native select drew its own arrow against the border; Pro's Select insets it). ${added.map(advice).join("; ")}. ${HOW}`, state };
-
+  const problems = changeProblems(ba.path, ba.before, ba.after, sys);
+  const isNew = !ba.before.trim() && isUi(ba.path, ba.after) && !header(ba.after)?.installed;
   const session = String(input.session_id || "") && `${input.session_id}${input.agent_id ? `:${input.agent_id}` : ""}`;
-  if (!sys.registries.length || !session || state[session]) return { deny: null, state };
-  const next = { ...state, [session]: { at: opts.now ?? Date.now() } };
-  if (opts.transcript === null || looked(opts.transcript)) return { deny: null, state: next };
-  return {
-    deny: `${TAG} ${rel} is the thread's first UI in a repo that installs ${sys.registries.join(", ")}, and the thread has not searched it. Before building, look for the component, block or pattern that already does this (react-bits-pro MCP: recommend, search_library or plan_page for a page; shadcn: \`npx shadcn@latest search\`), install and compose it, then make the same call again. Asked once a thread.`,
-    state: next,
-  };
+  let next = state;
+  if (isNew && session && opts.transcript != null) {
+    const n = lookups(opts.transcript), last = state[session]?.lookups ?? 0;
+    if (n <= last)
+      problems.push(`${rel} is new UI and the thread has not searched the system since ${last ? "its last new UI file" : "it started"}: look for the component, block or pattern that already does this first (react-bits-pro MCP: recommend, search_library, or plan_page for a page; shadcn: \`npx shadcn@latest search\`)`);
+    else next = { ...state, [session]: { lookups: n, at: opts.now ?? Date.now() } };
+  }
+  if (problems.length)
+    return { deny: `${TAG} UI in this repo comes from its design system${sys.registries.length ? ` (${sys.registries.join(", ")})` : ""}, so it looks and behaves like the rest of the product (Tally's native select drew its own arrow against the border; Pro's Select insets it). ${problems.join("; ")}. ${HOW}`, state };
+  return { deny: null, state: next };
 }
 
 const FILE = () => join(homedir(), ".claude", "system-source-gate.json");
@@ -90,7 +98,7 @@ function run() {
     let transcript = null;
     try { transcript = readFileSync(input.agent_transcript_path || input.transcript_path, "utf8"); } catch {}
     const { deny, state: next } = decide(input, { state, transcript, now });
-    if (next !== state) { try { writeState(next, now); } catch { if (deny?.includes("has not searched")) process.exit(0); /* a look hold that cannot be remembered is not made */ } }
+    if (next !== state) { try { writeState(next, now); } catch {} }
     if (deny) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: deny } }));
   } catch {}
   process.exit(0);
