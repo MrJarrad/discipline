@@ -3,16 +3,19 @@
 // need to broaden this in discipline and in the not for tally. the dropdown is just an example". In a repo that installs a design
 // system: a native control is refused with the component to use; a new UI file must record the system pieces it imports (or a
 // custom piece and why); a new UI file needs a search of the system since the last one; files written through Bash meet the same
-// rules at commit. shadcn's ui folder, installed registry files, tests and repos with no system pass.
+// rules at commit. shadcn's ui folder, files the install hook recorded, tests and repos with no system pass. Which files the
+// registry wrote is proven by the install itself (the system-install-record hook), never by a comment a thread writes.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { decide, lookups } from "./system-source-gate.mjs";
 import { rawUi, header, headerProblem } from "../scripts/lib/system-source-lib.mjs";
+import { forget, record, sha, LEDGER } from "../scripts/lib/system-installs.mjs";
+import { handle } from "./system-install-record.mjs";
 import { stagedSystemProblems } from "../scripts/lib/system-source-staged.mjs";
 import { checkRepo } from "../scripts/system-source-check.mjs";
 
@@ -25,6 +28,7 @@ mkdirSync(join(vault, "fleet/rulings"), { recursive: true });
 writeFileSync(join(vault, "projects/tally/tally-backlog.md"), "| TY-12 | journey graph | 2026-12-14 | open |  |\n| TY-67 | site picker | 2026-12-14 | open |  |\n");
 writeFileSync(join(vault, "fleet/rulings/2026-12-14-ui-comes-from-the-system.md"), "x");
 process.env.DISCIPLINE_VAULT_ROOT = vault;
+process.env.DISCIPLINE_INSTALLS_STATE = join(vault, "installs-state.json"); // the install hook's copy, kept out of ~/.claude
 after(() => { for (const d of [...made, vault]) rmSync(d, { recursive: true, force: true }); });
 // Tally's layout: components.json aliases resolve under src/dashboard; shadcn's primitives in components/ui, Pro's blocks beside.
 function repo({ system = true, git = false } = {}) {
@@ -38,7 +42,14 @@ function repo({ system = true, git = false } = {}) {
 const write = (file, content) => ({ tool_name: "Write", tool_input: { file_path: file, content } });
 const call = (name, input = {}) => JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name, input }] } });
 const SEARCHED = call("mcp__plugin_discipline_react-bits-pro__search_library", { query: "select" });
-const go = (input, opts = {}) => decide({ session_id: "s1", ...input }, { transcript: SEARCHED, ...opts }).deny;
+const go = (input, opts = {}) => { forget(); return decide({ session_id: "s1", ...input }, { transcript: SEARCHED, ...opts }).deny; };
+/* What the install hook records after a real add: the file on disk, its ledger entry and the hook's copy. */
+function install(root, rel, text, items = ["x"], toolUseId = "t-add") {
+  mkdirSync(dirname(join(root, rel)), { recursive: true });
+  writeFileSync(join(root, rel), text);
+  record([{ root, rel, text, items, via: "add" }], { at: "2026-12-14T16:00:00Z", session: "s1", toolUseId });
+  forget();
+}
 const CARD = `/* system: Card, CardContent */\nimport { Card, CardContent } from "@/components/ui/card";\nexport const Empty = () => <Card><CardContent>No visits yet</CardContent></Card>;\n`;
 const TALLY = `// system: Card\nimport { Card } from "@/components/ui/card";\nexport function Range() {\n  return <Card><select value={v}><option>Last 7 days</option></select></Card>;\n}\n`;
 
@@ -70,7 +81,7 @@ test("the record must be true: each piece imported from the system, each registr
   const r = repo();
   const sys = { root: r, uiAlias: "@/components/ui", ui: "components/ui", components: "components", registries: ["@reactbits-pro"], icons: "lucide-react" };
   const at = { file: join(r, "src/dashboard/blocks/x.tsx") };
-  writeFileSync(join(r, "src/dashboard/components/blocks/app-shell-9.tsx"), "// system: installed @reactbits-pro/app-shell-9\nexport default () => <aside />;");
+  install(r, "src/dashboard/components/blocks/app-shell-9.tsx", "export default () => <aside />;", ["@reactbits-pro/app-shell-9"]);
   writeFileSync(join(r, "src/dashboard/blocks/my-card.tsx"), "export const Card = () => <div />;");
   assert.equal(headerProblem(CARD, sys, true, at), null);
   assert.match(headerProblem("// system: Card, Table\nimport { Card } from '@/components/ui/card';\n<Card />", sys, true, at), /names Table \(not imported\)/);
@@ -88,57 +99,99 @@ test("the record must be true: each piece imported from the system, each registr
   // Delta review, amber 2: the citation's form alone passed (UTF-8, a made-up XX-1). It must be a real row or ruling.
   assert.match(headerProblem("// custom: my own dropdown, encoded as UTF-8\n<div />", sys, true, at), /that exists in the vault/);
   assert.match(headerProblem("// custom: my own dropdown, agreed in XX-1\n<div />", sys, true, at), /that exists in the vault/);
-  assert.match(headerProblem("// system: installed @acme/thing\n<div />", sys, true, at), /not a registry item of this repo/);
+  assert.match(headerProblem("// system: installed @acme/thing\n<div />", sys, true, at), /a claim no thread writes any more/);
   assert.equal(header('const themes = {\n  system: "System",\n};'), null, "an object key is code, not a record");
 });
 
-test("shadcn's ui folder, a file the thread installed, tests and a repo with no system pass; a claimed install that never happened does not", () => {
+test("shadcn's ui folder, a file the install hook recorded, tests and a repo with no system pass; a file nobody installed does not", () => {
   const r = repo();
   const native = "<select />";
-  const shell = `// system: installed @reactbits-pro/app-shell-1\n<aside><button /></aside>`;
-  assert.equal(go(write(join(r, "src/dashboard/components/ui/native-select.tsx"), native), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
-  // Delta review, amber 1: the ui folder was trusted for any new file. A new one the thread did not install is not a primitive.
-  assert.match(go(write(join(r, "src/dashboard/components/ui/site-select.tsx"), native)), /new in the ui folder .* not a primitive the thread installed/);
-  // Round 3, amber 1: any add let any new file in. After `add button`, a hand-built site-select is still refused; button passes.
-  assert.match(go(write(join(r, "src/dashboard/components/ui/site-select.tsx"), native), { transcript: call("Bash", { command: "npx shadcn@latest add button" }) }), /not a primitive the thread installed/);
-  assert.equal(go(write(join(r, "src/dashboard/components/ui/table.tsx"), "<table />"), { transcript: call("Bash", { command: "npx shadcn@latest add data-table -p src/dashboard/components/ui" }) }), null, "a dependency the add brought in");
+  // A primitive the CLI wrote, recorded at its hash, passes; the same path written by hand with other text does not.
+  install(r, "src/dashboard/components/ui/native-select.tsx", native, ["select"]);
+  assert.equal(go(write(join(r, "src/dashboard/components/ui/native-select.tsx"), native)), null);
+  rmSync(join(r, "src/dashboard/components/ui/native-select.tsx"));
+  assert.match(go(write(join(r, "src/dashboard/components/ui/native-select.tsx"), "<select required />")), /new in the ui folder .* no install recorded it/);
+  // Round 4, amber: a hand-written components/ui/select.tsx passed after an unrelated add, its name being one of shadcn's.
+  install(r, "src/dashboard/components/ui/button.tsx", "<button />", ["button"]);
+  assert.match(go(write(join(r, "src/dashboard/components/ui/select.tsx"), native), { transcript: call("Bash", { command: "npx shadcn@latest add button" }) }), /no install recorded it/);
   writeFileSync(join(r, "src/dashboard/components/ui/select.tsx"), native);
-  assert.equal(go({ tool_name: "Edit", tool_input: { file_path: join(r, "src/dashboard/components/ui/select.tsx"), old_string: "<select />", new_string: "<select required />" } }, { transcript: "" }), null, "editing a primitive is fine");
-  const added = call("mcp__plugin_discipline_react-bits-pro__install_command", { name: "app-shell-1" });
-  assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: added }), null);
-  // Review round 2, amber B: any slug excused any file. The thread must have installed it, and the file must be that item's.
-  assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell)), /the thread has not installed it/);
-  assert.match(go(write(join(r, "src/dashboard/blocks/range.tsx"), "// system: installed @reactbits-pro/app-shell-1\n<select />"), { transcript: added }), /sits outside components\/, where the registry writes/);
-  assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: call("Bash", { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" }) }), null);
-  // Delta review, amber 2: a text match counted. An echo, a dry run or a failed add is not an install.
-  for (const command of ["echo npx shadcn add @reactbits-pro/app-shell-1", "npx shadcn@latest add @reactbits-pro/app-shell-1 --dry-run"])
-    assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: call("Bash", { command }) }), /has not installed it/, command);
-  const failed = [JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" } }] } }),
-    JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: "403" }] } })].join("\n");
-  assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: failed }), /has not installed it/, "a failed add");
-  // Delta review, red 1: a block installed before this thread (Tally's App Shell 1) gets its record by an edit adding only that line.
-  const before = join(r, "src/dashboard/components/blocks/app-shell-9.tsx");
-  writeFileSync(before, "// React Bits Pro App Shell 9 (`@reactbits-pro/app-shell-9`), fitted to the app.\nexport default () => <aside><button /></aside>;\n");
-  const mark = (extra = "") => ({ tool_name: "Edit", tool_input: { file_path: before, old_string: "export default", new_string: `// system: installed @reactbits-pro/app-shell-9\nexport default${extra}` } });
-  assert.equal(go(mark(), { transcript: "" }), null);
-  assert.match(go(mark(" /* and a change */"), { transcript: "" }), /has not installed it/, "the record and a change together are not just the record");
-  // Round 3, red 1: a bare record line relabelled any file. It must sit where the registry writes, and name the item already
-  // or cite the row that records the install.
-  const app = join(r, "src/dashboard/App.tsx");
-  writeFileSync(app, "export const App = () => <select />;\n");
-  const relabel = (f, item, note = "") => ({ tool_name: "Edit", tool_input: { file_path: f, old_string: "export const", new_string: `// system: installed ${item}${note}\nexport const` } });
-  assert.match(go(relabel(app, "app"), { transcript: "" }), /sits outside components\//);
-  const chat = join(r, "src/dashboard/components/chat.tsx");
-  writeFileSync(chat, "export const Chat = () => <button />;\n");
-  assert.match(go(relabel(chat, "@reactbits-pro/chat"), { transcript: "" }), /does not name that item/, "an app file in the components folder");
-  assert.match(go(relabel(chat, "@reactbits-pro/chat", " (XX-1)"), { transcript: "" }), /does not name that item/, "a made-up row");
-  const count = join(r, "src/dashboard/components/react-bits/CountUp.tsx");
-  mkdirSync(dirname(count), { recursive: true });
-  writeFileSync(count, "export const CountUp = () => <span />;\n");
-  assert.equal(go(relabel(count, "@reactbits-pro/count-up", " (TY-67)"), { transcript: "" }), null, "an earlier install with its row cited");
-  assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), `<aside><button /></aside>`)), /renders <button>/);
+  assert.equal(go({ tool_name: "Edit", tool_input: { file_path: join(r, "src/dashboard/components/ui/select.tsx"), old_string: "<select />", new_string: "<select required />" } }), null, "editing a primitive is fine");
+  // A Pro block the add wrote is the system's own as written; its own native controls are Pro's, not the thread's.
+  const shell = "<aside><button /></aside>";
+  install(r, "src/dashboard/components/blocks/app-shell-1.tsx", shell, ["@reactbits-pro/app-shell-1"]);
+  const block = join(r, "src/dashboard/components/blocks/app-shell-1.tsx");
+  assert.equal(go({ tool_name: "Edit", tool_input: { file_path: block, old_string: "<aside>", new_string: '<aside className="w-64">' } }), null);
+  assert.match(go({ tool_name: "Edit", tool_input: { file_path: block, old_string: "</aside>", new_string: "<select /></aside>" } }), /renders <select>/, "what an edit adds to it is judged");
+  assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-2.tsx"), shell)), /renders <button>/, "a block nobody installed is judged");
   assert.equal(go(write(join(r, "src/dashboard/blocks/range.test.tsx"), native)), null);
   assert.equal(go(write(join(repo({ system: false }), "src/dashboard/blocks/range.tsx"), native)), null);
+});
+
+test("round 4, red: no comment relabels a file; the old `system: installed` line is refused wherever it sits", () => {
+  const r = repo();
+  const relabel = (f, item, note = "") => { writeFileSync(f, "export const X = () => <button />;\n"); return { tool_name: "Edit", tool_input: { file_path: f, old_string: "export const", new_string: `// system: installed ${item}${note}\nexport const` } }; };
+  // A folder named like the item ("installed components"), an item named in the file's text, a real row cited: each passed.
+  const inFolder = join(r, "src/dashboard/components/chat/chat.tsx");
+  mkdirSync(dirname(inFolder), { recursive: true });
+  assert.match(go(relabel(inFolder, "@reactbits-pro/chat")), /a claim no thread writes any more/, "a folder that shares the item's name");
+  const named = join(r, "src/dashboard/components/data-table.tsx");
+  writeFileSync(named, "// adapted from @reactbits-pro/data-table-2\nexport const X = () => <button />;\n");
+  assert.match(go({ tool_name: "Edit", tool_input: { file_path: named, old_string: "export const", new_string: "// system: installed @reactbits-pro/data-table-2\nexport const" } }), /a claim no thread writes any more/, "the item named in the file");
+  assert.match(go(relabel(join(r, "src/dashboard/components/count.tsx"), "@reactbits-pro/count-up", " (TY-67)")), /a claim no thread writes any more/, "a real row cited");
+  // A recorded install that also carries the old line is told to drop it.
+  install(r, "src/dashboard/components/blocks/app-shell-9.tsx", "// system: installed @reactbits-pro/app-shell-9\n<aside />", ["@reactbits-pro/app-shell-9"]);
+  assert.match(go({ tool_name: "Edit", tool_input: { file_path: join(r, "src/dashboard/components/blocks/app-shell-9.tsx"), old_string: "<aside />", new_string: "<aside>x</aside>" } }), /delete the line/);
+});
+
+test("the install hook records what a real add wrote and what a view matches, and the ledger is never written by hand", () => {
+  const r = repo({ git: true });
+  const sysRoot = r;
+  const pre = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_use_id: "tu1", session_id: "s1", cwd: r, tool_input: { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" } };
+  writeFileSync(join(r, "src/dashboard/components/ui/card.tsx"), "export const Card = () => <div />;\n");
+  assert.deepEqual(handle(pre).pending, [r]);
+  // What the CLI writes during the call: a new block and a changed primitive.
+  writeFileSync(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), "<aside><button /></aside>\n");
+  writeFileSync(join(r, "src/dashboard/components/ui/card.tsx"), "export const Card = () => <div className=\"x\" />;\n");
+  writeFileSync(join(r, "src/dashboard/globals.css"), ":root{}\n");
+  const got = handle({ ...pre, hook_event_name: "PostToolUse", tool_response: { stdout: "Done." } });
+  assert.deepEqual(got.recorded.map((x) => x.split(":").pop()).sort(), ["src/dashboard/components/blocks/app-shell-1.tsx", "src/dashboard/components/ui/card.tsx"]);
+  const ledger = JSON.parse(readFileSync(join(sysRoot, LEDGER), "utf8")).files;
+  assert.equal(ledger["src/dashboard/components/blocks/app-shell-1.tsx"].sha256, sha("<aside><button /></aside>\n"));
+  assert.deepEqual(ledger["src/dashboard/components/blocks/app-shell-1.tsx"].items, ["@reactbits-pro/app-shell-1"]);
+  assert.equal(handle({ ...pre, tool_input: { command: "echo npx shadcn add x" } }), null, "an echo is not an add");
+  // A block installed before the rule, fitted only in its import paths and formatting, is recorded when a view shows its source.
+  const old = join(r, "src/dashboard/components/blocks/app-shell-9.tsx");
+  writeFileSync(old, '"use client"\nimport { Button } from "@/components/ui/button"\nexport default function Shell() {\n  return <aside><Button /></aside>\n}\n');
+  const view = (content) => ({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "tu2", session_id: "s1", cwd: r, tool_input: { command: "npx shadcn@latest view @reactbits-pro/app-shell-9" },
+    tool_response: { stdout: JSON.stringify([{ name: "app-shell-9", files: [{ path: "registry/blocks/app-shell-9.tsx", content }] }]) } });
+  assert.deepEqual(handle(view("import { Button } from '@/registry/ui/button';\nexport default function Shell() { return <aside><Button /></aside>; }\n")).recorded.map((x) => x.split(":").pop()), ["src/dashboard/components/blocks/app-shell-9.tsx"]);
+  assert.deepEqual(handle({ ...view("export default function Shell() { return <aside><select /></aside>; }\n"), tool_use_id: "tu3" }).recorded, [], "a file that differs from the source is not recorded");
+  // Written by hand, the ledger is refused at edit time.
+  assert.match(go(write(join(r, LEDGER), "{}")), /written only by the system-install-record hook/);
+});
+
+test("at commit, ledger entries need the hook's own record and, in the same thread, the tool call behind it", () => {
+  const r = repo({ git: true });
+  const g = (...a) => spawnSync("git", ["-C", r, ...a], { encoding: "utf8" });
+  g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base");
+  const text = "<aside><button /></aside>\n";
+  install(r, "src/dashboard/components/blocks/app-shell-1.tsx", text, ["@reactbits-pro/app-shell-1"], "tu9");
+  const real = JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id: "tu9", name: "Bash", input: { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" } }] } });
+  g("add", "-A");
+  assert.deepEqual(stagedSystemProblems(r, { transcript: real, session: "s1" }), [], "a real add, recorded by the hook");
+  assert.ok(stagedSystemProblems(r, { transcript: "", session: "s1" }).some((p) => /from a tool call this thread never made/.test(p)), "the hook's copy alone, with no such call in this thread");
+  assert.deepEqual(stagedSystemProblems(r, { transcript: "", session: "other" }), [], "recorded in another thread: the hook's copy stands");
+  // A forged entry through the shell: a hand-built file named in the ledger, with its hash.
+  const forged = "<div><select /></div>\n";
+  writeFileSync(join(r, "src/dashboard/components/blocks/picker.tsx"), forged);
+  const led = JSON.parse(readFileSync(join(r, LEDGER), "utf8"));
+  led.files["src/dashboard/components/blocks/picker.tsx"] = { items: ["@reactbits-pro/picker"], sha256: sha(forged), via: "add", at: "x" };
+  writeFileSync(join(r, LEDGER), JSON.stringify(led));
+  forget();
+  g("add", "-A");
+  const problems = stagedSystemProblems(r, { transcript: real, session: "s1" });
+  assert.ok(problems.some((p) => /records src\/dashboard\/components\/blocks\/picker\.tsx, which no install recorded/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /picker\.tsx:1 renders <select>/.test(p)), "and the file it tried to excuse is judged");
 });
 
 test("other layouts: SvelteKit's $lib ui folder and a monorepo's shared ui package are the system's own, an app beside it is not", () => {
@@ -146,21 +199,24 @@ test("other layouts: SvelteKit's $lib ui folder and a monorepo's shared ui packa
   const sk = repo({ system: false });
   mkdirSync(join(sk, "src/lib/components/ui/select"), { recursive: true });
   writeFileSync(join(sk, "components.json"), JSON.stringify({ aliases: { components: "$lib/components", ui: "$lib/components/ui" } }));
-  assert.equal(go(write(join(sk, "src/lib/components/ui/select/select.svelte"), "<select></select>"), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
+  install(sk, "src/lib/components/ui/select/select.svelte", "<select></select>", ["select"]);
+  assert.equal(go(write(join(sk, "src/lib/components/ui/select/select.svelte"), "<select></select>")), null);
   const mono = repo({ system: false });
   mkdirSync(join(mono, "packages/ui/src/components"), { recursive: true });
   mkdirSync(join(mono, "apps/web/components"), { recursive: true });
   writeFileSync(join(mono, "packages/ui/package.json"), JSON.stringify({ name: "@workspace/ui" }));
   writeFileSync(join(mono, "packages/ui/components.json"), JSON.stringify({ aliases: { components: "@workspace/ui/components", ui: "@workspace/ui/components" } }));
   writeFileSync(join(mono, "apps/web/components.json"), JSON.stringify({ aliases: { components: "@/components", ui: "@workspace/ui/components" } }));
-  assert.equal(go(write(join(mono, "packages/ui/src/components/button.tsx"), "<button />"), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
+  install(join(mono, "packages/ui"), "src/components/button.tsx", "<button />", ["button"]);
+  assert.equal(go(write(join(mono, "packages/ui/src/components/button.tsx"), "<button />")), null);
   assert.match(go(write(join(mono, "apps/web/components/nav.tsx"), "<button />")), /renders <button>/);
   assert.equal(go(write(join(mono, "apps/web/components/nav.tsx"), "// system: Button\nimport { Button } from '@workspace/ui/components/button';\n<Button />")), null);
   // Delta review, note 1: an `@components/ui` alias, or a bare `components/ui`, named no folder.
   const at = repo({ system: false });
   mkdirSync(join(at, "components/ui"), { recursive: true });
   writeFileSync(join(at, "components.json"), JSON.stringify({ aliases: { ui: "@components/ui" } }));
-  assert.equal(go(write(join(at, "components/ui/select.tsx"), "<select />"), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
+  install(at, "components/ui/select.tsx", "<select />", ["select"]);
+  assert.equal(go(write(join(at, "components/ui/select.tsx"), "<select />")), null);
 });
 
 test("only what an edit adds counts; a file with no record keeps working until it becomes UI; a marked exception needs a reason", () => {
@@ -226,8 +282,10 @@ test("files written through Bash meet the same rules at commit: staged natives, 
   const problems = stagedSystemProblems(r);
   assert.ok(problems.some((p) => /range\.tsx:1 renders <select>/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /range\.tsx records no `system:` line/.test(p)));
-  assert.ok(!problems.some((p) => /components\/ui\/select/.test(p)), "shadcn's ui folder is the system's own");
+  assert.ok(problems.some((p) => /components\/ui\/select\.tsx is new in the ui folder .* no install recorded it/.test(p)), "a primitive written through the shell, not the CLI");
   writeFileSync(join(r, "src/dashboard/blocks/range.tsx"), CARD);
+  rmSync(join(r, "src/dashboard/components/ui/select.tsx"));
+  install(r, "src/dashboard/components/ui/select.tsx", "<select />", ["select"]);
   g("add", "-A");
   assert.deepEqual(stagedSystemProblems(r), []);
   g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "clean");

@@ -110,6 +110,15 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" system-source-gate.mjs"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" system-install-record.mjs"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -128,6 +137,15 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" open-asks.mjs posted"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" system-install-record.mjs"
           }
         ]
       }
