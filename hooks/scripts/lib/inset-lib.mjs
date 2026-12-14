@@ -201,7 +201,7 @@ export function insetFindings(raw, ctx = {}) {
     const more = g.count > 1 ? ` (and ${g.count - 1} more on that side)` : "";
     return {
       ...ctx, kind: "inset", key: `${g.key ?? g.box} ${g.side}`,
-      detail: `${g.item} ${near} the ${g.side} edge of ${g.box}${more}; the least is ${g.min}px (${steps(g.min, raw.unit)} of ${raw.unit}px from ${raw.unitFrom}); give it ${want}px (${steps(want, raw.unit)})${matchOpposite ? `, to match its ${OPPOSITE[g.side]} side (${g.opposite}px)` : ""}${g.fix ? `; ${g.fix}` : ""}`,
+      detail: `${g.item} ${near} the ${g.side} edge of ${g.box}${more}; the least is ${g.min}px (${steps(g.min, raw.unit)} of ${raw.unit}px from ${raw.unitFrom}); ${g.fix ? `${g.fix}, ${want}px (${steps(want, raw.unit)}) in` : `give it ${want}px (${steps(want, raw.unit)})`}${matchOpposite ? `, to match its ${OPPOSITE[g.side]} side (${g.opposite}px)` : ""}`,
       measured: { gap: g.gap, min: g.min, unit: raw.unit, box: g.boxRect },
     };
   });
@@ -230,8 +230,8 @@ export async function measureNativeArrows(page, raw) {
       // Padding cannot move what the browser draws: its own arrow stays about 3 px in, a background chevron sits
       // where background-position puts it. The advice names what does move it.
       const fix = side === "left" ? null : sel.drawn === "native"
-        ? "the browser draws this arrow about 3px in whatever the padding: set appearance: none and draw the chevron as an icon"
-        : sel.drawn === "background" ? "move its background-position" : null;
+        ? "padding cannot move the browser's own arrow (it stays about 3px in): set appearance: none and draw the chevron as an icon"
+        : sel.drawn === "background" ? "padding cannot move a background chevron: set its background-position" : null;
       raw.gaps.push({ box: sel.box, key: sel.key, side, item: side === "right" ? "the select's arrow" : "the select's text", kind: "icon", gap: gaps[side], min: Math.round(min * 10) / 10, opposite: gaps[side === "right" ? "left" : "right"], boxRect: sel.boxRect, fix });
     }
   }

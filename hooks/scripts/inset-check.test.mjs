@@ -53,8 +53,8 @@ browserTest("finds the flush chevron, the touching canvas buttons and count, and
   // Tally's own select (a native select, the browser's arrow) and a background-image chevron, read in pixels.
   assert.match(findings.find((f) => f.key === "select#native right").detail, /the select's arrow sits [0-4]px from the right edge/);
   // Padding cannot move a native arrow or a background chevron: the advice names what does (review round 2).
-  assert.match(findings.find((f) => f.key === "select#native right").detail, /appearance: none and draw the chevron as an icon/);
-  assert.match(findings.find((f) => f.key === "select#bgchev right").detail, /move its background-position/);
+  assert.match(findings.find((f) => f.key === "select#native right").detail, /; padding cannot move the browser's own arrow \(it stays about 3px in\): set appearance: none and draw the chevron as an icon, \d+px/);
+  assert.match(findings.find((f) => f.key === "select#bgchev right").detail, /padding cannot move a background chevron: set its background-position, \d+px/);
   // A box 2px from its container is under one step, with no slack for boxes.
   assert.match(findings.find((f) => f.key === "div#zoomcanvas top").detail, /button "Zoom in" sits 2px from the top edge/);
   assert.deepEqual(opened, ["desktop: Last 7 days"]);
