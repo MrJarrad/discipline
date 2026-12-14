@@ -1,4 +1,4 @@
-/* system-source-staged — DISC-518. The system-source rules (lib/system-source-lib.mjs) on what a commit will hold: the staged
+/* system-source-staged — DISC-519. The system-source rules (lib/system-source-lib.mjs) on what a commit will hold: the staged
    markup, plus what the same command stages before it commits (`git add <paths|-A|.|-u> && git commit`, `git commit -a`),
    read from the working tree, since a PreToolUse gate runs before the command does. Each added, copied, modified or renamed
    file is judged against its text at HEAD (the old path for a rename; a copy is new), so only what the commit adds counts.
@@ -9,6 +9,12 @@ import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { HOW, MARKUP, changeProblems, systemOf } from "./system-source-lib.mjs";
 import { shellCommands } from "./git-command-target.mjs";
+
+/* Whether two texts share half their lines or more. */
+function similar(a, b) {
+  const la = String(a || "").split("\n").map((l) => l.trim()).filter(Boolean), lb = new Set(String(b || "").split("\n").map((l) => l.trim()).filter(Boolean));
+  return la.length > 0 && la.filter((l) => lb.has(l)).length / Math.max(la.length, lb.size) >= 0.5;
+}
 
 const git = (cwd, args) => spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
@@ -23,6 +29,7 @@ export function stagingOf(command, baseCwd) {
     if (i < 0) continue;
     let at = cwd, k = i + 1;
     while (k < w.length && w[k].startsWith("-")) { if (w[k] === "-C" && w[k + 1]) { at = resolve(at, w[k + 1]); k += 2; } else if (w[k] === "-c") k += 2; else k++; }
+    if (w[k] === "update-index") { const specs = w.slice(k + 1).filter((x) => !x.startsWith("-")); if (specs.length) adds.push({ cwd: at, specs, tracked: false }); }
     if (w[k] === "add" || w[k] === "stage") {
       const rest = w.slice(k + 1);
       const flags = rest.filter((x) => x.startsWith("-") && x !== "--"), specs = rest.filter((x) => !x.startsWith("-"));
@@ -78,13 +85,13 @@ export function stagedSystemProblems(cwd, { command = "", transcript = null } = 
   };
   for (const a of adds) pending(a.whole ? root : a.cwd, a.specs, a.tracked);
   if (all) pending(root, ["."], true);
-  // A file moved with plain `mv` shows as a deletion and a new file; the new one keeps the history of a deleted file of its name.
+  // A file moved with plain `mv` shows as a deletion and a new file; the new one keeps the history of a deleted file of its
+  // name only when it is mostly that file (half its lines or more, as git's own rename detection reads a move).
   const deleted = git(root, ["diff", "--name-only", "--diff-filter=D", "-z", "HEAD"]).stdout?.split("\0").filter(Boolean) || [];
   let text;
   const thread = () => (text === undefined ? (text = typeof transcript === "function" ? transcript() : transcript) : text);
   const out = [];
   for (const [path, { status, from: was, worktree }] of files) {
-    const from = was || (status === "A" ? deleted.find((d) => basename(d) === basename(path) && !files.has(d)) || null : null);
     if (!MARKUP.test(path)) continue;
     const file = join(root, path);
     const sys = systemOf(file);
@@ -92,6 +99,7 @@ export function stagedSystemProblems(cwd, { command = "", transcript = null } = 
     let after;
     if (worktree) { try { after = readFileSync(file, "utf8"); } catch { continue; } }
     else { const shown = git(root, ["show", `:${path}`]); if (shown.status !== 0) continue; after = shown.stdout; }
+    const from = was || (status === "A" ? deleted.find((d) => basename(d) === basename(path) && !files.has(d) && similar(git(root, ["show", `HEAD:${d}`]).stdout, after)) || null : null);
     // A copy is a new file, judged as one; a rename keeps the history of its old path.
     const old = /^C/.test(status) || (status === "A" && !from) ? null : git(root, ["show", `HEAD:${from || path}`]);
     out.push(...changeProblems(file, old?.status === 0 ? old.stdout : "", after, sys, { transcript: thread() ?? null }));

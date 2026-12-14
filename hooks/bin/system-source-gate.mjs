@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* PreToolUse (Write|Edit|MultiEdit) — DISC-518. In a repo that installs a design system (a components.json), UI comes from it.
+/* PreToolUse (Write|Edit|MultiEdit) — DISC-519. In a repo that installs a design system (a components.json), UI comes from it.
    Jarrad, 14 Dec 2026: "we haven't actually used the component available already" (Tally's native selects, their arrow
    against the border, where React Bits Pro ships a Select), then "i think we need to broaden this in discipline and in the not
    for tally. the dropdown is just an example". An edit is refused, every time, when:

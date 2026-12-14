@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* system-source-check — DISC-518. A repo's UI against its design system (each components.json in it, a monorepo's included):
+/* system-source-check — DISC-519. A repo's UI against its design system (each components.json in it, a monorepo's included):
    the native controls the system ships a component for, and every UI file's `system:` record, true or not or missing. What is
    already in place, which the edit-time system-source-gate and the commit gate never saw. Rules: lib/system-source-lib.mjs.
    Usage: node system-source-check.mjs --repo <path> [--json]

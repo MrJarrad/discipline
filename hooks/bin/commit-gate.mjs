@@ -93,7 +93,7 @@ if (touchesSkills) {
   }
 }
 
-// System-source gate (DISC-518) — the same rules system-source-gate holds edits to, on the staged markup, so a UI file written
+// System-source gate (DISC-519) — the same rules system-source-gate holds edits to, on the staged markup, so a UI file written
 // through Bash (a heredoc, a script, a registry install) meets them too: no native control the repo's design system ships,
 // and a true `system:` record on each new UI file. What the same command stages first (`git add -A && git commit`,
 // `commit -a`) is read from the working tree. Repos with no components.json pass.

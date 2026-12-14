@@ -1,4 +1,4 @@
-/* system-source-lib — DISC-518. UI comes from the design system the repo installs, never the browser's own element or one built
+/* system-source-lib — DISC-519. UI comes from the design system the repo installs, never the browser's own element or one built
    by hand. Jarrad, 14 Dec 2026, on Tally's selects: "what concerns when i see small details gone wrong like chevrons sitting right
    next button edges is that we haven't actually used the component available already", then: "i think we need to broaden this in
    discipline and in the not for tally. the dropdown is just an example". design-craft's "never hand-roll what the system
@@ -23,6 +23,7 @@
    Pure apart from systemOf (reads the disk); shared by system-source-gate (edit time), commit-gate (staged files) and
    system-source-check (a repo). */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { shellCommands } from "./git-command-target.mjs";
 import { resolveVault } from "./resolve-vault.mjs";
@@ -84,15 +85,16 @@ export function systemOf(file) {
   for (let i = 0; i < 40; i++) {
     const cfg = join(dir, "components.json");
     if (existsSync(cfg)) {
-      let uiAlias = "@/components/ui", registries = [], icons = null;
+      let uiAlias = "@/components/ui", compAlias = "@/components", registries = [], icons = null;
       try {
         const j = JSON.parse(readFileSync(cfg, "utf8"));
+        if (j?.aliases?.components) compAlias = j.aliases.components;
         if (j?.aliases?.ui) uiAlias = j.aliases.ui;
         else if (j?.aliases?.components) uiAlias = `${String(j.aliases.components).replace(/\/$/, "")}/ui`;
         registries = Object.keys(j?.registries || {});
         icons = ICONS[j?.iconLibrary] || null;
       } catch {}
-      return { root: dir, uiAlias: String(uiAlias).replace(/\/$/, ""), ui: aliasFolder(uiAlias, dir), registries, icons };
+      return { root: dir, uiAlias: String(uiAlias).replace(/\/$/, ""), ui: aliasFolder(uiAlias, dir), components: aliasFolder(compAlias, dir), registries, icons };
     }
     if (existsSync(join(dir, ".git"))) return null;
     const up = dirname(dir);
@@ -104,6 +106,14 @@ export function systemOf(file) {
 
 /* Whether a path is in the `ui` alias folder (src/, app/ or any parent prefix allowed: the alias resolves through tsconfig). */
 export const inUiFolder = (rel, ui) => ui != null && `/${rel.split(sep).join("/")}`.includes(ui ? `/${ui}/` : "/");
+
+/* Whether a path is in the folder a registry installs into: the `components` alias folder, where shadcn add writes an item's
+   files (Pro: components/blocks/app-shell-1.tsx, components/react-bits/CountUp.tsx). */
+export const inComponentsFolder = (rel, components) => components != null && `/${rel.split(sep).join("/")}`.includes(components ? `/${components}/` : "/");
+
+/* shadcn's own ui items (https://ui.shadcn.com/r/index.json, type registry:ui, read 14 Dec 2026): a new file in the ui folder
+   with one of these names is a primitive an add brought in, even one the command did not name (sidebar brings button). */
+export const SHADCN_UI = new Set("accordion alert alert-dialog aspect-ratio attachment avatar badge breadcrumb bubble button button-group calendar card carousel chart checkbox code-block collapsible combobox command context-menu dialog direction drawer dropdown-menu empty field form hover-card input input-group input-otp item kbd label marker menubar message message-scroller native-select navigation-menu pagination popover progress questionnaire radio-group resizable scroll-area select separator sheet sidebar skeleton slider sonner spinner switch table tabs textarea toast toggle toggle-group tooltip trace use-mobile use-toast".split(" "));
 
 /* Whether text holds markup a person sees: a closing or self-closing tag (a TypeScript generic has neither). */
 const uncomment = (t) => String(t || "").replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
@@ -124,8 +134,8 @@ export function header(text) {
     if (!m) continue;
     found = true;
     if (m[1] === "custom") { out.custom.push(m[2]); continue; }
-    const inst = /^installed\s+(\S+)/.exec(m[2]);
-    if (inst) { out.installed = inst[1]; continue; }
+    const inst = /^installed\s+(\S+)\s*(.*)$/.exec(m[2]);
+    if (inst) { out.installed = inst[1]; out.installedNote = inst[2]; continue; }
     out.pieces.push(...m[2].replace(/\([^)]*\)/g, "").split(/,|\band\b/).map((p) => p.trim()).filter(Boolean));
   }
   return found ? out : null;
@@ -174,7 +184,8 @@ export function fromSystem(file, spec, sys) {
   const hit = resolveImport(file, spec, sys);
   if (!hit) return false;
   if (inUiFolder(hit, sys.ui)) return true;
-  try { return !!header(readFileSync(join(sys.root, hit), "utf8"))?.installed; } catch { return false; }
+  // An installed record counts only where the registry writes (a record written outside the gates elsewhere does not).
+  try { return inComponentsFolder(hit, sys.components) && !!header(readFileSync(join(sys.root, hit), "utf8"))?.installed; } catch { return false; }
 }
 
 /* The tool calls the assistant made in a transcript: [{ name, input, failed }] (a prompt or tool result that mentions one is
@@ -203,7 +214,11 @@ export function shadcnAdds(command) {
     if (!/^(npx|pnpx|pnpm|bunx|bun|yarn|npm|shadcn)$/.test(basename(w[0] || ""))) continue;
     const i = w.findIndex((x, n) => n <= 3 && /^shadcn(@[\w.-]+)?$/.test(x));
     if (i < 0 || w[i + 1] !== "add" || w.some((x) => /^--(dry-run|diff|view)$/.test(x))) continue;
-    out.push(...w.slice(i + 2).filter((x) => !x.startsWith("-")));
+    const args = w.slice(i + 2);
+    for (let n = 0; n < args.length; n++) {
+      if (/^(-p|--path|-c|--cwd)$/.test(args[n])) { n++; continue; } // takes a value
+      if (!args[n].startsWith("-")) out.push(args[n]);
+    }
   }
   return out;
 }
@@ -231,12 +246,18 @@ function citesReal(c) {
     vaultIds.root = resolveVault()?.root || null;
     if (vaultIds.root) {
       vaultIds.ids = new Set();
-      try { for (const proj of readdirSync(join(vaultIds.root, "projects"))) for (const f of readdirSync(join(vaultIds.root, "projects", proj))) if (/backlog.*\.md$/.test(f))
-        for (const m of readFileSync(join(vaultIds.root, "projects", proj, f), "utf8").matchAll(/^\|\s*([A-Z]{2,}-\d+)\s*\|/gm)) vaultIds.ids.add(m[1]); } catch {}
+      // The working tree, and the clone's origin/main (a fetch from any of its worktrees moves it), so a clone left behind
+      // on an old branch still knows today's rows.
+      const add = (text) => { for (const m of String(text || "").matchAll(/^\|\s*([A-Z]{2,}-\d+)\s*\|/gm)) vaultIds.ids.add(m[1]); };
+      try { for (const proj of readdirSync(join(vaultIds.root, "projects"))) for (const f of readdirSync(join(vaultIds.root, "projects", proj))) if (/backlog.*\.md$/.test(f)) {
+        add(readFileSync(join(vaultIds.root, "projects", proj, f), "utf8"));
+        add(spawnSync("git", ["-C", vaultIds.root, "show", `origin/main:projects/${proj}/${f}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).stdout);
+      } } catch {}
     }
   }
   if (!vaultIds.root) return true;
-  return ids.some((id) => vaultIds.ids.has(id)) || links.some((l) => existsSync(join(vaultIds.root, "fleet", "rulings", `${l}.md`)));
+  const ruling = (l) => existsSync(join(vaultIds.root, "fleet", "rulings", `${l}.md`)) || spawnSync("git", ["-C", vaultIds.root, "cat-file", "-e", `origin/main:fleet/rulings/${l}.md`]).status === 0;
+  return ids.some((id) => vaultIds.ids.has(id)) || links.some(ruling);
 }
 
 const COMPONENT = /^[A-Z][\w$]*(\.[A-Z][\w$]*)?$/;
@@ -254,11 +275,20 @@ export function headerProblem(text, sys, required, opts = {}) {
     const reg = /^(@[\w-]+)\//.exec(h.installed)?.[1];
     if (reg ? !sys.registries.includes(reg) : !ITEM.test(h.installed)) return `says installed ${h.installed}, which is not a registry item of this repo's components.json (${sys.registries.join(", ") || "shadcn's own only"})`;
     const slug = h.installed.split("/").pop();
+    const rel = relative(sys.root, file);
+    // Where the registry writes: inside the components alias folder (App.tsx or a blocks/ folder of the app's own is not).
+    if (!inComponentsFolder(rel, sys.components))
+      return `says installed ${h.installed}, but sits outside ${sys.components == null ? "this package's components folder" : `${sys.components}/`}, where the registry writes its files`;
     if (![basename(file), ...dirname(file).split(/[\/\\]/).slice(-3)].some((x) => norm(x) === norm(slug)))
       return `says installed ${h.installed}, but neither its name nor its folder is that item's (${slug})`;
     if (header(opts.before)?.installed === h.installed) return null;
-    // A file installed before this thread (Tally's App Shell 1) gets its record by an edit that adds only that line.
-    if (String(opts.before || "").trim() && withoutRecord(opts.before) === withoutRecord(text)) return null;
+    // A file installed before this thread (Tally's App Shell 1) gets its record by an edit that adds only that line, when the
+    // file already names the item or the line cites the row or ruling that records it (an app file in the components folder,
+    // as Vercel's chatbot keeps them, cannot be relabelled by a bare line).
+    if (String(opts.before || "").trim() && withoutRecord(opts.before) === withoutRecord(text)) {
+      if (String(opts.before).includes(h.installed) || citesReal(h.installedNote || "")) return null;
+      return `says installed ${h.installed} on a file that does not name that item: cite the backlog row or ruling that records the install on the same line (\`system: installed ${h.installed} (TY-75)\`), or reinstall it`;
+    }
     if (opts.transcript != null && !installed(opts.transcript, h.installed, file))
       return `says installed ${h.installed}, but the thread has not installed it (\`npx shadcn@latest add ${h.installed}\`, or the react-bits-pro install_command; a file installed earlier gets the record by an edit that adds only that line): only a file the registry wrote is the system's own`;
     return null;
@@ -368,10 +398,12 @@ export function changeProblems(file, before, after, sys = systemOf(file), opts =
   if (inUiFolder(rel, sys.ui)) {
     // shadcn's primitives are trusted because the CLI wrote them; a new file there the thread did not install is not one.
     if (String(before || "").trim() || opts.transcript == null) return [];
-    // An add also writes the primitives the item depends on (sidebar brings button, sheet, tooltip), which the command does
-    // not name, so any add that ran is enough here.
-    if (toolCalls(opts.transcript).some(({ name, input, failed }) => !failed && name === "Bash" && shadcnAdds(input.command).length)) return [];
-    return [`${rel} is new in the ui folder (${sys.ui}), which holds what \`shadcn add\` installs, and the thread did not install it: add the primitive with \`npx shadcn@latest add <name>\`, or build your piece outside the ui folder with its \`system:\` record`];
+    // An add also writes the primitives the item depends on (sidebar brings button, sheet, tooltip), which the command does not
+    // name: a new file there is an install when an add ran and the file is one the add named or one of shadcn's own ui items.
+    const name = basename(file).replace(/\.[a-z]+$/i, "");
+    const adds = toolCalls(opts.transcript).filter(({ name: n, failed }) => !failed && n === "Bash").flatMap(({ input }) => shadcnAdds(input.command));
+    if (adds.length && (SHADCN_UI.has(name) || adds.some((x) => norm(x.split("/").pop()) === norm(name)))) return [];
+    return [`${rel} is new in the ui folder (${sys.ui}), which holds what \`shadcn add\` installs, and it is not a primitive the thread installed: add the primitive with \`npx shadcn@latest add <name>\`, or build your piece outside the ui folder with its \`system:\` record`];
   }
   const out = [];
   if (becomesUi(file, before, after) || header(before) || header(after)) {
