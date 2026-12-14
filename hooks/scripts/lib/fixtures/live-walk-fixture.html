@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>live-walk fixture</title>
 <style>
-  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
+  body { margin: 0; -webkit-tap-highlight-color: transparent; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
   header { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #111; color: #fff; display: flex; gap: 16px; align-items: center; padding: 0 16px; transition: transform 200ms; z-index: 2; }
   header a { color: #fff; }
   header.hidden { transform: translateY(-100%); }
@@ -20,18 +20,34 @@
   [data-name="bandit"] { width: 60px; height: 60px; background: #333; }
   .long { height: 1400px; background: linear-gradient(#fff, #eee); }
   footer { padding: 24px 16px; background: #f4f4f4; display: flex; gap: 16px; }
+  .term { cursor: pointer; text-decoration: underline; }
+  [data-name="glossary"] { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: #fff; color: #111; padding: 72px 24px 24px; box-sizing: border-box; box-shadow: -8px 0 24px rgba(0,0,0,.2); z-index: 5; opacity: 0; transition: opacity 320ms linear; }
+  [data-name="glossary"].open { opacity: 1; }
+  [data-name="glossary"][hidden], [data-name="glossary-ground"][hidden] { display: none; }
+  [data-name="glossary-ground"] { position: fixed; inset: 0; z-index: 4; }
+  [data-name="glossary"] p { font-size: 18px; }
+  .recede { width: 360px; }
   /*CSS*/
 </style>
 </head>
 <body>
 <header><strong>Fixture</strong><a href="#work">Work</a><a href="#about">About</a></header>
 <main>
-  <div class="card" data-name="read-view">Read view</div>
+  <div class="recede">
+    <div class="card" data-name="read-view">Read view</div>
+    <p>A <span class="term" role="button" tabindex="0" aria-haspopup="dialog">glossary term</span> opens an overlay.</p>
+  </div>
   <div class="stage"><canvas width="1200" height="300"></canvas><div data-name="board"></div></div>
   <div data-name="bandit" hidden></div>
   <div class="long"></div>
 </main>
 <footer><a href="#next">Next</a><a href="#projects">Projects</a><a href="#profile">Profile</a></footer>
+<div data-name="glossary-ground" hidden></div>
+<div role="dialog" aria-label="Glossary" data-name="glossary" hidden>
+  <h2>Glossary</h2>
+  <p>A term, defined in a panel that opens over the page and closes again.</p>
+  <button class="close" type="button">Close</button>
+</div>
 <script>
   const DEFECTS = /*DEFECTS*/[];
   const has = (d) => DEFECTS.includes(d);
@@ -57,6 +73,57 @@
     if (k < 1) requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
+  // The glossary overlay (the 14 Dec catches): it fades in over 320 ms while the copy under it blurs (a small
+  // area, so a cloud browser with no GPU still draws every frame of it), a glow lights on the canvas once it is
+  // open, and its Close puts everything back.
+  // overlay-close-no-pointer: the close, the panel and the ground around it all close on a click, with no pointer.
+  // overlay-blur-snaps: the blur eases part of the way, then jumps to the end (gallery cards, 11 Dec).
+  // overlay-flash: a dark frame flashes across the page as it opens and again as it closes (Read view).
+  // overlay-lingers: the glow stays lit after the overlay has gone (Time Circuits glow, 11 Dec).
+  const glossary = document.querySelector('[data-name="glossary"]'), recede = document.querySelector(".recede");
+  // The blur radius grows by the same factor each frame (as the site's own blur does since 11 Dec), so the
+  // page softens evenly: a radius growing by the same number of px would sharpen in a rush at its small end.
+  const ramp = (from, to, ms) => {
+    const t0 = performance.now(), lo = 1;
+    const radius = (k) => { const a = Math.max(from, lo), b = Math.max(to, lo), r = a * (b / a) ** k; return k >= 1 ? to : k <= 0 ? from : r; };
+    const step = (t) => {
+      let k = Math.min(1, (t - t0) / ms);
+      if (has("overlay-blur-snaps") && to > from && k < 1) k = k < 0.75 ? k * 0.7 : 1;
+      recede.style.filter = `blur(${radius(k).toFixed(2)}px)`;
+      if (k < 1) requestAnimationFrame(step);
+      else if (!to) recede.style.filter = "";
+    };
+    requestAnimationFrame(step);
+  };
+  const flash = () => {
+    if (!has("overlay-flash")) return;
+    const f = document.createElement("div");
+    f.style.cssText = "position:fixed;inset:0;background:#111;z-index:9;pointer-events:none";
+    setTimeout(() => { document.body.append(f); setTimeout(() => f.remove(), 90); }, 100);
+  };
+  const glow = (on) => {
+    g.clearRect(0, 0, 1200, 300);
+    g.fillStyle = "#224";
+    g.fillRect(600 - 100 + land, 130, 200, 40);
+    if (on) { g.fillStyle = "#fc3"; g.beginPath(); g.arc(160, 150, 90, 0, Math.PI * 2); g.fill(); }
+  };
+  document.querySelector(".term").addEventListener("click", () => {
+    glossary.hidden = false; ground.hidden = false;
+    void glossary.offsetWidth;
+    glossary.classList.add("open");
+    ramp(0, 8, 320); flash();
+    setTimeout(() => glow(true), 340); // lit once the panel is up, so no glow shows through it mid-fade
+  });
+  // Like the site's Glossary, a click anywhere closes it, on the panel or on the page around it (a full-screen
+  // ground over the page), as its Close button does.
+  const ground = document.querySelector('[data-name="glossary-ground"]');
+  const close = () => {
+    glossary.classList.remove("open");
+    ramp(8, 0, 320); flash();
+    if (!has("overlay-lingers")) glow(false);
+    setTimeout(() => { glossary.hidden = true; ground.hidden = true; }, 340);
+  };
+  for (const el of [glossary, ground]) el.addEventListener("click", () => { if (glossary.classList.contains("open")) close(); });
   // The bandit enters only while Time Circuits are on.
   const on = new URLSearchParams(location.search).get("time-circuits") === "on";
   document.querySelector('[data-name="bandit"]').hidden = !(on || has("bandit-ignores-state"));

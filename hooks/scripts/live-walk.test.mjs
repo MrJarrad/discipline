@@ -26,7 +26,7 @@ const DEFECT_CSS = {
 };
 const page = (defects) => TEMPLATE
   .replace("/*DEFECTS*/[]", JSON.stringify(defects))
-  .replace("/*CSS*/", (defects.includes("cursor-missing") ? "" : ".card { cursor: pointer; }\n") + defects.map((d) => DEFECT_CSS[d] ?? "").join("\n"));
+  .replace("/*CSS*/", (defects.includes("cursor-missing") ? "" : ".card { cursor: pointer; }\n") + (defects.includes("overlay-close-no-pointer") ? "" : '.close, [data-name="glossary"], [data-name="glossary-ground"] { cursor: pointer; }\n') + defects.map((d) => DEFECT_CSS[d] ?? "").join("\n"));
 const serve = (defects) => new Promise((resolve) => {
   const s = createServer((req, res) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(page(defects)); });
   s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
@@ -61,6 +61,44 @@ browserTest("the walk finds all five of his catches on a preview that carries th
     // The bandit enters with Time Circuits off: a state combination, not the default state.
     assert.ok(has("appeared", null, "{bandit}", "time-circuits=off"), `bandit in the off state not found: ${show}`);
     assert.ok(!has("appeared", null, "{bandit}", "time-circuits=on"), `bandit reported in the on state, where it belongs: ${show}`);
+  } finally { base.close(); prev.close(); }
+});
+
+// The 14 Dec catches, on a preview whose glossary overlay carries them (DISC-471 reopened): the old walk never
+// opened an overlay, so a close without a pointer and every flash, snap or leftover on the way in and out went
+// to Jarrad unseen. Each must be found by opening the overlay with a real click or tap, without being told where.
+const OVERLAY = ["overlay-close-no-pointer", "overlay-blur-snaps", "overlay-flash", "overlay-lingers"];
+browserTest("the walk opens each overlay and finds a close without a pointer, a flash, a snap and a leftover", { timeout: 240000 }, async () => {
+  const base = await serve([]), prev = await serve(OVERLAY);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url });
+    const show = JSON.stringify(f.map((x) => `${x.kind} ${x.viewport} ${x.state} ${x.stop} ${x.key} :: ${x.detail}`), null, 1);
+    const has = (kind, viewport, test) => f.some((x) => x.kind === kind && (!viewport || x.viewport === viewport) && test(x));
+    // "close should always be with a pointer cursor": the close inside the open overlay, read while hovered.
+    assert.ok(has("cursor", "desktop", (x) => /close/i.test(x.key) && /glossary term/.test(x.stop)), `close without a pointer not found inside the open overlay: ${show}`);
+    // The Glossary's own close: its whole panel closes on a click, so the panel must show a pointer too.
+    assert.ok(has("cursor", "desktop", (x) => /^Glossary in glossary term/.test(x.key)), `panel that closes on a click without a pointer not found: ${show}`);
+    // ...and so must the full-screen ground around it, which is too big to list as a control: read where the pointer rests.
+    assert.ok(has("cursor", "desktop", (x) => /pressing the open overlay here/.test(x.detail)), `full-screen ground that closes on a click without a pointer not found: ${show}`);
+    // Flashes entering and leaving: a frame darker or lighter than both where it started and where it lands.
+    for (const vp of ["desktop", "mobile"]) {
+      assert.ok(has("flash", vp, (x) => /opening/.test(x.stop)), `flash on opening not found on ${vp}: ${show}`);
+      assert.ok(has("flash", vp, (x) => /closing/.test(x.stop)), `flash on closing not found on ${vp}: ${show}`);
+    }
+    // Blurs out somewhat, then snaps to the finished blur.
+    assert.ok(has("snap", "desktop", (x) => /opening/.test(x.stop)), `blur snap on opening not found: ${show}`);
+    assert.ok(!has("snap", null, (x) => /closing/.test(x.stop)), `snap reported on closing, which eases straight back: ${show}`);
+    // The glow still lit once the overlay has gone.
+    assert.ok(has("lingers", "desktop", (x) => /closing/.test(x.stop)), `glow left behind after closing not found: ${show}`);
+  } finally { base.close(); prev.close(); }
+});
+
+// Alone, with no flash around it: the gallery cards' blur that eases out part way and snaps to the end.
+browserTest("a blur that eases part way and then snaps is found on its own, and only there", { timeout: 120000 }, async () => {
+  const base = await serve([]), prev = await serve(["overlay-blur-snaps"]);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
+    assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}`), ["snap opening glossary term"], JSON.stringify(f));
   } finally { base.close(); prev.close(); }
 });
 
@@ -186,4 +224,63 @@ test("the same problem seen at several stops is one finding naming them, with on
   assert.deepEqual(f.map((x) => `${x.viewport} ${x.stop}`), ["desktop load, back at the top", "mobile load"]);
   assert.equal(need("findingId")(f[0]), need("findingId")({ ...f[0], stop: "load" }));
   assert.equal("touch" in f[0], false);
+});
+
+/* ---- overlay films: judged from cells, no browser ---- */
+// A one-cell grid keeps each case readable: cells are [red, green, blue, contrast].
+const G1 = { cols: 1, rows: 1, live: 10, flash: 40, flashMs: 250, flashCells: 1, snapMin: 12, snapRatio: 3, snapCells: 1, linger: 14 };
+const cell = (rgb, k = 20) => Float32Array.from([rgb, rgb, rgb, k]);
+const film = (start, end, values, every = 16) => ({ start, end, frames: values.map((v, i) => ({ t: i * every, cells: v })) });
+const ctxF = { viewport: "desktop", state: "default", stop: "opening x", key: "x opening" };
+
+test("flash: a frame outside where the change started and landed; a fade between the two is not one", () => {
+  const ff = need("filmFindings");
+  const fade = [200, 180, 160, 140, 120, 100].map((v) => cell(v));
+  assert.deepEqual(ff(film(cell(220), cell(100), fade), ctxF, G1), []);
+  const dark = [200, 20, 160, 140, 120, 100].map((v) => cell(v));
+  assert.deepEqual(ff(film(cell(220), cell(100), dark), ctxF, G1).map((f) => f.kind), ["flash"]);
+});
+
+test("snap: easing then the rest in one frame is a snap; a steady ease, a dropped frame or a flicker is not", () => {
+  const ff = need("filmFindings");
+  const kinds = (vals, every) => ff(film(cell(255, 40), cell(255, 10), vals.map((k) => cell(255, k)), every), ctxF, G1).map((f) => f.kind);
+  assert.deepEqual(kinds([40, 38, 36, 34, 12, 10, 10]), ["snap"], "eased 6 of 30, then jumped 22 in one frame");
+  assert.deepEqual(kinds([40, 35, 30, 25, 20, 15, 10]), [], "a steady ease");
+  // the same steady ease with one frame lost: twice the time, twice the change, the same speed
+  const ff2 = ff({ start: cell(255, 40), end: cell(255, 10), frames: [[0, 40], [16, 35], [32, 30], [64, 20], [80, 15], [96, 10]].map(([t, k]) => ({ t, cells: cell(255, k) })) }, ctxF, G1);
+  assert.deepEqual(ff2, [], "a dropped frame is not a snap");
+  assert.deepEqual(kinds([40, 38, 41, 37, 12, 10]), [], "a reversal before the jump is a flicker, not easing");
+  assert.deepEqual(kinds([40, 40, 40, 12, 10, 10]), [], "a cut with no easing before it is not a snap");
+});
+
+test("cells that move on their own are left out of flashes, snaps and leftovers", () => {
+  const live = need("liveCells")([cell(100), cell(160)], G1);
+  assert.deepEqual([...live], [0]);
+  const dark = [200, 20, 160, 100].map((v) => cell(v));
+  assert.deepEqual(need("filmFindings")({ ...film(cell(220), cell(100), dark), live }, ctxF, G1), []);
+  assert.deepEqual(need("lingerFindings")(cell(100), cell(160), live, ctxF, G1), []);
+});
+
+test("lingers: closed again, a cell that paints differently from before it opened is a finding", () => {
+  const lf = need("lingerFindings");
+  assert.deepEqual(lf(cell(100), cell(108), new Set(), ctxF, G1), [], "within the allowance");
+  assert.deepEqual(lf(cell(100), cell(160), new Set(), ctxF, G1).map((f) => f.kind), ["lingers"]);
+});
+
+test("cell contrast reads blur depth, not the sub-pixel softening at a blur's first or last frame", () => {
+  const cf = need("cellFeatures");
+  // stripes 4 px wide: deep contrast; the same stripes with a 1 px soft edge keep it; a flat grey has none
+  const img = (fn) => { const w = 64, h = 64, data = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = fn(x); data.set([v, v, v, 255], (y * w + x) * 4); } return { width: w, height: h, data }; };
+  const sharp = cf(img((x) => (Math.floor(x / 8) % 2 ? 255 : 0)), G1)[3];
+  const soft = cf(img((x) => { const p = x % 16; return p === 0 || p === 8 ? 128 : Math.floor(x / 8) % 2 ? 255 : 0; }), G1)[3];
+  const flat = cf(img(() => 128), G1)[3];
+  assert.ok(sharp > 100 && Math.abs(sharp - soft) < sharp * 0.2 && flat < 0.01, `sharp ${sharp} soft ${soft} flat ${flat}`);
+});
+
+test("an overlay's flash the base shows too is listed but does not hold the link; a cursor never is", () => {
+  const f = (kind, key, viewport = "desktop") => ({ kind, key, viewport, state: "default", stop: "x", detail: "" });
+  const marked = need("markOnBase")([f("flash", "Read opening"), f("snap", "Read opening"), f("cursor", "Close in Read"), f("flash", "Read opening", "mobile")], [f("flash", "Read opening"), f("cursor", "Close in Read")]);
+  assert.deepEqual(marked.map((x) => `${x.kind} ${x.viewport} ${!!x.onBase}`), ["flash desktop true", "snap desktop false", "cursor desktop false", "flash mobile false"]);
+  const j = need("judge")(marked);
+  assert.deepEqual(j.unaccounted.map((x) => `${x.kind} ${x.viewport}`), ["snap desktop", "cursor desktop", "flash mobile"]);
 });

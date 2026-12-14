@@ -42,9 +42,13 @@ Every preview link for UI work, look or behaviour, static or moving, is walked f
 the link he last approved for this work (the preview log has it), else main's preview, the default for a portfolio
 preview. It drives both the same way, desktop and mobile, in every combination of the states the change touches
 (`--state time-circuits=on,off`, each flag or mode on and off): load, the pointer over every control, a trackpad stream
-to the middle and the bottom, mouse notches back to the top. It reports what he would otherwise find, wherever it is:
-a control without a pointer cursor, a sideways scroll, a page error, and anything that vanished, appeared, moved or
-paints differently from the base, or sits under another layer. Each finding is fixed, or, when it is the change the
+to the middle and the bottom, mouse notches back to the top, then on the preview it opens one overlay of each kind
+(Read, the Glossary, the CV: any `aria-haspopup` or `aria-expanded` opener) with a real click or tap and films it
+opening and closing. It reports what he would otherwise find, wherever it is: a control without a pointer cursor,
+inside an open overlay too (its close above all), a sideways scroll, a page error, anything that vanished, appeared,
+moved or paints differently from the base, or sits under another layer, and on each opening and closing a flash, a
+change that snaps the rest of the way in one frame, a close that leaves something lit, or an overlay that will not
+close. Each finding is fixed, or, when it is the change the
 link is for, passed back with `--intended <id>` and named in the Check list. `preview-link-gate` refuses a branch
 preview link until the walk of the commit it serves has nothing unaccounted (main's preview is the base, not walked). When he sends a recording, walk the same states beside the frame read and say which of
 his issues it confirms, corrects or adds to.
