@@ -113,6 +113,14 @@ test("shadcn's ui folder, tests and a repo with no system pass; a Pro block is j
   assert.equal(go(write(shell, fitted)), null, "a marked native, naming the item and the row");
   // Round 6, amber 2: a hand-written file in the ui folder by a name shadcn does not ship is judged like any file.
   assert.match(go(write(join(r, "src/dashboard/components/ui/site-select.tsx"), native)), /site-select\.tsx:1 renders <select>/);
+  // Round 7, amber 1: shadcn's toast item writes ui/toaster.tsx beside ui/toast.tsx; it is a primitive.
+  assert.equal(go(write(join(r, "src/dashboard/components/ui/toaster.tsx"), "<ol><li /></ol>")), null, "the CLI's toaster");
+  // Round 7, amber 2: a React file inside a primitive's folder is named by itself, not by the folder.
+  assert.match(go(write(join(r, "src/dashboard/components/ui/button/fancy-select.tsx"), native)), /fancy-select\.tsx:1 renders <select>/);
+  // Round 7, amber 3: the repo check judges a hand-written ui file too (a stub committed first, markup added later).
+  writeFileSync(join(r, "src/dashboard/components/ui/site-select.tsx"), "export const S = () => <select />;\n");
+  assert.ok(checkRepo(r).findings.some((f) => f.file === "src/dashboard/components/ui/site-select.tsx" && f.what === "<select>"), "checkRepo lists it");
+  assert.ok(!checkRepo(r).findings.some((f) => /ui\/(native-select|select)\.tsx$/.test(f.file)), "primitives stay unlisted");
   // Round 6, amber 1: a marked exception says why and cites where he agreed it.
   for (const why of ["x", "Jarrad said fine", "agreed in XX-1 by him"])
     assert.match(go(write(join(r, "src/dashboard/blocks/marked.tsx"), `// system: Card\nimport { Card } from '@/components/ui/card';\n<Card><select /> {/* system-exempt: ${why} */}</Card>`)), /renders <select>/, why);

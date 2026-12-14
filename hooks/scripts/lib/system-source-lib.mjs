@@ -113,9 +113,16 @@ export const inUiFolder = (rel, ui) => ui != null && `/${rel.split(sep).join("/"
 
 /* shadcn's own ui items (https://ui.shadcn.com/r/index.json, type registry:ui, read 14 Dec 2026). A new file in the ui folder
    by another name is not a primitive the CLI wrote, so it is judged like any file (a hand-written ui/site-select.tsx). */
-export const SHADCN_UI = new Set("accordion alert alert-dialog aspect-ratio attachment avatar badge breadcrumb bubble button button-group calendar card carousel chart checkbox code-block collapsible combobox command context-menu dialog direction drawer dropdown-menu empty field form hover-card input input-group input-otp item kbd label marker menubar message message-scroller native-select navigation-menu pagination popover progress questionnaire radio-group resizable scroll-area select separator sheet sidebar skeleton slider sonner spinner switch table tabs textarea toast toggle toggle-group tooltip trace use-mobile use-toast".split(" "));
-/* The primitive a ui-folder path is: its file name, or its folder for a primitive split into files (Svelte's ui/select/*). */
-const primitiveOf = (rel, ui) => { const parts = `/${rel.split(sep).join("/")}`.split(`/${ui}/`).pop().split("/"); return (parts.length > 1 ? parts[0] : parts[0].replace(/\.[a-z]+$/i, "")).toLowerCase(); };
+export const SHADCN_UI = new Set("accordion alert alert-dialog aspect-ratio attachment avatar badge breadcrumb bubble button button-group calendar card carousel chart checkbox code-block collapsible combobox command context-menu dialog direction drawer dropdown-menu empty field form hover-card input input-group input-otp item kbd label marker menubar message message-scroller native-select navigation-menu pagination popover progress questionnaire radio-group resizable scroll-area select separator sheet sidebar skeleton slider sonner spinner switch table tabs textarea toast toaster toggle toggle-group tooltip trace use-mobile use-toast".split(" "));
+/* The primitive a ui-folder path is: its file name, or its folder for a primitive split into files (shadcn-svelte's and
+   shadcn-vue's ui/select/*, and their index files). A React file inside such a folder is named by itself, so a hand-written
+   ui/button/fancy-select.tsx is not the Button primitive. */
+const primitiveOf = (rel, ui) => {
+  const parts = `/${rel.split(sep).join("/")}`.split(`/${ui}/`).pop().split("/");
+  const name = basename(parts[parts.length - 1]).replace(/\.[a-z]+$/i, "");
+  const split = parts.length > 1 && (/\.(svelte|vue)$/i.test(rel) || name === "index");
+  return (split ? parts[0] : name).toLowerCase();
+};
 export const isPrimitive = (rel, ui) => inUiFolder(rel, ui) && SHADCN_UI.has(primitiveOf(rel, ui));
 
 /* Whether text holds markup a person sees: a closing or self-closing tag (a TypeScript generic has neither). */
@@ -334,12 +341,12 @@ export function countKinds(list) {
   return n;
 }
 
-/* Where a file stands: null when the rule does not reach it (no system, not markup, skipped, shadcn's ui folder); else its path
+/* Where a file stands: null when the rule does not reach it (no system, not markup, skipped, a shadcn primitive); else its path
    from the system root. */
 export function judged(file, text, sys = systemOf(file)) {
   if (!sys || !MARKUP.test(file)) return null;
   const rel = relative(sys.root, file);
-  if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return null;
+  if (rel.startsWith("..") || SKIP.test(rel) || isPrimitive(rel, sys.ui)) return null;
   return rel;
 }
 
