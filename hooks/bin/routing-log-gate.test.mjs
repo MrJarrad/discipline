@@ -89,19 +89,25 @@ test("facts: model path, cost with subagents, a rename, PRs opened and the opera
 });
 test("DISC-528: gates count a card answer, a reply to a question (not a look) and a platform prompt, once each", () => {
   const post = (id, text) => use("mcp__hearthbot__post_message", id, { text });
-  const his = (id, body = "go") => ({ type: "user", message: { role: "user", content: `<thread ts="cmsg_T1"><message from="human" trust="principal" id="${id}">${body}</message></thread>` } });
-  const card = { type: "user", message: { role: "user", content: '<wake reason="decision-chosen"><thread ts="cmsg_T1"><message trigger="true" from="human" trust="principal" sent-at="2026-12-14T16:22:03Z">Chose "A"</message></thread></wake>' } };
+  const his = (id, body = "go") => ({ type: "user", message: { role: "user", content: `<thread ts="cmsg_T1"><message from="human" trust="principal" author="Jarrad" author-id="user_J" id="${id}">${body}</message></thread>` } });
+  const card = { type: "user", message: { role: "user", content: '<wake reason="decision-chosen"><thread ts="cmsg_T1"><message trigger="true" from="human" trust="principal" author-id="user_J" sent-at="2026-12-14T16:22:03Z">Chose "A"</message></thread></wake>' } };
   const p = file([ctx, turn("claude-opus-5-5"),
     post("q1", "Release 1.263.0 now?"), his("cmsg_G1"),                     // a go: 1
     his("cmsg_G1"),                                                          // the same message again: no more
     his("cmsg_X", "also, the nav"),                                          // no question waiting: 0
     post("q2", "Preview ready: home. [Open preview](https://x.test/?a=1) Say yes, or what's off?"), his("cmsg_L", "yes"), // a look: 0
     post("s1", "Merged, see [PR](https://github.com/a/b/pull/1?x)"), his("cmsg_Y", "ok"),             // ? only inside a link: 0
+    post("s2", "Fixed `f?.x` in the gate."), his("cmsg_Z", "nice"),          // ? only inside code: 0
+    post("q3", "Ship the copy as is?"), his("cmsg_G2", "yes"),               // a second answer from the same author: 1
     card, card,                                                              // a card answer, seen twice: 1
-    use("mcp__claude-code-remote__update_environment", "env", { setup_script: "x" })]); // a platform prompt: 1
+    use("mcp__claude-code-remote__update_environment", "env0", { setup_script: "x" }), res("env0", "refused", true), // failed: 0
+    use("mcp__claude-code-remote__update_environment", "env", { setup_script: "x" }), res("env", "updated"),         // retried, went through: 1
+    use("mcp__hearthbot__connect_device", "dev", { purpose: "run" }), res("dev", "pending_consent"),                 // a device card: 1
+    use("mcp__hearthbot__start_remote_control", "rc1", {}), res("rc1", "started"),                                   // no card shown: 0
+    use("mcp__hearthbot__start_remote_control", "rc2", {}), res("rc2", "asked")]);                                   // an approval prompt: 1
   const f = transcriptFacts(p);
-  assert.equal(f.gates, 3);
-  assert.equal(f.asks, 5, "asks still counts his messages that carry an id (the context holds one)");
+  assert.equal(f.gates, 6);
+  assert.equal(f.asks, 7, "asks counts each of his messages by its own id, never the shared author-id (the context holds one)");
 });
 test("cost: cache writes by duration and reads at each model's rate", () => {
   const u = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 2e6, cache_creation: { ephemeral_1h_input_tokens: 1e6, ephemeral_5m_input_tokens: 1e6 }, cache_read_input_tokens: 1e6 };

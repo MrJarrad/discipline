@@ -47,7 +47,7 @@ mcp__claude-artifacts__db_write  slug CHZxPikx482p3JehJTR2uC
 | `cleared` | the PRs, not its own, whose last verdict from this thread says `merge: yes`: a comment or review its tool results link to that GitHub dates after the thread started | transcript and GitHub |
 | `escapedBy` | set only by the weekly review, beside `outcome: escaped`: the PR that fixed what this review cleared | the weekly review |
 | `asks` | how many messages Jarrad wrote in the thread | the transcript |
-| `gates` | how many times he was the gate here, a look aside: a decision card he answered, his first message after a question the thread posted (not a preview-ready look), and each platform approval prompt it raised (DISC-528). Rows before 15 Dec lack it | the transcript |
+| `gates` | how many times he was the gate here, a look aside: a decision card he answered, his first message after a question the thread posted (not a preview-ready look), and each platform approval prompt that went through (environment, device, connector, a Remote Control session that asked) (DISC-528). Not counted: a go in the project chat, an edit he makes by hand. Rows before 15 Dec lack it | the transcript |
 | `session` | the cloud session id | the environment |
 | `source` | `facts` (rows before 6 Dec have none: self-reported or backfilled) | the hook |
 | `note` | one plain sentence on anything the facts do not show, else `""` | the thread |
