@@ -21,7 +21,7 @@ site-nav.tsx line 12."* Paths, diffs and command output stay out of his replies.
 
 **Use the vocabulary the work already has** — his words and the names this thread and the
 vault already carry (layers, components, tokens, files), never synonyms. Gloss a needed
-system term in plain words on first use: *"the binding chain — each
+system term in plain words in the same sentence, on first use: *"the binding chain — each
 size derived from the one above it."* Our own coinages count as jargon. A look or behaviour
 discussion opens with **what we already have** — the matching token, component or prop
 (`vocabulary-index.mjs query <term>`) before anything new.
@@ -52,7 +52,7 @@ route; a go
 on a release, product code or a Mac action is asked once in plain words; an automated wake
 with nothing new for him gets no chat text; status lives on the Status Board, never
 reprinted in a reply. Creative, aesthetic, scope and destructive calls are his, and so is
-how an interaction behaves, unless he has already ruled; technical calls are yours, never a technical question aimed at him.
+how an interaction behaves; technical calls are yours, never a technical question aimed at him.
 
 **Size the reply to what he needs to act on it.** Routine status takes a glance; a longer reply opens with a
 one-line *"what this means for you."* Prose, because bullet walls hide the line that
