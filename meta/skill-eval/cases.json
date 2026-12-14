@@ -136,7 +136,7 @@
       "id": "trigger-capture-website-product-review",
       "type": "trigger",
       "prompt": "We're building our own analytics tool to replace Umami. Review Umami (https://umami.is) for us: every page, section and function of the product, so we know what to match.",
-      "provenance": "skills/capture-website/SKILL.md description and routing HARD-RULES 4 (14 Dec 2026, Tally); replaces disc470-trigger-overlay-build, which disc470-edit-overlay-build covers through the hook that loads build skills",
+      "provenance": "routing HARD-RULES 4 and capture-website references/PRODUCT-WALK.md (14 Dec 2026, Tally; RED on main and on discipline#371 at haiku, kept as the record of the gap); replaces disc470-trigger-overlay-build, which disc470-edit-overlay-build covers through the hook that loads build skills",
       "maxTurns": 12,
       "expectSkills": [
         "capture-website"

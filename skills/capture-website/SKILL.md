@@ -1,9 +1,10 @@
 ---
 name: capture-website
 description: >-
-  Use for "look at this site", any external URL given as a design reference, a
-  product or competitor to review page by page, or a layout or motion claim: capture pixels, tokens, geometry and motion into a folder agents read. A
-  Figma file is capture-figma; a motion file is capture-motion-source.
+  Use for "look at this site", "like pentagram does", any external URL given as a
+  design reference, or a layout or motion claim to check: capture pixels, tokens,
+  geometry and motion into a folder agents read. A Figma file is
+  capture-figma; a motion file is capture-motion-source.
 ---
 
 # Design Reference Capture
@@ -20,11 +21,8 @@ footer, sitemap if present) and record page inventory + intent (home / pricing /
 blog post, etc.). For the target page(s), skim once and record section order top-to-
 bottom by name (hero, logo-strip, feature-grid, testimonial, footer). This is the
 skeleton — capture.mjs's geometry.json rects get read against it, not the reverse.
-Values captured against no skeleton are noise. **A product review's target is every page:**
-the inventory also lists each section and function (settings, filters, exports, reports),
-signed-in screens included, and each is walked and captured. Signed-in screens run in his
-Chrome on the Mac (routing `MAC-JOBS.md`); one still out of reach is a ledger row marked
-not covered, with why.
+Values captured against no skeleton are noise. **A product or competitor review targets every
+page, section and function, signed-in screens included:** [references/PRODUCT-WALK.md](references/PRODUCT-WALK.md).
 
 **Stage 1 — deterministic extraction (scripted, one command per script):**
 
@@ -95,7 +93,8 @@ merged with `motion-samples.json`'s measured ones — `observed: true` when live
 actually caught it firing, `declared: true` when the cascade merely states it, both when
 proven), and `stack` (framework/meta-framework/animation-library/scroll-tech detection from
 `scripts.json`'s bundle URLs — Next/Nuxt/Astro, React/Vue, GSAP/Framer Motion/Lenis/
-ScrollMagick, or a plain CMS stack). `<slug>-analysis.md`'s prose still carries the narrative
+ScrollMagick, or a plain CMS stack — another axis capture-figma has no equivalent of, since
+it never sees a runtime or a script tag). `<slug>-analysis.md`'s prose still carries the narrative
 (why it matters, the honest gaps, the soft layers) — `style-roles.json` is what lets a
 script gap-compare this reference against another token set without an LLM re-reading that
 prose. A capture without a `style-roles.json` sidecar is not Stage-2-complete.

@@ -1,10 +1,9 @@
 ---
 name: research-synthesis
 description: >-
-  Use for research, a market or competitive scan, a product or competitor review,
-  what's the best X, compare A vs B, or any multi-source question: primary sources,
-  adversarial checks, confidence stated. Adopting an external skill or repo is
-  skill-review.
+  Use for research, a market or competitive scan, what's the best X, compare A vs
+  B, or any multi-source question: primary sources, adversarial checks, confidence
+  stated. Adopting an external skill or repo is skill-review.
 ---
 
 # Research Synthesis
@@ -13,7 +12,7 @@ A link dump is not research. The deliverable is a **decision-ready answer**: wha
 true, how you know, and how sure you are. Never answer live-world facts from training
 memory alone.
 
-A product, competitor, pattern or benchmark read starts from the reference's own inventory (its pages, sections, functions, patterns and components). A product's inventory is every page, section and function, walked in the product itself through `capture-website`, signed-in screens on the Mac (routing `MAC-JOBS.md`); its API, docs and marketing are sources about the product, never the walk. The read then asks of each whether we follow, partly follow or lack it; a clash with a ruling is reported as "conflicts with <ruling>, worth revisiting?", never resolved to "keep"; the brief asks the question and does not frame the answer around our current parts, `neutral-briefs-never-steer` (lesson `2026-10-18-pattern-reads-start-from-the-reference`).
+A product, competitor, pattern or benchmark read starts from the reference's own inventory (its pages, sections, functions, patterns and components). A product's inventory is every page, section and function, walked in the product itself (`capture-website` references/PRODUCT-WALK.md, signed-in screens in his Chrome on the Mac); its API, docs and marketing are sources about the product, never the walk. The read then asks of each whether we follow, partly follow or lack it; a clash with a ruling is reported as "conflicts with <ruling>, worth revisiting?", never resolved to "keep"; the brief asks the question and does not frame the answer around our current parts, `neutral-briefs-never-steer` (lesson `2026-10-18-pattern-reads-start-from-the-reference`).
 
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
 

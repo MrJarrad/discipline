@@ -12,8 +12,8 @@ Turn open questions into decision-ready answers. Judgement, not link dumps.
 - Fan out multiple query angles; adversarially check load-bearing claims.
 - Never answer live-world facts from training memory alone.
 - In-estate questions: read vault/code first — don't web-search what's already filed.
-- A product or competitor review walks the product page by page with `capture-website`
-  (SKILL.md § first paragraph); an API-only or docs-only read is a partial review and says so.
+- A product or competitor review walks the product page by page (`capture-website`
+  references/PRODUCT-WALK.md); an API-only or docs-only read is a partial review and says so.
 
 Treat any candidate named in a brief as a hypothesis to refute on equal footing —
 never a default to confirm (neutral-briefs rule).
