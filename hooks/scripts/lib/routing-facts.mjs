@@ -134,41 +134,24 @@ const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*
 const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || SWIFT_VIEW.test(f) || (!DATA_PATH.test(f) && (UI_NAME.test(f) || UI_PLACE.test(f))));
 
-/* Whether a line is only a comment (DISC-499), and the closer still awaited after it (`open`, a RegExp, or null). A line is a
-   comment only when the whole line is one: blank, `//`, or a block (`/* *\/`), JSX (`{/* *\/}`) or HTML (`<!-- -->`) comment
-   with nothing after its closer. Code on the same line (`/* x *\/ color: red`, `<!-- x --><div>`) is code. Inside a block
-   opened in the hunk every line is a comment up to its closer. Nothing else is guessed: a bare `*` line with no open block is
-   code (it may be a CSS selector or a continued product), so a sweep whose hunk starts mid-comment stays a design-build, the
-   safe side. */
-const CLOSERS = { "{/*": /\*\/\s*\}/, "/*": /\*\//, "<!--": /-->/ };
-export function commentLine(text, open = null) {
+/* Whether a changed line is only a comment (DISC-499): blank, or one whole-line comment, `//`, `/* *\/`, `{/* *\/}` or `<!-- -->`,
+   with nothing after its closer. Each line is judged on its own. Nothing is tracked across lines and nothing is guessed: a line
+   inside a multi-line block comment, a bare `*` line, or code on the same line as a comment is code, so a JSDoc-block sweep stays
+   a design-build (the safe side; three reviews found a new way for every scan that followed a comment across lines). `//` is not
+   a comment in plain CSS, HTML, Vue, Svelte or Astro files, where it is text or a broken rule. */
+const LINE_COMMENT = /^(\/\*(?:(?!\*\/).)*\*\/|\{\s*\/\*(?:(?!\*\/).)*\*\/\s*\}|<!--(?:(?!-->).)*-->)$/;
+const NO_SLASHES = /\.(css|html?|vue|svelte|astro)$/i;
+export const commentLine = (text, filename = "") => {
   const t = text.trim();
-  const closed = (from, closer) => {
-    const m = closer.exec(t.slice(from));
-    return m ? { comment: t.slice(from + m.index + m[0].length).trim() === "", open: null } : { comment: true, open: closer };
-  };
-  if (open) return closed(0, open);
-  if (t === "" || t.startsWith("//")) return { comment: true, open: null };
-  const opener = Object.keys(CLOSERS).find((o) => t.startsWith(o));
-  return opener ? closed(opener.length, CLOSERS[opener]) : { comment: false, open: null };
-}
+  return t === "" || LINE_COMMENT.test(t) || (t.startsWith("//") && !NO_SLASHES.test(filename));
+};
 /* Whether a changed file changes what is built (DISC-499): a UI file counts unless its diff adds and removes only comment or blank
    lines. A comment sweep builds no look, so it is `build`, not `design-build`. A file with no patch (too large, binary,
-   renamed with no edit) cannot be read, so it still counts. The old and new sides are walked apart, each with its own open
-   block comment; a hunk header starts both outside one. */
+   renamed with no edit) cannot be read, so it still counts. */
 export const changesLook = (f) => {
   if (!isUiFile(f?.filename || "")) return false;
   if (typeof f?.patch !== "string" || !f.patch) return true;
-  let oldOpen = null, newOpen = null;
-  for (const l of f.patch.split("\n")) {
-    if (l.startsWith("@@")) { oldOpen = newOpen = null; continue; }
-    const sign = l[0], text = l.slice(1);
-    if (sign === "\\") continue;
-    if (sign === "-") { const r = commentLine(text, oldOpen); oldOpen = r.open; if (!r.comment) return true; }
-    else if (sign === "+") { const r = commentLine(text, newOpen); newOpen = r.open; if (!r.comment) return true; }
-    else { oldOpen = commentLine(text, oldOpen).open; newOpen = commentLine(text, newOpen).open; }
-  }
-  return false;
+  return f.patch.split("\n").some((l) => (l[0] === "+" || l[0] === "-") && !commentLine(l.slice(1), f.filename));
 };
 
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
