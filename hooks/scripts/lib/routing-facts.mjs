@@ -134,16 +134,45 @@ const UI_PLACE = /(^|\/)(styles?|design(-system)?|ui|motion|themes?|tokens)\/(.*
 const NOT_UI = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(app|pages)\/api\/|\.(md|mdx|txt)$/i;
 export const isUiFile = (f) => !NOT_UI.test(f) && (UI_EXT.test(f) || SWIFT_VIEW.test(f) || (!DATA_PATH.test(f) && (UI_NAME.test(f) || UI_PLACE.test(f))));
 
-/* A line a comment sweep touches: blank, or only a comment (`//`, a block comment's open, middle or close, a JSX comment, an
-   HTML comment). */
-const COMMENT_LINE = /^(\/\/|\/\*|\*|\{\s*\/\*|<!--|-->)|^$/;
+/* Whether a line is only a comment (DISC-499), and the block comment still open after it. `open` is the closer the line must reach
+   (`*\/`, `*\/}` or `-->`) or "". A line is a comment only when the whole line is one: blank, `//`, or a block, JSX or HTML
+   comment with nothing after its closer. Code on the same line (`/* x *\/ color: red`, `<!-- x --><div>`) is code, and so is a
+   CSS `* {` selector. A bare `*` line outside a block opened in the hunk is read as a JSDoc middle line unless it looks like
+   CSS or code (`*,`, `* {`, `*::before`, `*[x]`, a line ending `{` or `;`). */
+const CLOSERS = { "/*": "*/", "{/*": "*/}", "<!--": "-->" };
+export function commentLine(text, open = "") {
+  const t = text.trim();
+  if (open) {
+    const at = t.indexOf(open);
+    return at < 0 ? { comment: true, open } : { comment: t.slice(at + open.length).trim() === "", open: "" };
+  }
+  if (t === "" || t.startsWith("//")) return { comment: true, open: "" };
+  const opener = ["{/*", "/*", "<!--"].find((o) => t.startsWith(o));
+  if (opener) {
+    const closer = CLOSERS[opener], at = t.indexOf(closer, opener.length);
+    return at < 0 ? { comment: true, open: closer } : { comment: t.slice(at + closer.length).trim() === "", open: "" };
+  }
+  if (t === "*/") return { comment: true, open: "" };
+  if (/^\*(\s|$)/.test(t) && !/^\*\s*[{,:[]/.test(t) && !/[{;]$/.test(t)) return { comment: true, open: "" };
+  return { comment: false, open: "" };
+}
 /* Whether a changed file changes what is built (DISC-499): a UI file counts unless its diff adds and removes only comment or blank
    lines. A comment sweep builds no look, so it is `build`, not `design-build`. A file with no patch (too large, binary,
-   renamed with no edit) cannot be read, so it still counts. */
+   renamed with no edit) cannot be read, so it still counts. The old and new sides are walked apart, each with its own open
+   block comment; a hunk header starts both outside one. */
 export const changesLook = (f) => {
   if (!isUiFile(f?.filename || "")) return false;
   if (typeof f?.patch !== "string" || !f.patch) return true;
-  return f.patch.split("\n").some((l) => /^[+-](?![+-]{2}\s)/.test(l) && !COMMENT_LINE.test(l.slice(1).trim()));
+  let oldOpen = "", newOpen = "";
+  for (const l of f.patch.split("\n")) {
+    if (l.startsWith("@@")) { oldOpen = newOpen = ""; continue; }
+    const sign = l[0], text = l.slice(1);
+    if (sign === "\\") continue;
+    if (sign === "-") { const r = commentLine(text, oldOpen); oldOpen = r.open; if (!r.comment) return true; }
+    else if (sign === "+") { const r = commentLine(text, newOpen); newOpen = r.open; if (!r.comment) return true; }
+    else { oldOpen = commentLine(text, oldOpen).open; newOpen = commentLine(text, newOpen).open; }
+  }
+  return false;
 };
 
 /* The pull requests a body names, as owner/repo#n: full links, owner/repo#n, and a bare #n in the PR's own repo. */
