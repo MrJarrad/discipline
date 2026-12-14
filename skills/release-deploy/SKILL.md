@@ -76,7 +76,7 @@ each step is independently reversible, and rehearse the rollback *before* you sh
 - At **each step**, run the smoke check and watch observability for a hold-window before widening.
   Ramp only when the step is clean.
 - A **user-visible** flag flip changes what a visitor sees, so it needs the operator's go, not
-  just a green smoke (`routing` rule 6; the form of the ask: `skills/routing/references/OPERATOR-REPLIES.md` § Communication forms).
+  just a green smoke (`routing` OPERATOR-REPLIES § What needs Jarrad; the form of the ask: `skills/routing/references/OPERATOR-REPLIES.md` § Communication forms).
 
 ### 4. Observability — you can't ship what you can't watch
 - Before ramping, know your **signals and thresholds**: error rate, latency, and one or two

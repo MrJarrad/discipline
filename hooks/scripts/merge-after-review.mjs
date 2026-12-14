@@ -65,7 +65,7 @@ export function gateRunTail(comments, headSha, trusted = []) {
 /* Reviewer verdict (`2026-10-09-every-merge-reviewed`; #361 merged without one). The shape is defined once, in
    `skills/merge-review/SKILL.md` § Verdict, and read here by two fixed lines, never by wording:
    - the heading: the first line outside a code fence that is exactly
-     `## Review — round N of 2, tier X, head <40-hex sha>` (a posting thread's preamble may sit above it);
+     `## Review — round N of 3, tier X, head <40-hex sha>` (a posting thread's preamble may sit above it);
    - the verdict: the last non-blank line of the post, exactly `merge: yes` or `merge: no`.
    A quoted line (`> merge: no`), a line in a code fence, a short sha, a bold or decorated verdict are none of those.
    A review subagent has no session id and writes no `reviewer:` line; any such line is body text.
@@ -73,11 +73,11 @@ export function gateRunTail(comments, headSha, trusted = []) {
    by `at` when given (comments and reviews interleave). Returns `{ verdict, sha }` or null, where verdict is "yes",
    "no", or "unreadable" for a review on the head whose last line is not the verdict line: that one fails closed,
    so a later malformed review is never passed over in favour of an older yes. */
-export const VERDICT_SHAPE = "first line `## Review — round N of 2, tier X, head <the full 40-hex head sha>`, last line exactly `merge: yes` or `merge: no`; a round past 2 reads `round N of M` (M = N, 3 or more) and counts only with his approval posted by a trusted login as the first line of its own post `round-approval: M — card <card id>` or `round-approval: M — typed: \"<his words>\"` (DISC-518)";
+export const VERDICT_SHAPE = "first line `## Review — round N of 3, tier X, head <the full 40-hex head sha>`, last line exactly `merge: yes` or `merge: no`; round 3 is the last (a heading written `of 2` before DISC-527 still reads for rounds 1 and 2)";
 const REVIEW_HEADING = /^## Review — round (\d+) of (\d+), tier [A-Za-z][A-Za-z-]*, head ([0-9a-f]{40})$/;
-const ROUND_APPROVAL = /^round-approval: (\d+) — (?:card \S+|typed: ".+")$/;
-/* The heading's round fits its cap: cap 2 (the default) or an extra-round cap of 3 or more that the round reaches exactly. */
-const roundFits = (round, cap) => cap >= 2 && round >= 1 && round <= cap && (cap === 2 || round === cap);
+/* The heading's round fits the cap (DISC-527, operator 14 Dec 2026): three rounds per change, the third automatic, then the
+   step-back; no round needs his approval. A heading written before DISC-527 says `of 2` and still reads for rounds 1 and 2. */
+const roundFits = (round, cap) => round >= 1 && (cap === 3 ? round <= 3 : cap === 2 && round <= 2);
 export function reviewVerdict(items, headSha, trusted = []) {
   const ok = trusted.map((t) => String(t).toLowerCase());
   const head = String(headSha).toLowerCase();
@@ -86,21 +86,11 @@ export function reviewVerdict(items, headSha, trusted = []) {
      and an untimed yes never outranks a timed no (#108 N7). */
   const rank = (x) => (Number.isNaN(x.t) ? -Infinity : x.t);
   timed.sort((x, y) => (rank(x) === rank(y) ? x.i - y.i : rank(x) < rank(y) ? -1 : 1));
-  /* A round past the cap of 2 counts only where his approval of that cap is on record: a trusted login's post whose first
-     line is `round-approval: M — card <id>` or `— typed: "<words>"`. Without it the review reads "unapproved" and fails closed. */
-  const approved = new Set();
-  for (const { c } of timed) {
-    if (!ok.includes(String(c.author?.login || "").toLowerCase())) continue;
-    const a = ROUND_APPROVAL.exec(String(c.body || "").split("\n")[0].trimEnd());
-    if (a && !readVerdict(c.body)) approved.add(Number(a[1])); // a review never carries its own approval
-  }
   let found = null;
   for (const { c } of timed) {
     if (!ok.includes(String(c.author?.login || "").toLowerCase())) continue;
     const v = readVerdict(c.body);
-    if (!v || v.sha !== head) continue;
-    const { cap, ...rest } = v;
-    found = cap > 2 && !approved.has(cap) ? { ...rest, verdict: "unapproved" } : rest;
+    if (v && v.sha === head) found = v;
   }
   return found;
 }
@@ -122,12 +112,12 @@ export function readVerdict(raw) {
   });
   if (at < 0) return null;
   const m = last > at && !lastFenced ? /^merge: (yes|no)$/.exec(lines[last]) : null;
-  const [, , cap, sha] = REVIEW_HEADING.exec(lines[at]);
-  return { verdict: m ? m[1] : "unreadable", sha, ...(Number(cap) > 2 ? { cap: Number(cap) } : {}) };
+  const [, , , sha] = REVIEW_HEADING.exec(lines[at]);
+  return { verdict: m ? m[1] : "unreadable", sha };
 }
 
 /* What the latest review on the head says when it is not a yes, for a refusal line. */
-export const verdictSays = (review) => (!review || review.verdict === "yes" ? "" : review.verdict === "no" ? " (the latest review on it says merge: no)" : review.verdict === "unapproved" ? " (that review is a round past 2 and his approval of it is not on record)" : " (the latest review on it does not end with the verdict line)");
+export const verdictSays = (review) => (!review || review.verdict === "yes" ? "" : review.verdict === "no" ? " (the latest review on it says merge: no)" : " (the latest review on it does not end with the verdict line)");
 
 /* Records-only vault PR (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`, which narrows
    `2026-10-18-coordinator-merges-own-vault-notes`): every changed path is a markdown record and none is text agents
