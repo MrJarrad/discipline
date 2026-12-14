@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /* system-source-check — DISC-519. A repo's UI against its design system (each components.json in it, a monorepo's included):
-   the native controls the system ships a component for (a recorded install: only what was added over what the registry wrote),
-   and every UI file's `system:` record, true or not or missing. What is
+   the native controls the system ships a component for, and every UI file's `system:` record, true or not or missing. What is
    already in place, which the edit-time system-source-gate and the commit gate never saw. Rules: lib/system-source-lib.mjs.
    Usage: node system-source-check.mjs --repo <path> [--json]
    exit 0 clean, 1 native controls or a false record, 3 no components.json in the repo. Files with no record are listed and
@@ -9,7 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOW, MARKUP, SKIP, advice, fileFindings, header, headerProblem, installEntry, isUi, judged, systemOf } from "./lib/system-source-lib.mjs";
+import { HOW, MARKUP, SKIP, advice, fileFindings, header, headerProblem, isUi, judged, systemOf } from "./lib/system-source-lib.mjs";
 
 /* Every markup file under the repo, skipping build output, dependencies and tests. */
 export function markupFiles(root, dir = root, out = []) {
@@ -36,7 +35,7 @@ export function checkRepo(root) {
     const rel = judged(f, text, sys);
     if (rel === null) continue;
     findings.push(...fileFindings(f, text, sys));
-    if (!isUi(f, text) || (installEntry(f, sys) && !header(text)?.installed)) continue; // a recorded install needs no record
+    if (!isUi(f, text)) continue;
     if (!header(text)) { unrecorded.push(rel); continue; }
     const p = headerProblem(text, sys, true, { file: f });
     if (p) records.push({ file: rel, problem: p });

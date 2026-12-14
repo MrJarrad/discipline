@@ -95,11 +95,9 @@ if (touchesSkills) {
 
 // System-source gate (DISC-519) — the same rules system-source-gate holds edits to, on the staged markup, so a UI file written
 // through Bash (a heredoc, a script, a registry install) meets them too: no native control the repo's design system ships,
-// a true `system:` record on each new UI file, no hand-written file in shadcn's ui folder, and install-ledger entries only
-// the install hook recorded. What the same command stages first (`git add -A && git commit`, `commit -a`) is read from the
+// and a true `system:` record on each new UI file. What the same command stages first (`git add -A && git commit`, `commit -a`) is read from the
 // working tree. Repos with no components.json pass.
-const commitTranscript = () => { try { return readFileSync(input.agent_transcript_path || input.transcript_path, "utf8"); } catch { return null; } };
-const systemProblems = stagedSystemProblems(cwd, { command, transcript: commitTranscript, session: String(input.session_id || "") });
+const systemProblems = stagedSystemProblems(cwd, { command });
 if (systemProblems.length) {
   deny(`System-source gate: UI in this repo comes from its design system — commit blocked.\n${systemProblems.join("\n")}`);
 }

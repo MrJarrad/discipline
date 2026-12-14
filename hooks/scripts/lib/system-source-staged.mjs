@@ -2,14 +2,12 @@
    markup, plus what the same command stages before it commits (`git add <paths|-A|.|-u> && git commit`, `git commit -a`),
    read from the working tree, since a PreToolUse gate runs before the command does. Each added, copied, modified or renamed
    file is judged against its text at HEAD (the old path for a rename; a copy is new), so only what the commit adds counts.
-   A staged change to an install ledger (.discipline/system-installs.json) must carry only entries the install hook recorded on
-   this machine, and, for one it recorded in this thread, the tool call behind it in the transcript. Used by commit-gate; returns sentences
+   Used by commit-gate; returns sentences
    naming the file and the fix, [] when clean or on any git error. */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { HOW, MARKUP, changeProblems, systemOf, toolCalls } from "./system-source-lib.mjs";
-import { LEDGER_RE, ledgerProblems } from "./system-installs.mjs";
+import { HOW, MARKUP, changeProblems, systemOf } from "./system-source-lib.mjs";
 import { shellCommands } from "./git-command-target.mjs";
 
 /* Whether two texts share half their lines or more. */
@@ -58,8 +56,7 @@ export function stagingOf(command, baseCwd) {
   return { adds, all: false };
 }
 
-/* transcript: the thread's transcript, or a function giving it (read only when a ledger change is in play); session: its id. */
-export function stagedSystemProblems(cwd, { command = "", transcript = null, session = "" } = {}) {
+export function stagedSystemProblems(cwd, { command = "" } = {}) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
   if (top.status !== 0) return [];
   const root = top.stdout.trim();
@@ -90,15 +87,7 @@ export function stagedSystemProblems(cwd, { command = "", transcript = null, ses
   // A file moved with plain `mv` shows as a deletion and a new file; the new one keeps the history of a deleted file of its
   // name only when it is mostly that file (half its lines or more, as git's own rename detection reads a move).
   const deleted = git(root, ["diff", "--name-only", "--diff-filter=D", "-z", "HEAD"]).stdout?.split("\0").filter(Boolean) || [];
-  let calls;
-  const thread = () => (calls === undefined ? (calls = toolCalls((typeof transcript === "function" ? transcript() : transcript) || "")) : calls);
   const out = [];
-  for (const [path, { worktree }] of files) {
-    if (!LEDGER_RE.test(path)) continue;
-    const after = worktree ? (() => { try { return readFileSync(join(root, path), "utf8"); } catch { return ""; } })() : git(root, ["show", `:${path}`]).stdout || "";
-    const head = git(root, ["show", `HEAD:${path}`]);
-    out.push(...ledgerProblems(join(root, path, "..", ".."), path, head.status === 0 ? head.stdout : "", after, { session, calls: transcript == null ? null : thread }));
-  }
   for (const [path, { status, from: was, worktree }] of files) {
     if (!MARKUP.test(path)) continue;
     const file = join(root, path);

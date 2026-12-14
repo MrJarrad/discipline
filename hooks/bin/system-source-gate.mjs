@@ -6,10 +6,8 @@
    1. it adds a native control the system ships (a select, dialog, button, table...), naming the component;
    2. it makes a file UI (new, or markup edited into a stub) without a true record of where its pieces come from (`system:`
       naming the components and blocks it imports from the system, or `custom: <what and why>` citing where the operator
-      agreed it), or makes a record untrue; or it writes a new file into shadcn's ui folder by hand (only the CLI writes
-      there, and the install hook records what it writes);
-   3. it writes the install ledger (.discipline/system-installs.json): only the system-install-record hook writes it;
-   4. it makes a file UI and the thread has not searched the system since its last new UI file: a
+      agreed it), or makes a record untrue;
+   3. it makes a file UI and the thread has not searched the system since its last new UI file: a
       react-bits-pro MCP lookup (recommend, search_library, plan_page, get_item, get_preview, compare_previews) or a `shadcn`
       search, view, list, info or docs. The count of lookups at each new file is kept in ~/.claude/system-source-gate.json by
       session and agent id; with no readable transcript the hold is not made.
@@ -20,7 +18,6 @@ import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HOW, MARKUP, SKIP, becomesUi, changeProblems, inUiFolder, systemOf, toolCalls } from "../scripts/lib/system-source-lib.mjs";
-import { LEDGER_RE } from "../scripts/lib/system-installs.mjs";
 
 const TAG = "system-source-gate:";
 const read = (p) => { try { return readFileSync(String(p), "utf8"); } catch { return ""; } };
@@ -51,8 +48,6 @@ export const lookups = (transcript) =>
 export function decide(input, opts = {}) {
   const state = opts.state || {};
   const ba = beforeAfter(input.tool_name, input.tool_input);
-  if (ba && LEDGER_RE.test(String(ba.path).split("\\").join("/")))
-    return { deny: `${TAG} the install ledger is written only by the system-install-record hook, at a real \`shadcn add\` (what the CLI wrote) or a \`shadcn view <item>\` whose source a file matches; a hand-written entry would make a hand-built file pass as the registry's. Run the install or the view instead.`, state };
   if (!ba || !MARKUP.test(ba.path)) return { deny: null, state };
   const sys = "sys" in opts ? opts.sys : systemOf(ba.path);
   if (!sys) return { deny: null, state };
@@ -92,8 +87,7 @@ function run() {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     const now = Number(process.env.DISCIPLINE_NOW_MS) || Date.now();
     const state = readState();
-    const path = String(input.tool_input?.file_path || "");
-    if (!MARKUP.test(path) && !LEDGER_RE.test(path.split("\\").join("/"))) process.exit(0); // read nothing for a file the rule never reaches
+    if (!MARKUP.test(String(input.tool_input?.file_path || ""))) process.exit(0); // read nothing for a file the rule never reaches
     let transcript = null;
     try { transcript = readFileSync(input.agent_transcript_path || input.transcript_path, "utf8"); } catch {}
     const { deny, state: next } = decide(input, { state, transcript, now });

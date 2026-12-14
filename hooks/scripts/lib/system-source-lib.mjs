@@ -16,10 +16,11 @@
         custom: <what and why>                              a piece the system does not have, with the reason (the operator
                                                             agreed it: design-craft)
       A new UI file must carry it; a file that carries it must keep it true.
-   The system's own files are the `ui` alias folder (shadcn's primitives) and the files the repo's install ledger records
-   (lib/system-installs.mjs: written only by the install hook at a real `shadcn add`, or at a `shadcn view` whose source the
-   file matches; never a comment a thread writes). A new file in the ui folder must be one the ledger records at its hash;
-   everything else is judged.
+   The system's own files are the `ui` alias folder (shadcn's primitives); everything else is judged, a block installed from a
+   registry (React Bits Pro) included. No file can say it was installed: five review rounds found a way through every form of
+   that trust (a comment line, then an install ledger), and Jarrad chose to drop it (14 Dec, "Drop installed-file trust"). A
+   block counts as the system's when its own record is true and names no custom piece: what it composes is checked, not
+   claimed. Its native controls are swapped for the system's or marked `system-exempt: <why>` naming the item.
    A native element the operator agreed is marked `system-exempt: <why>` on its line, or on a comment-only line just above.
    A repo has a system when a components.json sits at or above the file, up to the repo root.
    Pure apart from systemOf (reads the disk); shared by system-source-gate (edit time), commit-gate (staged files) and
@@ -28,7 +29,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { shellCommands } from "./git-command-target.mjs";
-import { installedText, installs, sha } from "./system-installs.mjs";
 import { resolveVault } from "./resolve-vault.mjs";
 
 export const USE = {
@@ -173,18 +173,22 @@ export function resolveImport(file, spec, sys) {
   return files.find((f) => noExt(f) === tail || noExt(f).endsWith(`/${tail}`)) || null;
 }
 
-/* Whether an import comes from the design system: the `ui` alias, the icon package, or a file in the ui folder or one the
-   install ledger records. */
-export function fromSystem(file, spec, sys) {
+/* Whether an import comes from the design system: the `ui` alias, the icon package, a file in the ui folder, or a file whose
+   own record is true and names only system pieces (a Pro block composed of shadcn primitives; a page's own block built the
+   same way). Followed through such files, each once. */
+export function fromSystem(file, spec, sys, seen = new Set()) {
   if (spec === sys.uiAlias || spec.startsWith(`${sys.uiAlias}/`)) return true;
   if (sys.icons && (spec === sys.icons || spec.startsWith(`${sys.icons}/`))) return true;
   const hit = resolveImport(file, spec, sys);
   if (!hit) return false;
-  return inUiFolder(hit, sys.ui) || installs(sys.root).has(hit);
+  if (inUiFolder(hit, sys.ui)) return true;
+  if (seen.has(hit)) return false;
+  seen.add(hit);
+  let text;
+  try { text = readFileSync(join(sys.root, hit), "utf8"); } catch { return false; }
+  const h = header(text);
+  return !!h && !h.installed && !h.custom.length && h.pieces.length > 0 && headerProblem(text, sys, true, { file: join(sys.root, hit), seen }) === null && rawUi(text).length === 0;
 }
-
-/* The ledger entry for a file of this system, or null. */
-export const installEntry = (file, sys) => installs(sys.root).get(relative(sys.root, file).split(sep).join("/")) || null;
 
 /* The tool calls the assistant made in a transcript: [{ name, input, failed }] (a prompt or tool result that mentions one is
    not a call; `failed` when its result came back as an error). */
@@ -201,28 +205,6 @@ export function toolCalls(transcript) {
     }
   }
   return out.map((c) => ({ ...c, failed: failed.has(c.id) }));
-}
-
-/* The shadcn CLI runs in a Bash command that really run it (through npx, pnpm, bunx, yarn or npm; not echoed): [{ verb,
-   items, cwd }] for `add` (not --dry-run, --diff or --view) and `view`, each item argument as written, and the folder it runs
-   in (its -c/--cwd, or the shell's). */
-export function shadcnCalls(command, baseCwd = "/") {
-  const out = [];
-  for (const { words: w, cwd } of shellCommands(String(command || ""), baseCwd)) {
-    if (!/^(npx|pnpx|pnpm|bunx|bun|yarn|npm|shadcn)$/.test(basename(w[0] || ""))) continue;
-    const i = w.findIndex((x, n) => n <= 3 && /^shadcn(@[\w.-]+)?$/.test(x));
-    const verb = i >= 0 ? w[i + 1] : null;
-    if (!/^(add|view)$/.test(verb || "") || (verb === "add" && w.some((x) => /^--(dry-run|diff|view)$/.test(x)))) continue;
-    const args = w.slice(i + 2), items = [];
-    let at = cwd;
-    for (let n = 0; n < args.length; n++) {
-      if (/^(-c|--cwd)$/.test(args[n])) { at = resolve(cwd, args[n + 1] || "."); n++; continue; }
-      if (/^(-p|--path)$/.test(args[n])) { n++; continue; } // takes a value
-      if (!args[n].startsWith("-")) items.push(args[n]);
-    }
-    out.push({ verb, items, cwd: at });
-  }
-  return out;
 }
 
 const vaultIds = { root: undefined, ids: null };
@@ -259,19 +241,19 @@ export function headerProblem(text, sys, required, opts = {}) {
   const h = header(text);
   if (!h) return required ? "records no `system:` line naming the system components or blocks it composes (or a `custom: <what and why, with the row or ruling where the operator agreed it>`)" : null;
   const file = opts.file || join(sys.root, "_.tsx");
-  if (h.installed) return `says \`system: installed ${h.installed}\`, a claim no thread writes any more: a file is the registry's when the install hook records it (run the real \`npx shadcn@latest add ${h.installed}\`, or for a file installed earlier \`npx shadcn@latest view ${h.installed}\`, which records it when its code matches the item's source); delete the line`;
+  if (h.installed) return `says \`system: installed ${h.installed}\`, a claim nothing trusts: a block from a registry is judged like any file, so give it a \`system:\` line naming the primitives it imports (and swap or mark its native controls); delete the line`;
   const { names, paths } = importsOf(text);
   const bad = [];
   for (const p of h.pieces) {
     if (COMPONENT.test(p)) {
       const spec = names.get(p.split(".")[0]);
       if (!spec) bad.push(`${p} (not imported)`);
-      else if (!fromSystem(file, spec, sys)) bad.push(`${p} (imported from ${spec}, which is not the design system: its ui folder, a file the install ledger records or the icon package)`);
+      else if (!fromSystem(file, spec, sys, opts.seen)) bad.push(`${p} (imported from ${spec}, which is not the design system: its ui folder, the icon package, or a block whose own record is true with no custom piece and no native control)`);
     } else if (ITEM.test(p)) {
       const slug = p.split("/").pop();
       const from = paths.filter((q) => q.split("/").some((s) => s.replace(CODE, "") === slug));
       if (!from.length) bad.push(`${p} (no import from it)`);
-      else if (!from.some((q) => fromSystem(file, q, sys))) bad.push(`${p} (imported from ${from[0]}, which is not a file the install ledger records)`);
+      else if (!from.some((q) => fromSystem(file, q, sys, opts.seen))) bad.push(`${p} (imported from ${from[0]}, which is not composed of the design system: a block counts when its own \`system:\` record is true, names no custom piece and it renders no native control)`);
     } else bad.push(`"${p}" (name a component, like Card, or a registry item, like @reactbits-pro/app-shell-9)`);
   }
   if (bad.length) return `names ${bad.join(", ")} on its \`system:\` line`;
@@ -337,55 +319,37 @@ export function countKinds(list) {
   return n;
 }
 
-/* Where a file stands: null when the rule does not reach it (no system, not markup, skipped, the system's own: the ui folder,
-   or a recorded install still as the registry wrote it); else its path from the system root. */
+/* Where a file stands: null when the rule does not reach it (no system, not markup, skipped, shadcn's ui folder); else its path
+   from the system root. */
 export function judged(file, text, sys = systemOf(file)) {
   if (!sys || !MARKUP.test(file)) return null;
   const rel = relative(sys.root, file);
   if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return null;
-  const e = installEntry(file, sys);
-  if (e && e.sha256 === sha(text)) return null;
   return rel;
 }
 
-/* Drops the findings a base text already had, kind by kind, so only what was added on top counts. */
-const beyond = (found, base) => { const had = countKinds(base), seen = {}; return found.filter((c) => (seen[c.what] = (seen[c.what] || 0) + 1) > (had[c.what] || 0)); };
-
-/* The native controls in one file's text, each with the file's path from the system root. A recorded install edited since is
-   judged on what the edits add over what the registry wrote. */
+/* The native controls in one file's text, each with the file's path from the system root. */
 export function fileFindings(file, text, sys = systemOf(file)) {
   const rel = judged(file, text, sys);
-  if (rel === null) return [];
-  const found = rawUi(text).map((c) => ({ ...c, file: rel }));
-  const e = installEntry(file, sys);
-  const base = e && installedText(sys.root, rel.split(sep).join("/"), e);
-  return base == null ? found : beyond(found, rawUi(base));
+  return rel === null ? [] : rawUi(text).map((c) => ({ ...c, file: rel }));
 }
 
 /* Whether a change makes a file UI it was not before (a new file, or a stub with no markup that markup is edited into). */
 export const becomesUi = (file, before, after) => !isUi(file, before) && !header(before) && isUi(file, after);
 
-/* What a change to one file breaks, as sentences: native controls it adds, a new file in the ui folder that is not a recorded
-   install at its hash, and its record when it becomes UI or has one. A recorded install needs no record. `before` is "" for a
-   new file. Used at edit time and on staged files. */
+/* What a change to one file breaks, as sentences: native controls it adds, and its record when it becomes UI or has one.
+   `before` is "" for a new file. Used at edit time and on staged files. */
 export function changeProblems(file, before, after, sys = systemOf(file)) {
   if (!sys || !MARKUP.test(file)) return [];
   const rel = relative(sys.root, file);
-  if (rel.startsWith("..") || SKIP.test(rel)) return [];
-  const entry = installEntry(file, sys);
-  if (inUiFolder(rel, sys.ui)) {
-    // shadcn's primitives are trusted because the CLI wrote them; a new file there is one only when the install hook saw the
-    // CLI write exactly this (a hand-written select.tsx, after any add, is not).
-    if (String(before || "").trim() || entry?.sha256 === sha(after)) return [];
-    return [`${rel} is new in the ui folder (${sys.ui}), which holds what \`shadcn add\` writes, and no install recorded it: add the primitive with \`npx shadcn@latest add <name>\` (the install hook records what it writes), or build your piece outside the ui folder with its \`system:\` record`];
-  }
+  if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return [];
   const out = [];
-  if (!entry && (becomesUi(file, before, after) || header(before) || header(after))) {
+  if (becomesUi(file, before, after) || header(before) || header(after)) {
     const p = headerProblem(after, sys, true, { file });
     if (p) out.push(`${rel} ${p}`);
-  } else if (entry && header(after)?.installed) out.push(`${rel} ${headerProblem(after, sys, true, { file })}`);
-  if (judged(file, after, sys) === null) return out;
-  const added = beyond(fileFindings(file, after, sys), fileFindings(file, before, sys));
+  }
+  const had = countKinds(fileFindings(file, before, sys)), seen = {};
+  const added = fileFindings(file, after, sys).filter((c) => (seen[c.what] = (seen[c.what] || 0) + 1) > (had[c.what] || 0));
   return [...added.map(advice), ...out];
 }
 
@@ -395,6 +359,6 @@ export const HOW =
   "`npx shadcn@latest search`), install it (install_command, or `npx shadcn@latest add <name>`) and compose it. Open each UI " +
   "file with a comment line `system: <the components and blocks it imports>`; a piece the system lacks goes on a " +
   "`custom: <what and why, citing the row or ruling where the operator agreed it>` line (an email template, an OG image or a " +
-  "static page is one). A file the registry wrote is recorded by the install hook when the real add runs (a block installed " +
-  "earlier: `npx shadcn@latest view <item>` records it when its code matches the item's source). A native element the " +
+  "static page is one). A block installed from a registry is judged like any file: give it a `system:` line naming the " +
+  "primitives it imports, and swap its native controls or mark them. A native element the " +
   "operator agreed is marked `system-exempt: <why>` on its line.";
