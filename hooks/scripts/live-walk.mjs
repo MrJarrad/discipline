@@ -170,9 +170,33 @@ export function installTimeHold() {
     return id;
   };
   window.cancelAnimationFrame = (id) => (id < 0 ? frames.delete(id) : N.caf(id));
+  /* CSS transitions and animations, held from the page as well: paused where they stand, moved on by the step, and
+     finished (their events and promises resolve) once a step reaches their end. One that begins while time is held
+     began at the held moment, whatever the machine's clock did meanwhile. (The DevTools playback rate was tried
+     first: at rate 0 the portfolio's scroll fell back to the top when the walk let go.) */
+  const anims = new Set();
+  const catchAnims = (fresh) => {
+    for (const a of document.getAnimations()) {
+      if (a.playState !== "running" || anims.has(a) || !a.playbackRate) continue;
+      if (fresh) a.currentTime = a.playbackRate > 0 ? 0 : (a.effect?.getComputedTiming().endTime ?? 0);
+      a.pause(); anims.add(a);
+    }
+  };
+  const moveAnims = (ms) => {
+    catchAnims(true);
+    for (const a of anims) {
+      const end = a.effect?.getComputedTiming().endTime ?? Infinity, t = (a.currentTime ?? 0) + ms * a.playbackRate;
+      const done = a.playbackRate > 0 ? end !== Infinity && t >= end : t <= 0;
+      if (done) { anims.delete(a); try { a.finish(); } catch { a.currentTime = a.playbackRate > 0 ? end : 0; } } else a.currentTime = t;
+    }
+  };
   Object.defineProperty(window, "__liveWalkTime", { value: {
+    /** Catches what an input just started (reading the animations brings style up to date, so a :hover transition
+        exists by now) at the held moment. */
+    catch() { if (held) catchAnims(true); },
     hold() {
       if (held) return;
+      catchAnims(false);
       vnow = pageNow(); held = true;
       for (const t of timers.values()) N.ct(t.native);
       for (const v of all()) if (!v.paused) { media.add(v); pause.call(v); }
@@ -191,10 +215,13 @@ export function installTimeHold() {
       const run = [...frames.values()];
       frames.clear();
       for (const cb of run) cb(vnow);
+      moveAnims(ms);
     },
     release() {
       if (!held) return;
       shift = N.now() - vnow; held = false;
+      for (const a of anims) if (a.playState === "paused") a.play();
+      anims.clear();
       for (const [id, t] of timers) arm(id, t);
       const run = [...frames.values()];
       frames.clear();
@@ -724,11 +751,10 @@ const settleInPage = () => new Promise((resolve) => {
    otherwise reached a different point of the page, or a header's hide-on-scroll a different state, on each walk.
    Chromium's own wheel smoothing is off (walk()), so each event scrolls by its delta at once, as a trackpad does. */
 async function gesture(page, body) {
-  const cdp = await page.context().newCDPSession(page);
-  await holdTime(page, cdp);
+  await holdTime(page);
   const budget = { ms: GESTURE_MS };
   const wait = async (ms) => { budget.ms -= ms; await advance(page, ms); };
-  try { return await body(wait, budget); } finally { await releaseTime(page, cdp); await cdp.detach().catch(() => {}); }
+  try { return await body(wait, budget); } finally { await releaseTime(page); }
 }
 async function trackpad(page, dir, total, wait, budget) {
   let sent = 0;
@@ -760,23 +786,15 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
 /* Films are stepped, not recorded (14 Dec 2026). A browser with no GPU paints the portfolio's desktop at about one
    frame a second, so a recorder caught a 300 ms fade in one or two frames, at whatever moment the machine happened to
    paint: the same build walked twice gave a different flash or snap each time, and a base filmed at another pace
-   could not cancel it. Instead the page's own time is held while a film runs (installTimeHold for timers,
-   requestAnimationFrame and performance.now; the document timeline at rate 0 for CSS transitions and animations) and
+   could not cancel it. Instead the page's own time is held while a film runs (installTimeHold: timers,
+   requestAnimationFrame, performance.now, CSS transitions and animations, and video) and
    moved on FILM.stepMs at a time, one picture per step. However slowly the machine paints, each film is the same
    frames at the same moments of the page's time, so a walk gives the same verdict every run, and the base, stepped
    the same way, is compared under the same conditions. Video keeps playing in real time and is left out as live. */
-async function holdTime(page, cdp) {
-  await page.evaluate(() => window.__liveWalkTime.hold());
-  await cdp.send("Animation.enable");
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
-}
-async function releaseTime(page, cdp) {
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 }).catch(() => {});
-  await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
-}
-/** Moves the page's time on by ms (timers and frames fire, transitions advance), then pictures it. */
+const holdTime = (page) => page.evaluate(() => window.__liveWalkTime.hold());
+const releaseTime = (page) => page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
 /** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance. */
-const advance = (page, ms) => page.evaluate((n) => { window.__liveWalkTime.step(n); for (const a of document.getAnimations()) if (a.playState === "running") a.currentTime = (a.currentTime ?? 0) + n; }, ms);
+const advance = (page, ms) => page.evaluate((n) => window.__liveWalkTime.step(n), ms);
 async function step(page, ms) {
   if (ms > 0) await advance(page, ms);
   const png = await page.screenshot();
@@ -793,14 +811,14 @@ export function atRest(frames, live, grid = FILM) {
     page as it stands; cells that change among them are live), then the input, then a picture every FILM.stepMs of
     the page's time until it has rested for FILM.quietMs (at least FILM.minMs, at most FILM_MAX_MS). */
 async function filmInput(page, input) {
-  const cdp = await page.context().newCDPSession(page);
-  await holdTime(page, cdp);
+  await holdTime(page);
   try {
     let t = 0;
     const idle = [{ t, ...(await step(page, 0)) }];
     for (let k = 1; k < FILM.idleFrames; k++) { t += IDLE_MS / (FILM.idleFrames - 1); idle.push({ t, ...(await step(page, IDLE_MS / (FILM.idleFrames - 1))) }); }
     const live = liveCells(idle.map((f) => f.cells));
     if (input) await input();
+    await page.evaluate(() => window.__liveWalkTime.catch());
     const t0 = t, film = [];
     while (t - t0 < FILM_MAX_MS) {
       t += FILM.stepMs;
@@ -810,8 +828,7 @@ async function filmInput(page, input) {
     const first = idle.at(-1), final = film.at(-1) ?? first;
     return { idle, frames: film, start: first.cells, end: final.cells, live, png: { start: first.png, end: final.png } };
   } finally {
-    await releaseTime(page, cdp);
-    await cdp.detach().catch(() => {});
+    await releaseTime(page);
   }
 }
 
@@ -819,11 +836,13 @@ async function filmInput(page, input) {
     does), so the pointer travels at about 0.4 px/ms and rests before it presses, as a person's does. */
 function hand(page, vp) {
   let at = [vp.width / 2, vp.height / 2];
-  return async (x, y) => {
+  /* Inside a film the page's time is held, so the rest is not waited out here: the film's steps are the page's
+     time passing with the pointer still, and a transition the move starts is caught at once (filmInput). */
+  return async (x, y, { rest = true } = {}) => {
     const steps = Math.max(4, Math.ceil(Math.hypot(x - at[0], y - at[1]) / 6));
     await page.mouse.move(x, y, { steps });
     at = [x, y];
-    await page.waitForTimeout(250);
+    if (rest) await page.waitForTimeout(250);
   };
 }
 const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
@@ -855,8 +874,8 @@ async function walkHovers(page, vp, ctxBase, home = page.url()) {
     const ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
     log(`hover ${name}: filming`);
     await approach(...rest);
-    const into = await filmInput(page, () => approach(...centre(box)));
-    const leave = await filmInput(page, () => approach(...rest));
+    const into = await filmInput(page, () => approach(...centre(box), { rest: false }));
+    const leave = await filmInput(page, () => approach(...rest, { rest: false }));
     const still = await filmInput(page, null);
     if (away()) throw new Error(`the pointer over ${name} took the page to ${page.url()}`);
     const live = new Set([...into.live, ...leave.live, ...still.live]);
