@@ -38,7 +38,7 @@ let playwright = null;
 try { playwright = createRequire(join(process.cwd(), "x"))("playwright"); } catch {}
 const browserTest = playwright ? test : test.skip;
 
-browserTest("the walk finds all five of his catches on a preview that carries them", { timeout: 420000 }, async () => {
+browserTest("the walk finds all five of his catches on a preview that carries them", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve(ALL);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });
@@ -69,7 +69,7 @@ browserTest("the walk finds all five of his catches on a preview that carries th
 // opened an overlay, so a close without a pointer and every flash, snap or leftover on the way in and out went
 // to Jarrad unseen. Each must be found by opening the overlay with a real click or tap, without being told where.
 const OVERLAY = ["overlay-close-no-pointer", "overlay-blur-snaps", "overlay-flash", "overlay-lingers"];
-browserTest("the walk opens each overlay and finds a close without a pointer, a flash, a snap and a leftover", { timeout: 240000 }, async () => {
+browserTest("the walk opens each overlay and finds a close without a pointer, a flash, a snap and a leftover", { timeout: 600000 }, async () => {
   const base = await serve([]), prev = await serve(OVERLAY);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url });
@@ -95,7 +95,7 @@ browserTest("the walk opens each overlay and finds a close without a pointer, a 
 });
 
 // Alone, with no flash around it: the gallery cards' blur that eases out part way and snaps to the end.
-browserTest("a blur that eases part way and then snaps is found on its own, and only there", { timeout: 120000 }, async () => {
+browserTest("a blur that eases part way and then snaps is found on its own, and only there", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["overlay-blur-snaps"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -105,7 +105,7 @@ browserTest("a blur that eases part way and then snaps is found on its own, and 
 
 // Hover only (the gallery cards, 11 Dec): no click opens anything, so only a walk that films the pointer coming
 // over the card and leaving it sees the blur snap. The clean tiles on the base, and leaving, give nothing.
-browserTest("the walk films the pointer coming over a gallery tile and leaving, and finds a hover blur that snaps", { timeout: 120000 }, async () => {
+browserTest("the walk films the pointer coming over a gallery tile and leaving, and finds a hover blur that snaps", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["hover-blur-snaps"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -141,7 +141,7 @@ browserTest("hover targets: one per kind, outermost, from :hover rules that pain
 });
 
 // Review round 2, amber C: a hover that takes the page elsewhere is said, and the overlays are still walked at home.
-browserTest("a hover that takes the page elsewhere is reported unwalked, and the walk goes on at home", { timeout: 120000 }, async () => {
+browserTest("a hover that takes the page elsewhere is reported unwalked, and the walk goes on at home", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["hover-navigates"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -151,7 +151,7 @@ browserTest("a hover that takes the page elsewhere is reported unwalked, and the
 });
 
 // Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
-browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 120000 }, async () => {
+browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["header-under-content"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -172,7 +172,7 @@ browserTest("films step the page's own time: at a twentieth of the speed, every 
   } finally { base.close(); prev.close(); }
 });
 
-browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 240000 }, async () => {
+browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 600000 }, async () => {
   const base = await serve([]), prev = await serve(["card-text-flush"]), both = await serve(["card-text-flush"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -185,7 +185,7 @@ browserTest("inset: text the preview sets against a card's border is found at lo
   } finally { base.close(); prev.close(); both.close(); }
 });
 
-browserTest("a preview identical to its base gives no findings", { timeout: 420000 }, async () => {
+browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });

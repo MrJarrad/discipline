@@ -129,6 +129,12 @@ export function foldStops(findings) {
 export function installTimeHold() {
   const N = { now: performance.now.bind(performance), date: Date.now, raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) };
   let held = false, shift = 0, vnow = 0, nextId = 1;
+  // Video plays on the machine's clock, not the page's: held, it is paused where it stands (a cut to the next shot
+  // mid-film read as a flash on one walk and not the next), and a play() asked for meanwhile waits for the release.
+  const media = new Set(), play = HTMLMediaElement.prototype.play;
+  const pause = HTMLMediaElement.prototype.pause;
+  HTMLMediaElement.prototype.play = function () { if (held) { media.add(this); return Promise.resolve(); } return play.call(this); };
+  HTMLMediaElement.prototype.pause = function () { media.delete(this); return pause.call(this); }; // the page's own pause stands
   const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval) , native }
   const frames = new Map(); // id -> cb, while held
   const pageNow = () => (held ? vnow : N.now() - shift);
@@ -166,6 +172,7 @@ export function installTimeHold() {
       if (held) return;
       vnow = pageNow(); held = true;
       for (const t of timers.values()) N.ct(t.native);
+      for (const v of document.querySelectorAll("video")) if (!v.paused) { media.add(v); pause.call(v); }
     },
     /** Moves the page's time on by ms: timers fall due in order, then one frame runs at the new time. */
     step(ms) {
@@ -189,7 +196,18 @@ export function installTimeHold() {
       const run = [...frames.values()];
       frames.clear();
       for (const cb of run) N.raf((ts) => cb(ts - shift));
+      for (const v of media) play.call(v).catch(() => {});
+      media.clear();
     },
+    /** For a stop's pictures: every video paused at its first frame, so the base and the preview show the same
+        picture whenever each was loaded; resume() plays again those that were playing. */
+    async stillVideos() {
+      const vids = [...document.querySelectorAll("video")];
+      for (const v of vids) if (!v.paused) { media.add(v); pause.call(v); }
+      await Promise.all(vids.map((v) => (v.readyState === 0 || v.currentTime === 0 ? null : new Promise((r) => { v.addEventListener("seeked", r, { once: true }); N.st(r, 3000); v.currentTime = 0; }))));
+      await new Promise((r) => N.raf(() => N.raf(r)));
+    },
+    resume() { if (held) return; for (const v of media) play.call(v).catch(() => {}); media.clear(); },
   } });
 }
 
@@ -981,9 +999,11 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
     }
     if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
     log(`${name}: frames`);
+    await page.evaluate(() => window.__liveWalkTime.stillVideos());
     const f0 = decodePng(await page.screenshot());
     await page.waitForTimeout(400);
     const f1 = decodePng(await page.screenshot());
+    await page.evaluate(() => window.__liveWalkTime.resume());
     stops.push({ name, ...snap, frames: [f0, f1] });
     log(`${url} ${vp.name}: ${name} (${snap.rows.length} elements, scroll ${snap.scrollY} of ${snap.scrollHeight})`);
   };
