@@ -6,7 +6,7 @@
 // rules at commit. shadcn's ui folder, installed registry files, tests and repos with no system pass.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -18,7 +18,14 @@ import { checkRepo } from "../scripts/system-source-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const made = [];
-after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }); });
+// A vault with real rows and a ruling, so a custom piece's citation is checked against it (set before the first citation).
+const vault = mkdtempSync(join(tmpdir(), "system-source-vault-"));
+mkdirSync(join(vault, "projects/tally"), { recursive: true });
+mkdirSync(join(vault, "fleet/rulings"), { recursive: true });
+writeFileSync(join(vault, "projects/tally/tally-backlog.md"), "| TY-12 | journey graph | 2026-12-14 | open |  |\n| TY-67 | site picker | 2026-12-14 | open |  |\n");
+writeFileSync(join(vault, "fleet/rulings/2026-12-14-ui-comes-from-the-system.md"), "x");
+process.env.DISCIPLINE_VAULT_ROOT = vault;
+after(() => { for (const d of [...made, vault]) rmSync(d, { recursive: true, force: true }); });
 // Tally's layout: components.json aliases resolve under src/dashboard; shadcn's primitives in components/ui, Pro's blocks beside.
 function repo({ system = true, git = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "system-source-"));
@@ -77,6 +84,10 @@ test("the record must be true: each piece imported from the system, each registr
   assert.match(headerProblem("// custom: canvas\n<canvas />", sys, true, at), /custom:` entry that does not say what it is and why and cite/);
   assert.match(headerProblem("// custom: my own dropdown menu\n<div />", sys, true, at), /cite where the operator agreed it/, "a custom piece cites his agreement");
   assert.equal(headerProblem("// custom: journey graph, no system piece draws a node graph (TY-12)\n<svg />", sys, true, at), null);
+  assert.equal(headerProblem("// custom: borderless picker, see [[2026-12-14-ui-comes-from-the-system]]\n<svg />", sys, true, at), null);
+  // Delta review, amber 2: the citation's form alone passed (UTF-8, a made-up XX-1). It must be a real row or ruling.
+  assert.match(headerProblem("// custom: my own dropdown, encoded as UTF-8\n<div />", sys, true, at), /that exists in the vault/);
+  assert.match(headerProblem("// custom: my own dropdown, agreed in XX-1\n<div />", sys, true, at), /that exists in the vault/);
   assert.match(headerProblem("// system: installed @acme/thing\n<div />", sys, true, at), /not a registry item of this repo/);
   assert.equal(header('const themes = {\n  system: "System",\n};'), null, "an object key is code, not a record");
 });
@@ -85,12 +96,29 @@ test("shadcn's ui folder, a file the thread installed, tests and a repo with no 
   const r = repo();
   const native = "<select />";
   const shell = `// system: installed @reactbits-pro/app-shell-1\n<aside><button /></aside>`;
-  assert.equal(go(write(join(r, "src/dashboard/components/ui/native-select.tsx"), native)), null);
+  assert.equal(go(write(join(r, "src/dashboard/components/ui/native-select.tsx"), native), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
+  // Delta review, amber 1: the ui folder was trusted for any new file. A new one the thread did not install is not a primitive.
+  assert.match(go(write(join(r, "src/dashboard/components/ui/site-select.tsx"), native)), /new in the ui folder .* the thread did not install it/);
+  writeFileSync(join(r, "src/dashboard/components/ui/select.tsx"), native);
+  assert.equal(go({ tool_name: "Edit", tool_input: { file_path: join(r, "src/dashboard/components/ui/select.tsx"), old_string: "<select />", new_string: "<select required />" } }, { transcript: "" }), null, "editing a primitive is fine");
   const added = call("mcp__plugin_discipline_react-bits-pro__install_command", { name: "app-shell-1" });
   assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: added }), null);
-  // Review round 2, amber B: any slug excused any file. The thread must have installed it.
-  assert.match(go(write(join(r, "src/dashboard/blocks/range.tsx"), "// system: installed @reactbits-pro/app-shell-1\n<select />")), /the thread has not installed it/);
+  // Review round 2, amber B: any slug excused any file. The thread must have installed it, and the file must be that item's.
+  assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell)), /the thread has not installed it/);
+  assert.match(go(write(join(r, "src/dashboard/blocks/range.tsx"), "// system: installed @reactbits-pro/app-shell-1\n<select />"), { transcript: added }), /neither its name nor its folder is that item's/);
   assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: call("Bash", { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" }) }), null);
+  // Delta review, amber 2: a text match counted. An echo, a dry run or a failed add is not an install.
+  for (const command of ["echo npx shadcn add @reactbits-pro/app-shell-1", "npx shadcn@latest add @reactbits-pro/app-shell-1 --dry-run"])
+    assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: call("Bash", { command }) }), /has not installed it/, command);
+  const failed = [JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" } }] } }),
+    JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: "403" }] } })].join("\n");
+  assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: failed }), /has not installed it/, "a failed add");
+  // Delta review, red 1: a block installed before this thread (Tally's App Shell 1) gets its record by an edit adding only that line.
+  const before = join(r, "src/dashboard/components/blocks/app-shell-9.tsx");
+  writeFileSync(before, "export default () => <aside><button /></aside>;\n");
+  const mark = (extra = "") => ({ tool_name: "Edit", tool_input: { file_path: before, old_string: "export default", new_string: `// system: installed @reactbits-pro/app-shell-9\nexport default${extra}` } });
+  assert.equal(go(mark(), { transcript: "" }), null);
+  assert.match(go(mark(" /* and a change */"), { transcript: "" }), /has not installed it/, "the record and a change together are not just the record");
   assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), `<aside><button /></aside>`)), /renders <button>/);
   assert.equal(go(write(join(r, "src/dashboard/blocks/range.test.tsx"), native)), null);
   assert.equal(go(write(join(repo({ system: false }), "src/dashboard/blocks/range.tsx"), native)), null);
@@ -101,16 +129,21 @@ test("other layouts: SvelteKit's $lib ui folder and a monorepo's shared ui packa
   const sk = repo({ system: false });
   mkdirSync(join(sk, "src/lib/components/ui/select"), { recursive: true });
   writeFileSync(join(sk, "components.json"), JSON.stringify({ aliases: { components: "$lib/components", ui: "$lib/components/ui" } }));
-  assert.equal(go(write(join(sk, "src/lib/components/ui/select/select.svelte"), "<select></select>")), null);
+  assert.equal(go(write(join(sk, "src/lib/components/ui/select/select.svelte"), "<select></select>"), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
   const mono = repo({ system: false });
   mkdirSync(join(mono, "packages/ui/src/components"), { recursive: true });
   mkdirSync(join(mono, "apps/web/components"), { recursive: true });
   writeFileSync(join(mono, "packages/ui/package.json"), JSON.stringify({ name: "@workspace/ui" }));
   writeFileSync(join(mono, "packages/ui/components.json"), JSON.stringify({ aliases: { components: "@workspace/ui/components", ui: "@workspace/ui/components" } }));
   writeFileSync(join(mono, "apps/web/components.json"), JSON.stringify({ aliases: { components: "@/components", ui: "@workspace/ui/components" } }));
-  assert.equal(go(write(join(mono, "packages/ui/src/components/button.tsx"), "<button />")), null);
+  assert.equal(go(write(join(mono, "packages/ui/src/components/button.tsx"), "<button />"), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
   assert.match(go(write(join(mono, "apps/web/components/nav.tsx"), "<button />")), /renders <button>/);
   assert.equal(go(write(join(mono, "apps/web/components/nav.tsx"), "// system: Button\nimport { Button } from '@workspace/ui/components/button';\n<Button />")), null);
+  // Delta review, note 1: an `@components/ui` alias, or a bare `components/ui`, named no folder.
+  const at = repo({ system: false });
+  mkdirSync(join(at, "components/ui"), { recursive: true });
+  writeFileSync(join(at, "components.json"), JSON.stringify({ aliases: { ui: "@components/ui" } }));
+  assert.equal(go(write(join(at, "components/ui/select.tsx"), "<select />"), { transcript: call("Bash", { command: "npx shadcn@latest add select" }) }), null);
 });
 
 test("only what an edit adds counts; a file with no record keeps working until it becomes UI; a marked exception needs a reason", () => {
@@ -126,6 +159,9 @@ test("only what an edit adds counts; a file with no record keeps working until i
   const stub = join(r, "src/dashboard/blocks/stub.tsx");
   writeFileSync(stub, "export const S = () => null;\n");
   assert.match(decide({ session_id: "s9", tool_name: "Edit", tool_input: { file_path: stub, old_string: "null", new_string: "<div className=\"rounded border p-4\">hi</div>" } }, { transcript: "", state: {} }).deny, /stub\.tsx records no `system:` line.*has not searched/s);
+  const commented = join(r, "src/dashboard/blocks/commented.tsx");
+  writeFileSync(commented, "// renders <Thing /> later\nexport const S = () => null;\n");
+  assert.match(go({ tool_name: "Edit", tool_input: { file_path: commented, old_string: "null", new_string: "<div>hi</div>" } }), /commented\.tsx records no `system:` line/, "markup in a comment is not UI");
   const marked = `// system: Card\nimport { Card } from "@/components/ui/card";\n{/* system-exempt: borderless sidebar site picker, Jarrad agreed native (TY-67) */}\n<Card><select /></Card>`;
   assert.equal(go(write(join(r, "src/dashboard/site.tsx"), marked)), null);
   assert.match(go(write(join(r, "src/dashboard/site.tsx"), marked.replace(/system-exempt: [^*]*/, "system-exempt: "))), /renders <select>/);
@@ -185,6 +221,22 @@ test("files written through Bash meet the same rules at commit: staged natives, 
   assert.deepEqual(stagedSystemProblems(r, { command: "git add src/dashboard/components && git commit -m x" }), [], "a path that leaves it out");
   writeFileSync(join(r, "src/dashboard/blocks/range.tsx"), CARD.replace("No visits yet", "<table />"));
   assert.ok(stagedSystemProblems(r, { command: "git commit -am x" }).some((p) => /range\.tsx:\d renders <table>/.test(p)), "commit -a takes tracked changes");
+  // Delta review, amber 3: other forms that stage on the way to the commit.
+  assert.ok(stagedSystemProblems(r, { command: "git stage -A && git commit -m x" }).some((p) => /late\.tsx/.test(p)));
+  // A commit naming paths takes their working-tree text (tracked files: git refuses an untracked path there).
+  for (const command of ["git commit -m x src/dashboard/blocks/range.tsx", "git commit -m x -- src/dashboard/blocks/range.tsx", "git commit -i -m x src/dashboard/blocks/range.tsx"])
+    assert.ok(stagedSystemProblems(r, { command }).some((p) => /range\.tsx:\d renders <table>/.test(p)), command);
+  g("add", "src/dashboard/blocks/late.tsx");
+  g("rm", "-q", "--cached", "src/dashboard/blocks/late.tsx");
+  assert.ok(stagedSystemProblems(join(r, "src/dashboard/components"), { command: "git add -A && git commit -m x" }).some((p) => /late\.tsx/.test(p)), "-A from a subfolder stages the whole tree");
+  // Delta review, note 3: a file moved with plain mv keeps its history, so an unrecorded file is not judged new.
+  const m = repo({ git: true });
+  const gm = (...a) => spawnSync("git", ["-C", m, ...a], { encoding: "utf8" });
+  writeFileSync(join(m, "src/dashboard/blocks/old-name.tsx"), "export const O = () => <div>legacy</div>;\n");
+  gm("add", "-A"); gm("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "base");
+  mkdirSync(join(m, "src/dashboard/pages"), { recursive: true });
+  renameSync(join(m, "src/dashboard/blocks/old-name.tsx"), join(m, "src/dashboard/pages/old-name.tsx"));
+  assert.deepEqual(stagedSystemProblems(m, { command: "git add -A && git commit -m mv" }), []);
   assert.deepEqual(stagedSystemProblems(repo({ system: false, git: true })), []);
 });
 

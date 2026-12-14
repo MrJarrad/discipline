@@ -6,31 +6,50 @@
    naming the file and the fix, [] when clean or on any git error. */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { HOW, MARKUP, changeProblems, systemOf } from "./system-source-lib.mjs";
 import { shellCommands } from "./git-command-target.mjs";
 
 const git = (cwd, args) => spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
-/* What a command line stages on the way to its commit: [{ cwd, specs, tracked }] per `git add`, and whether the commit takes
-   every tracked change (-a, --all). Only commands before the first `git commit` count. */
+const COMMIT_VALUED = new Set(["-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message", "--author", "--date", "-t", "--template", "--fixup", "--squash", "--cleanup", "--trailer", "--pathspec-from-file"]);
+/* What a command line stages on the way to its commit, as working-tree reads: [{ cwd, specs, tracked, whole }] per `git add`
+   or `git stage` (-A or -u with no path: the whole tree, from any folder) and per path a `git commit <path>` takes; and
+   whether the commit takes every tracked change (-a, --all). Only commands up to the first `git commit` count. */
 export function stagingOf(command, baseCwd) {
   const adds = [];
   for (const { words: w, cwd } of shellCommands(String(command || ""), baseCwd)) {
     const i = w.findIndex((x) => basename(x) === "git");
     if (i < 0) continue;
     let at = cwd, k = i + 1;
-    while (k < w.length && w[k].startsWith("-")) { if (w[k] === "-C" && w[k + 1]) { at = join(at, w[k + 1]); k += 2; } else if (w[k] === "-c") k += 2; else k++; }
-    if (w[k] === "add") {
+    while (k < w.length && w[k].startsWith("-")) { if (w[k] === "-C" && w[k + 1]) { at = resolve(at, w[k + 1]); k += 2; } else if (w[k] === "-c") k += 2; else k++; }
+    if (w[k] === "add" || w[k] === "stage") {
       const rest = w.slice(k + 1);
       const flags = rest.filter((x) => x.startsWith("-") && x !== "--"), specs = rest.filter((x) => !x.startsWith("-"));
-      adds.push({ cwd: at, specs: flags.some((f) => /^(-A|--all|--no-ignore-removal)$/.test(f)) || !specs.length ? ["."] : specs, tracked: flags.some((f) => /^(-u|--update)$/.test(f)) });
+      const all = flags.some((f) => /^(-A|--all|--no-ignore-removal)$/.test(f)), tracked = flags.some((f) => /^(-u|--update)$/.test(f));
+      if (specs.length) adds.push({ cwd: at, specs, tracked });
+      else if (all || tracked) adds.push({ cwd: at, specs: ["."], tracked, whole: true });
     }
-    if (w[k] === "commit") return { adds, all: w.slice(k + 1).some((x) => x === "--all" || /^-[a-zA-Z]*a[a-zA-Z]*$/.test(x)) };
+    if (w[k] === "commit") {
+      const args = w.slice(k + 1), specs = [];
+      let all = false;
+      for (let n = 0; n < args.length; n++) {
+        const x = args[n];
+        if (x === "--") { specs.push(...args.slice(n + 1)); break; }
+        if (COMMIT_VALUED.has(x)) { n++; continue; }
+        if (/^--[\w-]+=/.test(x)) continue;
+        if (x === "--all") { all = true; continue; }
+        if (/^-[a-zA-Z]+$/.test(x)) { if (x.includes("a")) all = true; if (/[mFCct]$/.test(x)) n++; continue; } // a bundle ending in a flag that takes a value
+        if (!x.startsWith("-")) specs.push(x);
+      }
+      if (specs.length) adds.push({ cwd: at, specs, tracked: true });
+      return { adds, all };
+    }
   }
   return { adds, all: false };
 }
 
+/* transcript: the thread's transcript, or a function giving it (read only when a markup file is in play). */
 export function stagedSystemProblems(cwd, { command = "", transcript = null } = {}) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
   if (top.status !== 0) return [];
@@ -57,10 +76,15 @@ export function stagedSystemProblems(cwd, { command = "", transcript = null } = 
       files.set(path, { status: code === "??" || code[0] === "A" ? "A" : prev?.status === "A" ? "A" : "M", from: prev?.from || null, worktree: true });
     }
   };
-  for (const a of adds) pending(a.cwd, a.specs, a.tracked);
+  for (const a of adds) pending(a.whole ? root : a.cwd, a.specs, a.tracked);
   if (all) pending(root, ["."], true);
+  // A file moved with plain `mv` shows as a deletion and a new file; the new one keeps the history of a deleted file of its name.
+  const deleted = git(root, ["diff", "--name-only", "--diff-filter=D", "-z", "HEAD"]).stdout?.split("\0").filter(Boolean) || [];
+  let text;
+  const thread = () => (text === undefined ? (text = typeof transcript === "function" ? transcript() : transcript) : text);
   const out = [];
-  for (const [path, { status, from, worktree }] of files) {
+  for (const [path, { status, from: was, worktree }] of files) {
+    const from = was || (status === "A" ? deleted.find((d) => basename(d) === basename(path) && !files.has(d)) || null : null);
     if (!MARKUP.test(path)) continue;
     const file = join(root, path);
     const sys = systemOf(file);
@@ -69,8 +93,8 @@ export function stagedSystemProblems(cwd, { command = "", transcript = null } = 
     if (worktree) { try { after = readFileSync(file, "utf8"); } catch { continue; } }
     else { const shown = git(root, ["show", `:${path}`]); if (shown.status !== 0) continue; after = shown.stdout; }
     // A copy is a new file, judged as one; a rename keeps the history of its old path.
-    const old = /^[AC]/.test(status) ? null : git(root, ["show", `HEAD:${from || path}`]);
-    out.push(...changeProblems(file, old?.status === 0 ? old.stdout : "", after, sys, { transcript }));
+    const old = /^C/.test(status) || (status === "A" && !from) ? null : git(root, ["show", `HEAD:${from || path}`]);
+    out.push(...changeProblems(file, old?.status === 0 ? old.stdout : "", after, sys, { transcript: thread() ?? null }));
   }
   return out.length ? [...out, HOW] : [];
 }

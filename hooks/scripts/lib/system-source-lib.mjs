@@ -23,7 +23,9 @@
    Pure apart from systemOf (reads the disk); shared by system-source-gate (edit time), commit-gate (staged files) and
    system-source-check (a repo). */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { shellCommands } from "./git-command-target.mjs";
+import { resolveVault } from "./resolve-vault.mjs";
 
 export const USE = {
   select: "Select (Combobox when it filters)",
@@ -68,6 +70,9 @@ export function aliasFolder(alias, root) {
   if (/^\$lib(\/|$)/.test(a)) return a.slice(1);
   const m = /^(@[\w.-]+\/[\w.-]+|[\w.-]+)(\/(.*))?$/.exec(a);
   if (m && pkgName(root) === m[1]) return m[3] ?? "";
+  // `@components/ui` or a bare `components/ui`: a folder under the root (or its src/) of that name.
+  const bare = a.replace(/^[@~#]/, "");
+  for (const base of ["", "src"]) if (bare && existsSync(join(root, base, bare))) return bare;
   return null;
 }
 
@@ -101,7 +106,8 @@ export function systemOf(file) {
 export const inUiFolder = (rel, ui) => ui != null && `/${rel.split(sep).join("/")}`.includes(ui ? `/${ui}/` : "/");
 
 /* Whether text holds markup a person sees: a closing or self-closing tag (a TypeScript generic has neither). */
-export const isUi = (file, text) => (/\.html?$/i.test(file) ? /<[a-z]/i : /<\/[A-Za-z][\w.:-]*\s*>|\/>/).test(String(text || ""));
+const uncomment = (t) => String(t || "").replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+export const isUi = (file, text) => (/\.html?$/i.test(file) ? /<[a-z]/i : /<\/[A-Za-z][\w.:-]*\s*>|\/>/).test(uncomment(text));
 
 /* The `system:` / `custom:` record in a file's first 30 lines: { installed, pieces, custom } or null when it has none. */
 export function header(text) {
@@ -171,31 +177,70 @@ export function fromSystem(file, spec, sys) {
   try { return !!header(readFileSync(join(sys.root, hit), "utf8"))?.installed; } catch { return false; }
 }
 
-/* The tool calls the assistant made in a transcript: [{ name, input }] (a prompt or tool result that mentions one is not). */
+/* The tool calls the assistant made in a transcript: [{ name, input, failed }] (a prompt or tool result that mentions one is
+   not a call; `failed` when its result came back as an error). */
 export function toolCalls(transcript) {
-  const out = [];
+  const out = [], failed = new Set();
   for (const line of String(transcript || "").split("\n")) {
-    if (!line.includes('"tool_use"')) continue;
+    if (!line.includes('"tool_use"') && !line.includes('"tool_result"')) continue;
     let entry;
     try { entry = JSON.parse(line); } catch { continue; }
-    const content = entry?.message?.role === "assistant" ? entry.message.content : null;
-    for (const c of Array.isArray(content) ? content : []) if (c?.type === "tool_use") out.push({ name: String(c.name), input: c.input || {} });
+    const content = Array.isArray(entry?.message?.content) ? entry.message.content : [];
+    for (const c of content) {
+      if (c?.type === "tool_result" && c.is_error) failed.add(c.tool_use_id);
+      if (c?.type === "tool_use" && entry.message.role === "assistant") out.push({ id: c.id, name: String(c.name), input: c.input || {} });
+    }
+  }
+  return out.map((c) => ({ ...c, failed: failed.has(c.id) }));
+}
+
+const norm = (x) => String(x).toLowerCase().replace(/\.[a-z]+$/, "").replace(/[^a-z0-9]/g, "");
+/* The registry items a Bash command really installs: a `shadcn add` run through npx, pnpm, bunx, yarn or npm (not echoed,
+   not --dry-run, --diff or --view), each item argument as written. */
+export function shadcnAdds(command) {
+  const out = [];
+  for (const { words: w } of shellCommands(String(command || ""), "/")) {
+    if (!/^(npx|pnpx|pnpm|bunx|bun|yarn|npm|shadcn)$/.test(basename(w[0] || ""))) continue;
+    const i = w.findIndex((x, n) => n <= 3 && /^shadcn(@[\w.-]+)?$/.test(x));
+    if (i < 0 || w[i + 1] !== "add" || w.some((x) => /^--(dry-run|diff|view)$/.test(x))) continue;
+    out.push(...w.slice(i + 2).filter((x) => !x.startsWith("-")));
   }
   return out;
 }
 
-/* Whether the thread installed a registry item: a `shadcn add` naming it, or the react-bits-pro install_command for it. */
-export function installed(transcript, item) {
+/* Whether the thread installed a registry item (a `shadcn add` naming it that did not fail, or the react-bits-pro
+   install_command for it), and the file is that item's: its name, or a folder it sits in, is the item's slug. */
+export function installed(transcript, item, file) {
   const slug = String(item).split("/").pop();
-  const named = (t) => new RegExp(`(^|[\\s/"'])${slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([\\s"'.]|$)`).test(t);
-  return toolCalls(transcript).some(({ name, input }) =>
-    (name === "Bash" && /\bshadcn(@[\w.-]+)?\s+add\b/.test(String(input.command || "")) && named(String(input.command))) ||
-    (/react-bits-pro__install_command$/.test(name) && named(JSON.stringify(input))));
+  if (file && ![basename(file), ...dirname(file).split(/[\/\\]/).slice(-3)].some((x) => norm(x) === norm(slug))) return false;
+  const same = (x) => x === item || (!item.includes("/") || !x.includes("/") ? x.split("/").pop() === slug : false);
+  return toolCalls(transcript).some(({ name, input, failed }) => !failed && (
+    (name === "Bash" && shadcnAdds(input.command).some(same)) ||
+    (/react-bits-pro__install_command$/.test(name) && Object.values(input).some((v) => typeof v === "string" && same(v)))));
+}
+
+/* The record line marking an installed file, taken out, so an edit that only adds it can be told apart. */
+const withoutRecord = (t) => String(t || "").split(/\r?\n/).filter((l, i) => !(i < 30 && /\bsystem:\s*installed\s/.test(l))).join("\n").trim();
+
+const vaultIds = { root: undefined, ids: null };
+/* Whether a custom piece's citation names a real backlog row or ruling, when a vault is on this machine (else its form). */
+function citesReal(c) {
+  const ids = c.match(/\b[A-Z]{2,}-\d+\b/g) || [], links = [...c.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
+  if (!ids.length && !links.length) return false;
+  if (vaultIds.root === undefined) {
+    vaultIds.root = resolveVault()?.root || null;
+    if (vaultIds.root) {
+      vaultIds.ids = new Set();
+      try { for (const proj of readdirSync(join(vaultIds.root, "projects"))) for (const f of readdirSync(join(vaultIds.root, "projects", proj))) if (/backlog.*\.md$/.test(f))
+        for (const m of readFileSync(join(vaultIds.root, "projects", proj, f), "utf8").matchAll(/^\|\s*([A-Z]{2,}-\d+)\s*\|/gm)) vaultIds.ids.add(m[1]); } catch {}
+    }
+  }
+  if (!vaultIds.root) return true;
+  return ids.some((id) => vaultIds.ids.has(id)) || links.some((l) => existsSync(join(vaultIds.root, "fleet", "rulings", `${l}.md`)));
 }
 
 const COMPONENT = /^[A-Z][\w$]*(\.[A-Z][\w$]*)?$/;
 const ITEM = /^(@[\w-]+\/)?[a-z0-9][\w.-]*$/;
-const AGREED = /\b[A-Z]{2,}-\d+\b|\[\[[^\]]+\]\]/;
 /* What is wrong with a file's record, or null. `required`: the file must carry one (it became UI). opts.file: its path, to
    resolve imports. opts.transcript and opts.before: an installed claim the file did not already make needs the install in the
    thread's transcript (null: not judged). A record is true when each named component is imported from the system (the ui
@@ -208,8 +253,14 @@ export function headerProblem(text, sys, required, opts = {}) {
   if (h.installed) {
     const reg = /^(@[\w-]+)\//.exec(h.installed)?.[1];
     if (reg ? !sys.registries.includes(reg) : !ITEM.test(h.installed)) return `says installed ${h.installed}, which is not a registry item of this repo's components.json (${sys.registries.join(", ") || "shadcn's own only"})`;
-    if (opts.transcript != null && header(opts.before)?.installed !== h.installed && !installed(opts.transcript, h.installed))
-      return `says installed ${h.installed}, but the thread has not installed it (\`npx shadcn@latest add ${h.installed}\`, or the react-bits-pro install_command): only a file the registry wrote is the system's own`;
+    const slug = h.installed.split("/").pop();
+    if (![basename(file), ...dirname(file).split(/[\/\\]/).slice(-3)].some((x) => norm(x) === norm(slug)))
+      return `says installed ${h.installed}, but neither its name nor its folder is that item's (${slug})`;
+    if (header(opts.before)?.installed === h.installed) return null;
+    // A file installed before this thread (Tally's App Shell 1) gets its record by an edit that adds only that line.
+    if (String(opts.before || "").trim() && withoutRecord(opts.before) === withoutRecord(text)) return null;
+    if (opts.transcript != null && !installed(opts.transcript, h.installed, file))
+      return `says installed ${h.installed}, but the thread has not installed it (\`npx shadcn@latest add ${h.installed}\`, or the react-bits-pro install_command; a file installed earlier gets the record by an edit that adds only that line): only a file the registry wrote is the system's own`;
     return null;
   }
   const { names, paths } = importsOf(text);
@@ -227,8 +278,8 @@ export function headerProblem(text, sys, required, opts = {}) {
     } else bad.push(`"${p}" (name a component, like Card, or a registry item, like @reactbits-pro/app-shell-9)`);
   }
   if (bad.length) return `names ${bad.join(", ")} on its \`system:\` line`;
-  const weak = h.custom.filter((c) => c.split(/\s+/).filter(Boolean).length < 3 || !AGREED.test(c));
-  if (weak.length) return `has a \`custom:\` entry that does not say what it is and why and cite where the operator agreed it (a backlog row like TY-67, or a [[ruling]]): "${weak[0]}"`;
+  const weak = h.custom.filter((c) => c.split(/\s+/).filter(Boolean).length < 3 || !citesReal(c));
+  if (weak.length) return `has a \`custom:\` entry that does not say what it is and why and cite where the operator agreed it (a backlog row like TY-67, or a [[ruling]], that exists in the vault): "${weak[0]}"`;
   if (!h.pieces.length && !h.custom.length) return "has an empty record: name the system pieces it composes, or the custom piece and why";
   return null;
 }
@@ -313,7 +364,15 @@ export const becomesUi = (file, before, after) => !isUi(file, before) && !header
 export function changeProblems(file, before, after, sys = systemOf(file), opts = {}) {
   if (!sys || !MARKUP.test(file)) return [];
   const rel = relative(sys.root, file);
-  if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return [];
+  if (rel.startsWith("..") || SKIP.test(rel)) return [];
+  if (inUiFolder(rel, sys.ui)) {
+    // shadcn's primitives are trusted because the CLI wrote them; a new file there the thread did not install is not one.
+    if (String(before || "").trim() || opts.transcript == null) return [];
+    // An add also writes the primitives the item depends on (sidebar brings button, sheet, tooltip), which the command does
+    // not name, so any add that ran is enough here.
+    if (toolCalls(opts.transcript).some(({ name, input, failed }) => !failed && name === "Bash" && shadcnAdds(input.command).length)) return [];
+    return [`${rel} is new in the ui folder (${sys.ui}), which holds what \`shadcn add\` installs, and the thread did not install it: add the primitive with \`npx shadcn@latest add <name>\`, or build your piece outside the ui folder with its \`system:\` record`];
+  }
   const out = [];
   if (becomesUi(file, before, after) || header(before) || header(after)) {
     const p = headerProblem(after, sys, true, { file, before, transcript: opts.transcript ?? null });

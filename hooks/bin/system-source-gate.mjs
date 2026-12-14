@@ -52,10 +52,10 @@ export function decide(input, opts = {}) {
   const sys = "sys" in opts ? opts.sys : systemOf(ba.path);
   if (!sys) return { deny: null, state };
   const rel = relative(sys.root, ba.path);
-  if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return { deny: null, state };
+  if (rel.startsWith("..") || SKIP.test(rel)) return { deny: null, state };
 
   const problems = changeProblems(ba.path, ba.before, ba.after, sys, { transcript: opts.transcript ?? null });
-  const isNew = becomesUi(ba.path, ba.before, ba.after) && !header(ba.after)?.installed;
+  const isNew = becomesUi(ba.path, ba.before, ba.after) && !header(ba.after)?.installed && !inUiFolder(rel, sys.ui);
   const session = String(input.session_id || "") && `${input.session_id}${input.agent_id ? `:${input.agent_id}` : ""}`;
   let next = state;
   if (isNew && session && opts.transcript != null) {
