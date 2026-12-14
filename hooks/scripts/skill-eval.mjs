@@ -15,7 +15,7 @@
    bypassable by a case file.
 
    Usage (CLI):
-     node skill-eval.mjs <cases.json> [--tag route|trigger|fence]
+     node skill-eval.mjs <cases.json> [--tag route|trigger|fence|behavior]
        [--baseline-plugin-dir <path>] [--candidate-plugin-dir <path>] [--live]
    The candidate arm runs this checkout's plugin unless --candidate-plugin-dir
    names another; every probe must prove it loaded its arm's root (DISC-503).
@@ -108,7 +108,8 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
       const agent = {
         label: `${c.id}--${armName}--s${i}`,
         prompt: c.prompt,
-        model: "haiku",
+        // A case runs the model that does its work in real threads (model-routing Thread models); haiku when it names none.
+        model: c.model ?? "haiku",
         effort: "low",
         cwd: c.edits ? editCopy(runNonce, armName, ci, i) : expandHome(c.cwd) ?? process.cwd(),
         skills: [],
@@ -124,8 +125,11 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
         // so they finish inside the turn cap instead of exploring (run 2: 24 of 60 capped).
         // An `edits` case (DISC-470) proves a hook, which only acts when a write is attempted: the probe may edit, in its
         // own fresh copy of the case's fixture outside /tmp (the copy is made by runArms and removed after scoring).
+        // behavior probes reply without reading the tree, but keep web search and fetch, as a replying thread does:
+        // without them a probe answers "I can't look it up" (DISC-509, p4).
         disallowedTools: c.type === "route"
           ? "Edit Write NotebookEdit Bash Read Glob Grep WebFetch WebSearch Agent"
+          : c.type === "behavior" ? "Edit Write NotebookEdit Bash Read Glob Grep Agent"
           : c.edits ? "Agent" : "Edit Write NotebookEdit Bash Agent",
       };
       if (c.edits) agent.copyFrom = expandHome(c.cwd);
@@ -222,8 +226,9 @@ export function parseRouteResult(resultText) {
 export const VERDICT = { GREEN: "GREEN", RED: "RED", FLAKY: "FLAKY" };
 
 // sampleOutcome(caseDef, observed) -> boolean. observed: { firedSkills: Set,
-// job?: string }. A sample passes iff every expectSkills member fired,
-// no forbidSkills member fired, and (route cases only) job matches.
+// job?: string, result?: string }. A sample passes iff every expectSkills member fired,
+// no forbidSkills member fired, the final reply matches every expectText pattern and no
+// forbidText pattern (case-insensitive regexes, any case type; DISC-509), and (route cases only) job matches.
 export function sampleOutcome(caseDef, observed) {
   // A probe that hit its turn cap, errored or reported nothing observed nothing: never a pass.
   // An `edits` probe that loaded its skill and then ran out of turns still shows the load in its transcript.
@@ -231,7 +236,10 @@ export function sampleOutcome(caseDef, observed) {
   const expect = caseDef.expectSkills ?? [];
   const forbid = caseDef.forbidSkills ?? [];
   const fired = observed.firedSkills ?? new Set();
-  const skillsOk = expect.every((s) => fired.has(normalizeSkillName(s))) &&
+  const reply = observed.result ?? "";
+  const textOk = (caseDef.expectText ?? []).every((p) => new RegExp(p, "i").test(reply)) &&
+    (caseDef.forbidText ?? []).every((p) => !new RegExp(p, "i").test(reply));
+  const skillsOk = textOk && expect.every((s) => fired.has(normalizeSkillName(s))) &&
     forbid.every((s) => !fired.has(normalizeSkillName(s)));
   if (caseDef.type !== "route") return skillsOk;
   const jobOk = !caseDef.expectJob || observed.job === caseDef.expectJob;
@@ -261,17 +269,29 @@ export function scoreCase(caseDef, observedSamples) {
 
 export const DISCRIMINATION = { DISCRIMINATES: "DISCRIMINATES", NON_DISCRIMINATING: "NON-DISCRIMINATING", BASELINE_UNAVAILABLE: "BASELINE UNAVAILABLE" };
 
+// Sampling noise decides below this: DISC-506 found 1/5 vs 0/5 and 4/5 vs 5/5 both scored DISCRIMINATES, and the
+// verdicts they approved did not hold on a re-run. 0.1 asks 3/5 vs 0/5, 5/9 vs 1/9 or 3/3 vs 0/3 at least.
+export const ALPHA = 0.1;
+const choose = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i; return r; };
+
+// betterOdds(a, n1, b, n2) -> one-sided Fisher exact p: how often a candidate with no effect would pass a or more of
+// its n1 samples, given a + b passes across both arms' n1 + n2.
+export function betterOdds(a, n1, b, n2) {
+  const k = a + b, n = n1 + n2;
+  let p = 0;
+  for (let x = a; x <= Math.min(n1, k); x++) p += (choose(k, x) * choose(n - k, n1 - x)) / choose(n, n1);
+  return Math.min(1, p);
+}
+
 // discriminate(candidateScore, baselineScore | null) -> one of DISCRIMINATION.
 // No baseline arm at all (mechanism unavailable, or arm not run) ->
 // BASELINE UNAVAILABLE, never GREEN (operator ruling, this task's brief).
-// Baseline and candidate produce the identical verdict -> NON-DISCRIMINATING
-// (shape AC 3) even when the candidate itself is GREEN.
+// DISCRIMINATES only when the candidate passes more samples than the baseline by more than noise explains
+// (betterOdds <= ALPHA); a tie, a worse candidate or a noise-sized lead is NON-DISCRIMINATING, even when GREEN.
 export function discriminate(candidateScore, baselineScore) {
   if (!baselineScore) return DISCRIMINATION.BASELINE_UNAVAILABLE;
-  if (candidateScore.verdict === baselineScore.verdict && candidateScore.passed === baselineScore.passed) {
-    return DISCRIMINATION.NON_DISCRIMINATING;
-  }
-  return DISCRIMINATION.DISCRIMINATES;
+  const p = betterOdds(candidateScore.passed, candidateScore.of, baselineScore.passed, baselineScore.of);
+  return candidateScore.passed > baselineScore.passed && p <= ALPHA ? DISCRIMINATION.DISCRIMINATES : DISCRIMINATION.NON_DISCRIMINATING;
 }
 
 // ---- plugin-root proof (DISC-503) ------------------------------------------------
@@ -412,7 +432,7 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
         // transcript's Skill tool_use blocks — route agents never load a
         // job, so scoring them off tool_use alone always reads RED
         // regardless of the routing decision's quality.
-        Object.assign(observed, metaByLabel.get(agent.label));
+        Object.assign(observed, metaByLabel.get(agent.label), { result: resultsByLabel.get(agent.label) ?? "" });
         if (agent.jsonSchema) {
           const routeResult = parseRouteResult(resultsByLabel.get(agent.label));
           if (routeResult) observed.job = routeResult.job;
@@ -444,7 +464,12 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
   return cases.map((c) => {
     const candidateScore = scoreCase(c, candidateByCase.get(c.id) ?? []);
     const baselineScore = baselineByCase ? scoreCase(c, baselineByCase.get(c.id) ?? []) : null;
-    return { id: c.id, candidate: candidateScore, baseline: baselineScore, discrimination: discriminate(candidateScore, baselineScore) };
+    const odds = baselineScore ? { betterOdds: Math.round(betterOdds(candidateScore.passed, candidateScore.of, baselineScore.passed, baselineScore.of) * 1000) / 1000 } : {};
+    // A text-scored case prints each arm's replies, so its scoring can be re-read by arm (DISC-509 review).
+    const texts = c.expectText || c.forbidText
+      ? { replies: { candidate: (candidateByCase.get(c.id) ?? []).map((o) => o.result ?? ""), ...(baselineByCase ? { baseline: (baselineByCase.get(c.id) ?? []).map((o) => o.result ?? "") } : {}) } }
+      : {};
+    return { id: c.id, candidate: candidateScore, baseline: baselineScore, discrimination: discriminate(candidateScore, baselineScore), ...odds, ...texts };
   });
 }
 
