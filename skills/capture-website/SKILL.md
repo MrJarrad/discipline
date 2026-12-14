@@ -32,19 +32,24 @@ product the capture serves here; Stage 4 ends with its Calls.
 node scripts/capture.mjs <url> <out-dir>          # screenshots, tokens, geometry, scroll video
 node scripts/capture-code.mjs <url> <out-dir>     # page.html, styles/, scripts.json, design-system.json
 node scripts/capture-motion.mjs <url> <out-dir>   # motion-samples.json + motion-environment.json
+node scripts/capture-states.mjs <url> <out-dir>   # states.json: each control's rest, hover, focus, open, selected, loading
 ```
 
+`capture-states.mjs` runs whenever the page has a control: it opens every kind (select, menu, dialog,
+tabs, toggle, input), hovers and picks chart nodes, bars and rows, and banks each state's screenshot,
+paint changes and insets.
+
 Requires `playwright` (`npm i -D playwright` anywhere; scripts resolve it from cwd).
-`capture-motion.mjs` is mandatory, not optional, whenever the reference has any hover
-state, entrance choreography, or scroll-linked effect — this is capture-website's one
-axis capture-figma structurally cannot see (Figma has no runtime): it drives real
+`capture-motion.mjs` is mandatory whenever the reference has any hover
+state, entrance choreography, or scroll-linked effect — the one
+axis capture-figma cannot see (Figma has no runtime): it drives real
 load/hover/press/scroll interactions and samples `document.getAnimations()` (CSS/WAAPI) and
 **GSAP tweens when `gsap` is on the page** via rAF polling. Also writes
 `motion-environment.json` — canvas/WebGL detection and whether **tape is required** before
 motion law can be marked complete. CSS-only sampling misreads canvas/GSAP sites (hard cut,
 wrong overlap); Stage 2 must not finish motion law from clocks alone when
-`tapeRequired: true`. Skip capture-motion only for zero observed motion (rare — record
-that absence explicitly).
+`tapeRequired: true`. Skip capture-motion only for zero observed motion (rare; record
+the absence).
 What Stage 1 banks and each artifact's rules: [references/STAGE1-ARTIFACTS.md](references/STAGE1-ARTIFACTS.md).
 
 **Stage 2 — interpretation (you, with the evidence open):**
@@ -137,7 +142,7 @@ folder. Brief downstream agents with the **folder path** — never a URL.
 
 The analysis describes their system; the reference note decides ours. It ends with `## Calls`
 for the product the capture serves (its `projects:`), look references included: one row per
-page, pattern and component read, judged against that product today.
+page, pattern, component and kind of control in `states.json` (its states), judged against that product today.
 
 | Theirs | Ours today | Call | Row | Why |
 | --- | --- | --- | --- | --- |
@@ -150,12 +155,7 @@ only in the analysis; a list the brief names does not narrow them. The vault's
 
 ## Re-capture — diff by layer
 
-When re-capturing a previously captured reference, diff against the banked folder rather than starting fresh. Classify each delta by the same layer logic: token value moved / role re-mapped / component re-bound / anatomy changed / one-off. A redesign and a token tweak look identical in a screenshot but demand different analysis depth. Supersede the prior `<slug>-analysis.md`, don't overwrite it silently.
-
-Scripted artifacts (`tokens.json`, `geometry.json`) must serialize in a stable order —
-sort by selector/DOM-path, not walk order — so `git diff` on a recapture shows only real
-deltas from reorder churn. If capture.mjs doesn't already guarantee this, treat
-non-deterministic ordering as a script defect to fix before trusting a diff.
+A re-capture diffs against the banked folder by layer, never starts fresh: [references/RECAPTURE.md](references/RECAPTURE.md).
 
 ## House rules that survive every capture
 

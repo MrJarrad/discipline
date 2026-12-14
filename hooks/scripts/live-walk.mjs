@@ -19,6 +19,9 @@
 //   moved     shown on both, in a different place (a landing off-centre); elements that shift together are one finding
 //   resized   shown on both, a different size; what sits inside it is still checked for moves
 //   (stacking: a pinned or landmark element another layer paints over counts as not shown)
+//   inset     text, an icon or a small box sits closer to the painted edge of the box it is in than the page's
+//             spacing step allows (a chevron against a select's border, buttons touching a canvas's edge), at load
+//             and inside each open overlay (lib/inset-lib.mjs, DISC-517)
 //   drawn     a canvas paints differently from the base (WebGL scenes the DOM cannot see), live cells masked
 // Then it opens every kind of overlay on the preview (an opener: aria-haspopup, or aria-expanded=false with
 // aria-controls), with a real click or tap, films the opening and the closing frame by frame, and reports:
@@ -52,6 +55,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePng } from "./lib/png-lib.mjs";
 import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
+import { readInsetsInPage, insetFindings, measureNativeArrows } from "./lib/inset-lib.mjs";
 
 export const EXIT = { OK: 0, FINDINGS: 1, UNREADABLE: 3 };
 export const VIEWPORTS = [
@@ -229,7 +233,12 @@ export function installInPage() {
   const label = (el) => (el.getAttribute("aria-label") || el.innerText || el.getAttribute("title") || [el.tagName.toLowerCase(), ...el.classList].slice(0, 2).join(".")).replace(/\s+/g, " ").trim().slice(0, 32);
   const overlay = {
     markBefore: () => { before = new WeakSet(candidates().filter(visible)); },
-    markOpened: () => { const els = newlyShown(); opened = new WeakSet(els); return els.length; },
+    markOpened: () => {
+      const els = newlyShown(); opened = new WeakSet(els);
+      document.querySelectorAll("[data-live-walk-open]").forEach((e) => e.removeAttribute("data-live-walk-open"));
+      for (const el of els) if (!el.parentElement || !opened.has(el.parentElement)) el.setAttribute("data-live-walk-open", "");
+      return els.length;
+    },
     stillOpen: () => candidates().filter((el) => opened.has(el) && visible(el)).length,
     controls: () => newlyShown().filter(isControl),
     /** Its close: a control named close that a press at its centre would reach (an off-screen keyboard close
@@ -540,12 +549,17 @@ export function lingerFindings(before, after, live, ctx, grid = FILM, [done, sin
     base, not with this change: it is listed as on the base too and does not hold the link. A cursor finding is never excused this way: a press without a pointer is a defect wherever
     it is (Jarrad, 11 Dec: "close should always be with a pointer cursor"). */
 export const FILM_KINDS = new Set(["flash", "snap", "lingers", "stuck", "dead"]);
+/** Kinds the base can excuse: the films, and an inset the base has too (the walk holds what this change does; the
+    inset gate for the whole page is inset-check.mjs, run by design-craft before a build is called done). */
+export const BASE_KINDS = new Set([...FILM_KINDS, "inset"]);
 export function markOnBase(preview, base, slack = FILM.baseSlack) {
   const id = (f) => [f.kind, f.viewport, f.state, f.key].join("|");
-  const seen = new Map(base.filter((f) => FILM_KINDS.has(f.kind)).map((f) => [id(f), f]));
+  const seen = new Map(base.filter((f) => BASE_KINDS.has(f.kind)).map((f) => [id(f), f]));
   return preview.map((f) => {
-    const b = FILM_KINDS.has(f.kind) && seen.get(id(f));
+    const b = BASE_KINDS.has(f.kind) && seen.get(id(f));
     if (!b) return f;
+    // An inset the change made tighter (3px to 0px) is this change's, whatever the base had.
+    if (f.kind === "inset" && f.measured && b.measured && f.measured.gap < b.measured.gap - 0.5) return { ...f, detail: `${f.detail}; the base has it too, at ${b.measured.gap}px: this one is tighter` };
     // Only as bad as the base's, give or take frame timing: a flash over far more of the page is this change's.
     if (f.cells != null && b.cells != null && f.cells > Math.ceil(b.cells * slack)) return { ...f, detail: `${f.detail}; the base shows it too, but over ${b.cells} cells: this one is worse` };
     return { ...f, onBase: true };
@@ -754,6 +768,8 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
     if (page.url().split("#")[0] !== home.split("#")[0]) { await page.goto(home, { waitUntil: "load" }); return; } // a link, not an overlay
     if (!shown) { out.push({ ...ctx("opening"), kind: "dead", detail: `${touch ? "tapped" : "clicked"} twice, and nothing opened within ${(FILM_MAX_MS + OPEN_WAIT_MS) / 1000} s of either` }); return; }
     await page.evaluate(settleInPage);
+    // What only the open state shows: options against the listbox's edge.
+    for (const f of insetFindings(await measureNativeArrows(page, await page.evaluate(readInsetsInPage, { within: "[data-live-walk-open]" })))) out.push({ ...ctxBase, stop: `opened ${name}`, ...f, key: `${f.key} in ${name}` });
     if (!touch) {
       const list = await page.evaluateHandle(() => window.__liveWalk.overlay.controls());
       const handles = [...(await list.getProperties()).values()].map((p) => p.asElement()).filter(Boolean);
@@ -838,6 +854,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
     await page.evaluate(settleInPage);
     log(`${name}: snapshot`);
     const snap = await page.evaluate(() => window.__liveWalk.snapshot());
+    if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
     log(`${name}: frames`);
     const f0 = decodePng(await page.screenshot());
     await page.waitForTimeout(400);
@@ -897,7 +914,8 @@ export async function walk({ url, base, states = [], only, require: req = create
       for (const state of stateCombos(states)) {
         const ctx = { viewport: vp.name, state: stateLabel(state) };
         const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { films: true, ctx }), await walkSide(browser, sideUrl(url, url, state), vp, { films: true, ctx })];
-        findings.push(...markOnBase(p.filmed, b.filmed));
+        const insets = (side) => insetFindings(side.stops[0].inset, { viewport: vp.name, state: stateLabel(state), stop: "load" });
+        findings.push(...markOnBase([...p.filmed, ...insets(p)], [...b.filmed, ...insets(b)]));
         for (const e of p.errors.filter((e) => !b.errors.includes(e))) findings.push({ kind: "error", viewport: vp.name, state: stateLabel(state), stop: "any", key: e, detail: "uncaught page error" });
         p.stops.forEach((ps, i) => {
           const ctx = { viewport: vp.name, state: stateLabel(state), stop: ps.name, touch: !!vp.hasTouch };
