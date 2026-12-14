@@ -80,26 +80,9 @@ list loses the system's intent; the styles are how its tokens are *meant* to com
 Class names in page.html and custom-property names in design-system.json usually reveal
 the site's own role names — prefer their vocabulary to invented labels.
 
-**Serialize the style layer as `style-roles.json`, not just prose — this is mandatory,
-not optional.** Run:
-
-```
-node scripts/build-reference-tokens.mjs <capture-dir> <capture-dir>/style-roles.json <name> <source-url> [MARKETING|APP|DOCS]
-```
-
-This reads the Stage 1 artifacts already banked in `<capture-dir>` (`tokens.json`,
-`geometry.json`, `scripts.json`, `styles/*.css`, `motion-samples.json`) and assembles them
-into `schemas/reference-tokens.schema.json` (v1) — typed rows for `typeRoles`,
-`spacingScale`, `palette`, `radii`, `motionVocabulary` (declared CSS transitions/animations
-merged with `motion-samples.json`'s measured ones — `observed: true` when live sampling
-actually caught it firing, `declared: true` when the cascade merely states it, both when
-proven), and `stack` (framework/meta-framework/animation-library/scroll-tech detection from
-`scripts.json`'s bundle URLs — Next/Nuxt/Astro, React/Vue, GSAP/Framer Motion/Lenis/
-ScrollMagick, or a plain CMS stack — another axis capture-figma has no equivalent of, since
-it never sees a runtime or a script tag). `<slug>-analysis.md`'s prose still carries the narrative
-(why it matters, the honest gaps, the soft layers) — `style-roles.json` is what lets a
-script gap-compare this reference against another token set without an LLM re-reading that
-prose. A capture without a `style-roles.json` sidecar is not Stage-2-complete.
+**Serialize the style layer as `style-roles.json`** (mandatory: a capture without it is not
+Stage-2-complete): `node scripts/build-reference-tokens.mjs <capture-dir> <capture-dir>/style-roles.json <name> <source-url> [MARKETING|APP|DOCS]`.
+What it reads and writes: [references/STYLE-ROLES.md](references/STYLE-ROLES.md).
 
 **Bank `motion-law.md` — mandatory for Stage 2 when motion exists or is inferred.** Use
 [references/motion-law-template.md](references/motion-law-template.md) — same shape as
@@ -152,20 +135,18 @@ promote an inferred value into a system decision silently.
 `motion-law.md` + `<name>-analysis.md`; a sibling `<name>.md` vault reference note whose "Why it's here" cites the
 folder. Brief downstream agents with the **folder path** — never a URL.
 
-The analysis describes their system; the reference note decides ours. It ends with `## Calls`, a
-table for the product the capture serves (its `projects:`): one row per page, navigation pattern
-and panel control the capture read (from the 11 layers: patterns, blocks, layout), each judged
-against that product as it is today, so a pattern already built is judged too.
+The analysis describes their system; the reference note decides ours. It ends with `## Calls`
+for the product the capture serves (its `projects:`): one row per page, navigation pattern and
+panel control read, judged against that product as it is today.
 
 | Theirs | Ours today | Call | Row | Why |
 | --- | --- | --- | --- | --- |
-| Grouped left sidebar | Four tabs under a header | adopt | TY-44 | one place per report as reports grow |
+| Grouped left sidebar | Four tabs under a header | adopt | TY-44 | one place per report |
 
-`adopt` takes it as it is, `improve` takes it and does better (Why says how), `skip` leaves it (Why
-says why). Each adopt or improve cites the backlog row it was filed as in that product (`vault-write`),
-so nothing the capture found stays only in the analysis. A brief that names a list for the capture
-to fill does not narrow the Calls. `scripts/reference-calls-check.mjs` in the vault fails a commit
-whose new capture note lacks them or cites a row no backlog holds.
+`adopt` takes it as is, `improve` does better (Why says how), `skip` leaves it (Why says why).
+Each adopt or improve cites the row it was filed as in that product's backlog, so no finding stays
+only in the analysis; a brief naming a list to fill does not narrow them. The vault's
+`scripts/reference-calls-check.mjs` refuses a capture note without them.
 
 ## Re-capture — diff by layer
 
