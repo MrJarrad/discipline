@@ -72,7 +72,7 @@ for (const { skill, ceiling, before } of CEILINGS) {
 // Ratchet ceilings: every body held at its measured size, none over 1,500 words (DISC-351 s8 moved the
 // branch-only sections into each skill's references/). A new rule fits by retiring one.
 const RATCHETS = [
-  { skill: "capture-website", ceiling: 1455 },
+  { skill: "capture-website", ceiling: 1404 }, // re-capture moved to references/RECAPTURE.md for capture-states (DISC-516)
   { skill: "media-loading", ceiling: 1392 },
   { skill: "model-routing", ceiling: 1448 },
   { skill: "present-for-review", ceiling: 1189 }, // +3: the pointer to § Communication forms
