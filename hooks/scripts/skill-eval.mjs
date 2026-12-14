@@ -465,7 +465,11 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
     const candidateScore = scoreCase(c, candidateByCase.get(c.id) ?? []);
     const baselineScore = baselineByCase ? scoreCase(c, baselineByCase.get(c.id) ?? []) : null;
     const odds = baselineScore ? { betterOdds: Math.round(betterOdds(candidateScore.passed, candidateScore.of, baselineScore.passed, baselineScore.of) * 1000) / 1000 } : {};
-    return { id: c.id, candidate: candidateScore, baseline: baselineScore, discrimination: discriminate(candidateScore, baselineScore), ...odds };
+    // A text-scored case prints each arm's replies, so its scoring can be re-read by arm (DISC-509 review).
+    const texts = c.expectText || c.forbidText
+      ? { replies: { candidate: (candidateByCase.get(c.id) ?? []).map((o) => o.result ?? ""), ...(baselineByCase ? { baseline: (baselineByCase.get(c.id) ?? []).map((o) => o.result ?? "") } : {}) } }
+      : {};
+    return { id: c.id, candidate: candidateScore, baseline: baselineScore, discrimination: discriminate(candidateScore, baselineScore), ...odds, ...texts };
   });
 }
 

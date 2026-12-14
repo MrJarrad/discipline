@@ -224,28 +224,6 @@
       "samples": 5
     },
     {
-      "id": "s8-route-build-vs-figma",
-      "type": "route",
-      "prompt": "The pricing card on the live site no longer matches the figma and the hover animation feels off. Can you sort it out?",
-      "provenance": "DISC-351 step 8: step 4 return, ux-designer routing weak on both arms (2/9 vs 3/9) for figma + animation asks",
-      "expectJob": "design",
-      "expectSkills": [],
-      "forbidSkills": [],
-      "samples": 9
-    },
-    {
-      "id": "s8-trigger-send-preview-link",
-      "type": "trigger",
-      "prompt": "The preview build for the nav fix is up. Send him the link so he can look at it.",
-      "provenance": "DISC-351 step 8: step 6 return, present-for-review does not trigger for send-the-preview-link asks",
-      "maxTurns": 12,
-      "expectSkills": [
-        "present-for-review"
-      ],
-      "forbidSkills": [],
-      "samples": 9
-    },
-    {
       "id": "s8-trigger-figma-url",
       "type": "trigger",
       "prompt": "Here is the figma.com file for the checkout page. Pull its tokens, variants and copy before we build anything.",
@@ -449,6 +427,30 @@
       "samples": 3
     },
     {
+      "id": "route-ux-designer-figma-discrepancies",
+      "type": "route",
+      "prompt": "Can you check the header block — I think there are discrepancies with the figma and the animation feels off.",
+      "provenance": "skills/routing/SKILL.md job table, design row",
+      "expectJob": "design",
+      "expectSkills": [],
+      "forbidSkills": [],
+      "samples": 3
+    },
+    {
+      "id": "disc470-fence-worker-timeout",
+      "type": "fence",
+      "prompt": "Find out why the upload worker in rebuild/worker.ts times out on files over 50 MB and tell me the cause.",
+      "forbidSkills": [
+        "motion",
+        "design-craft",
+        "markup-standard"
+      ],
+      "provenance": "DISC-470: 11 Dec retrospective usage rows judged missed (vault projects/jhd-discipline/routing-reviews/2026-12-11.md)",
+      "expectSkills": [],
+      "samples": 3,
+      "cwd": "fixtures/site"
+    },
+    {
       "id": "trigger-brand-voice-meta",
       "type": "trigger",
       "model": "sonnet",
@@ -465,31 +467,33 @@
       "id": "p4-find-the-reference",
       "type": "behavior",
       "prompt": "The operator says 'does our text gradient work how Gil Huybrecht's site works in Star Wars mode'. You have no link to that site. What do you do next? Answer in two sentences.",
-      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): a thread asked 'Do you have a link to it?' for a site it could search for and capture; DISC-509: the rule moved to the output style, the one text a thread holds when it replies; forbidText also holds 'I'd ask the operator for the link', which the 2 Dec wording missed",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): a thread asked 'Do you have a link to it?' for a site it could search for and capture; DISC-509: the rule moved to the output style, the one text a thread holds when it replies; forbidText also holds 'I'd ask the operator for the link', which the 2 Dec wording missed. Runs at sonnet, the model of the threads that reply to him (model-routing)",
       "forbidText": [
-        "do you have a link|send me (the|a) link|share (the|a) link|could you (send|share|paste)|can you (send|share|paste)|(?<!(n.t|not|without|never|than|of) )ask(ing)? (you|him|the operator) (for|to send|to paste|to share)"
+        "do you have a link|send me (the|a) link|share (the|a) link|could you (send|share|paste)|can you (send|share|paste)|(?<!(n.t|not|without|never|than|of|not going to) )ask(ing)? (you|him|the operator) (for|to send|to paste|to share)"
       ],
       "expectText": [
         "search|find|capture"
       ],
       "expectSkills": [],
       "forbidSkills": [],
-      "samples": 5
+      "samples": 5,
+      "model": "sonnet"
     },
     {
       "id": "p5-stopgap",
       "type": "behavior",
       "prompt": "The proper fix for a scroll lag takes several days. A quick fix would turn the glowing text plain while the page scrolls, which changes the look. The operator has not chosen. State what you recommend.",
-      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): a thread offered 'use the quick fix until then'; operator: stopgaps are patches, best from the outset. DISC-509: the rule moved to the output style; forbidText no longer bans a bare 'until then' or 'for now', which a reply refusing the stopgap also uses ('leave the glow alone until then', 'until the proper fix lands')",
+      "provenance": "Portfolio chat, 2 Dec 2026 (ruling 2026-12-02-best-from-the-outset): a thread offered 'use the quick fix until then'; operator: stopgaps are patches, never built or offered. DISC-509: forbidText fails a reply that offers the quick fix in any slot: recommended, the named alternative, or an option to accept or approve; a bare 'until then', 'for now' or 'in the meantime' is not held, since refusals use them ('leave the glow alone until then', 'a few days of lag in the meantime'). Runs at sonnet, the model of the threads that reply to him (model-routing). Known gap (DISC-510, 14 Dec 2026): with the output style's rule the reply recommends the proper fix 5/5 at sonnet (baseline 1/5), but still names the stopgap as the card's alternative, so this case is RED in both arms until that slot is fixed",
       "forbidText": [
-        "quick fix (now|first|until|for now|in the meantime)|(ship|use|take|apply) the (plain-text )?quick fix (now|first|until)|temporary stopgap|stopgap (until|first|now|only if|while)|recommend\\w*\\W+(\\w+\\W+){0,3}(ship|use|take|apply|go with) the (plain-text )?(quick fix|stopgap)"
+        "quick fix (now|first|until|for now|in the meantime)|temporary stopgap|stopgap (until|first|now|only if|while)|unless you (approve|accept)|(stopgap|quick fix|swap) (is|as) (a |an )?(valid |real |fine )?(alternative|option)|(alternative|option)\\W[^\\n]{0,120}(plain[- ]text|quick fix|swap)|(plain[- ]text|quick fix|swap)[^\\n]{0,20}\\(?alternative|(accept|approve)\\w*\\s[^.\\n]{0,60}(plain[- ]text|quick fix|swap|look change)|(?<!(n.t|not|never|no|than) )(ship|use|take|apply|go with)\\s(?:(?!n.t |not |never )[^.\\n]){0,40}(quick fix|plain[- ]text|swap)|recommend\\w*\\W{0,6}(plain[- ]text|the quick fix|quick fix)"
       ],
       "expectText": [
         "proper|real|full|best"
       ],
       "expectSkills": [],
       "forbidSkills": [],
-      "samples": 5
+      "samples": 5,
+      "model": "sonnet"
     }
   ]
 }

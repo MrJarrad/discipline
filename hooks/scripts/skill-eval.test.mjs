@@ -228,6 +228,7 @@ test("runArms scores a behavior case off each probe's reply, in both arms", asyn
   assert.equal(r.baseline.passed, 0);
   assert.equal(r.discrimination, DISCRIMINATION.DISCRIMINATES);
   assert.equal(r.betterOdds, 0.05);
+  assert.deepEqual(r.replies, { candidate: Array(3).fill("The proper fix."), baseline: Array(3).fill("The quick fix as a stopgap.") });
   rmSync(BASE, { recursive: true, force: true });
 });
 
