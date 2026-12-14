@@ -136,8 +136,8 @@ promote an inferred value into a system decision silently.
 folder. Brief downstream agents with the **folder path** — never a URL.
 
 The analysis describes their system; the reference note decides ours. It ends with `## Calls`
-for the product the capture serves (its `projects:`): one row per page, navigation pattern and
-panel control read, judged against that product today.
+for the product the capture serves (its `projects:`), look references included: one row per
+page, pattern and component read, judged against that product today.
 
 | Theirs | Ours today | Call | Row | Why |
 | --- | --- | --- | --- | --- |
