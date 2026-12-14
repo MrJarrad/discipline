@@ -21,7 +21,7 @@ const PAGE_ID = PAGE.split("/").pop();
 const PAGE_UUID = "5b64bc1e-60f0-42c9-b499-a4750fb0c777";
 const TAG = "routing-log-gate:";
 /* follows is written from the hold but never compared: a trace the deadline cut short may come out longer on the next run. */
-const FACTS = ["project", "projectId", "model", "outcome", "movedTo", "prs", "refs", "cleared", "caught"];
+const FACTS = ["project", "projectId", "model", "outcome", "movedTo", "prs", "refs", "cleared", "caught", "gates"];
 const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 
 const parts = (e) => (Array.isArray(e?.message?.content) ? e.message.content : []);
@@ -65,7 +65,7 @@ export function expected(facts, reviews, date, session) {
   const { outcome, movedTo } = outcomeOf(facts, reviews);
   return { date, project: facts.project, projectId: facts.projectId || "", thread: facts.thread, model: facts.model, models: facts.models, outcome, movedTo,
     costUsd: facts.costUsd, reviewNos: reviews.nos, caught: reviews.caught || 0, reviewsUnread: reviews.unread, prs: reviews.own || [], refs: reviews.refs || [],
-    follows: reviews.follows || [], cleared: reviews.cleared || [], asks: facts.asks, session, source: "facts", ...(reviews.ui ? { ui: true } : {}) };
+    follows: reviews.follows || [], cleared: reviews.cleared || [], asks: facts.asks, gates: facts.gates || 0, session, source: "facts", ...(reviews.ui ? { ui: true } : {}) };
 }
 
 /* What is wrong with a written row, or "" when its facts match. Cost may have grown a little since the hold. */
