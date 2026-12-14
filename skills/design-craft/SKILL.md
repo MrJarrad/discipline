@@ -61,6 +61,7 @@ ever** (tokens/components only).
 
 ## Verify before done (visual-truth)
 Render the surface at real viewports (desktop + mobile) — don't approve UI from a code diff alone. Name the surface + viewport you checked, the system pieces reused, and any addition proposed.
+**Nothing jammed against an edge:** `hooks/scripts/inset-check.mjs --url <the built page>` measures every box at rest and with each overlay open (a select's listbox, a menu) against the page's own spacing step, and exits 1 on a chevron against its trigger's border or buttons touching a canvas's edge. Done means exit 0, or each finding fixed with the inset it names (from the system's spacing tokens).
 
 ## Config panels
 A config, knob or tuning panel defaults to the house config-panel standard (`config-panel.md` in jhd-design-system, derived from the live jarrad.design/hoverboard panel) — compose it, never fork it (`config-panel-standard-and-nice-motion-2026-10-05`).

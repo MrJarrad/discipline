@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>inset-check fixture</title>
+<style>
+  :root { --spacing: 0.25rem; --line: #d4d4d8; font-family: system-ui, sans-serif; font-size: 14px; }
+  body { margin: 24px; background: #fff; color: #18181b; }
+  .row { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 24px; }
+  .trigger { display: inline-flex; align-items: center; justify-content: space-between; width: 180px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+  .trigger svg { width: 16px; height: 16px; flex: none; }
+  /* The defect: text inset 12px, the chevron 1px from the right border (Tally's select, 14 Dec 2026). */
+  #flush { padding: 0 1px 0 12px; }
+  /* React Bits / shadcn: px-3 on both sides. */
+  #good { padding: 0 12px; }
+  .listbox { position: absolute; z-index: 10; margin-top: 4px; width: 180px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 4px 0; }
+  .listbox[hidden] { display: none; }
+  .listbox div { padding: 6px 0; cursor: pointer; } /* options flush to the left border: a defect only an open state shows */
+  .wrap { position: relative; }
+  /* The journey canvas: buttons and a count along its bottom edge, touching the border. */
+  .canvas { position: relative; width: 560px; height: 220px; border: 1px solid var(--line); border-radius: 12px; background: #fafafa; }
+  .canvas .bar { position: absolute; left: 0; bottom: 0; display: flex; gap: 8px; }
+  .canvas .bar button { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+  .canvas .count { position: absolute; right: 6px; bottom: 0; color: #71717a; }
+  /* Things that must pass. */
+  .card { width: 260px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .card header { background: #f4f4f5; padding: 10px 16px; }
+  .card img { display: block; width: 100%; height: 80px; background: #e4e4e7; }
+  .card p { margin: 0; padding: 12px 16px; }
+  .tabs { display: inline-flex; padding: 3px; border-radius: 10px; background: #f4f4f5; }
+  .tabs button { height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; font: inherit; cursor: pointer; }
+  .tabs button[aria-selected=true] { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #18181b; color: #fff; font-size: 12px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  .scroller { width: 200px; height: 60px; overflow: auto; border: 1px solid var(--line); padding: 0 12px; }
+  .scroller div { line-height: 20px; }
+  .group { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .group button { height: 32px; padding: 0 12px; border: 0; border-right: 1px solid var(--line); background: #fff; font: inherit; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <div class="wrap">
+      <button id="flush" class="trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="lb-flush"><span>Last 7 days</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" fill="none"/></svg></button>
+      <div id="lb-flush" class="listbox" role="listbox" hidden><div role="option">Today</div><div role="option" aria-selected="true">Last 7 days</div><div role="option">Last 30 days</div></div>
+    </div>
+    <button id="good" class="trigger" aria-label="Site"><span>jarrad.design</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" fill="none"/></svg></button>
+  </div>
+  <div class="row">
+    <div class="canvas" id="journey" aria-label="Journey canvas">
+      <div class="bar"><button>Add step</button><button>Fit view</button></div>
+      <span class="count">3 steps</span>
+    </div>
+  </div>
+  <div class="row">
+    <article class="card"><header>Visitors</header><img alt=""><p>Grouped panel <span class="badge">+12%</span></p></article>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Pages</button><button role="tab">Referrers</button></div>
+    <span class="sr-only">Only for screen readers</span>
+    <div class="scroller"><div>Row one</div><div>Row two</div><div>Row three</div><div>Row four</div></div>
+    <div class="group"><button>Day</button><button>Week</button><button style="border-right:0">Month</button></div>
+  </div>
+<script>
+  const t = document.getElementById("flush"), lb = document.getElementById("lb-flush");
+  t.addEventListener("click", () => { const open = lb.hidden; lb.hidden = !open; t.setAttribute("aria-expanded", String(open)); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { lb.hidden = true; t.setAttribute("aria-expanded", "false"); } });
+</script>
+</body>
+</html>

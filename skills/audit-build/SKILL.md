@@ -71,7 +71,9 @@ const measureElements = (selectors) => {
 ```
 
 Reuse this function across audits — no need to rewrite it each time. Screenshots are for
-composition checks only, after the numbers agree.
+composition checks only, after the numbers agree. Insets (content against a box's edge, open
+overlays included) are measured by `hooks/scripts/inset-check.mjs --url <page>` against the
+page's spacing step, so a build with no design frame (a React Bits Pro screen) is still measured.
 
 ### 3. Diff into a defect list
 One row per mismatch: **block · property · design value · built value · fix**. Convert

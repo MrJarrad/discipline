@@ -15,10 +15,9 @@ What Stage 1 banks:
   just `getComputedStyle`'s resolved pixel. A value traceable to a custom property is a
   system value; a literal in the cascade with no var() behind it is the notable finding
   — flag it the same way a raw Figma property is flagged. Serialize in a stable order
-  (see "Re-capture — diff by layer" below).
+  ([RECAPTURE.md](RECAPTURE.md)).
 - **Geometry** (`geometry.json`) — bounding rects of key modules. A dozen rects describe
-  a grid better than a paragraph. Serialize in a stable order (see "Re-capture — diff by
-  layer" below).
+  a grid better than a paragraph. Serialize in a stable order ([RECAPTURE.md](RECAPTURE.md)).
 - **Motion** (`scroll.webm` + `motion-samples.json` + `motion-environment.json`) —
   `scroll.webm` is the scroll-through for human eyes and **required tape** when
   `motion-environment.json` reports `tapeRequired: true` (canvas/WebGL). `motion-samples.json`
@@ -29,5 +28,14 @@ What Stage 1 banks:
   `scripts.json`, and `design-system.json` (custom properties, breakpoints, keyframes,
   easings, font faces). The markup and CSS *are* the design system; the stack is legible
   from asset URLs.
-- **Interaction states** — hover/open/active screenshots via forced CSS class injection
-  (`hover-*.png`) when the reference's interactivity matters.
+- **Interaction states** (`states.json` + `states/*.png`, `capture-states.mjs`, DISC-516) — on every capture
+  with a control, not only when interactivity seems to matter: a page read at rest misses what its controls
+  show (Tally's Umami walk, 14 Dec 2026). Per kind of control (select, menu, dialog, disclosure, tabs, toggle,
+  input, button, link; up to three of each, by class) and viewport: rest, hover, keyboard focus (whether
+  `:focus-visible` shows), open (the panel's role, items, selected item, an item hovered), selected (another
+  tab or toggle picked), filled (an input typed into), a tooltip if one shows; each a clipped screenshot plus
+  what changed in paint. Open panels and the page carry their **insets** (how far content sits from each box's
+  edge, in the site's own spacing steps: `hooks/scripts/lib/inset-lib.mjs`), so "their select's chevron sits
+  12px in" is a number. Loading frames come from a throttled first paint. Empty states need a record with no
+  data, so they are listed `unobserved` for the walk to open by hand. Signed-in screens: `--profile <dir>
+  --headed` once to sign in, then the same script (PRODUCT-WALK.md § 3).

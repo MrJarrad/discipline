@@ -23,6 +23,7 @@ const DEFECT_CSS = {
   "footer-gone-on-desktop": "@media (min-width: 1024px) { footer { display: none; } }",
   "board-dom-off-centre": '[data-name="board"] { left: calc(50% - 40px + 14px); }',
   "header-under-content": "main { position: relative; z-index: 3; background: #fff; }",
+  "card-text-flush": ".card { padding: 16px 16px 16px 0; }",
 };
 const page = (defects) => TEMPLATE
   .replace("/*DEFECTS*/[]", JSON.stringify(defects))
@@ -156,6 +157,19 @@ browserTest("stacking: a header another layer paints over is found from the firs
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
     assert.ok(f.some((x) => x.kind === "vanished" && x.key.startsWith("header") && /covered/.test(x.detail) && x.stop.startsWith("load")), JSON.stringify(f));
   } finally { base.close(); prev.close(); }
+});
+
+browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 240000 }, async () => {
+  const base = await serve([]), prev = await serve(["card-text-flush"]), both = await serve(["card-text-flush"]);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
+    const hit = f.find((x) => x.kind === "inset" && x.stop.startsWith("load") && /left edge of div\.card/.test(x.detail));
+    assert.ok(hit && /touches/.test(hit.detail) && !hit.onBase, `flush card text not found: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key} ${x.detail}`))}`);
+    assert.equal(need("judge")(f).unaccounted.some((x) => x.kind === "inset"), true);
+    const g = await need("walk")({ url: prev.url, base: both.url, only: "desktop" });
+    const on = g.filter((x) => x.kind === "inset");
+    assert.ok(on.length && on.every((x) => x.onBase), `inset the base has too was held: ${JSON.stringify(on)}`);
+  } finally { base.close(); prev.close(); both.close(); }
 });
 
 browserTest("a preview identical to its base gives no findings", { timeout: 420000 }, async () => {
