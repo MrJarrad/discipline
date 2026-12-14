@@ -204,10 +204,12 @@ test("a comment-only sweep of UI files is build, not design-build (DISC-499)", (
   assert.equal(changesLook(f("src/components/Header.tsx", "@@\n-const x = 1; // note\n+const x = 2; // note")), true, "a trailing comment on code is code");
   assert.equal(changesLook(f("src/components/Header.tsx", undefined)), true, "no patch to read still counts");
   for (const code of ["+* { box-sizing: border-box; }", "+*,", "+*::before { margin: 0 }", "-/* x */ color: red;", "+/* x */ color: blue;", "+{/* nav */}<Nav />",
-    "+<!-- x --><div class=\"y\">", "+*/ .a { color: red }", "+  *[Symbol.iterator]() {", "+--- x", "-  --brand: red;"])
+    "+<!-- x --><div class=\"y\">", "+*/ .a { color: red }", "+* + *,", "+* > .a,", "+  * b", "+  * 2)", "+ * a */ .x { }", "+  *[Symbol.iterator]() {", "+--- x", "-  --brand: red;"])
     assert.equal(changesLook(f("src/components/Header.tsx", `@@\n${code}`)), true, `code, not a comment: ${code}`);
-  for (const note of ["+/* a */", "+{/* a */}", "+<!-- a -->", "+/** one line */", "+ * middle of a JSDoc", "+ */", "+// ---", "-"])
+  for (const note of ["+/* a */", "+{/* a */}", "+<!-- a -->", "+/** one line */", "+// ---", "-"])
     assert.equal(changesLook(f("src/components/Header.tsx", `@@\n${note}`)), false, `comment: ${note}`);
+  assert.equal(changesLook(f("a.tsx", "@@\n+{/* nav */ }\n+<Nav items={links} />")), true, "a spaced JSX closer ends the comment");
+  assert.equal(changesLook(f("a.tsx", "@@\n+{/* a\n+ b */ }")), false, "a multi-line JSX comment with a spaced closer");
   assert.equal(changesLook(f("a.css", "@@\n /* open\n-old text\n+new text\n */\n body {}")), false, "text inside a block comment opened in the hunk");
   assert.equal(changesLook(f("a.css", "@@\n /* open\n-old text\n+a { color: red }\n+*/ b {}")), true, "code after a closer");
   assert.equal(changesLook(f("a.css", "@@\n-/*\n-old\n-*/\n+a { color: red }")), true, "added code beside a removed comment");
