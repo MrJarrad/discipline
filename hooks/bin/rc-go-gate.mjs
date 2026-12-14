@@ -10,13 +10,14 @@
      message_id given     passes when this thread's transcript holds a message of his (from="human") with that id; an id it
                           cannot find is held once an hour (a compacted history may have lost it), then passes.
      message_id missing   passes when the turn's latest wake is a message of his; otherwise refused, naming the fix.
-   DISC-519 (operator 14 Dec 2026, Claude desktop setting "Let cloud sessions run commands here in auto mode", turned on):
+   DISC-520 (operator 14 Dec 2026, Claude desktop setting "Let cloud sessions run commands here in auto mode", turned on):
    a session this tool starts now runs in auto mode anywhere on the Mac with no prompt to him per command, so the prompt that
    used to stop a live change unasked is gone and this hook is the gate. Probed 14 Dec: it is still the only route by which a
    cloud thread runs commands on the Mac (the remote-devices folder shell is a Linux VM, no Mac binaries, no network).
      instructions         must open "Changes: none." (read-only) or "Changes: <what it changes>."; missing is refused.
-     Changes not none     the go message must come after a question this thread posted (post_message with a "?"): a go
-                          answers the thread's ask, never the brief or request that opened the thread.
+     Changes not none     the go message must be his first message after the thread's latest question before it
+                          (post_message with a "?" outside links): a go answers the thread's ask, never the brief or request
+                          that opened the thread, nor a later message after another answer; an id it cannot find is refused.
    No transcript or no wake in it (not a project thread) passes. Any read or parse error passes silently. */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -48,7 +49,8 @@ export function events(jsonl) {
       if (/<wake\b|<coordinator-relay\b|<relay\b/.test(t)) out.push({ wake: t });
     } else if (e.type === "assistant" && Array.isArray(e.message?.content)) {
       for (const b of e.message.content)
-        if (b?.type === "tool_use" && /post_message$/.test(b.name || "") && /\?/.test(b.input?.text || "")) out.push({ asked: true });
+        if (b?.type === "tool_use" && /post_message$/.test(b.name || "") && /\?/.test(String(b.input?.text || "").replace(/\S+:\/\/\S+/g, "")))
+          out.push({ asked: true });
     }
   }
   return out;
@@ -56,7 +58,7 @@ export function events(jsonl) {
 export const wakes = (jsonl) => events(jsonl).filter((e) => e.wake).map((e) => e.wake);
 /** "none", the declared changes, or null when the instructions declare nothing. */
 export const changes = (instructions) =>
-  (typeof instructions === "string" && instructions.trim().match(/^Changes:\s*(.+?)(?:\.\s|\.?$|\n)/i)?.[1].trim()) || null;
+  (typeof instructions === "string" && instructions.match(/^\s*Changes:[ \t]*(.+?)(?:\.\s|\.?$|\n)/im)?.[1].trim()) || null;
 
 const FIX =
   "Ask the go in this thread as a plain question, naming every step it covers, Mac steps included, and start the session on the message where he " +
@@ -72,12 +74,15 @@ export function verdict(input, jsonl) {
     return `${TAG} not started. The session runs in auto mode on his Mac, so its instructions open with what it changes: "Changes: none." for a read-only job, or "Changes: <each live or Mac change>." naming what his go covers.`;
   const id = typeof input?.message_id === "string" ? input.message_id.trim() : "";
   const isGo = (e) => e.wake && hisMessages(e.wake).some((t) => (id ? attr(t, "id") === id : attr(t, "trigger") === "true"));
-  if (id && !all.some(isGo)) return "unknown-id";
+  const none = /^none\b/i.test(declared);
+  if (id && !all.some(isGo)) return none ? "unknown-id" : `${TAG} not started. message_id ${id} is not a message Jarrad wrote in this thread, and this session declares changes (${declared}), so it cannot start on it. ${FIX}`;
   if (!id && !isGo(all[all.length - 1]))
     return `${TAG} not started. This turn answers no message Jarrad wrote in this thread (it was woken by a relay or a scheduled wake), so the Mac session would start without his go for this step. ${FIX}`;
-  if (/^none$/i.test(declared)) return "ok";
+  if (none) return "ok";
+  // The go is his first message after the thread's latest question before it.
   const at = id ? ev.findIndex(isGo) : ev.length - 1 - [...ev].reverse().findIndex(isGo);
-  if (ev.slice(0, at).some((e) => e.asked)) return "ok";
+  const q = ev.slice(0, at).map((e) => !!e.asked).lastIndexOf(true);
+  if (q >= 0 && !ev.slice(q + 1, at).some((e) => e.wake && hisMessages(e.wake).length)) return "ok";
   return `${TAG} not started. It declares changes (${declared}) but the message it starts on answers no question this thread asked, so it is his request, not his go, and in auto mode nothing on the Mac asks him again. ${FIX}`;
 }
 

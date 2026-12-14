@@ -78,3 +78,22 @@ test("auto mode: a changing session starts on his answer after the thread's ques
   assert.equal(verdict({ instructions: LIVE }, t), "ok");
   assert.match(verdict({ message_id: "cmsg_R", instructions: LIVE }, t), /his request, not his go/, "the earlier request stays a request");
 });
+
+test("review round 1: an unknown id on a changing session is refused outright, never held then passed", () => {
+  const t = jsonl(user(human("cmsg_B", "go")), user(relay));
+  assert.match(verdict({ message_id: "cmsg_FAKE", instructions: LIVE }, t), /not a message Jarrad wrote/);
+  assert.equal(verdict({ message_id: "cmsg_FAKE", instructions: RO }, t), "unknown-id");
+});
+
+test("review round 1: a ? inside a link is no question, and a stale question does not cover a later message", () => {
+  const link = jsonl(ask("Started: https://claude.ai/x?thread=cmsg_1"), user(human("cmsg_D", "now deploy tally")));
+  assert.match(verdict({ message_id: "cmsg_D", instructions: LIVE }, link), /his request, not his go/);
+  const stale = jsonl(ask("Which colour, red or blue?"), user(human("cmsg_E", "blue")), user(human("cmsg_F", "also deploy it")));
+  assert.match(verdict({ message_id: "cmsg_F", instructions: LIVE }, stale), /his request, not his go/);
+  assert.equal(verdict({ message_id: "cmsg_E", instructions: LIVE }, stale), "ok", "his first answer after the question passes");
+});
+
+test("review round 1: the Changes line is found on any line, and 'none, read-only' is none", () => {
+  const t = jsonl(user(human("cmsg_R", "check something")));
+  assert.equal(verdict({ message_id: "cmsg_R", instructions: "Read-only probe.\nChanges: none, read-only." }, t), "ok");
+});
