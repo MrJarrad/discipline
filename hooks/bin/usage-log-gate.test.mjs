@@ -348,7 +348,8 @@ test("only the hooks the thread loaded are expected, from the list logged at its
   const { path } = transcript();
   const loadedAtStart = registeredHooks(hooksJson).filter((h) => h.name !== "preview-link-gate");
   const startLine = { ...run("plugin-freshness", "", "pass", "SessionStart"), phase: "start", registered: loadedAtStart };
-  const log = fullLog().filter((r) => r.hook !== "preview-link-gate");
+  // fullLog's own SessionStart line is dropped: each start logs one start line, and this test supplies it.
+  const log = fullLog().filter((r) => r.hook !== "preview-link-gate" && r.event !== "SessionStart");
   const f = usageFacts(path, { hooksJson, hookLog: [startLine, ...log] });
   assert.equal(f.hooks["preview-link-gate"], undefined, "added after this thread's plugin loaded");
   assert.equal(f.hooks["commit-gate"].expected, 2, "a hook that was loaded is still counted");
@@ -364,13 +365,30 @@ test("each call is judged against the latest list logged before it", () => {
   const all = registeredHooks(hooksJson);
   const first = { ...run("plugin-freshness", "", "pass", "SessionStart"), phase: "start", t: "2026-12-07T07:59:00Z", registered: all.filter((h) => h.name !== "commit-gate") };
   const second = { ...run("plugin-freshness", "", "pass", "SessionStart"), phase: "start", t: "2026-12-07T08:01:30Z", registered: all };
-  const log = fullLog().filter((r) => r.hook !== "commit-gate");
+  const log = fullLog().filter((r) => r.hook !== "commit-gate" && r.event !== "SessionStart");
   const f = usageFacts(path, { hooksJson, hookLog: [first, second, ...log] });
   assert.equal(f.hooks["commit-gate"].expected, 0, "t2 and t3 came before the start that loaded it");
   const later = usageFacts(path, { hooksJson, hookLog: [{ ...first, t: "2026-12-07T07:58:00Z" }, { ...second, t: "2026-12-07T08:00:30Z" }, ...log] });
   assert.equal(later.hooks["commit-gate"].missed, 2, "once a start loaded it, a call with no run is a miss");
   const removed = usageFacts(path, { hooksJson, hookLog: [{ ...first, registered: all }, { ...second, registered: all.filter((h) => h.name !== "commit-gate") }, ...log] });
   assert.equal(removed.hooks["commit-gate"].missed, 2, "t2 and t3 came before the start that dropped it, so they are due");
+});
+
+// DISC-497 (14 Dec weekly review): four long threads that began on a copy older than 1.249.0 showed vault-push-gate and
+// ui-skill-gate missing thousands of calls. That copy logged no list at its start, so every call before the first start that did
+// was judged against that later list, which held hooks the thread had not loaded yet.
+test("a call after a start that logged no list is judged by what ran in that span, never by a later start's list", () => {
+  const { path } = transcript();
+  const all = registeredHooks(hooksJson);
+  const old = { ...run("plugin-freshness", "", "pass", "SessionStart"), phase: "start", t: "2026-12-07T07:59:00Z" };
+  const updated = { ...run("plugin-freshness", "", "pass", "SessionStart"), phase: "start", t: "2026-12-07T08:01:30Z", registered: all };
+  const log = fullLog().filter((r) => r.hook !== "commit-gate" && r.event !== "SessionStart");
+  const f = usageFacts(path, { hooksJson, hookLog: [old, updated, ...log] });
+  assert.equal(f.hooks["commit-gate"].missed, 0, "t2 and t3 ran on the old copy, which never ran commit-gate, so it was not loaded");
+  assert.equal(f.hooks["commit-gate"].expected, 0);
+  assert.equal(f.hooks["stash-gate"].expected, 2, "a hook that ran in the old copy's span was loaded there, so its calls are due");
+  const partial = usageFacts(path, { hooksJson, hookLog: [old, updated, ...log.filter((r) => !(r.hook === "stash-gate" && r.toolUseId === "t3"))] });
+  assert.equal(partial.hooks["stash-gate"].missed, 1, "a loaded hook that skipped a call in that span is still a miss");
 });
 
 test("interrupts: a stopped turn shows on the row with who stopped it; none shows as an empty list (DISC-485)", () => {
