@@ -1,10 +1,12 @@
 # Product walk: a product or competitor review
 
-A review of what a product does (to match it, replace it or learn from it) is a feature walk of
-the product itself. Its API, docs and marketing are sources about the product; they fill in what
+A review of a product (to match it, replace it or learn from it) walks the product itself, and
+it is design research as much as a feature list: how the product is laid out and operated is
+what we would build. Its API, docs and marketing are sources about the product; they fill in what
 a screen cannot show (limits, data model, pricing) and never stand in for walking a screen.
-Why: Tally's Umami review (TY-7, 13 Dec 2026) read only the API, so layouts, filters and
-settings screens were never seen and four features went unchecked; the operator learned it by asking.
+Why: Tally's Umami review (TY-7, 13 Dec 2026) read only the API, and the screen walk that
+followed (TY-28, 14 Dec) was briefed to fill a parity list, so it recorded Umami's sidebar,
+panel tabs, change pills and filter bar as observations and Tally's plan never took them up.
 
 ## 1. Inventory before walking
 
@@ -13,14 +15,15 @@ section and function on each page: filters, date ranges, reports, exports, shari
 screens, integrations, empty and filled states. One ledger row each (`quality` § The coverage
 ledger). The walk is done when every row is walked or marked not covered.
 
-## 2. What each screen needs
+## 2. What each page records
 
-A feature walk needs, per screen and state, a screenshot and a written note of every section and
-control and what it does when used. Run the full Stage 1-4 pipeline only on screens the review
-also reads as design. Public pages: `capture.mjs` gives the screenshots and geometry. The ruling
-that every website reference gets the full procedure (vault `fleet/rulings/reference-database-schema.md`)
-binds design references filed under `references/<name>/`; a feature walk is the review's evidence,
-filed with the review note, and a screen that is also wanted as a design reference is captured in full.
+Per page and state: a screenshot, then in words its **structure** (navigation pattern, regions and
+their order, panels), every **control** (what it is: tabs, toggle, pill, picker, button; what it
+does when used; its states) and every **interaction** (what responds and how: a row that filters,
+a drawer, a period that steps). The features a page offers are recorded with them, never instead
+of them. Public pages run the full Stage 1-4 pipeline; signed-in pages, which the scripts cannot
+reach, get the screenshots and these notes. The walk is filed as one capture under
+`references/<name>/` with its reference note, like any design reference.
 
 ## 3. Signed-in screens
 
@@ -32,8 +35,16 @@ use) to open each screen, screenshot it and exercise each function. Functions ar
 test data (a throwaway site or record, as TY-7 did), never on settings that touch real visitors.
 These rows say `browser-walked`.
 
-## 4. Coverage leads the answer
+## 4. It ends in Calls
+
+The walk ends with the capture's `## Calls` (SKILL.md Stage 4): one adopt, improve or skip per
+page, navigation pattern and panel control, judged against the product it serves as it is today,
+each adopt or improve filed as a row in that product's backlog. A brief that names a list for the
+walk to fill (a parity list, a feature count) does not narrow it: that list is one reader of the
+Calls.
+
+## 5. Coverage leads the answer
 
 The review opens with pages, sections and functions walked as N of M, then each one not covered
-and why (no access, plan-locked, would touch live data). A gap the operator learns of by asking
-is a defect.
+and why (no access, plan-locked, would touch live data), then the Calls with their row ids. A gap
+the operator learns of by asking is a defect.

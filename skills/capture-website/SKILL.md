@@ -22,7 +22,9 @@ blog post, etc.). For the target page(s), skim once and record section order top
 bottom by name (hero, logo-strip, feature-grid, testimonial, footer). This is the
 skeleton — capture.mjs's geometry.json rects get read against it, not the reverse.
 Values captured against no skeleton are noise. **A product or competitor review targets every
-page, section and function, signed-in screens included:** [references/PRODUCT-WALK.md](references/PRODUCT-WALK.md).
+page, section and function, signed-in screens included, and records each page's structure,
+controls and interactions:** [references/PRODUCT-WALK.md](references/PRODUCT-WALK.md). Name the
+product the capture serves here; Stage 4 ends with its Calls.
 
 **Stage 1 — deterministic extraction (scripted, one command per script):**
 
@@ -102,8 +104,8 @@ prose. A capture without a `style-roles.json` sidecar is not Stage-2-complete.
 **Bank `motion-law.md` — mandatory for Stage 2 when motion exists or is inferred.** Use
 [references/motion-law-template.md](references/motion-law-template.md) — same shape as
 [`motion`](../motion/references/LAW.md). This is **the site's design law for motion**,
-not house law. Do not score the reference against JHD house motion law unless the brief
-is an adopt/adapt decision. When `motion-environment.json` has `tapeRequired: true`, law
+not house law: describe it as theirs, never scored against JHD house motion law; what we take
+from it is a row of the Calls (Stage 4). When `motion-environment.json` has `tapeRequired: true`, law
 rows must cite tape; CSS-only law on a canvas site is a **defect**.
 
 To compare a reference against JHD's own tokens (or against another reference) once both
@@ -146,9 +148,24 @@ Plus the two soft layers, as data not vibes:
 geometry rect, token row, CSS line). Mark each value `observed` or `inferred`; never
 promote an inferred value into a system decision silently.
 
-**Stage 4 — package:** `vault/references/<name>/` = the artifacts + `style-roles.json` +
+**Stage 4 — package and call:** `vault/references/<name>/` = the artifacts + `style-roles.json` +
 `motion-law.md` + `<name>-analysis.md`; a sibling `<name>.md` vault reference note whose "Why it's here" cites the
 folder. Brief downstream agents with the **folder path** — never a URL.
+
+The analysis describes their system; the reference note decides ours. It ends with `## Calls`, a
+table for the product the capture serves (its `projects:`): one row per page, navigation pattern
+and panel control the capture read (from the 11 layers: patterns, blocks, layout), each judged
+against that product as it is today, so a pattern already built is judged too.
+
+| Theirs | Ours today | Call | Row | Why |
+| --- | --- | --- | --- | --- |
+| Grouped left sidebar | Four tabs under a header | adopt | TY-44 | one place per report as reports grow |
+
+`adopt` takes it as it is, `improve` takes it and does better (Why says how), `skip` leaves it (Why
+says why). Each adopt or improve cites the backlog row it was filed as in that product (`vault-write`),
+so nothing the capture found stays only in the analysis. A brief that names a list for the capture
+to fill does not narrow the Calls. `scripts/reference-calls-check.mjs` in the vault fails a commit
+whose new capture note lacks them or cites a row no backlog holds.
 
 ## Re-capture — diff by layer
 

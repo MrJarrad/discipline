@@ -12,7 +12,7 @@ A link dump is not research. The deliverable is a **decision-ready answer**: wha
 true, how you know, and how sure you are. Never answer live-world facts from training
 memory alone.
 
-A product, competitor, pattern or benchmark read starts from the reference's own inventory (its pages, sections, functions, patterns and components). A product's inventory is every page, section and function, walked in the product itself (`capture-website` references/PRODUCT-WALK.md, signed-in screens in his Chrome on the Mac); its API, docs and marketing are sources about the product, never the walk. The read then asks of each whether we follow, partly follow or lack it; a clash with a ruling is reported as "conflicts with <ruling>, worth revisiting?", never resolved to "keep"; the brief asks the question and does not frame the answer around our current parts, `neutral-briefs-never-steer` (lesson `2026-10-18-pattern-reads-start-from-the-reference`).
+A product, competitor, pattern or benchmark read starts from the reference's own inventory (its pages, sections, functions, patterns and components). A product's inventory is every page, section and function, walked in the product itself (`capture-website` references/PRODUCT-WALK.md, signed-in screens in his Chrome on the Mac); its API, docs and marketing are sources about the product, never the walk. The read then makes a call on each, against our product as it is today: adopt, improve or skip, each adopt or improve filed as a backlog row (`capture-website` Stage 4 § Calls); a clash with a ruling is reported as "conflicts with <ruling>, worth revisiting?", never resolved to "keep"; the brief asks the question and does not frame the answer around our current parts, `neutral-briefs-never-steer` (lesson `2026-10-18-pattern-reads-start-from-the-reference`).
 
 Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying this skill.
 
@@ -48,8 +48,8 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying th
 - **Evidence** — each claim → URL or `path:line` you opened
 - **Confidence** — high / medium / low, and what would change it
 - **Coverage** — for a product review, pages, sections and functions walked as N of M, and
-  each one not covered with why, in the answer's first lines; a gap he learns of by asking
-  is a defect
+  each one not covered with why, in the answer's first lines, then its Calls with their row
+  ids; a gap he learns of by asking is a defect
 - **Open questions** — unresolved gaps
 - **Alternatives** — when comparing options, name the rejected path in one line
 - **Tooling and vendor picks** — budget is free or near-free (operator, 2026-10-04: "way out of
