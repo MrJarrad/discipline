@@ -16,7 +16,9 @@
 
    Usage (CLI):
      node skill-eval.mjs <cases.json> [--tag route|trigger|fence]
-       [--baseline-plugin-dir <path>] [--live]
+       [--baseline-plugin-dir <path>] [--candidate-plugin-dir <path>] [--live]
+   The candidate arm runs this checkout's plugin unless --candidate-plugin-dir
+   names another; every probe must prove it loaded its arm's root (DISC-503).
    Without --live, prints the compiled spec and exits (dry run — no spawn).
    With --live, dispatches via runWorkflow (real `claude -p` calls) and
    prints the scorecard.                                                    */
@@ -97,6 +99,8 @@ function expandHome(p) {
 // are sized for real work, not a 2-4 turn eval probe). `route` cases carry
 // a jsonSchema so the routing decision is a typed field, not prose to regex.
 export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns = 10, runNonce } = {}) {
+  // DISC-503: an arm with no plugin root loads whatever discipline is installed, so both arms can score the release.
+  if (!pluginDir) throw new Error(`skill-eval: the ${armName} arm has no plugin root; every arm runs against a named plugin folder`);
   const agents = cases.flatMap((c, ci) => {
     const samples = c.samples ?? 3;
     const agentMaxTurns = c.maxTurns ?? maxTurns;
@@ -126,7 +130,8 @@ export function compileSpec(cases, { armName = "candidate", pluginDir, maxTurns 
       };
       if (c.edits) agent.copyFrom = expandHome(c.cwd);
       if (c.type === "route") agent.jsonSchema = ROUTE_JSON_SCHEMA;
-      if (pluginDir) agent.pluginDir = pluginDir;
+      agent.pluginDir = pluginDir;
+      agent.reportPlugins = true; // the probe's init event names the plugin root it really loaded; runArms checks it
       // sessionSalt (workflow.mjs's collision fix): a per-invocation nonce
       // so re-running skill-eval --live doesn't collide on the same
       // deterministic session id as a prior run of the same case set.
@@ -269,6 +274,26 @@ export function discriminate(candidateScore, baselineScore) {
   return DISCRIMINATION.DISCRIMINATES;
 }
 
+// ---- plugin-root proof (DISC-503) ------------------------------------------------
+
+// pluginName(dir) -> the name in <dir>/.claude-plugin/plugin.json, which is the name a probe's init event lists it under.
+export function pluginName(dir) {
+  return JSON.parse(readFileSync(join(dir, ".claude-plugin", "plugin.json"), "utf8")).name;
+}
+
+const realPath = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+
+// wrongRoot(plugins, pluginDir) -> null when the probe loaded pluginDir as its copy of that plugin, else why not.
+// plugins is the probe's init event list. A probe that reported none proves nothing, so it counts as wrong.
+export function wrongRoot(plugins, pluginDir) {
+  if (!Array.isArray(plugins)) return "the probe reported no plugins";
+  const real = realPath;
+  const name = pluginName(pluginDir);
+  const loaded = plugins.filter((p) => p?.name === name);
+  if (loaded.length === 1 && real(loaded[0].path) === real(pluginDir)) return null;
+  return loaded.length ? `it loaded ${name} from ${loaded.map((p) => `${p.path} (${p.source})`).join(", ")}` : `it loaded no plugin named ${name}`;
+}
+
 // ---- CLI --------------------------------------------------------------------
 
 // realpath-normalizes both sides before comparing: import.meta.url resolves
@@ -301,13 +326,12 @@ async function main() {
   const args = process.argv.slice(2);
   const casesPath = args.find((a) => !a.startsWith("--"));
   if (!casesPath) {
-    console.error("Usage: node skill-eval.mjs <cases.json> [--tag T] [--baseline-plugin-dir P] [--live]");
+    console.error("Usage: node skill-eval.mjs <cases.json> [--tag T] [--baseline-plugin-dir P] [--candidate-plugin-dir P] [--live]");
     process.exit(2);
   }
   const getArg = (flag) => { const i = args.indexOf(flag); return i === -1 ? undefined : args[i + 1]; };
   const tag = getArg("--tag");
   const baselinePluginDir = getArg("--baseline-plugin-dir");
-  const candidatePluginDir = getArg("--candidate-plugin-dir");
   const live = args.includes("--live");
 
   let cases = loadCases(casesPath);
@@ -322,6 +346,8 @@ async function main() {
     process.exit(1);
   }
 
+  // The candidate is this checkout unless named: the gate runs from the worktree that holds the change (DISC-503).
+  const candidatePluginDir = resolve(getArg("--candidate-plugin-dir") ?? discRoot);
   const candidateSpec = compileSpec(cases, { armName: "candidate", pluginDir: candidatePluginDir });
   if (!live) {
     console.log(JSON.stringify({ dryRun: true, candidateSpec, baselinePluginDir: baselinePluginDir ?? null }, null, 2));
@@ -331,15 +357,22 @@ async function main() {
   // Per-invocation nonce so this run's session ids never collide with a
   // prior --live run of the same case set (workflow.mjs sessionSalt fix).
   const runNonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const results = await runArms({ cases, baselinePluginDir, candidatePluginDir, runNonce });
-  console.log(JSON.stringify({ results }, null, 2));
+  let results;
+  try {
+    results = await runArms({ cases, baselinePluginDir: baselinePluginDir && resolve(baselinePluginDir), candidatePluginDir, runNonce });
+  } catch (err) {
+    console.error(`skill-eval: ${err.message}`);
+    process.exit(1);
+  }
+  console.log(JSON.stringify({ candidatePluginDir, baselinePluginDir: baselinePluginDir ?? null, results }, null, 2));
   const anyRed = results.some((r) => r.candidate.verdict === VERDICT.RED);
   process.exit(anyRed ? 1 : 0);
 }
 
-// runArms({ cases, baselinePluginDir }) -> per-case results across the
-// candidate arm (and, when baselinePluginDir is given, a baseline arm run
-// against that plugin root via --plugin-dir — the T1-proven mechanism).
+// runArms({ cases, candidatePluginDir, baselinePluginDir }) -> per-case results across the
+// candidate arm (and, when baselinePluginDir is given, a baseline arm), each run
+// against its plugin root via --plugin-dir. Throws, with no results, when a probe's
+// init event shows it loaded any other copy of the plugin (DISC-503).
 // Each agent's real sessionId is captured off runWorkflow's `log` callback
 // (workflow.mjs computes it internally and never returns it in its final
 // value), then used to locate and read that agent's transcript.
@@ -356,11 +389,13 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
     const sessionsByLabel = new Map();
     const resultsByLabel = new Map();
     const metaByLabel = new Map();
+    const pluginsByLabel = new Map();
     await runWorkflowImpl(spec, (entry) => {
       if (entry.type === "agent") {
         sessionsByLabel.set(entry.label, entry.sessionId);
         resultsByLabel.set(entry.label, entry.result);
         metaByLabel.set(entry.label, { outcome: entry.outcome, costUsd: entry.costUsd });
+        pluginsByLabel.set(entry.label, entry.plugins);
       }
     });
     const observedByCase = new Map();
@@ -382,6 +417,11 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
           const routeResult = parseRouteResult(resultsByLabel.get(agent.label));
           if (routeResult) observed.job = routeResult.job;
         }
+        // DISC-503: a probe that observed anything must prove it ran this arm's plugin root, or the run has no verdict.
+        if (["success", "capped"].includes(observed.outcome)) {
+          const why = wrongRoot(pluginsByLabel.get(agent.label), pluginDir);
+          if (why) throw new Error(`refused: probe ${agent.label} did not run the ${armName} plugin at ${pluginDir}: ${why}`);
+        }
         if (!observedByCase.has(caseId)) observedByCase.set(caseId, []);
         observedByCase.get(caseId).push(observed);
       }
@@ -389,6 +429,10 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
     return observedByCase;
   };
 
+  // Both arms on one folder score a plugin against itself: no verdict, before any probe is spent.
+  if (baselinePluginDir && candidatePluginDir && realPath(baselinePluginDir) === realPath(candidatePluginDir)) {
+    throw new Error(`refused: the candidate and baseline arms both run ${realPath(candidatePluginDir)}; run from the worktree that holds the change, with the baseline on the pre-change tree`);
+  }
   let candidateByCase, baselineByCase;
   try {
     candidateByCase = await runArm("candidate", candidatePluginDir);

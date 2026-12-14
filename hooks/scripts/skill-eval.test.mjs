@@ -3,9 +3,9 @@
 // arm is driven through an injected runWorkflowImpl.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   loadCases, lintCaseFixtures, assertSkillsGuard, compileSpec, slugifyCwd,
@@ -14,11 +14,17 @@ import {
   parseRouteResult, discoverSkillNames,
 } from "./skill-eval.mjs";
 
+// A plugin root named "discipline", as a probe's init event lists it, for every arm these tests run.
+const CAND = mkdtempSync(join(tmpdir(), "skill-eval-cand-"));
+mkdirSync(join(CAND, ".claude-plugin"));
+writeFileSync(join(CAND, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "discipline" }));
+const LOADED = [{ name: "discipline", path: CAND, source: "discipline@inline" }];
+
 // ---- compileSpec / S1 guard ----------------------------------------------
 
 test("compileSpec generates agents with skills: [] and no job (S1 guard)", () => {
   const cases = [{ id: "c1", type: "trigger", prompt: "do a thing", cwd: "~/JHD/vault", expectSkills: ["foo"], samples: 1 }];
-  const spec = compileSpec(cases, { armName: "candidate" });
+  const spec = compileSpec(cases, { armName: "candidate", pluginDir: CAND });
   const agent = spec.phases[0].agents[0];
   assert.deepEqual(agent.skills, []);
   assert.equal(agent.job, undefined);
@@ -89,13 +95,13 @@ test("readTranscript uses an injected readFileImpl, never touching real disk", (
 
 test("compileSpec threads runNonce into every generated agent's sessionSalt", () => {
   const cases = [{ id: "c1", type: "trigger", prompt: "do a thing", cwd: "~/JHD/vault", samples: 2 }];
-  const spec = compileSpec(cases, { armName: "candidate", runNonce: "nonce-1" });
+  const spec = compileSpec(cases, { armName: "candidate", pluginDir: CAND, runNonce: "nonce-1" });
   assert.ok(spec.phases[0].agents.every((a) => a.sessionSalt === "nonce-1"));
 });
 
 test("compileSpec omits sessionSalt entirely when no runNonce is given", () => {
   const cases = [{ id: "c1", type: "trigger", prompt: "do a thing", cwd: "~/JHD/vault", samples: 1 }];
-  const spec = compileSpec(cases, { armName: "candidate" });
+  const spec = compileSpec(cases, { armName: "candidate", pluginDir: CAND });
   assert.equal("sessionSalt" in spec.phases[0].agents[0], false);
 });
 
@@ -176,11 +182,11 @@ test("runArms scores a route case off the structured --json-schema result, not S
   // JSON-schema result correctly names the expected job.
   const fakeRunWorkflow = async (spec, log) => {
     for (const agent of spec.phases[0].agents) {
-      log({ type: "agent", label: agent.label, sessionId: `sess-${agent.label}`, outcome: "success", result: JSON.stringify({ job: "research", skills: [] }) });
+      log({ type: "agent", label: agent.label, sessionId: `sess-${agent.label}`, outcome: "success", plugins: LOADED, result: JSON.stringify({ job: "research", skills: [] }) });
     }
     return { summary: [], totals: {}, exitCode: 0 };
   };
-  const results = await runArms({ cases, baselinePluginDir: undefined, runWorkflowImpl: fakeRunWorkflow });
+  const results = await runArms({ cases, candidatePluginDir: CAND, runWorkflowImpl: fakeRunWorkflow });
   assert.equal(results[0].candidate.verdict, VERDICT.GREEN);
 });
 
@@ -195,7 +201,7 @@ test("runArms scores a candidate-only run (no baselinePluginDir) as BASELINE UNA
   const scratch = mkdtempSync(join(tmpdir(), "skill-eval-test-"));
   try {
     const results = await runArms({
-      cases, baselinePluginDir: undefined, runWorkflowImpl: fakeRunWorkflow,
+      cases, candidatePluginDir: CAND, runWorkflowImpl: fakeRunWorkflow,
     });
     assert.equal(results.length, 1);
     assert.equal(results[0].discrimination, DISCRIMINATION.BASELINE_UNAVAILABLE);
@@ -208,7 +214,7 @@ test("runArms scores a candidate-only run (no baselinePluginDir) as BASELINE UNA
 
 test("every probe loads no MCP servers and cannot spawn a subagent (DISC-353)", () => {
   for (const type of ["trigger", "fence", "route"]) {
-    for (const a of compileSpec([{ id: "a", type, prompt: "p", samples: 1 }]).phases[0].agents) {
+    for (const a of compileSpec([{ id: "a", type, prompt: "p", samples: 1 }], { pluginDir: CAND }).phases[0].agents) {
       assert.equal(a.strictMcpConfig, true, type);
       assert.match(a.disallowedTools, /\bAgent\b/, type);
     }
@@ -221,7 +227,7 @@ test("discoverSkillNames reads the repo's skills directory, so the CLI fixture l
 });
 
 test("compileSpec disallows every writing tool on every probe agent", () => {
-  const spec = compileSpec([{ id: "a", type: "trigger", prompt: "p", samples: 2 }]);
+  const spec = compileSpec([{ id: "a", type: "trigger", prompt: "p", samples: 2 }], { pluginDir: CAND });
   for (const a of spec.phases[0].agents) {
     for (const t of ["Edit", "Write", "NotebookEdit", "Bash"]) assert.match(a.disallowedTools, new RegExp(`\\b${t}\\b`));
   }
@@ -238,18 +244,18 @@ test("a capped or failed probe fails its sample even when nothing is forbidden",
 test("runArms reads each probe's outcome and sums its cost per case", async () => {
   const cases = [{ id: "b1", type: "fence", prompt: "p", forbidSkills: ["motion"], expectSkills: [], samples: 2 }];
   const run = async (spec, log) => {
-    spec.phases[0].agents.forEach((a, i) => log({ type: "agent", label: a.label, sessionId: `s${i}`, outcome: i ? "capped" : "success", costUsd: 0.01, result: "" }));
+    spec.phases[0].agents.forEach((a, i) => log({ type: "agent", label: a.label, sessionId: `s${i}`, outcome: i ? "capped" : "success", plugins: LOADED, costUsd: 0.01, result: "" }));
     return {};
   };
-  const [r] = await runArms({ cases, runWorkflowImpl: run });
+  const [r] = await runArms({ cases, candidatePluginDir: CAND, runWorkflowImpl: run });
   assert.equal(r.candidate.passed, 1);
   assert.equal(r.candidate.costUsd, 0.02);
 });
 
 test("route probes get no reading tools; only trigger probes keep Skill and Read", () => {
-  const spec = compileSpec([{ id: "r", type: "route", prompt: "p", samples: 1 }]);
+  const spec = compileSpec([{ id: "r", type: "route", prompt: "p", samples: 1 }], { pluginDir: CAND });
   for (const a of spec.phases[0].agents) assert.match(a.disallowedTools, /\bRead\b/);
-  const t = compileSpec([{ id: "t", type: "trigger", prompt: "p", samples: 1 }]).phases[0].agents[0];
+  const t = compileSpec([{ id: "t", type: "trigger", prompt: "p", samples: 1 }], { pluginDir: CAND }).phases[0].agents[0];
   assert.doesNotMatch(t.disallowedTools, /\bRead\b/);
 });
 
@@ -275,14 +281,14 @@ test("a sample with no outcome is not a pass: only an explicit success counts", 
 // DISC-470: an `edits` case lets the probe write, in its own copy of the fixture outside /tmp, so a hook can act.
 test("compileSpec: an edits case may write, in a per-sample copy of its fixture outside /tmp", async () => {
   const { compileSpec: compile, EDIT_ROOT } = await import("./skill-eval.mjs");
-  const spec = compile([{ id: "e1", type: "trigger", prompt: "p", cwd: "/x/fixtures/site", edits: true, expectSkills: ["motion"], samples: 2 }], { armName: "candidate", runNonce: "n1" });
+  const spec = compile([{ id: "e1", type: "trigger", prompt: "p", cwd: "/x/fixtures/site", edits: true, expectSkills: ["motion"], samples: 2 }], { armName: "candidate", pluginDir: CAND, runNonce: "n1" });
   const [a, b] = spec.phases[0].agents;
   assert.equal(a.disallowedTools, "Agent");
   assert.equal(a.copyFrom, "/x/fixtures/site");
   assert.ok(a.cwd.startsWith(EDIT_ROOT()) && a.cwd !== b.cwd && !a.cwd.startsWith("/tmp/"), a.cwd);
   assert.ok(!/\./.test(a.cwd.slice(EDIT_ROOT().length)), "no dot in the copy path, so its transcript folder can be found");
   assert.ok(!a.cwd.includes("e1"), "the copy folder never carries the case id, whose words could look like the work");
-  const plain = compile([{ id: "t1", type: "trigger", prompt: "p", cwd: "/x", expectSkills: ["motion"] }], { armName: "candidate" }).phases[0].agents[0];
+  const plain = compile([{ id: "t1", type: "trigger", prompt: "p", cwd: "/x", expectSkills: ["motion"] }], { armName: "candidate", pluginDir: CAND }).phases[0].agents[0];
   assert.equal(plain.disallowedTools, "Edit Write NotebookEdit Bash Agent");
   assert.equal(plain.copyFrom, undefined);
 });
@@ -302,8 +308,79 @@ test("runArms copies each edits probe's fixture before the run and removes the c
   const { join: j } = await import("node:path");
   const fx = mk(j(td(), "fx-")); wf(j(fx, "a.tsx"), "x");
   const seen = [];
-  await arms({ cases: [{ id: "e2", type: "trigger", prompt: "p", cwd: fx, edits: true, expectSkills: ["motion"], samples: 1 }], runNonce: "n2",
+  await arms({ cases: [{ id: "e2", type: "trigger", prompt: "p", cwd: fx, edits: true, expectSkills: ["motion"], samples: 1 }], candidatePluginDir: CAND, runNonce: "n2",
     runWorkflowImpl: async (spec) => { for (const a of spec.phases[0].agents) seen.push(ex(j(a.cwd, "a.tsx")) && !("copyFrom" in a)); } });
   assert.deepEqual(seen, [true]);
   assert.equal(ex(j(EDIT_ROOT(), "n2")), false);
+});
+
+// ---- DISC-503: every arm runs a named plugin root, and every probe proves it ----
+
+test("compileSpec refuses an arm with no plugin root, which would load whatever discipline is installed (DISC-503)", () => {
+  assert.throws(() => compileSpec([{ id: "a", type: "trigger", prompt: "p", samples: 1 }], { armName: "candidate" }), /candidate arm has no plugin root/);
+});
+
+test("every probe runs its arm's plugin root and reports the plugins it loaded (DISC-503)", () => {
+  for (const a of compileSpec([{ id: "a", type: "trigger", prompt: "p", samples: 2 }], { pluginDir: CAND }).phases[0].agents) {
+    assert.equal(a.pluginDir, CAND);
+    assert.equal(a.reportPlugins, true);
+  }
+});
+
+const shadowedRun = (plugins) => async (spec, log) => {
+  for (const a of spec.phases[0].agents) log({ type: "agent", label: a.label, sessionId: "s", outcome: "success", plugins, result: "" });
+};
+
+test("runArms refuses a run whose candidate probe loaded the installed copy instead of the candidate (DISC-503)", async () => {
+  const installed = [{ name: "discipline", path: "/root/.claude/plugins/cache/discipline/discipline/1.257.0", source: "discipline@discipline" }];
+  await assert.rejects(
+    runArms({ cases: [{ id: "c", type: "fence", prompt: "p", forbidSkills: ["motion"], samples: 1 }], candidatePluginDir: CAND, runWorkflowImpl: shadowedRun(installed) }),
+    /refused: probe c--candidate--s0 did not run the candidate plugin .*1\.257\.0 \(discipline@discipline\)/,
+  );
+});
+
+test("runArms refuses a probe that answered without reporting its plugins, since it proves nothing (DISC-503)", async () => {
+  await assert.rejects(
+    runArms({ cases: [{ id: "c", type: "fence", prompt: "p", forbidSkills: ["motion"], samples: 1 }], candidatePluginDir: CAND, runWorkflowImpl: shadowedRun(undefined) }),
+    /reported no plugins/,
+  );
+});
+
+test("runArms refuses a run whose two arms are the same plugin folder, before any probe runs (DISC-503)", async () => {
+  let ran = false;
+  await assert.rejects(
+    runArms({ cases: [{ id: "c", type: "fence", prompt: "p", forbidSkills: ["motion"], samples: 1 }], candidatePluginDir: CAND, baselinePluginDir: `${CAND}/`, runWorkflowImpl: async () => { ran = true; } }),
+    /both run/,
+  );
+  assert.equal(ran, false);
+});
+
+test("the CLI's candidate arm is this checkout when no --candidate-plugin-dir is given (DISC-503)", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const here = dirname(fileURLToPath(import.meta.url));
+  const root = join(here, "..", "..");
+  const out = JSON.parse(execFileSync(process.execPath, [join(here, "skill-eval.mjs"), join(root, "meta", "skill-eval", "cases.json"), "--tag", "fence"], { encoding: "utf8" }));
+  const roots = new Set(out.candidateSpec.phases[0].agents.map((a) => a.pluginDir));
+  assert.deepEqual([...roots], [resolve(root)]);
+});
+
+// Live proof, run by hand (SKILL_EVAL_LIVE=1, spends one haiku probe): a copy of this checkout with a marked
+// description is the candidate; the probe's init names the copy and the model reads the marked text.
+test("live: a candidate probe loads the candidate's text, not the installed plugin's (DISC-503)", { skip: !process.env.SKILL_EVAL_LIVE }, async () => {
+  const { cpSync, readFileSync: rf, writeFileSync: wf } = await import("node:fs");
+  const { runWorkflow } = await import("./workflow.mjs");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const copy = mkdtempSync(join(tmpdir(), "skill-eval-live-"));
+  try {
+    cpSync(root, copy, { recursive: true, filter: (p) => !p.includes("/.git") });
+    const skill = join(copy, "skills", "code-minimalism", "SKILL.md");
+    wf(skill, rf(skill, "utf8").replace("  Use when writing, refactoring", "  QUOKKA-503 marker. Use when writing, refactoring"));
+    const spec = compileSpec([{ id: "live", type: "fence", prompt: "Without using any tools, quote verbatim the description of the code-minimalism skill from your list of skills.", cwd: copy, samples: 1 }], { armName: "candidate", pluginDir: copy, maxTurns: 3 });
+    const seen = [];
+    await runWorkflow(spec, (e) => { if (e.type === "agent") seen.push(e); });
+    assert.equal(seen[0].plugins.find((p) => p.name === "discipline").path, copy);
+    assert.match(seen[0].result, /QUOKKA-503/);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
 });
