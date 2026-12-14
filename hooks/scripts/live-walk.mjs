@@ -131,9 +131,12 @@ export function installTimeHold() {
   let held = false, shift = 0, vnow = 0, nextId = 1;
   // Video plays on the machine's clock, not the page's: held, it is paused where it stands (a cut to the next shot
   // mid-film read as a flash on one walk and not the next), and a play() asked for meanwhile waits for the release.
-  const media = new Set(), play = HTMLMediaElement.prototype.play;
+  // Every media element that ever played is known, in the page or not: a canvas draws its film from video elements
+  // that are never put in the page, which a search of the document would miss.
+  const media = new Set(), known = new Set(), play = HTMLMediaElement.prototype.play;
   const pause = HTMLMediaElement.prototype.pause;
-  HTMLMediaElement.prototype.play = function () { if (held) { media.add(this); return Promise.resolve(); } return play.call(this); };
+  const all = () => new Set([...known, ...document.querySelectorAll("video,audio")]);
+  HTMLMediaElement.prototype.play = function () { known.add(this); if (held) { media.add(this); return Promise.resolve(); } return play.call(this); };
   HTMLMediaElement.prototype.pause = function () { media.delete(this); return pause.call(this); }; // the page's own pause stands
   const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval) , native }
   const frames = new Map(); // id -> cb, while held
@@ -172,7 +175,7 @@ export function installTimeHold() {
       if (held) return;
       vnow = pageNow(); held = true;
       for (const t of timers.values()) N.ct(t.native);
-      for (const v of document.querySelectorAll("video")) if (!v.paused) { media.add(v); pause.call(v); }
+      for (const v of all()) if (!v.paused) { media.add(v); pause.call(v); }
     },
     /** Moves the page's time on by ms: timers fall due in order, then one frame runs at the new time. */
     step(ms) {
@@ -200,9 +203,10 @@ export function installTimeHold() {
       media.clear();
     },
     /** For a stop's pictures: every video paused at its first frame, so the base and the preview show the same
-        picture whenever each was loaded; resume() plays again those that were playing. */
+        picture whenever each was loaded; resume() plays again those that were playing. A video that autoplays
+        without play() (the autoplay attribute, in the page) is found in the document. */
     async stillVideos() {
-      const vids = [...document.querySelectorAll("video")];
+      const vids = [...all()];
       for (const v of vids) if (!v.paused) { media.add(v); pause.call(v); }
       await Promise.all(vids.map((v) => (v.readyState === 0 || v.currentTime === 0 ? null : new Promise((r) => { v.addEventListener("seeked", r, { once: true }); N.st(r, 3000); v.currentTime = 0; }))));
       await new Promise((r) => N.raf(() => N.raf(r)));
@@ -978,6 +982,9 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
   if (!res || res.status() >= 400) { await context.close(); throw new Error(`${url} answered ${res ? res.status() : "nothing"}`); }
   const home = page.url(); // where the films start from and come back to, whatever a hover or press does
+  // Loaded means the pictures have arrived too: a phone page swaps its placeholders for pictures as they come, and
+  // a load stop read part way through named different pictures on each walk.
+  await page.waitForLoadState("networkidle", { timeout: SETTLE_MS * 2 }).catch(() => {});
   await page.waitForTimeout(600);
   await page.mouse.move(vp.width / 2, vp.height / 2);
   const stops = [];
