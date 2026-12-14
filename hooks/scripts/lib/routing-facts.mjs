@@ -63,10 +63,22 @@ export function transcriptFacts(path) {
   const models = main.filter((f, i) => f !== main[i - 1]);
   let project = "", projectId = "", thread = "", threadId = "";
   const asks = new Set(), prs = new Map();
+  /* DISC-528 (operator 14 Dec 2026, "it's chaos at the moment"): the times Jarrad was the gate here, other than a look. A decision
+     card he answered; his first message after a question this thread posted (a go, or an answer it waited on), unless that post
+     was a preview-ready look; and each platform approval prompt it raised (update_environment, create_environment). */
+  const gated = new Set();
+  let waiting = null, prompts = 0;
   for (const l of lines(path)) {
     const e = parse(l);
     if (!e) continue;
     const content = Array.isArray(e.message?.content) ? e.message.content : [];
+    if (e.type === "assistant")
+      for (const p of content) {
+        if (p?.type !== "tool_use") continue;
+        if (/(?:update|create)_environment$/.test(p.name || "")) prompts++;
+        const t = String(p.input?.text || "");
+        if (/post_message$/.test(p.name || "") && /\?/.test(t.replace(/\]\([^)]*\)|\S+:\/\/\S+/g, ""))) waiting = /Preview ready/i.test(t) ? "look" : "ask";
+      }
     const strings = [...(typeof e.message?.content === "string" ? [e.message.content] : []), ...(typeof e.content === "string" ? [e.content] : []),
       ...content.filter((p) => p?.type === "text").map((p) => p.text)];
     for (const s of e.type === "user" || e.type === "queue-operation" ? strings : []) {
@@ -74,8 +86,17 @@ export function transcriptFacts(path) {
       projectId ||= s.match(/^Project: "[^"]+" \(id: `?(chan_[A-Za-z0-9]+)/m)?.[1] || "";
       thread ||= s.match(/^Thread title: "([^"]+)"/m)?.[1] || "";
       threadId ||= s.match(/<thread ts="(cmsg_[A-Za-z0-9]+)"/)?.[1] || "";
+      const card = /<wake\b[^>]*\breason="decision-chosen"/.test(s);
       for (const m of s.matchAll(/<message\b([^>]*)>/g))
-        if (/\bfrom="human"/.test(m[1]) && /\btrust="principal"/.test(m[1])) { const id = m[1].match(/\bid="([^"]+)"/)?.[1]; if (id) asks.add(id); }
+        if (/\bfrom="human"/.test(m[1]) && /\btrust="principal"/.test(m[1])) {
+          const id = m[1].match(/\bid="([^"]+)"/)?.[1];
+          const key = id || `at:${m[1].match(/\bsent-at="([^"]+)"/)?.[1] || l.length}`; // a card answer carries no id, only its time
+          if (!asks.has(key) && !gated.has(key)) {
+            if (card || waiting === "ask") gated.add(key);
+            waiting = null;
+          }
+          if (id) asks.add(id);
+        }
     }
     for (const p of content) {
       if (p?.type === "tool_use" && /rename_thread$/.test(p.name || "") && p.input?.title) thread = p.input.title;
@@ -105,7 +126,7 @@ export function transcriptFacts(path) {
   }
   for (const { repo, number } of [...seen.values()].sort((a, b) => a.at.localeCompare(b.at))) prs.set(`${repo}#${number}`, { repo, number });
   const costUsd = Math.round(msgs.reduce((s, m) => s + costOf(m.model, m.usage), 0) * 100) / 100;
-  return { project: projectName(project), projectId, thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size,
+  return { project: projectName(project), projectId, thread, threadId, model: main.at(-1) || "", models, costUsd, asks: asks.size, gates: gated.size + prompts,
     prLinks: [...prs.values()], posts: [...posts.values()], startedAt };
 }
 
