@@ -32,13 +32,13 @@ export function checkRepo(root) {
     if (!sys) continue;
     any = true;
     const text = readFileSync(f, "utf8");
-    if (header(text)?.installed) { const p = headerProblem(text, sys, true); if (p) records.push({ file: f.slice(root.length + 1), problem: p }); continue; }
+    if (header(text)?.installed) { const p = headerProblem(text, sys, true, { file: f }); if (p) records.push({ file: f.slice(root.length + 1), problem: p }); continue; }
     const rel = judged(f, text, sys);
     if (rel === null) continue;
     findings.push(...fileFindings(f, text, sys));
     if (!isUi(f, text)) continue;
     if (!header(text)) { unrecorded.push(rel); continue; }
-    const p = headerProblem(text, sys, true);
+    const p = headerProblem(text, sys, true, { file: f });
     if (p) records.push({ file: rel, problem: p });
   }
   return any ? { findings, records, unrecorded } : null;

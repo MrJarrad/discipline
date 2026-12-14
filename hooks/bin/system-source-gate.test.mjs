@@ -59,31 +59,61 @@ test("hand-built UI no pattern names (a card from divs) is refused as a new file
   assert.equal(go(write(join(r, "src/dashboard/blocks/stat.tsx"), CARD)), null);
 });
 
-test("the record must be true: each named component imported, each registry item imported from, a custom piece with its why", () => {
-  const sys = { root: "/r", ui: "components/ui", registries: ["@reactbits-pro"] };
-  assert.equal(headerProblem(CARD, sys, true), null);
-  assert.match(headerProblem("// system: Card, Table\nimport { Card } from '@/components/ui/card';\n<Card />", sys, true), /names Table \(not imported\)/);
-  const shell = "/* system: @reactbits-pro/app-shell-9, Button */\nimport AppShell from '@/components/blocks/app-shell-9';\nimport { Button } from '@/components/ui/button';\n<AppShell />";
-  assert.equal(headerProblem(shell, sys, true), null);
-  assert.match(headerProblem(shell.replace("app-shell-9'", "app-shell-1'"), sys, true), /@reactbits-pro\/app-shell-9 \(no import from it\)/);
-  assert.match(headerProblem("// system: a nice card\n<div />", sys, true), /"a nice card" \(name a component/);
-  assert.match(headerProblem("// custom: canvas\n<canvas />", sys, true), /custom:` entry without what it is and why/);
-  assert.equal(headerProblem("// custom: journey graph, no system piece draws a node graph (TY-12)\n<svg />", sys, true), null);
-  assert.match(headerProblem("// system: installed @acme/thing\n<div />", sys, true), /not a registry item of this repo/);
+test("the record must be true: each piece imported from the system, each registry item from its installed file, a custom piece citing his agreement", () => {
+  const r = repo();
+  const sys = { root: r, uiAlias: "@/components/ui", ui: "components/ui", registries: ["@reactbits-pro"], icons: "lucide-react" };
+  const at = { file: join(r, "src/dashboard/blocks/x.tsx") };
+  writeFileSync(join(r, "src/dashboard/components/blocks/app-shell-9.tsx"), "// system: installed @reactbits-pro/app-shell-9\nexport default () => <aside />;");
+  writeFileSync(join(r, "src/dashboard/blocks/my-card.tsx"), "export const Card = () => <div />;");
+  assert.equal(headerProblem(CARD, sys, true, at), null);
+  assert.match(headerProblem("// system: Card, Table\nimport { Card } from '@/components/ui/card';\n<Card />", sys, true, at), /names Table \(not imported\)/);
+  const shell = "/* system: @reactbits-pro/app-shell-9, Button, ChevronDown */\nimport AppShell from '@/components/blocks/app-shell-9';\nimport { Button } from '@/components/ui/button';\nimport { ChevronDown } from 'lucide-react';\n<AppShell />";
+  assert.equal(headerProblem(shell, sys, true, at), null);
+  assert.match(headerProblem(shell.replace("app-shell-9'", "app-shell-1'"), sys, true, at), /@reactbits-pro\/app-shell-9 \(no import from it\)/);
+  // Review round 2, amber A: a name imported from anywhere passed. A local Card is not the system's.
+  assert.match(headerProblem("// system: Card\nimport { Card } from './my-card';\n<Card />", sys, true, at), /Card \(imported from \.\/my-card, which is not the design system/);
+  assert.match(headerProblem("// system: Button\nimport { Button } from '@/blocks/my-card';\n<Button />", sys, true, at), /not the design system/);
+  assert.match(headerProblem("// system: a nice card\n<div />", sys, true, at), /"a nice card" \(name a component/);
+  assert.match(headerProblem("// custom: canvas\n<canvas />", sys, true, at), /custom:` entry that does not say what it is and why and cite/);
+  assert.match(headerProblem("// custom: my own dropdown menu\n<div />", sys, true, at), /cite where the operator agreed it/, "a custom piece cites his agreement");
+  assert.equal(headerProblem("// custom: journey graph, no system piece draws a node graph (TY-12)\n<svg />", sys, true, at), null);
+  assert.match(headerProblem("// system: installed @acme/thing\n<div />", sys, true, at), /not a registry item of this repo/);
   assert.equal(header('const themes = {\n  system: "System",\n};'), null, "an object key is code, not a record");
 });
 
-test("shadcn's ui folder, an installed registry file, tests and a repo with no system pass; Pro's block folder does not by path", () => {
+test("shadcn's ui folder, a file the thread installed, tests and a repo with no system pass; a claimed install that never happened does not", () => {
   const r = repo();
   const native = "<select />";
+  const shell = `// system: installed @reactbits-pro/app-shell-1\n<aside><button /></aside>`;
   assert.equal(go(write(join(r, "src/dashboard/components/ui/native-select.tsx"), native)), null);
-  assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), `// system: installed @reactbits-pro/app-shell-1\n<aside><button /></aside>`)), null);
+  const added = call("mcp__plugin_discipline_react-bits-pro__install_command", { name: "app-shell-1" });
+  assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: added }), null);
+  // Review round 2, amber B: any slug excused any file. The thread must have installed it.
+  assert.match(go(write(join(r, "src/dashboard/blocks/range.tsx"), "// system: installed @reactbits-pro/app-shell-1\n<select />")), /the thread has not installed it/);
+  assert.equal(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), shell), { transcript: call("Bash", { command: "npx shadcn@latest add @reactbits-pro/app-shell-1" }) }), null);
   assert.match(go(write(join(r, "src/dashboard/components/blocks/app-shell-1.tsx"), `<aside><button /></aside>`)), /renders <button>/);
   assert.equal(go(write(join(r, "src/dashboard/blocks/range.test.tsx"), native)), null);
   assert.equal(go(write(join(repo({ system: false }), "src/dashboard/blocks/range.tsx"), native)), null);
 });
 
-test("only what an edit adds counts; a file with no record keeps working until it is made anew; a marked exception needs a reason", () => {
+test("other layouts: SvelteKit's $lib ui folder and a monorepo's shared ui package are the system's own, an app beside it is not", () => {
+  // Review round 2, amber C: only @/, ~/ and #/ aliases were read, so these primitives were judged.
+  const sk = repo({ system: false });
+  mkdirSync(join(sk, "src/lib/components/ui/select"), { recursive: true });
+  writeFileSync(join(sk, "components.json"), JSON.stringify({ aliases: { components: "$lib/components", ui: "$lib/components/ui" } }));
+  assert.equal(go(write(join(sk, "src/lib/components/ui/select/select.svelte"), "<select></select>")), null);
+  const mono = repo({ system: false });
+  mkdirSync(join(mono, "packages/ui/src/components"), { recursive: true });
+  mkdirSync(join(mono, "apps/web/components"), { recursive: true });
+  writeFileSync(join(mono, "packages/ui/package.json"), JSON.stringify({ name: "@workspace/ui" }));
+  writeFileSync(join(mono, "packages/ui/components.json"), JSON.stringify({ aliases: { components: "@workspace/ui/components", ui: "@workspace/ui/components" } }));
+  writeFileSync(join(mono, "apps/web/components.json"), JSON.stringify({ aliases: { components: "@/components", ui: "@workspace/ui/components" } }));
+  assert.equal(go(write(join(mono, "packages/ui/src/components/button.tsx"), "<button />")), null);
+  assert.match(go(write(join(mono, "apps/web/components/nav.tsx"), "<button />")), /renders <button>/);
+  assert.equal(go(write(join(mono, "apps/web/components/nav.tsx"), "// system: Button\nimport { Button } from '@workspace/ui/components/button';\n<Button />")), null);
+});
+
+test("only what an edit adds counts; a file with no record keeps working until it becomes UI; a marked exception needs a reason", () => {
   const r = repo();
   const file = join(r, "src/dashboard/blocks/range.tsx");
   writeFileSync(file, "export const R = () => <select><option>Last 7 days</option></select>;\n");
@@ -92,10 +122,14 @@ test("only what an edit adds counts; a file with no record keeps working until i
   const recorded = join(r, "src/dashboard/blocks/empty.tsx");
   writeFileSync(recorded, CARD);
   assert.match(go({ tool_name: "Edit", tool_input: { file_path: recorded, old_string: "CardContent }", new_string: "}" } }), /names CardContent \(not imported\)/, "a record is kept true");
-  const marked = `// system: Card\nimport { Card } from "x";\n{/* system-exempt: borderless sidebar site picker, Jarrad agreed native (TY-67) */}\n<Card><select /></Card>`;
+  // Review round 2, amber E: a stub with no markup, then markup edited in, skipped the record and the search.
+  const stub = join(r, "src/dashboard/blocks/stub.tsx");
+  writeFileSync(stub, "export const S = () => null;\n");
+  assert.match(decide({ session_id: "s9", tool_name: "Edit", tool_input: { file_path: stub, old_string: "null", new_string: "<div className=\"rounded border p-4\">hi</div>" } }, { transcript: "", state: {} }).deny, /stub\.tsx records no `system:` line.*has not searched/s);
+  const marked = `// system: Card\nimport { Card } from "@/components/ui/card";\n{/* system-exempt: borderless sidebar site picker, Jarrad agreed native (TY-67) */}\n<Card><select /></Card>`;
   assert.equal(go(write(join(r, "src/dashboard/site.tsx"), marked)), null);
   assert.match(go(write(join(r, "src/dashboard/site.tsx"), marked.replace(/system-exempt: [^*]*/, "system-exempt: "))), /renders <select>/);
-  assert.match(go(write(join(r, "src/dashboard/site.tsx"), "// system: Card\nimport { Card } from 'x';\nconst a = 1; // system-exempt: two lines up\n<Card><select /></Card>")), /renders <select>/, "the mark covers only its line or a comment line just above");
+  assert.match(go(write(join(r, "src/dashboard/site.tsx"), "// system: Card\nimport { Card } from '@/components/ui/card';\nconst a = 1; // system-exempt: two lines up\n<Card><select /></Card>")), /renders <select>/, "the mark covers only its line or a comment line just above");
 });
 
 test("search first: each new UI file needs a lookup of the system since the last one, and a retry without one is refused again", () => {
@@ -129,7 +163,7 @@ test("the hook refuses through Claude Code's PreToolUse output, and passes silen
   assert.equal(run({ tool_name: "Bash", tool_input: { command: "ls" } }).stdout, "");
 });
 
-test("files written through Bash meet the same rules at commit: staged natives and a new file's record", () => {
+test("files written through Bash meet the same rules at commit: staged natives, a new file's record, and what the command stages first", () => {
   const r = repo({ git: true });
   const g = (...a) => spawnSync("git", ["-C", r, ...a], { encoding: "utf8" });
   g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base");
@@ -143,6 +177,14 @@ test("files written through Bash meet the same rules at commit: staged natives a
   writeFileSync(join(r, "src/dashboard/blocks/range.tsx"), CARD);
   g("add", "-A");
   assert.deepEqual(stagedSystemProblems(r), []);
+  g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "clean");
+  // Review round 2, amber D: the gate runs before the command, so `git add -A && git commit` and `commit -a` staged nothing yet.
+  writeFileSync(join(r, "src/dashboard/blocks/late.tsx"), "export const L = () => <div><select /></div>;\n");
+  assert.ok(stagedSystemProblems(r, { command: "git add -A && git commit -m x" }).some((p) => /late\.tsx:1 renders <select>/.test(p)));
+  assert.ok(stagedSystemProblems(join(r, "src"), { command: "git add dashboard/blocks/late.tsx && git commit -m x" }).some((p) => /late\.tsx/.test(p)), "a pathspec from a subfolder");
+  assert.deepEqual(stagedSystemProblems(r, { command: "git add src/dashboard/components && git commit -m x" }), [], "a path that leaves it out");
+  writeFileSync(join(r, "src/dashboard/blocks/range.tsx"), CARD.replace("No visits yet", "<table />"));
+  assert.ok(stagedSystemProblems(r, { command: "git commit -am x" }).some((p) => /range\.tsx:\d renders <table>/.test(p)), "commit -a takes tracked changes");
   assert.deepEqual(stagedSystemProblems(repo({ system: false, git: true })), []);
 });
 

@@ -95,8 +95,11 @@ if (touchesSkills) {
 
 // System-source gate (DISC-518) — the same rules system-source-gate holds edits to, on the staged markup, so a UI file written
 // through Bash (a heredoc, a script, a registry install) meets them too: no native control the repo's design system ships,
-// and a true `system:` record on each new UI file. Repos with no components.json pass.
-const systemProblems = stagedSystemProblems(cwd);
+// and a true `system:` record on each new UI file. What the same command stages first (`git add -A && git commit`,
+// `commit -a`) is read from the working tree. Repos with no components.json pass.
+let commitTranscript = null;
+try { commitTranscript = readFileSync(input.agent_transcript_path || input.transcript_path, "utf8"); } catch {}
+const systemProblems = stagedSystemProblems(cwd, { command, transcript: commitTranscript });
 if (systemProblems.length) {
   deny(`System-source gate: UI in this repo comes from its design system — commit blocked.\n${systemProblems.join("\n")}`);
 }
