@@ -118,8 +118,8 @@ the PR (`doer-rules.md` § Gate-run tail) for the exact commit released. Preview
 **A promote/deploy verb (`wrangler versions deploy`, `wrangler rollback`, `npm publish`, and
 their siblings) runs as its own standalone Bash call from the thread, under the global hard
 allow — never chained after a merge, and never named as a verb inside a dispatch brief.** A
-brief that needs a preview built says "run the repo's preview upload script," never "then
-deploy it." Two denials on record: a classifier refused the promote twice when it was chained
+brief that needs a preview built says "publish the preview by the repo's preview route" (from a
+cloud thread that is a push, never an upload: `present-for-review` § 4), never "then deploy it." Two denials on record: a classifier refused the promote twice when it was chained
 after a merge command or named literally in a brief, and refused a settings edit offered as a
 workaround — the fix is the standalone call, never a permissions change to route around it.
 
