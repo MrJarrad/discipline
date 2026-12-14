@@ -137,15 +137,15 @@ folder. Brief downstream agents with the **folder path** — never a URL.
 
 The analysis describes their system; the reference note decides ours. It ends with `## Calls`
 for the product the capture serves (its `projects:`): one row per page, navigation pattern and
-panel control read, judged against that product as it is today.
+panel control read, judged against that product today.
 
 | Theirs | Ours today | Call | Row | Why |
 | --- | --- | --- | --- | --- |
 | Grouped left sidebar | Four tabs under a header | adopt | TY-44 | one place per report |
 
-`adopt` takes it as is, `improve` does better (Why says how), `skip` leaves it (Why says why).
+`adopt` takes it, `improve` does better (Why says how), `skip` leaves it (Why says why).
 Each adopt or improve cites the row it was filed as in that product's backlog, so no finding stays
-only in the analysis; a brief naming a list to fill does not narrow them. The vault's
+only in the analysis; a list the brief names does not narrow them. The vault's
 `scripts/reference-calls-check.mjs` refuses a capture note without them.
 
 ## Re-capture — diff by layer

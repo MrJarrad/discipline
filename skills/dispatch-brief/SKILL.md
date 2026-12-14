@@ -40,7 +40,7 @@ line: [INTERROGATE.md](references/INTERROGATE.md).
 |---|---|---|---|---|
 | 1 | Handoff export pair | the export | `## Source contract`, lock rows | binding diff |
 | 2 | Figma, no export | file+node | `capture-figma`, live read | `audit-build` |
-| 3 | Reference site/shot or product review | capture folder (review: all pages) | path, matches, product; no list to fill | diff vs capture; Calls |
+| 3 | Reference site/shot or product review | capture folder (review: all pages) | path, matches, product, never a list | capture diff; Calls |
 | 4 | Itemisation, bug, one-liner | operator's words | quoted lock row; grill | row demoed |
 | 5 | Feel or taste ask | none yet | `grilling`, no brief | the lock |
 | 5a | Open design ask | operator's words | `Size: open`, his references | `open-check.mjs`, then his look |
