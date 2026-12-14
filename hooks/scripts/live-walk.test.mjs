@@ -128,7 +128,25 @@ browserTest("hover targets: one per kind, outermost, from :hover rules that pain
     await p.goto("http://hover.test/");
     const got = await p.evaluate(() => window.__liveWalk.hover.targets().map((el) => el.className));
     assert.deepEqual(got, ["card", "chip"]);
+    // Review round 2, amber B: an app root React listens on for every mouseover, and a page-sized wrapper with a
+    // :hover rule, must not hide the cards inside them; a nested `&:hover` rule counts as the rule it stands for.
+    await p.route("http://hover.test/app", (r) => r.fulfill({ contentType: "text/html", body: `<style>.wrap:hover { outline: 1px solid; } .card { width: 300px; height: 200px; } .card:hover img { filter: blur(4px); }
+      .pill { width: 120px; height: 40px; &:hover { transform: scale(1.05); } }</style>
+      <div id="root" style="min-height: 100vh"><div class="wrap" style="min-height: 100vh"><div class="card"><img alt="" width="300" height="200"></div><div class="pill"></div></div></div>
+      <script>const root = document.getElementById("root"); root.__reactContainer$x = {}; root.addEventListener("mouseover", () => {});</script>` }));
+    await p.goto("http://hover.test/app");
+    assert.deepEqual(await p.evaluate(() => window.__liveWalk.hover.targets().map((el) => el.className)), ["card", "pill"]);
   } finally { await browser.close(); }
+});
+
+// Review round 2, amber C: a hover that takes the page elsewhere is said, and the overlays are still walked at home.
+browserTest("a hover that takes the page elsewhere is reported unwalked, and the walk goes on at home", { timeout: 120000 }, async () => {
+  const base = await serve([]), prev = await serve(["hover-navigates"]);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
+    assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}`), ["unwalked hover 1"], JSON.stringify(f.map((x) => `${x.kind} ${x.stop} ${x.detail}`)));
+    assert.match(f[0].detail, /took the page to .*\/other/);
+  } finally { base.close(); prev.close(); }
 });
 
 // Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
@@ -293,7 +311,7 @@ const bezier = (x1, y1, x2, y2) => (x) => {
 const CURVES = {
   "house circ in-out (.85,0,.15,1)": bezier(0.85, 0, 0.15, 1), "in-out (.77,0,.175,1)": bezier(0.77, 0, 0.175, 1),
   "emphasized accelerate (.3,0,.8,.15)": bezier(0.3, 0, 0.8, 0.15), "ease-in cubic": (t) => t ** 3, "ease-in quart": (t) => t ** 4,
-  "ease-in quint": (t) => t ** 5, "ease-in expo": (t) => (t === 0 ? 0 : 2 ** (10 * t - 10)), "ease-out cubic": (t) => 1 - (1 - t) ** 3,
+  "ease-in quint": (t) => t ** 5, "ease-out cubic": (t) => 1 - (1 - t) ** 3,
 };
 test("snap: a smooth curve that speeds up hard to the end is not a snap, at 60, 30 or 15 fps; a snap still is at each", () => {
   const ff = need("filmFindings");
@@ -304,10 +322,18 @@ test("snap: a smooth curve that speeds up hard to the end is not a snap, at 60, 
   };
   const wrong = [];
   for (const [name, fn] of Object.entries(CURVES)) for (const ms of [200, 320, 500]) for (const fps of [60, 30, 15]) if (run(fn, ms, fps).length) wrong.push(`${name} ${ms}ms ${fps}fps`);
+  // An expo ease-in covers the last 75% of its change in its last 10% of time: at 60 fps that is still a curve, at
+  // 30 fps and below it lands in one frame, which is what a snap looks like (and the motion skill bars ease-in on UI).
+  for (const ms of [200, 320, 500]) if (run((t) => (t === 0 ? 0 : 2 ** (10 * t - 10)), ms, 60).length) wrong.push(`ease-in expo ${ms}ms 60fps`);
   assert.deepEqual(wrong, [], "smooth curves read as snaps");
   // The fixture's defect: eases at 0.7 of the pace to three quarters of the time, then the rest in one frame.
   const snaps = (t) => (t < 0.75 ? t * 0.7 : 1);
   for (const fps of [60, 30]) assert.deepEqual(run(snaps, 320, fps), ["snap"], `snap missed at ${fps} fps`);
+  // Review round 2, amber A: a curve that was speeding up, cut part way and jumped to its end, is a snap too.
+  const cut = (fn, at) => (t) => (t < at ? fn(t) : 1);
+  assert.deepEqual(run(cut(CURVES["house circ in-out (.85,0,.15,1)"], 0.5), 320, 60), ["snap"], "house curve cut at its midpoint missed at 60 fps");
+  assert.deepEqual(run(cut((t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2), 0.5), 320, 30), ["snap"], "in-out cubic cut at its midpoint missed at 30 fps");
+  assert.deepEqual(run(cut((t) => t ** 3, 0.7), 200, 30), ["snap"], "ease-in cubic cut at 70% missed at 30 fps");
 });
 
 test("cells that move on their own are left out of flashes, snaps and leftovers", () => {

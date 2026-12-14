@@ -267,19 +267,23 @@ export function installInPage() {
      One per kind, the outermost, biggest first: a grid of gallery cards is one kind, filmed once. */
   const hoverSelectors = () => {
     const out = [];
-    const read = (rules) => {
+    // A nested rule (`&:hover` inside `.card { }`) stands for its parent's selector where it says &.
+    const read = (rules, parent = "") => {
       for (const r of rules) {
-        if (r.selectorText && r.selectorText.includes(":hover") && ![...r.style].every((p) => p === "cursor")) {
-          for (const s of r.selectorText.split(",")) { const i = s.indexOf(":hover"); if (i > 0) out.push(s.slice(0, i).trim()); }
+        const sel = r.selectorText ? (parent ? r.selectorText.replaceAll("&", `:is(${parent})`) : r.selectorText) : "";
+        if (sel.includes(":hover") && ![...r.style].every((p) => p === "cursor")) {
+          for (const s of sel.split(",")) { const i = s.indexOf(":hover"); if (i > 0) out.push(s.slice(0, i).trim()); }
         }
-        if (r.cssRules) read(r.cssRules);
+        if (r.cssRules) read(r.cssRules, sel || parent);
       }
     };
     for (const sheet of document.styleSheets) { try { read(sheet.cssRules); } catch {} } // another origin's sheet cannot be read
     return out;
   };
+  // A React root listens for every mouseover in the app on React's behalf: that is not a hover of its own.
+  const reactRoot = (el) => Object.keys(el).some((k) => k.startsWith("__reactContainer$")) || !!el._reactRootContainer;
   const enterHandler = (el) => {
-    if (hoverListeners.has(el)) return true;
+    if (hoverListeners.has(el) && !reactRoot(el)) return true;
     const k = Object.keys(el).find((x) => x.startsWith("__reactProps$"));
     const p = k && el[k];
     return !!(p && (p.onMouseEnter || p.onMouseOver || p.onPointerEnter || p.onPointerOver));
@@ -294,11 +298,12 @@ export function installInPage() {
   const hover = {
     targets: () => {
       const all = hoverSet(), kinds = new Set(), area = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
-      const fit = [...all].filter((el) => {
-        for (let e = el.parentElement; e; e = e.parentElement) if (all.has(e)) return false;
+      // The outermost among those that can be filmed: a page-sized wrapper with a hover must not hide everything in it.
+      const fits = new Set([...all].filter((el) => {
         const r = el.getBoundingClientRect();
         return r.width >= 8 && r.height >= 8 && r.width * r.height < innerWidth * innerHeight * 0.5 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-      }).sort((a, b) => area(b) - area(a));
+      }));
+      const fit = [...fits].filter((el) => { for (let e = el.parentElement; e; e = e.parentElement) if (fits.has(e)) return false; return true; }).sort((a, b) => area(b) - area(a));
       return fit.filter((el) => { const kind = el.tagName + "|" + (el.getAttribute("class") ?? ""); if (kinds.has(kind)) return false; kinds.add(kind); return true; });
     },
     /** Where the pointer rests before it comes over the element and after it leaves: just outside it, on
@@ -447,8 +452,8 @@ export function liveCells(idle, grid = FILM) {
            where they started and where they land (a fade only ever moves between the two), and come back
            within FILM.flashMs.
     snap   a cell that had been easing (two or more moving steps, all toward where it lands) then covered the rest in one step at least
-           FILM.snapRatio times the pace the steps before it were going at (gathering speed included, so a smooth
-           ease-in is not one), and stayed there: in FILM.snapCells cells or more.
+           FILM.snapRatio times the pace of the frames before it, and 1.5 times that pace carried forward at the
+           speed it was gathering (so a smooth ease-in is not one), and stayed there: in FILM.snapCells cells or more.
            Speed is change per millisecond, so a dropped frame (twice the time, twice the change) is not a snap. */
 export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid = FILM) {
   const out = [];
@@ -499,15 +504,17 @@ export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid
       const hit = moving.find((x, j) => {
         // easing: two or more steps before it, every one toward where it lands (a reversal is a flicker, not easing)
         if (j < 2 || moving.slice(0, j + 1).some((y) => Math.sign(y.d) !== Math.sign(e - s)) || Math.abs(x.d) < D * 0.25) return false;
-        // Against the steps just before it, carried forward at the pace they were gathering: a curve that speeds up
+        // Against the steps just before it, at the pace they were going and gathering: a curve that speeds up
         // smoothly to the end (ease-in, an expo, the house's circ in-out) keeps to that pace; a snap leaves it. Paced
-        // over pairs of steps, as a browser often paints in an uneven long-short rhythm.
+        // over pairs of steps, as a browser often paints in an uneven long-short rhythm. The jump must beat both
+        // FILM.snapRatio times that pace and 1.5 times the pace carried forward at its gathering (review round 2:
+        // multiplying the two missed real snaps cut part way through a curve that was speeding up).
         const pace = (a, b) => (Math.abs(a.d) + Math.abs(b.d)) / (a.dt + b.dt);
         const recent = pace(moving[j - 2], moving[j - 1]);
-        const gathering = j >= 4 ? recent / Math.max(pace(moving[j - 4], moving[j - 3]), 1e-9) : moving[j - 1].v / Math.max(moving[j - 2].v, 1e-9);
-        const expected = recent * Math.max(1, gathering);
+        const gathering = Math.max(1, j >= 4 ? recent / Math.max(pace(moving[j - 4], moving[j - 3]), 1e-9) : moving[j - 1].v / Math.max(moving[j - 2].v, 1e-9));
+        const expected = Math.max(grid.snapRatio * recent, 1.5 * recent * gathering);
         const after = series.slice(x.k).every((f) => Math.abs(f.cells[i * 4 + c] - e) <= D * 0.2);
-        return x.v >= grid.snapRatio * expected && after;
+        return x.v >= expected && after;
       });
       if (hit) { snapped.push(i); jumps.push(series[hit.k].t); break; }
     }
@@ -671,12 +678,13 @@ const shots = (film) => (f) => {
     just outside it, films the pointer coming over it and leaving, and checks the page paints as it did before.
     Judged like an overlay's films: flash, snap, lingers, with the cells that move on their own left out. A hover
     is a desktop thing: a phone has none. */
-async function walkHovers(page, vp, ctxBase) {
+async function walkHovers(page, vp, ctxBase, home = page.url()) {
   const out = [];
   if (vp.hasTouch) return out;
-  const approach = hand(page, vp);
+  const approach = hand(page, vp), away = () => page.url().split("#")[0] !== home.split("#")[0];
   const count = Math.min(MAX_HOVER_FILMS, await page.evaluate(() => window.__liveWalk.hover.targets().length));
   const one = async (j) => {
+    if (away()) await page.goto(home, { waitUntil: "load" });
     const h = (await page.evaluateHandle((n) => window.__liveWalk.hover.targets()[n] ?? null, j)).asElement();
     if (!h) return;
     await h.scrollIntoViewIfNeeded().catch(() => {});
@@ -689,16 +697,18 @@ async function walkHovers(page, vp, ctxBase) {
     log(`hover ${name}: filming`);
     await approach(...rest);
     const into = await filmInput(page, () => approach(...centre(box)));
-    const away = await filmInput(page, () => approach(...rest));
+    const leave = await filmInput(page, () => approach(...rest));
     const still = await filmInput(page, null);
-    const live = new Set([...into.live, ...away.live, ...still.live]);
-    out.push(...filmFindings({ ...into, live }, ctx("hovering")).map(shots(into)), ...filmFindings({ ...away, live }, ctx("leaving")).map(shots(away)));
+    if (away()) throw new Error(`the pointer over ${name} took the page to ${page.url()}`);
+    const live = new Set([...into.live, ...leave.live, ...still.live]);
+    out.push(...filmFindings({ ...into, live }, ctx("hovering")).map(shots(into)), ...filmFindings({ ...leave, live }, ctx("leaving")).map(shots(leave)));
     out.push(...lingerFindings(into.start, still.start, live, ctx("leaving"), FILM, ["the pointer gone", "before it came"]));
   };
   for (let j = 0; j < count; j++) {
     // One that cannot be walked (it throws, the page navigates away) is said, never passed over, and the walk goes on.
     try { await one(j); } catch (e) {
       out.push({ ...ctxBase, stop: `hover ${j + 1}`, key: `hover ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${String(e.message).split("\n")[0].slice(0, 160)}` });
+      if (away()) await page.goto(home, { waitUntil: "load" }).catch(() => {});
       await page.mouse.move(2, 2).catch(() => {});
     }
   }
@@ -709,9 +719,9 @@ async function walkHovers(page, vp, ctxBase) {
     control in it and of the panel itself while hovered, closes it with its close (else the opener, else Escape),
     films that, and checks the page paints as it did before it opened. Films are judged once every film of the
     overlay is in, with the cells that moved on their own in any of them left out. */
-async function walkOverlays(page, vp, ctxBase) {
+async function walkOverlays(page, vp, ctxBase, home = page.url()) {
   const out = [], touch = !!vp.hasTouch;
-  const home = page.url();
+  if (page.url().split("#")[0] !== home.split("#")[0]) await page.goto(home, { waitUntil: "load" });
   const count = Math.min(MAX_OVERLAYS, await page.evaluate(() => window.__liveWalk.openers().length));
   const press = async (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   const approach = hand(page, vp);
@@ -819,6 +829,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
   log(`${url} ${vp.name}: loading`);
   const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
   if (!res || res.status() >= 400) { await context.close(); throw new Error(`${url} answered ${res ? res.status() : "nothing"}`); }
+  const home = page.url(); // where the films start from and come back to, whatever a hover or press does
   await page.waitForTimeout(600);
   await page.mouse.move(vp.width / 2, vp.height / 2);
   const stops = [];
@@ -854,7 +865,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
   await notchesToTop(page); await stop("back at the top");
   // After every stop, so its scrolling and clicks change nothing the stops compare. Both sides: a hover's or an
   // overlay's flash the base shows too came with the base (markOnBase).
-  const filmed = films ? [...(await walkHovers(page, vp, ctx)), ...(await walkOverlays(page, vp, ctx))] : [];
+  const filmed = films ? [...(await walkHovers(page, vp, ctx, home)), ...(await walkOverlays(page, vp, ctx, home))] : [];
   await context.close();
   return { stops, errors, filmed };
 }

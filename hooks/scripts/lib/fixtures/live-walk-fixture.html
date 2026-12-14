@@ -135,6 +135,12 @@
     const pic = tile.querySelector(".pic");
     tile.addEventListener("pointerenter", () => ramp(0, 6, 280, { el: pic, snaps: has("hover-blur-snaps") }));
     tile.addEventListener("pointerleave", () => ramp(6, 0, 280, { el: pic, snaps: false, lo: 0.2 }));
+    // hover-navigates: resting on a tile takes the page elsewhere, as a hover-to-preview link might.
+    if (has("hover-navigates")) {
+      let go = 0;
+      tile.addEventListener("pointerenter", () => { go = setTimeout(() => { location.href = "/other"; }, 450); });
+      tile.addEventListener("pointerleave", () => clearTimeout(go));
+    }
   }
   // The bandit enters only while Time Circuits are on.
   const on = new URLSearchParams(location.search).get("time-circuits") === "on";
