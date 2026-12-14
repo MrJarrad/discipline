@@ -185,6 +185,38 @@ browserTest("inset: text the preview sets against a card's border is found at lo
   } finally { base.close(); prev.close(); both.close(); }
 });
 
+// Review round 1 of #395 (DISC-530): the page's clock, held, must not hang, drop or leak what the page asked for.
+browserTest("the held clock: a 0 ms timer chain ends, a throwing frame spares the rest, nothing runs on the machine's time", { timeout: 60000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    await p.route("http://hold.test/", (r) => r.fulfill({ contentType: "text/html", body: "<p>hold</p>" }));
+    await p.goto("http://hold.test/");
+    const r = await p.evaluate(() => {
+      const T = window.__liveWalkTime, out = {};
+      T.hold();
+      const t0 = performance.now();
+      let early = null; // asked for while held: runs only at a step
+      requestAnimationFrame((ts) => { early = ts; });
+      let n = 0; const chain = () => { if (++n < 1e6) setTimeout(chain, 0); }; setTimeout(chain, 0);
+      let ran = 0; requestAnimationFrame(() => { throw new Error("page bug"); }); requestAnimationFrame(() => { ran++; });
+      const date0 = new Date().getTime(); const now0 = Date.now();
+      T.step(32);
+      out.chain = n; out.early = early - t0; out.ran = ran; out.dateMoved = new Date().getTime() - date0; out.nowMoved = Date.now() - now0;
+      // a frame asked for while held and cancelled after release never runs
+      let cancelled = 0; const id = requestAnimationFrame(() => { cancelled++; });
+      T.release(); cancelAnimationFrame(id);
+      return new Promise((res) => setTimeout(() => res({ ...out, cancelled }), 100));
+    });
+    assert.ok(r.chain > 0 && r.chain <= 9, `a 0 ms chain is clamped to 4 ms steps within 32 ms: ${r.chain}`);
+    assert.equal(r.early, 32, "a frame asked for while held runs at the step's time");
+    assert.equal(r.ran, 1, "a throwing frame does not stop the next");
+    assert.equal(r.dateMoved, 32); assert.equal(r.nowMoved, 32);
+    assert.equal(r.cancelled, 0, "a held frame cancelled after release does not run");
+  } finally { await browser.close(); }
+});
+
 browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {

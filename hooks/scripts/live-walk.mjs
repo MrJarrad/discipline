@@ -69,7 +69,7 @@ const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell di
 const MAX_HOVERS = 40, GESTURE_MS = 8000;
 /* Overlay films: a frame's cells (FILM.cols x FILM.rows), each read as its mean red, green and blue and its
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
-export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
+export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, netMs: 5000, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
 const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
@@ -138,23 +138,34 @@ export function installTimeHold() {
   const all = () => new Set([...known, ...document.querySelectorAll("video,audio")]);
   HTMLMediaElement.prototype.play = function () { known.add(this); if (held) { media.add(this); return Promise.resolve(); } return play.call(this); };
   HTMLMediaElement.prototype.pause = function () { media.delete(this); return pause.call(this); }; // the page's own pause stands
-  const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval) , native }
-  const frames = new Map(); // id -> cb, while held
+  const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval), native }
+  const frames = new Map(); // id -> { cb, native }: every frame goes by our id, so a cancel finds it held or not
   const pageNow = () => (held ? vnow : N.now() - shift);
   performance.now = () => pageNow();
   Date.now = () => Math.round(N.date() - (N.now() - pageNow()));
+  // new Date() reads the same clock; with arguments it is the browser's own.
+  const RealDate = Date;
+  window.Date = new Proxy(RealDate, { construct: (T, a, nt) => Reflect.construct(T, a.length ? a : [RealDate.now()], nt) });
   // An event's timeStamp is on the same clock (a hover's pace gate compares the two).
   const stamp = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp");
   if (stamp?.get) Object.defineProperty(Event.prototype, "timeStamp", { ...stamp, get() { return held ? vnow : stamp.get.call(this) - shift; } });
+  // A callback that throws is the page's error, reported as the browser would, never the walk's: the rest still run.
+  const call = (fn, ...args) => { try { if (typeof fn === "function") fn(...args); else (0, eval)(String(fn)); } catch (e) { N.st(() => { throw e; }, 0); } };
+  let depth = 0; // timers set from inside a timer, as the browser counts nesting
   const arm = (id, t) => { t.native = N.st(() => fire(id), Math.max(0, t.due - pageNow())); };
   const fire = (id) => {
     const t = timers.get(id);
     if (!t) return;
-    if (t.every != null) { t.due += Math.max(1, t.every); if (!held) arm(id, t); } else timers.delete(id);
-    if (typeof t.cb === "function") t.cb(...t.args); else (0, eval)(String(t.cb));
+    // An interval does not catch up in a burst after a slow stretch, as the browser's does not.
+    if (t.every != null) { t.due = Math.max(t.due + t.every, pageNow() + t.every); if (!held) arm(id, t); } else timers.delete(id);
+    depth++;
+    try { call(t.cb, ...t.args); } finally { depth--; }
   };
   const add = (cb, ms, args, every) => {
-    const id = nextId++, t = { cb, args, due: pageNow() + Math.max(0, +ms || 0), every };
+    // The browser's clamp: from the fifth nested level a timer waits at least 4 ms. Held, a timer that re-arms
+    // itself at 0 ms would otherwise fall due forever within one step.
+    const wait = Math.max(depth >= 4 || held ? 4 : 0, +ms || 0);
+    const id = nextId++, t = { cb, args, due: pageNow() + wait, every: every == null ? null : Math.max(4, every) };
     timers.set(id, t);
     if (!held) arm(id, t);
     return id;
@@ -163,13 +174,21 @@ export function installTimeHold() {
   window.setTimeout = (cb, ms, ...args) => add(cb, ms, args, null);
   window.setInterval = (cb, ms, ...args) => add(cb, ms, args, +ms || 0);
   window.clearTimeout = window.clearInterval = clear;
+  // Idle callbacks are timers on the page's clock too (a held page is never idle on the machine's).
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback = (cb, o) => add(() => cb({ didTimeout: false, timeRemaining: () => 10 }), Math.min(50, o?.timeout ?? 50), [], null);
+    window.cancelIdleCallback = clear;
+  }
+  /* A frame the browser runs while time is held (asked for before the hold) waits for the next step instead of
+     running at the machine's time; one asked for while held is handed to the browser on release, still by its id. */
+  const nativeFrame = (id, f) => { f.native = N.raf((ts) => { if (!frames.has(id)) return; if (held) { f.native = null; return; } frames.delete(id); call(f.cb, ts - shift); }); };
   window.requestAnimationFrame = (cb) => {
-    if (!held) return N.raf((ts) => cb(ts - shift));
-    const id = -(nextId++);
-    frames.set(id, cb);
+    const id = nextId++, f = { cb, native: null };
+    frames.set(id, f);
+    if (!held) nativeFrame(id, f);
     return id;
   };
-  window.cancelAnimationFrame = (id) => (id < 0 ? frames.delete(id) : N.caf(id));
+  window.cancelAnimationFrame = (id) => { const f = frames.get(id); if (f) { if (f.native != null) N.caf(f.native); frames.delete(id); } };
   /* CSS transitions and animations, held from the page as well: paused where they stand, moved on by the step, and
      finished (their events and promises resolve) once a step reaches their end. One that begins while time is held
      began at the held moment, whatever the machine's clock did meanwhile. (The DevTools playback rate was tried
@@ -212,9 +231,9 @@ export function installTimeHold() {
         fire(id);
       }
       vnow = until;
-      const run = [...frames.values()];
-      frames.clear();
-      for (const cb of run) cb(vnow);
+      const run = [...frames.entries()];
+      for (const [id, f] of run) { if (f.native != null) N.caf(f.native); frames.delete(id); }
+      for (const [, f] of run) call(f.cb, vnow);
       moveAnims(ms);
     },
     release() {
@@ -223,9 +242,7 @@ export function installTimeHold() {
       for (const a of anims) if (a.playState === "paused") a.play();
       anims.clear();
       for (const [id, t] of timers) arm(id, t);
-      const run = [...frames.values()];
-      frames.clear();
-      for (const cb of run) N.raf((ts) => cb(ts - shift));
+      for (const [id, f] of frames) if (f.native == null) nativeFrame(id, f);
       for (const v of media) play.call(v).catch(() => {});
       media.clear();
     },
@@ -790,13 +807,26 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
    requestAnimationFrame, performance.now, CSS transitions and animations, and video) and
    moved on FILM.stepMs at a time, one picture per step. However slowly the machine paints, each film is the same
    frames at the same moments of the page's time, so a walk gives the same verdict every run, and the base, stepped
-   the same way, is compared under the same conditions. Video keeps playing in real time and is left out as live. */
+   the same way, is compared under the same conditions. Video is held too, and the network is instant in the page's
+   time: before each picture the walk waits for every request in flight and every picture still decoding, so content
+   that arrives arrives at the same step on every walk (a phone overlay's pictures read 8 cells on one walk, 3 on
+   the next). */
 const holdTime = (page) => page.evaluate(() => window.__liveWalkTime.hold());
 const releaseTime = (page) => page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
+/** Waits (on the machine's clock, at most FILM.netMs) until no request is in flight and no picture is still
+    decoding. Streaming media is left out: it never finishes, and video is held. */
+async function quiet(page) {
+  const until = Date.now() + FILM.netMs;
+  // A request older than FILM.netMs (a beacon left hanging) no longer holds a step: it would hold every one.
+  const waiting = () => [...(page.__inflight?.values() ?? [])].some((t0) => Date.now() - t0 < FILM.netMs);
+  while (waiting() && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
+  await page.evaluate((ms) => Promise.race([Promise.all([...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, ms))]), FILM.netMs).catch(() => {});
+}
 /** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance. */
 const advance = (page, ms) => page.evaluate((n) => window.__liveWalkTime.step(n), ms);
 async function step(page, ms) {
   if (ms > 0) await advance(page, ms);
+  await quiet(page);
   const png = await page.screenshot();
   return { png: png.toString("base64"), cells: cellFeatures(decodePng(png)) };
 }
@@ -1005,6 +1035,10 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   await context.addInitScript(installTimeHold);
   await context.addInitScript(installInPage);
   const page = await context.newPage();
+  // Requests in flight, for quiet(): the network is instant in the page's held time.
+  page.__inflight = new Map();
+  page.on("request", (r) => { if (!["media", "websocket", "eventsource"].includes(r.resourceType())) page.__inflight.set(r, Date.now()); });
+  for (const ev of ["requestfinished", "requestfailed"]) page.on(ev, (r) => page.__inflight.delete(r));
   if (throttle > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: throttle });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
