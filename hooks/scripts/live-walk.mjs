@@ -29,6 +29,12 @@
 //   lingers   once closed, the page does not paint as it did before it opened (a glow left lit)
 //   stuck     the overlay did not close with its close control, the opener or Escape
 //   dead      an opener that opened nothing
+// And on a desktop it comes over one element of each kind that has a hover (a :hover rule or an enter handler,
+// biggest first: a grid of gallery cards is one kind) from just outside it, films the pointer coming over and
+// leaving, and reports flash, snap and lingers (still painting differently once the pointer has gone) the same way.
+//   unwalked  a hover or an overlay the walk could not finish (it threw, or the page went somewhere else): said,
+//             never passed over
+// A film finding the base shows too, and no worse, came with the base: it is listed and does not hold the link.
 // Each finding has a stable id. Fix it, or, when it is the change the link is for, pass its id to --intended
 // and name it in the link's Check list. The result is written where every session of the project reads it, and
 // `preview-link-gate` refuses a stamped preview link until a walk of the commit it serves has nothing unaccounted.
@@ -59,8 +65,8 @@ const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell di
 const MAX_HOVERS = 40, GESTURE_MS = 8000;
 /* Overlay films: a frame's cells (FILM.cols x FILM.rows), each read as its mean red, green and blue and its
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
-export const FILM = { cols: 24, rows: 15, live: 10, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14 };
-const MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, FILM_QUIET_MS = 300, IDLE_MS = 500, OPEN_WAIT_MS = 4000;
+export const FILM = { cols: 24, rows: 15, live: 10, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
+const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, FILM_QUIET_MS = 300, IDLE_MS = 500, OPEN_WAIT_MS = 4000;
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
@@ -109,11 +115,13 @@ export function foldStops(findings) {
 }
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
-function installInPage() {
-  const clickListeners = new WeakSet(), hoverCursor = new WeakMap();
+/** Runs in the page before its own scripts (also exported, so a test can install it on a page of its own). */
+export function installInPage() {
+  const clickListeners = new WeakSet(), hoverListeners = new WeakSet(), hoverCursor = new WeakMap();
   const add = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (type, ...rest) {
     if (this instanceof Element && /^(click|pointerdown|pointerup|mousedown|mouseup)$/.test(type)) clickListeners.add(this);
+    if (this instanceof Element && /^(mouseenter|mouseover|pointerenter|pointerover)$/.test(type)) hoverListeners.add(this);
     return add.call(this, type, ...rest);
   };
   const SIG = "header,nav,main,footer,aside,dialog,[role=banner],[role=navigation],[role=contentinfo],[role=dialog],h1,h2,h3,img,video,canvas,picture,svg[aria-label],button,a[href],[role=button],[role=link],[role=tab],[role=menuitem],[role=switch],[role=checkbox],summary,select,input,textarea,label,[onclick],[data-name],[data-testid],[id],[aria-label]";
@@ -218,7 +226,7 @@ function installInPage() {
   const visible = (el) => { const r = el.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
   let before = new WeakSet(), opened = new WeakSet();
   const newlyShown = () => candidates().filter((el) => visible(el) && !before.has(el));
-  const label = (el) => (el.getAttribute("aria-label") || el.innerText || el.getAttribute("title") || el.tagName.toLowerCase()).replace(/\s+/g, " ").trim().slice(0, 32);
+  const label = (el) => (el.getAttribute("aria-label") || el.innerText || el.getAttribute("title") || [el.tagName.toLowerCase(), ...el.classList].slice(0, 2).join(".")).replace(/\s+/g, " ").trim().slice(0, 32);
   const overlay = {
     markBefore: () => { before = new WeakSet(candidates().filter(visible)); },
     markOpened: () => { const els = newlyShown(); opened = new WeakSet(els); return els.length; },
@@ -255,7 +263,54 @@ function installInPage() {
     },
     label,
   };
-  Object.defineProperty(window, "__liveWalk", { value: { snapshot, controls, openers, overlay, hovered: (el) => hoverCursor.set(el, getComputedStyle(el).cursor) } });
+  /* Hover: what changes when the pointer comes over it, by a :hover rule or an enter handler (React's included).
+     One per kind, the outermost, biggest first: a grid of gallery cards is one kind, filmed once. */
+  const hoverSelectors = () => {
+    const out = [];
+    const read = (rules) => {
+      for (const r of rules) {
+        if (r.selectorText && r.selectorText.includes(":hover") && ![...r.style].every((p) => p === "cursor")) {
+          for (const s of r.selectorText.split(",")) { const i = s.indexOf(":hover"); if (i > 0) out.push(s.slice(0, i).trim()); }
+        }
+        if (r.cssRules) read(r.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) { try { read(sheet.cssRules); } catch {} } // another origin's sheet cannot be read
+    return out;
+  };
+  const enterHandler = (el) => {
+    if (hoverListeners.has(el)) return true;
+    const k = Object.keys(el).find((x) => x.startsWith("__reactProps$"));
+    const p = k && el[k];
+    return !!(p && (p.onMouseEnter || p.onMouseOver || p.onPointerEnter || p.onPointerOver));
+  };
+  const hoverSet = () => {
+    const els = new Set();
+    for (const s of hoverSelectors()) { try { for (const el of document.querySelectorAll(s)) els.add(el); } catch {} }
+    for (const el of document.querySelectorAll("body *")) if (enterHandler(el)) els.add(el);
+    els.delete(document.body); els.delete(document.documentElement);
+    return els;
+  };
+  const hover = {
+    targets: () => {
+      const all = hoverSet(), kinds = new Set(), area = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
+      const fit = [...all].filter((el) => {
+        for (let e = el.parentElement; e; e = e.parentElement) if (all.has(e)) return false;
+        const r = el.getBoundingClientRect();
+        return r.width >= 8 && r.height >= 8 && r.width * r.height < innerWidth * innerHeight * 0.5 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      }).sort((a, b) => area(b) - area(a));
+      return fit.filter((el) => { const kind = el.tagName + "|" + (el.getAttribute("class") ?? ""); if (kinds.has(kind)) return false; kinds.add(kind); return true; });
+    },
+    /** Where the pointer rests before it comes over the element and after it leaves: just outside it, on
+        nothing that has a hover of its own where possible. */
+    restAt: (el) => {
+      const all = hoverSet(), r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const pts = [[cx, r.top - 28], [cx, r.bottom + 28], [r.left - 28, cy], [r.right + 28, cy]].filter(([x, y]) => x >= 2 && y >= 2 && x < innerWidth - 2 && y < innerHeight - 2);
+      const clear = pts.find(([x, y]) => { for (let e = document.elementFromPoint(x, y); e; e = e.parentElement) if (all.has(e)) return false; return true; });
+      return clear ?? pts[0] ?? [2, 2];
+    },
+  };
+  Object.defineProperty(window, "__liveWalk", { value: { snapshot, controls, openers, overlay, hover, hovered: (el) => hoverCursor.set(el, getComputedStyle(el).cursor) } });
 }
 
 /* ---- judging (pure) ---- */
@@ -392,7 +447,8 @@ export function liveCells(idle, grid = FILM) {
            where they started and where they land (a fade only ever moves between the two), and come back
            within FILM.flashMs.
     snap   a cell that had been easing (two or more moving steps, all toward where it lands) then covered the rest in one step at least
-           FILM.snapRatio times the speed of its other steps, and stayed there: in FILM.snapCells cells or more.
+           FILM.snapRatio times the pace the steps before it were going at (gathering speed included, so a smooth
+           ease-in is not one), and stayed there: in FILM.snapCells cells or more.
            Speed is change per millisecond, so a dropped frame (twice the time, twice the change) is not a snap. */
 export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid = FILM) {
   const out = [];
@@ -424,7 +480,7 @@ export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid
     k = e + 1;
   }
   const k = outside.reduce((best, c, j) => (c.size > (outside[best]?.size ?? 0) ? j : best), 0);
-  if (outside[k].size >= grid.flashCells) out.push({ ...ctx, kind: "flash", key: ctx.key, at: frames[k].t, detail: `${outside[k].size} of ${n} cells flashed outside where they started and landed, ${Math.round(frames[k].t - frames[0].t)} ms into the film (cells ${[...outside[k]].slice(0, 8).map((i) => cellOf(i, grid)).join(" ")})${pace}` });
+  if (outside[k].size >= grid.flashCells) out.push({ ...ctx, kind: "flash", key: ctx.key, at: frames[k].t, cells: outside[k].size, detail: `${outside[k].size} of ${n} cells flashed outside where they started and landed, ${Math.round(frames[k].t - frames[0].t)} ms into the film (cells ${[...outside[k]].slice(0, 8).map((i) => cellOf(i, grid)).join(" ")})${pace}` });
   const snapped = [], jumps = [];
   for (let i = 0; i < n; i++) {
     if (live.has(i)) continue;
@@ -443,38 +499,50 @@ export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid
       const hit = moving.find((x, j) => {
         // easing: two or more steps before it, every one toward where it lands (a reversal is a flicker, not easing)
         if (j < 2 || moving.slice(0, j + 1).some((y) => Math.sign(y.d) !== Math.sign(e - s)) || Math.abs(x.d) < D * 0.25) return false;
-        const others = moving.filter((y) => y !== x).map((y) => y.v).sort((a, b) => a - b);
-        const median = others[Math.floor(others.length / 2)] ?? Infinity;
+        // Against the steps just before it, carried forward at the pace they were gathering: a curve that speeds up
+        // smoothly to the end (ease-in, an expo, the house's circ in-out) keeps to that pace; a snap leaves it. Paced
+        // over pairs of steps, as a browser often paints in an uneven long-short rhythm.
+        const pace = (a, b) => (Math.abs(a.d) + Math.abs(b.d)) / (a.dt + b.dt);
+        const recent = pace(moving[j - 2], moving[j - 1]);
+        const gathering = j >= 4 ? recent / Math.max(pace(moving[j - 4], moving[j - 3]), 1e-9) : moving[j - 1].v / Math.max(moving[j - 2].v, 1e-9);
+        const expected = recent * Math.max(1, gathering);
         const after = series.slice(x.k).every((f) => Math.abs(f.cells[i * 4 + c] - e) <= D * 0.2);
-        return x.v >= grid.snapRatio * median && after;
+        return x.v >= grid.snapRatio * expected && after;
       });
       if (hit) { snapped.push(i); jumps.push(series[hit.k].t); break; }
     }
   }
   // the frame most of the snapped cells jumped on, for the picture saved beside the report
   const at = jumps.sort((a, b) => jumps.filter((t) => t === b).length - jumps.filter((t) => t === a).length)[0];
-  if (snapped.length >= grid.snapCells) out.push({ ...ctx, kind: "snap", key: ctx.key, at, detail: `${snapped.length} cells eased part of the way, then jumped to where they land in one frame (cells ${snapped.slice(0, 8).map((i) => cellOf(i, grid)).join(" ")})${pace}` });
+  if (snapped.length >= grid.snapCells) out.push({ ...ctx, kind: "snap", key: ctx.key, at, cells: snapped.length, detail: `${snapped.length} cells eased part of the way, then jumped to where they land in one frame (cells ${snapped.slice(0, 8).map((i) => cellOf(i, grid)).join(" ")})${pace}` });
   return out;
 }
 
 /** Closed again, the page must paint as it did before the overlay opened: cells that differ (live ones left out). */
-export function lingerFindings(before, after, live, ctx, grid = FILM) {
+export function lingerFindings(before, after, live, ctx, grid = FILM, [done, since] = ["closed", "before it opened"]) {
   const cells = [];
   for (let i = 0; i < grid.cols * grid.rows; i++) {
     if (live.has(i)) continue;
     for (let c = 0; c < 3; c++) if (Math.abs(before[i * 4 + c] - after[i * 4 + c]) > grid.linger) { cells.push(i); break; }
   }
-  return cells.length ? [{ ...ctx, kind: "lingers", key: ctx.key, detail: `closed, ${cells.length} cells still paint differently from before it opened (cells ${cells.slice(0, 8).map((i) => cellOf(i, grid)).join(" ")})` }] : [];
+  return cells.length ? [{ ...ctx, kind: "lingers", key: ctx.key, cells: cells.length, detail: `${done}, ${cells.length} cells still paint differently from ${since} (cells ${cells.slice(0, 8).map((i) => cellOf(i, grid)).join(" ")})` }] : [];
 }
 
-/** An overlay's film finding (flash, snap, lingers, stuck, dead) that the base shows too, the same overlay in the
-    same viewport and state, came with the base, not with this change: it is listed as on the base too and does
-    not hold the link. A cursor finding is never excused this way: a press without a pointer is a defect wherever
+/** A film finding (flash, snap, lingers, stuck, dead) of a hover or an overlay that the base shows too, the same
+    one in the same viewport and state and no worse (over at most FILM.baseSlack times its cells), came with the
+    base, not with this change: it is listed as on the base too and does not hold the link. A cursor finding is never excused this way: a press without a pointer is a defect wherever
     it is (Jarrad, 11 Dec: "close should always be with a pointer cursor"). */
 export const FILM_KINDS = new Set(["flash", "snap", "lingers", "stuck", "dead"]);
-export function markOnBase(preview, base) {
-  const seen = new Set(base.filter((f) => FILM_KINDS.has(f.kind)).map((f) => [f.kind, f.viewport, f.state, f.key].join("|")));
-  return preview.map((f) => (FILM_KINDS.has(f.kind) && seen.has([f.kind, f.viewport, f.state, f.key].join("|")) ? { ...f, onBase: true } : f));
+export function markOnBase(preview, base, slack = FILM.baseSlack) {
+  const id = (f) => [f.kind, f.viewport, f.state, f.key].join("|");
+  const seen = new Map(base.filter((f) => FILM_KINDS.has(f.kind)).map((f) => [id(f), f]));
+  return preview.map((f) => {
+    const b = FILM_KINDS.has(f.kind) && seen.get(id(f));
+    if (!b) return f;
+    // Only as bad as the base's, give or take frame timing: a flash over far more of the page is this change's.
+    if (f.cells != null && b.cells != null && f.cells > Math.ceil(b.cells * slack)) return { ...f, detail: `${f.detail}; the base shows it too, but over ${b.cells} cells: this one is worse` };
+    return { ...f, onBase: true };
+  });
 }
 
 /** Ids marked intended, and film findings the base shows too, are accounted for; everything else must be fixed before the link goes out. */
@@ -581,6 +649,62 @@ async function filmInput(page, input) {
   return { idle, frames: film, start: first?.cells, end: final?.cells, live: liveCells(idle.map((f) => f.cells)), png: { start: first?.png, end: final?.png } };
 }
 
+/** A hand's approach: a site may ignore a press from a pointer still in flight (the portfolio's hover pace gate
+    does), so the pointer travels at about 0.4 px/ms and rests before it presses, as a person's does. */
+function hand(page, vp) {
+  let at = [vp.width / 2, vp.height / 2];
+  return async (x, y) => {
+    const steps = Math.max(4, Math.ceil(Math.hypot(x - at[0], y - at[1]) / 6));
+    await page.mouse.move(x, y, { steps });
+    at = [x, y];
+    await page.waitForTimeout(250);
+  };
+}
+const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
+/** Each flash or snap carries its pictures: where it started, the frame before, the frame itself, where it landed. */
+const shots = (film) => (f) => {
+  const k = film.frames.findIndex((x) => x.t === f.at);
+  return k < 0 ? f : { ...f, shots: { "1-start": film.png.start, "2-before": (film.frames[k - 1] ?? { png: film.png.start }).png, "3-frame": film.frames[k].png, "4-end": film.png.end } };
+};
+
+/** On a desktop, comes over one element of each kind that has a hover (a :hover rule or an enter handler) from
+    just outside it, films the pointer coming over it and leaving, and checks the page paints as it did before.
+    Judged like an overlay's films: flash, snap, lingers, with the cells that move on their own left out. A hover
+    is a desktop thing: a phone has none. */
+async function walkHovers(page, vp, ctxBase) {
+  const out = [];
+  if (vp.hasTouch) return out;
+  const approach = hand(page, vp);
+  const count = Math.min(MAX_HOVER_FILMS, await page.evaluate(() => window.__liveWalk.hover.targets().length));
+  const one = async (j) => {
+    const h = (await page.evaluateHandle((n) => window.__liveWalk.hover.targets()[n] ?? null, j)).asElement();
+    if (!h) return;
+    await h.scrollIntoViewIfNeeded().catch(() => {});
+    await page.evaluate(settleInPage);
+    const box = await h.boundingBox().catch(() => null);
+    if (!box) return;
+    const name = await h.evaluate((el) => window.__liveWalk.overlay.label(el));
+    const rest = await h.evaluate((el) => window.__liveWalk.hover.restAt(el));
+    const ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
+    log(`hover ${name}: filming`);
+    await approach(...rest);
+    const into = await filmInput(page, () => approach(...centre(box)));
+    const away = await filmInput(page, () => approach(...rest));
+    const still = await filmInput(page, null);
+    const live = new Set([...into.live, ...away.live, ...still.live]);
+    out.push(...filmFindings({ ...into, live }, ctx("hovering")).map(shots(into)), ...filmFindings({ ...away, live }, ctx("leaving")).map(shots(away)));
+    out.push(...lingerFindings(into.start, still.start, live, ctx("leaving"), FILM, ["the pointer gone", "before it came"]));
+  };
+  for (let j = 0; j < count; j++) {
+    // One that cannot be walked (it throws, the page navigates away) is said, never passed over, and the walk goes on.
+    try { await one(j); } catch (e) {
+      out.push({ ...ctxBase, stop: `hover ${j + 1}`, key: `hover ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${String(e.message).split("\n")[0].slice(0, 160)}` });
+      await page.mouse.move(2, 2).catch(() => {});
+    }
+  }
+  return out;
+}
+
 /** Opens one overlay of each kind with a real click (a tap on a phone), films it opening, reads the cursor of every
     control in it and of the panel itself while hovered, closes it with its close (else the opener, else Escape),
     films that, and checks the page paints as it did before it opened. Films are judged once every film of the
@@ -590,23 +714,14 @@ async function walkOverlays(page, vp, ctxBase) {
   const home = page.url();
   const count = Math.min(MAX_OVERLAYS, await page.evaluate(() => window.__liveWalk.openers().length));
   const press = async (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
-  const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
-  // A hand's approach: a site may ignore a press from a pointer still in flight (the portfolio's hover pace gate
-  // does), so the pointer travels at about 0.4 px/ms and rests before it presses, as a person's does.
-  let at = [vp.width / 2, vp.height / 2];
-  const approach = async (x, y) => {
-    const steps = Math.max(4, Math.ceil(Math.hypot(x - at[0], y - at[1]) / 6));
-    await page.mouse.move(x, y, { steps });
-    at = [x, y];
-    await page.waitForTimeout(250);
-  };
-  for (let j = 0; j < count; j++) {
+  const approach = hand(page, vp);
+  const one = async (j) => {
     const h = (await page.evaluateHandle((n) => window.__liveWalk.openers()[n] ?? null, j)).asElement();
-    if (!h) continue;
+    if (!h) return;
     await h.scrollIntoViewIfNeeded().catch(() => {});
     await page.evaluate(settleInPage);
     const box = await h.boundingBox().catch(() => null);
-    if (!box) continue;
+    if (!box) return;
     const name = await h.evaluate((el) => window.__liveWalk.overlay.label(el));
     const ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
     const [x, y] = centre(box);
@@ -626,8 +741,8 @@ async function walkOverlays(page, vp, ctxBase) {
         if (!shown) await page.waitForTimeout(200);
       }
     }
-    if (page.url().split("#")[0] !== home.split("#")[0]) { await page.goto(home, { waitUntil: "load" }); continue; } // a link, not an overlay
-    if (!shown) { out.push({ ...ctx("opening"), kind: "dead", detail: `${touch ? "tapped" : "clicked"} twice, and nothing opened within ${(FILM_MAX_MS + OPEN_WAIT_MS) / 1000} s of either` }); continue; }
+    if (page.url().split("#")[0] !== home.split("#")[0]) { await page.goto(home, { waitUntil: "load" }); return; } // a link, not an overlay
+    if (!shown) { out.push({ ...ctx("opening"), kind: "dead", detail: `${touch ? "tapped" : "clicked"} twice, and nothing opened within ${(FILM_MAX_MS + OPEN_WAIT_MS) / 1000} s of either` }); return; }
     await page.evaluate(settleInPage);
     if (!touch) {
       const list = await page.evaluateHandle(() => window.__liveWalk.overlay.controls());
@@ -676,24 +791,26 @@ async function walkOverlays(page, vp, ctxBase) {
       await page.evaluate(settleInPage);
       out.push({ ...ctx("closing"), kind: "stuck", detail: `still open after ${how}${(await page.evaluate(() => window.__liveWalk.overlay.stillOpen())) ? " and Escape" : " (Escape closed it)"}` });
       await page.goto(home, { waitUntil: "load" });
-      continue;
+      return;
     }
     if (!touch) await approach(x, y);
     const still = await filmInput(page, null);
     const live = new Set([...opening.live, ...closing.live, ...still.live]);
-    // Each flash or snap carries its pictures: where it started, the frame before, the frame itself, where it landed.
-    const shots = (film) => (f) => {
-      const k = film.frames.findIndex((x) => x.t === f.at);
-      return k < 0 ? f : { ...f, shots: { "1-start": film.png.start, "2-before": (film.frames[k - 1] ?? { png: film.png.start }).png, "3-frame": film.frames[k].png, "4-end": film.png.end } };
-    };
     out.push(...filmFindings({ ...opening, live }, ctx("opening")).map(shots(opening)), ...filmFindings({ ...closing, live }, ctx("closing")).map(shots(closing)));
     out.push(...lingerFindings(opening.start, still.start, live, ctx("closing")));
+  };
+  for (let j = 0; j < count; j++) {
+    // One that cannot be walked (it throws, the page navigates away) is said, never passed over, and the walk goes on.
+    try { await one(j); } catch (e) {
+      out.push({ ...ctxBase, stop: `overlay ${j + 1}`, key: `overlay ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${String(e.message).split("\n")[0].slice(0, 160)}` });
+      await page.goto(home, { waitUntil: "load" }).catch(() => {});
+    }
   }
   return out;
 }
 
 /** One side (base or preview) in one viewport and state: the stops, each with its snapshot and two frames. */
-async function walkSide(browser, url, vp, { overlays = false, ctx = {} } = {}) {
+async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
   await context.addInitScript(installInPage);
   const page = await context.newPage();
@@ -735,11 +852,11 @@ async function walkSide(browser, url, vp, { overlays = false, ctx = {} } = {}) {
   await scrollTo(page, 0.5); await stop("scrolled to the middle");
   await scrollTo(page, 1); await stop("scrolled to the bottom");
   await notchesToTop(page); await stop("back at the top");
-  // After every stop, so its scrolling and clicks change nothing the stops compare. Both sides: an overlay's
-  // flash the base shows too came with the base (markOnBase).
-  const overlayFindings = overlays ? await walkOverlays(page, vp, ctx) : [];
+  // After every stop, so its scrolling and clicks change nothing the stops compare. Both sides: a hover's or an
+  // overlay's flash the base shows too came with the base (markOnBase).
+  const filmed = films ? [...(await walkHovers(page, vp, ctx)), ...(await walkOverlays(page, vp, ctx))] : [];
   await context.close();
-  return { stops, errors, overlayFindings };
+  return { stops, errors, filmed };
 }
 
 /* ---- CLI ---- */
@@ -768,8 +885,8 @@ export async function walk({ url, base, states = [], only, require: req = create
     for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
       for (const state of stateCombos(states)) {
         const ctx = { viewport: vp.name, state: stateLabel(state) };
-        const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { overlays: true, ctx }), await walkSide(browser, sideUrl(url, url, state), vp, { overlays: true, ctx })];
-        findings.push(...markOnBase(p.overlayFindings, b.overlayFindings));
+        const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { films: true, ctx }), await walkSide(browser, sideUrl(url, url, state), vp, { films: true, ctx })];
+        findings.push(...markOnBase(p.filmed, b.filmed));
         for (const e of p.errors.filter((e) => !b.errors.includes(e))) findings.push({ kind: "error", viewport: vp.name, state: stateLabel(state), stop: "any", key: e, detail: "uncaught page error" });
         p.stops.forEach((ps, i) => {
           const ctx = { viewport: vp.name, state: stateLabel(state), stop: ps.name, touch: !!vp.hasTouch };

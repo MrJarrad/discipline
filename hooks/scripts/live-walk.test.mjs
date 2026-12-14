@@ -37,7 +37,7 @@ let playwright = null;
 try { playwright = createRequire(join(process.cwd(), "x"))("playwright"); } catch {}
 const browserTest = playwright ? test : test.skip;
 
-browserTest("the walk finds all five of his catches on a preview that carries them", { timeout: 240000 }, async () => {
+browserTest("the walk finds all five of his catches on a preview that carries them", { timeout: 420000 }, async () => {
   const base = await serve([]), prev = await serve(ALL);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });
@@ -102,6 +102,35 @@ browserTest("a blur that eases part way and then snaps is found on its own, and 
   } finally { base.close(); prev.close(); }
 });
 
+// Hover only (the gallery cards, 11 Dec): no click opens anything, so only a walk that films the pointer coming
+// over the card and leaving it sees the blur snap. The clean tiles on the base, and leaving, give nothing.
+browserTest("the walk films the pointer coming over a gallery tile and leaving, and finds a hover blur that snaps", { timeout: 120000 }, async () => {
+  const base = await serve([]), prev = await serve(["hover-blur-snaps"]);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
+    assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}`), ["snap hovering div.tile"], JSON.stringify(f));
+  } finally { base.close(); prev.close(); }
+});
+
+// What has a hover: a :hover rule that paints (not one that only sets the cursor) or an enter handler; the outermost
+// of a nest, one per kind, biggest first.
+browserTest("hover targets: one per kind, outermost, from :hover rules that paint and from enter handlers", { timeout: 60000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    await p.addInitScript(need("installInPage"));
+    // A navigation, not setContent: the walk's script is installed as a page loads.
+    await p.route("http://hover.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>.card { width: 300px; height: 200px; } .card:hover img { filter: blur(4px); } .link:hover { cursor: pointer; }
+      .chip { width: 80px; height: 40px; } .tiny { width: 4px; height: 4px; }</style>
+      <div class="card"><img alt="" width="300" height="200"></div><div class="card"><img alt="" width="300" height="200"></div>
+      <a class="link" href="#">only a cursor</a><div class="chip"></div><div class="tiny"></div>
+      <script>document.querySelector(".chip").addEventListener("pointerenter", () => {}); document.querySelector(".tiny").addEventListener("mouseenter", () => {});</script>` }));
+    await p.goto("http://hover.test/");
+    const got = await p.evaluate(() => window.__liveWalk.hover.targets().map((el) => el.className));
+    assert.deepEqual(got, ["card", "chip"]);
+  } finally { await browser.close(); }
+});
+
 // Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
 browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 120000 }, async () => {
   const base = await serve([]), prev = await serve(["header-under-content"]);
@@ -111,7 +140,7 @@ browserTest("stacking: a header another layer paints over is found from the firs
   } finally { base.close(); prev.close(); }
 });
 
-browserTest("a preview identical to its base gives no findings", { timeout: 240000 }, async () => {
+browserTest("a preview identical to its base gives no findings", { timeout: 420000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });
@@ -253,6 +282,34 @@ test("snap: easing then the rest in one frame is a snap; a steady ease, a droppe
   assert.deepEqual(kinds([40, 40, 40, 12, 10, 10]), [], "a cut with no easing before it is not a snap");
 });
 
+// Review round 1, red 1: the house's circ in-out and the steep ease-ins speed up smoothly to the end, which is not
+// a snap at any frame rate a cloud browser films at. Same cells, the same change, only the curve differs.
+const bezier = (x1, y1, x2, y2) => (x) => {
+  let lo = 0, hi = 1;
+  for (let n = 0; n < 50; n++) { const t = (lo + hi) / 2, bx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3; if (bx < x) lo = t; else hi = t; }
+  const t = (lo + hi) / 2;
+  return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+};
+const CURVES = {
+  "house circ in-out (.85,0,.15,1)": bezier(0.85, 0, 0.15, 1), "in-out (.77,0,.175,1)": bezier(0.77, 0, 0.175, 1),
+  "emphasized accelerate (.3,0,.8,.15)": bezier(0.3, 0, 0.8, 0.15), "ease-in cubic": (t) => t ** 3, "ease-in quart": (t) => t ** 4,
+  "ease-in quint": (t) => t ** 5, "ease-in expo": (t) => (t === 0 ? 0 : 2 ** (10 * t - 10)), "ease-out cubic": (t) => 1 - (1 - t) ** 3,
+};
+test("snap: a smooth curve that speeds up hard to the end is not a snap, at 60, 30 or 15 fps; a snap still is at each", () => {
+  const ff = need("filmFindings");
+  const run = (fn, ms, fps) => {
+    const dt = 1000 / fps, n = Math.round(ms / dt), frames = [];
+    for (let i = 1; i <= n + 1; i++) frames.push({ t: i * dt, cells: cell(200, 60 - 50 * fn(Math.min(1, i / n))) });
+    return ff({ start: cell(200, 60), end: cell(200, 10), frames }, ctxF, G1).map((f) => f.kind);
+  };
+  const wrong = [];
+  for (const [name, fn] of Object.entries(CURVES)) for (const ms of [200, 320, 500]) for (const fps of [60, 30, 15]) if (run(fn, ms, fps).length) wrong.push(`${name} ${ms}ms ${fps}fps`);
+  assert.deepEqual(wrong, [], "smooth curves read as snaps");
+  // The fixture's defect: eases at 0.7 of the pace to three quarters of the time, then the rest in one frame.
+  const snaps = (t) => (t < 0.75 ? t * 0.7 : 1);
+  for (const fps of [60, 30]) assert.deepEqual(run(snaps, 320, fps), ["snap"], `snap missed at ${fps} fps`);
+});
+
 test("cells that move on their own are left out of flashes, snaps and leftovers", () => {
   const live = need("liveCells")([cell(100), cell(160)], G1);
   assert.deepEqual([...live], [0]);
@@ -283,4 +340,14 @@ test("an overlay's flash the base shows too is listed but does not hold the link
   assert.deepEqual(marked.map((x) => `${x.kind} ${x.viewport} ${!!x.onBase}`), ["flash desktop true", "snap desktop false", "cursor desktop false", "flash mobile false"]);
   const j = need("judge")(marked);
   assert.deepEqual(j.unaccounted.map((x) => `${x.kind} ${x.viewport}`), ["snap desktop", "cursor desktop", "flash mobile"]);
+});
+
+// Review round 1, amber 1: the base's small flash must not excuse a far bigger one on the same overlay.
+test("a flash the base shows too excuses only one about as big; a worse one holds the link", () => {
+  const f = (cells) => ({ kind: "flash", key: "Read opening", viewport: "desktop", state: "default", stop: "x", detail: "d", cells });
+  const mark = (p, b) => need("markOnBase")([f(p)], [f(b)])[0];
+  assert.equal(mark(3, 2).onBase, true, "within frame-timing slack");
+  const worse = mark(200, 2);
+  assert.equal(!!worse.onBase, false);
+  assert.match(worse.detail, /base shows it too, but over 2 cells/);
 });

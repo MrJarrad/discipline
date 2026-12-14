@@ -27,6 +27,9 @@
   [data-name="glossary-ground"] { position: fixed; inset: 0; z-index: 4; }
   [data-name="glossary"] p { font-size: 18px; }
   .recede { width: 360px; }
+  .tiles { display: flex; gap: 24px; margin: 24px 0; }
+  .tile { width: 240px; height: 150px; overflow: hidden; }
+  .tile .pic { width: 100%; height: 100%; background: repeating-linear-gradient(90deg, #234 0 16px, #eda 16px 32px); }
   /*CSS*/
 </style>
 </head>
@@ -37,6 +40,7 @@
     <div class="card" data-name="read-view">Read view</div>
     <p>A <span class="term" role="button" tabindex="0" aria-haspopup="dialog">glossary term</span> opens an overlay.</p>
   </div>
+  <div class="tiles"><div class="tile"><div class="pic"></div></div><div class="tile"><div class="pic"></div></div></div>
   <div class="stage"><canvas width="1200" height="300"></canvas><div data-name="board"></div></div>
   <div data-name="bandit" hidden></div>
   <div class="long"></div>
@@ -83,15 +87,16 @@
   const glossary = document.querySelector('[data-name="glossary"]'), recede = document.querySelector(".recede");
   // The blur radius grows by the same factor each frame (as the site's own blur does since 11 Dec), so the
   // page softens evenly: a radius growing by the same number of px would sharpen in a rush at its small end.
-  const ramp = (from, to, ms) => {
-    const t0 = performance.now(), lo = 1;
+  // lo: the radius it starts growing from, and lands on before it clears (small, so clearing shows no step).
+  const ramp = (from, to, ms, { el = recede, snaps = has("overlay-blur-snaps"), lo = 1 } = {}) => {
+    const t0 = performance.now();
     const radius = (k) => { const a = Math.max(from, lo), b = Math.max(to, lo), r = a * (b / a) ** k; return k >= 1 ? to : k <= 0 ? from : r; };
     const step = (t) => {
       let k = Math.min(1, (t - t0) / ms);
-      if (has("overlay-blur-snaps") && to > from && k < 1) k = k < 0.75 ? k * 0.7 : 1;
-      recede.style.filter = `blur(${radius(k).toFixed(2)}px)`;
+      if (snaps && to > from && k < 1) k = k < 0.75 ? k * 0.7 : 1;
+      el.style.filter = `blur(${radius(k).toFixed(2)}px)`;
       if (k < 1) requestAnimationFrame(step);
-      else if (!to) recede.style.filter = "";
+      else if (!to) el.style.filter = "";
     };
     requestAnimationFrame(step);
   };
@@ -124,6 +129,13 @@
     setTimeout(() => { glossary.hidden = true; ground.hidden = true; }, 340);
   };
   for (const el of [glossary, ground]) el.addEventListener("click", () => { if (glossary.classList.contains("open")) close(); });
+  // Gallery tiles (the 11 Dec catch, hover only): the picture blurs while the pointer is over it and clears when it
+  // leaves. hover-blur-snaps: the blur eases part of the way, then jumps to the end.
+  for (const tile of document.querySelectorAll(".tile")) {
+    const pic = tile.querySelector(".pic");
+    tile.addEventListener("pointerenter", () => ramp(0, 6, 280, { el: pic, snaps: has("hover-blur-snaps") }));
+    tile.addEventListener("pointerleave", () => ramp(6, 0, 280, { el: pic, snaps: false, lo: 0.2 }));
+  }
   // The bandit enters only while Time Circuits are on.
   const on = new URLSearchParams(location.search).get("time-circuits") === "on";
   document.querySelector('[data-name="bandit"]').hidden = !(on || has("bandit-ignores-state"));
