@@ -39,7 +39,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before shipping 
 - **Ship.** One PR per change with the eval evidence and one line, "what changed and what
   the gate proved". It merges by routing HARD-RULES 6; it is live at the plugin release.
 
-## The eval gate — one harness, three case types
+## The eval gate — one harness, four case types
 
 `hooks/scripts/skill-eval.mjs` scores `meta/skill-eval/cases.json` against a baseline arm.
 
@@ -49,15 +49,19 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) before shipping 
 | a skill's anti-trigger fence | `fence` | GREEN (forbidSkills never fire) |
 | `routing`'s job table or a job write-up | `route` | GREEN (job + skills match); baseline arm DISCRIMINATES |
 | a hook that asks for a skill at a write | `trigger` with `edits: true` (writes allowed, in a copy of its fixture) | GREEN; baseline arm DISCRIMINATES |
+| a rule a reply must follow | `behavior` (scored on the reply: `expectText`, `forbidText`) | GREEN; baseline arm DISCRIMINATES |
 
 Add or reuse a case, then, from the worktree that holds the change, run `node hooks/scripts/skill-eval.mjs
 meta/skill-eval/cases.json --tag <type> --live --baseline-plugin-dir <pre-change worktree>` and read the
 printed verdict. The candidate arm is that worktree; a run whose probe loaded any other copy of the plugin
-is refused with no verdict.
-GREEN and DISCRIMINATES ships. NON-DISCRIMINATING means the change passes with *and* without
-itself, so it is not earning its tokens. BASELINE UNAVAILABLE means no comparison ran; it is
-never GREEN. The gate scores triggering, fences and routing only (hooks only in `edits` cases): whether a
-loaded skill produces good behaviour, and model or tier changes, are outside it.
+is refused with no verdict. A case runs at its `model`, the one model-routing gives the job that uses it
+(haiku when unnamed): Sonnet loads brand-voice every time where haiku loads it half the time, so a haiku RED
+there says nothing about the description.
+GREEN and DISCRIMINATES ships. DISCRIMINATES means the candidate passes more samples than sampling noise
+explains (`betterOdds` at most 0.1: 3/5 vs 0/5 is enough, 1/5 vs 0/5 is not); NON-DISCRIMINATING means it
+does not, so the change is not earning its tokens. BASELINE UNAVAILABLE means no comparison ran; it is
+never GREEN. A rule reaches a reply only from text the replier holds then (the output style, a loaded
+skill, a hook), so a `behavior` case tests where the rule lives. Model or tier changes are outside the gate.
 
 ## Corrections become cases
 
