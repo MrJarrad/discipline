@@ -64,6 +64,6 @@ the rule and the row shape:
 | Design Handoff export pair | every node id in scope, plus composition per page × state × device | `handoff-to-code` |
 | A live Figma file + node | every node read under the named file+node | `capture-figma` |
 | A captured website | every captured region and measured token | `capture-website` |
-| A product or competitor review | every page, section and function: walked, or not covered and why | `research-synthesis` + `capture-website` |
+| A product or competitor review | every page, section and function: walked, or not covered and why; every page, navigation pattern and panel control: called adopt, improve or skip | `research-synthesis` + `capture-website` |
 | A motion source | every cue and its timing | `capture-motion-source` |
 | Plain code, native, docs | every acceptance criterion on the brief | `quality` § The acceptance gate |
