@@ -28,7 +28,7 @@ The vault working tree is the vault worktree the thread was given (cloud clone `
 
 ## Reading — check before you derive
 
-Before a project decision, check `projects/<name>/decisions/`; before a call binding every project, `fleet/rulings/`; before re-learning a technique, `fleet/lessons/`; before re-capturing a source, `references/`; before telling the operator something was not done, grep the backlog and `evidence/`. A hit replaces re-deriving; a miss means write the record after. Recalled notes are point-in-time: verify paths, flags and status against reality. Entry points and detail: [RECALL.md](references/RECALL.md).
+Before a project decision, check `projects/<name>/decisions/`; before a call binding every project, `fleet/rulings/`; before re-learning a technique, `fleet/lessons/`; before re-capturing a source, `references/`; before telling the operator something was not done or not kept (a link, a file), grep the whole vault, `evidence/` included. A hit replaces re-deriving; a miss means write the record after. Recalled notes are point-in-time: verify paths, flags and status against reality. Entry points and detail: [RECALL.md](references/RECALL.md).
 
 ---
 
@@ -37,7 +37,7 @@ Before a project decision, check `projects/<name>/decisions/`; before a call bin
 Every placement decision answers two questions, in this order: **WHICH THING** (which
 project, or the fleet/estate if cross-project), **then WHAT KIND** of knowledge about it
 (hub, primer, decision, audit, artifact, reference, ruling, lesson). See `~/JHD/vault/coordinator/thing-then-aspect-organization-2026-08-02.md`
-for the ruling. Never type-first folders (a flat `memories/`, `decisions/`, `documents/`, `hubs/` split): that schema is retired.
+for the ruling. Never type-first folders (a flat `memories/` or `decisions/` split).
 
 ## Step 1 — which thing
 
@@ -71,9 +71,8 @@ A project doesn't exist in the vault until all three of these land in the same w
 3. **A repo-docs mirror** — `~/JHD/vault/estate/repo-docs/{plugins|repos}/<name>/`,
    mirroring the repo's own README/HANDOVER surface.
 
-Creating only the folder without the estate-map row and repo-docs mirror leaves the
-project unanchored — see `estate/estate-map.md`'s own `UNANCHORED` markers for what
-that failure mode looks like in practice.
+A folder without the estate-map row and repo-docs mirror is unanchored (the
+`UNANCHORED` markers in `estate/estate-map.md`).
 
 ---
 
@@ -108,8 +107,9 @@ The write model, the per-kind templates, prose guidance and worked examples:
 
 ## Operator words and pasted images
 
-Records of operator words are verbatim and complete — a truncated quote made a reviewer flag the
-correct, complete one in a PR as fabricated. A pasted image may not reach the thread's disk:
+Records of operator words are verbatim and complete (a reviewer once flagged a truncated quote's
+complete original as fabricated). So are his references: every record of a decision carries
+the URL, Figma link or file behind it whole, never a name (`refs:`, [WRITING.md](references/WRITING.md)). A pasted image may not reach the thread's disk:
 match it to its file (view it, or compare timestamps against the message) before banking; if no
 file exists, file a description and say so — never the newest file in `images/`. **An operator image goes to its own reviewed PR, or to R2 vault-media, the same turn** (s69: refused from a records PR, left unbanked).
 
