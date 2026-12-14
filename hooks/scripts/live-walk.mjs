@@ -142,7 +142,8 @@ export function installTimeHold() {
   const frames = new Map(); // id -> { cb, native }: every frame goes by our id, so a cancel finds it held or not
   const pageNow = () => (held ? vnow : N.now() - shift);
   performance.now = () => pageNow();
-  Date.now = () => Math.round(N.date() - (N.now() - pageNow()));
+  const epoch = N.date() - N.now(); // the wall clock at performance.now() 0, read once: Date moves exactly as the page's time
+  Date.now = () => Math.floor(epoch + pageNow());
   // new Date() reads the same clock; with arguments it is the browser's own.
   const RealDate = Date;
   window.Date = new Proxy(RealDate, { construct: (T, a, nt) => Reflect.construct(T, a.length ? a : [RealDate.now()], nt) });
@@ -820,7 +821,9 @@ async function quiet(page) {
   // A request older than FILM.netMs (a beacon left hanging) no longer holds a step: it would hold every one.
   const waiting = () => [...(page.__inflight?.values() ?? [])].some((t0) => Date.now() - t0 < FILM.netMs);
   while (waiting() && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
-  await page.evaluate((ms) => Promise.race([Promise.all([...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, ms))]), FILM.netMs).catch(() => {});
+  // Pictures on screen still loading. Raced here, on the walk's own clock: in the page every timer is held.
+  const decoded = page.evaluate(() => Promise.all([...document.images].filter((i) => { if (i.complete || !i.currentSrc) return false; const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).map((i) => i.decode().catch(() => {})))).catch(() => {});
+  await Promise.race([decoded, new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
 }
 /** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance. */
 const advance = (page, ms) => page.evaluate((n) => window.__liveWalkTime.step(n), ms);
