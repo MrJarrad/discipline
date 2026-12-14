@@ -229,7 +229,7 @@ test("DISC-526: a second discipline release inside a day is refused, naming the 
   const dir = makeReleaseRepo("1.73.0");
   try {
     asDiscipline(dir);
-    const result = runGate(dir, 'git commit -m "release: 1.73.0"', { DISCIPLINE_LEDGER_GATE: "0" });
+    const result = runGate(dir, 'git commit -m "release: 1.73.0"', { DISCIPLINE_LEDGER_GATE: "0", DISCIPLINE_CADENCE_NO_FETCH: "1" });
     assert.match(result.stdout, /permissionDecision":"deny"/);
     assert.match(result.stdout, /Release-cadence gate/);
     assert.match(result.stdout, /daily release train/);
@@ -246,7 +246,7 @@ test("DISC-526: a release he asked for now in this thread goes early; another re
     const t = join(dir, "t.jsonl");
     writeFileSync(t, JSON.stringify({ type: "user", message: { content: '<wake><message from="human" id="cmsg_01NOW">release it now</message></wake>' } }) + "\n");
     const input = JSON.stringify({ cwd: dir, transcript_path: t, tool_input: { command: 'DISCIPLINE_RELEASE_NOW=cmsg_01NOW git commit -m "release: 1.73.0"' } });
-    const stdout = execFileSync(process.execPath, [gatePath], { input, encoding: "utf8", env: { ...process.env, DISCIPLINE_LEDGER_GATE: "0" } });
+    const stdout = execFileSync(process.execPath, [gatePath], { input, encoding: "utf8", env: { ...process.env, DISCIPLINE_LEDGER_GATE: "0", DISCIPLINE_CADENCE_NO_FETCH: "1" } });
     assert.equal(stdout, "", "his own ask in this thread lets it through");
     assert.equal(runGate(other, 'git commit -m "release: 1.73.0"', { DISCIPLINE_LEDGER_GATE: "0" }).stdout, "", "no discipline origin, no cadence gate");
   } finally {
