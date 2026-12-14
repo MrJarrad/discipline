@@ -157,7 +157,7 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
   const recent = prLinks.slice(-LIMIT), end = now() + DEADLINE;
   /* Every GitHub read checks the deadline first, so one slow PR cannot run the hook past its own timeout. */
   const api = (path) => { if (now() > end) throw Object.assign(new Error("deadline"), { deadline: true }); return JSON.parse(gh(["api", path])); };
-  let nos = 0, unread = prLinks.length - recent.length, ui = false;
+  let nos = 0, redo = 0, caught = 0, unread = prLinks.length - recent.length, ui = false;
   const own = [], refs = new Set(), follows = new Set(), toTrace = [];
   for (const { repo, number } of recent) {
     if (!threadId || now() > end) { unread += 1; continue; }
@@ -170,7 +170,9 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
       own.push(`${repo}#${number}`);
       for (const r of prRefs(body, repo)) refs.add(r);
       const verdicts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`].flatMap((p) => api(p) || []);
-      nos += verdicts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
+      const n = verdicts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
+      nos += n;
+      if (n >= 2) redo += 1; else if (n === 1) caught += 1;
       const files = api(`repos/${repo}/pulls/${number}/files?per_page=100`) || [];
       ui ||= files.some((f) => isUiFile(f?.filename || ""));
       toTrace.push({ repo, base: pr.base?.sha, files });
@@ -187,7 +189,7 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
   /* Tracing goes last, on the time left, so it can never crowd out a verdict read. */
   for (const t of toTrace) for (const r of tracedTo(t.repo, t.base, t.files, api)) follows.add(r);
   for (const pr of own) { refs.delete(pr); follows.delete(pr); }
-  return { nos, unread, prs: own.length, own: own.sort(), refs: [...refs].sort(), follows: [...follows].sort(), cleared, ui };
+  return { nos, redo, caught, unread, prs: own.length, own: own.sort(), refs: [...refs].sort(), follows: [...follows].sort(), cleared, ui };
 }
 
 /* The pull requests that wrote the lines a PR changes, found from GitHub without GraphQL blame: for each changed file (first
@@ -247,10 +249,11 @@ export function clearedOf(posts, api, startedAt, own = []) {
 export const jobOf = (job, { ui = false } = {}) => (ui && ["build", "fix"].includes(job) ? "design-build" : job);
 
 /* Outcome from the facts: escalated when the thread ended on a bigger model than it started on, redo when a reviewer said
-   merge: no on any of its pull requests, unknown when no merge: no was found but a pull request could not be read, else
-   first-time. */
-export function outcomeOf({ models = [] }, { nos = 0, unread = 0 } = {}) {
+   merge: no twice on one of its pull requests (`redo`, DISC-498: one round-1 no that round 2 fixed is the two-round review
+   working, counted as `caught`, not a redo), unknown when no redo was found but a pull request could not be read, else
+   first-time. A merged PR that later needed a follow-up fix is marked by the weekly review, not here. */
+export function outcomeOf({ models = [] }, { redo = 0, unread = 0 } = {}) {
   const r = (f) => LADDER.indexOf(f);
   const up = models.length > 1 && r(models.at(-1)) > r(models[0]);
-  return { outcome: up ? "escalated" : nos > 0 ? "redo" : unread > 0 ? "unknown" : "first-time", movedTo: up ? models.at(-1) : "" };
+  return { outcome: up ? "escalated" : redo > 0 ? "redo" : unread > 0 ? "unknown" : "first-time", movedTo: up ? models.at(-1) : "" };
 }
