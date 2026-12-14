@@ -10,6 +10,10 @@
 //   open (select, menu, dialog, disclosure): the panel, its role, items, an item hovered, the selected item
 //   selected (tabs, toggles): another one picked · filled (inputs): typed into, then cleared
 //   tooltip: a role=tooltip that hovering or focusing shows
+// And the data marks that respond (a chart node, bar or segment, a row: anything not a control with a click or hover
+// handler, or a pointer cursor inside an svg), up to two of each kind: rest, hover and picked, each a screenshot of
+// the chart or list around it plus what newly showed (a tooltip, a detail view). Umami's journey draws its paths only
+// once a node is picked (DISC-516, the Tally re-walk of 14 Dec): a capture at rest shows columns of nodes and no lines.
 // Each state is a clipped screenshot plus what changed in paint (background, colour, border, shadow, outline, ...),
 // and the open panel's and the page's insets (hooks/scripts/lib/inset-lib.mjs: how far content sits from each box's
 // edge, in the site's own spacing steps). Then the first paint on a throttled network: loading frames (skeletons,
@@ -19,16 +23,56 @@
 // to it once (--headed, PRODUCT-WALK.md § 3). Writes <out-dir>/states.json and <out-dir>/states/*.png.
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readInsetsInPage, insetFindings } from "../../../hooks/scripts/lib/inset-lib.mjs";
+import { readInsetsInPage, insetFindings, measureNativeArrows } from "../../../hooks/scripts/lib/inset-lib.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
 export const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
 ];
-export const PER_KIND = 3, MAX_CONTROLS = 40;
+export const PER_KIND = 3, MAX_CONTROLS = 120, MARKS_PER_KIND = 2, MAX_MARKS = 12;
+
+/** Installed before the page's own scripts: which elements were given click or hover listeners. */
+export function trackHandlersInPage() {
+  const add = EventTarget.prototype.addEventListener, seen = new WeakSet();
+  EventTarget.prototype.addEventListener = function (type, ...rest) {
+    if (this instanceof Element && /^(click|pointerdown|mousedown|mouseenter|mouseover|pointerenter|pointerover)$/.test(type)) seen.add(this);
+    return add.call(this, type, ...rest);
+  };
+  Object.defineProperty(window, "__capHandlers", { value: seen });
+}
+
+/* In the page: data marks, elements that respond but are not controls, tagged for Node. */
+function tagMarksInPage({ perKind, max }) {
+  const CONTROL = "a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],[role=combobox],[aria-haspopup]";
+  const handled = (el) => {
+    if (window.__capHandlers?.has(el)) return true;
+    const k = Object.keys(el).find((x) => x.startsWith("__reactProps$"));
+    const p = k && el[k];
+    return !!(p && (p.onClick || p.onMouseEnter || p.onMouseOver || p.onPointerEnter || p.onPointerDown || p.onMouseDown));
+  };
+  const seen = new Map(), out = [];
+  for (const el of document.querySelectorAll("body *")) {
+    if (out.length >= max) break;
+    if (el.matches(CONTROL) || el.closest(CONTROL)) continue;
+    const inSvg = !!el.closest("svg") && el.tagName.toLowerCase() !== "svg";
+    if (!(handled(el) || (inSvg && getComputedStyle(el).cursor === "pointer") || el.matches("[role=row][tabindex],tr[tabindex]"))) continue;
+    if (Object.keys(el).some((k) => k.startsWith("__reactContainer$")) || el === document.body) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.width * r.height > innerWidth * innerHeight * 0.3 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const kind = `${el.tagName.toLowerCase()}${inSvg ? " in a chart" : ""}|${String(el.getAttribute("class") || "").split(/\s+/).sort().join(".")}`;
+    if ((seen.get(kind) ?? 0) >= perKind) continue;
+    if ([...seen.keys()].length >= max / perKind && !seen.has(kind)) continue;
+    seen.set(kind, (seen.get(kind) ?? 0) + 1);
+    const id = "m" + String(out.length + 1).padStart(2, "0");
+    el.setAttribute("data-capture-mark", id);
+    const holder = el.closest("svg")?.parentElement ?? el.closest("table,[role=table],[role=grid],ul,ol") ?? el.parentElement;
+    holder.setAttribute("data-capture-around", `${holder.getAttribute("data-capture-around") ?? ""} ${id}`.trim());
+    out.push({ id, kind: kind.split("|")[0], label: (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40) });
+  }
+  return out;
+}
 export const OPENS = new Set(["select", "menu", "dialog", "disclosure"]);
 export const PAINT = ["backgroundColor", "color", "borderTopColor", "borderBottomColor", "boxShadow", "outlineStyle", "outlineColor", "outlineWidth", "textDecorationLine", "opacity", "transform"];
 
@@ -67,20 +111,24 @@ function tagControlsInPage({ perKind, max }) {
     if (tag === "A" && el.hasAttribute("href")) return "link";
     return null;
   };
-  const seen = new Map(), sig = new Set(), out = [];
+  const seen = new Map(), sig = new Set(), out = [], skipped = {};
   for (const el of document.querySelectorAll("a[href],button,input,select,textarea,summary,[role],[aria-haspopup],[aria-expanded],[aria-pressed]")) {
-    if (out.length >= max) break;
+    if (out.length >= max) { skipped.overMax = (skipped.overMax ?? 0) + 1; continue; }
     const kind = kindOf(el);
     if (!kind || el.matches(":disabled,[aria-disabled=true]")) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const s = kind + "|" + String(el.getAttribute("class") || "").split(/\s+/).sort().join(".");
-    if (sig.has(s) || (seen.get(kind) ?? 0) >= perKind) continue;
+    // Every select, menu, dialog and disclosure is opened (each can hide its own panel); of the rest, one per class
+    // and up to perKind of a kind. What the caps leave is counted, never silently dropped.
+    const opens = ["select", "menu", "dialog", "disclosure"].includes(kind);
+    if (!opens && (sig.has(s) || (seen.get(kind) ?? 0) >= perKind)) { const k = sig.has(s) ? "sameClass" : kind; skipped[k] = (skipped[k] ?? 0) + 1; continue; }
     sig.add(s); seen.set(kind, (seen.get(kind) ?? 0) + 1);
     const id = String(out.length + 1).padStart(2, "0");
     el.setAttribute("data-capture-state", id);
     out.push({ id, kind, tag: el.tagName.toLowerCase(), role: el.getAttribute("role"), label: (el.getAttribute("aria-label") || el.innerText || el.value || el.placeholder || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 40) });
   }
+  window.__capSkipped = skipped;
   return out;
 }
 
@@ -103,7 +151,7 @@ const markOpened = () => {
   const panel = tops.map((e) => (e.matches(ROLES) ? e : e.querySelector(ROLES))).find(Boolean) ?? tops[0];
   const items = [...document.querySelectorAll("[data-capture-open] [role=option],[data-capture-open] [role^=menuitem],[data-capture-open][role=option],[data-capture-open] li,[data-capture-open] a,[data-capture-open] button")].slice(0, 30);
   const sel = items.find((i) => i.matches("[aria-selected=true],[aria-checked=true],[data-state=checked],[aria-current]"));
-  return { role: panel.getAttribute("role"), label: (panel.getAttribute("aria-label") || "").slice(0, 40), rect: Object.fromEntries(Object.entries(rect).map(([k, v]) => [k, Math.round(v)])), items: items.map((i) => (i.innerText || i.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 32)).filter(Boolean), selected: sel ? (sel.innerText || "").trim().slice(0, 32) : null };
+  return { role: panel.getAttribute("role"), label: (panel.getAttribute("aria-label") || "").slice(0, 40), text: (panel.innerText || panel.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80), rect: Object.fromEntries(Object.entries(rect).map(([k, v]) => [k, Math.round(v)])), items: items.map((i) => (i.innerText || i.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 32)).filter(Boolean), selected: sel ? (sel.innerText || "").trim().slice(0, 32) : null };
 };
 
 async function shoot(page, file, rect, vp) {
@@ -113,8 +161,17 @@ async function shoot(page, file, rect, vp) {
   return file;
 }
 
+/** An app paints after load: wait for the network to go quiet and any spinner or skeleton to go (15 s at most). */
+const BUSY = "[aria-busy=true],[class*=skeleton],[class*=Skeleton],[class*=spinner],[class*=loading],[role=progressbar]";
+async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction((sel) => ![...document.querySelectorAll(sel)].some((e) => e.checkVisibility()), BUSY, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(600);
+}
+
 async function captureViewport(browserOrCtx, url, out, vp, persistent) {
   const context = persistent ?? await browserOrCtx.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
+  await context.addInitScript(trackHandlersInPage).catch(() => {});
   const page = persistent ? (persistent.pages()[0] ?? await persistent.newPage()) : await context.newPage();
   if (persistent) await page.setViewportSize({ width: vp.width, height: vp.height });
   const shotDir = join(out, "states");
@@ -131,7 +188,7 @@ async function captureViewport(browserOrCtx, url, out, vp, persistent) {
     await page.waitForTimeout(500);
     const f = join(shotDir, `${vp.name}-loading-${i}.png`);
     if (await page.screenshot({ path: f }).then(() => true, () => false)) {
-      const busy = await page.evaluate(() => !!document.querySelector("[aria-busy=true],[class*=skeleton],[class*=Skeleton],[class*=spinner],[class*=loading],[role=progressbar]")).catch(() => false);
+      const busy = await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => e.checkVisibility()), BUSY).catch(() => false);
       frames.push({ shot: rel(f), at: (i + 1) * 500, busy });
     }
   }
@@ -140,18 +197,20 @@ async function captureViewport(browserOrCtx, url, out, vp, persistent) {
   result.loading = { frames, sawLoadingState: frames.some((f) => f.busy) };
   if (!result.loading.sawLoadingState) result.unobserved.push({ state: "loading", why: "no skeleton, spinner or aria-busy in the first 3 s on a slow network" });
   await page.goto(url, { waitUntil: "load", timeout: 60000 });
-  await page.waitForTimeout(800);
+  await settle(page);
   const home = page.url();
-  result.pageInsets = insetFindings(await page.evaluate(readInsetsInPage, {})).map((f) => f.detail);
+  result.pageInsets = insetFindings(await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}))).map((f) => f.detail);
 
   const controls = await page.evaluate(tagControlsInPage, { perKind: PER_KIND, max: MAX_CONTROLS });
+  const skipped = await page.evaluate(() => window.__capSkipped ?? {});
+  for (const [kind, n] of Object.entries(skipped)) result.unobserved.push(kind === "sameClass" ? { state: `${n} more controls`, why: "each shares its classes with one walked, so its states are those" } : kind === "overMax" ? { state: `${n} more controls`, why: `past the ${MAX_CONTROLS}-control cap: walk this page in parts` } : { state: `${n} more ${kind} controls`, why: `${PER_KIND} ${kind} kinds were walked` });
   for (const c of controls) {
     const entry = { ...c, states: {} };
     result.controls.push(entry);
     try {
       // A control an earlier one replaced (a tab swaps the table under it): reload, tag again, find it by id.
       let h = page.url().split("#")[0] === home.split("#")[0] ? await page.$(`[data-capture-state="${c.id}"]`) : null;
-      if (!h) { await page.goto(home, { waitUntil: "load" }); await page.waitForTimeout(800); await page.evaluate(tagControlsInPage, { perKind: PER_KIND, max: MAX_CONTROLS }); h = await page.$(`[data-capture-state="${c.id}"]`); }
+      if (!h) { await page.goto(home, { waitUntil: "load" }); await settle(page); await page.evaluate(tagControlsInPage, { perKind: PER_KIND, max: MAX_CONTROLS }); h = await page.$(`[data-capture-state="${c.id}"]`); }
       if (!h) { entry.unwalked = "not found again after reloading the page"; continue; }
       await h.scrollIntoViewIfNeeded().catch(() => {});
       await page.mouse.move(2, 2);
@@ -185,7 +244,7 @@ async function captureViewport(browserOrCtx, url, out, vp, persistent) {
         else {
           const r = panel.rect, b = await box();
           const union = b ? { x: Math.min(r.x, b.x), y: Math.min(r.y, b.y), w: Math.max(r.x + r.w, b.x + b.w) - Math.min(r.x, b.x), h: Math.max(r.y + r.h, b.y + b.h) - Math.min(r.y, b.y) } : r;
-          entry.states.open = { ...panel, shot: rel(await shoot(page, file(c.id, c.kind, "open"), union, vp)), insets: insetFindings(await page.evaluate(readInsetsInPage, { within: "[data-capture-open]" })).map((f) => f.detail) };
+          entry.states.open = { ...panel, shot: rel(await shoot(page, file(c.id, c.kind, "open"), union, vp)), insets: insetFindings(await measureNativeArrows(page, await page.evaluate(readInsetsInPage, { within: "[data-capture-open]" }))).map((f) => f.detail) };
           const item = await page.$("[data-capture-open] [role=option], [data-capture-open] [role^=menuitem], [data-capture-open][role=option]");
           if (item && !vp.hasTouch) {
             await item.hover({ timeout: 2000 }).catch(() => {});
@@ -218,6 +277,41 @@ async function captureViewport(browserOrCtx, url, out, vp, persistent) {
       entry.unwalked = String(e.message).split("\n")[0].slice(0, 160);
     }
   }
+  // Data marks: rest, hover and picked, shot with the chart or list around them.
+  await page.goto(home, { waitUntil: "load" }); await settle(page);
+  result.marks = [];
+  const marks = await page.evaluate(tagMarksInPage, { perKind: MARKS_PER_KIND, max: MAX_MARKS });
+  for (const m of marks) {
+    const entry = { ...m, states: {} };
+    result.marks.push(entry);
+    try {
+      let h = await page.$(`[data-capture-mark="${m.id}"]`);
+      if (!h) { await page.goto(home, { waitUntil: "load" }); await settle(page); await page.evaluate(tagMarksInPage, { perKind: MARKS_PER_KIND, max: MAX_MARKS }); h = await page.$(`[data-capture-mark="${m.id}"]`); }
+      if (!h) { entry.unwalked = "not found again after reloading the page"; continue; }
+      await h.scrollIntoViewIfNeeded().catch(() => {});
+      const around = async () => page.evaluate((id) => { const e = document.querySelector(`[data-capture-around~="${id}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, m.id);
+      await page.mouse.move(2, 2); await page.waitForTimeout(200);
+      entry.states.rest = { shot: rel(await shoot(page, file(m.id, "mark", "rest"), await around(), vp)) };
+      await page.evaluate(markBefore);
+      if (!vp.hasTouch) {
+        await h.hover({ timeout: 2000, force: true }).catch(() => {});
+        await page.waitForTimeout(400);
+        const shown = await page.evaluate(markOpened);
+        entry.states.hover = { shot: rel(await shoot(page, file(m.id, "mark", "hover"), await around(), vp)), showed: shown && { role: shown.role, text: shown.text, items: shown.items.slice(0, 6) } };
+      }
+      await page.evaluate(markBefore);
+      const before = await page.evaluate(marksDrawn, m.id);
+      await h.click({ timeout: 2000, force: true }).catch(() => {});
+      await page.waitForTimeout(600);
+      if (page.url().split("#")[0] !== home.split("#")[0]) { entry.states.picked = { navigated: page.url() }; await page.goto(home, { waitUntil: "load" }); continue; }
+      const shown = await page.evaluate(markOpened);
+      const where = shown && shown.rect.w * shown.rect.h > 0 ? shown.rect : await around();
+      const after = await page.evaluate(marksDrawn, m.id);
+      entry.states.picked = { shot: rel(await shoot(page, file(m.id, "mark", "picked"), where, vp)), around: rel(await shoot(page, file(m.id, "mark", "picked-around"), await around(), vp)), showed: shown && { role: shown.role, text: shown.text, items: shown.items.slice(0, 6) }, drew: drawnDelta(before, after) };
+      await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+    } catch (e) { entry.unwalked = String(e.message).split("\n")[0].slice(0, 160); }
+  }
+  if (!marks.length) result.unobserved.push({ state: "data marks", why: "no chart node, bar or row with a click or hover of its own on this page" });
   result.unobserved.push({ state: "empty", why: "an empty list, table or chart needs a record with no data: open it by hand on test data (PRODUCT-WALK.md § 2)" });
   if (!persistent) await context.close();
   return result;
@@ -242,6 +336,34 @@ export async function captureStates({ url, out, only, profile, headed, require: 
 
 /** The kinds a states.json walked, for the Calls (one row per kind's states). */
 export const kindsIn = (doc) => [...new Set(doc.viewports.flatMap((v) => v.controls.map((c) => c.kind)))].sort();
+/** In the page: each visible shape and element in the chart or list around a mark, keyed by its place in the tree
+    with its class and style, so a pick that draws lines (Umami's journey) or restyles nodes shows in numbers. */
+function marksDrawn(id) {
+  const root = document.querySelector(`[data-capture-around~="${id}"]`);
+  if (!root) return null;
+  const out = {};
+  const walk = (el, path) => {
+    [...el.children].forEach((c, i) => {
+      const p = `${path}/${c.tagName}${i}`, r = c.getBoundingClientRect(), cs = getComputedStyle(c);
+      if (r.width + r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0) out[p] = `${c.getAttribute("class") ?? ""}|${c.getAttribute("style") ?? ""}|${c.getAttribute("d") ?? ""}`;
+      walk(c, p);
+    });
+  };
+  walk(root, "");
+  return out;
+}
+
+/** How a pick changed the chart: elements that appeared, went, or changed class, style or path. Pure, for tests. */
+export function drawnDelta(before, after) {
+  if (!before || !after) return null;
+  let added = 0, removed = 0, restyled = 0;
+  for (const k of Object.keys(after)) if (!(k in before)) added++; else if (before[k] !== after[k]) restyled++;
+  for (const k of Object.keys(before)) if (!(k in after)) removed++;
+  return { added, removed, restyled };
+}
+
+/** The kinds of data mark it picked ("circle in a chart", "tr"), each also a Calls row. */
+export const markKindsIn = (doc) => [...new Set(doc.viewports.flatMap((v) => (v.marks ?? []).map((m) => m.kind)))].sort();
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const o = parseArgs(process.argv.slice(2));
@@ -252,4 +374,3 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   console.log(`capture-states: ${n} control(s) in ${doc.viewports.length} viewport(s), kinds ${kindsIn(doc).join(", ")}; opened ${opened.length}${opened.length ? `: ${opened.join("; ")}` : ""}. ${join(o.out, "states.json")}`);
   for (const v of doc.viewports) for (const u of v.unobserved) console.log(`  unobserved (${v.viewport}): ${u.state}: ${u.why}`);
 }
-void here;

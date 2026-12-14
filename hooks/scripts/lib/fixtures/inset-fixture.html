@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>inset-check fixture</title>
 <style>
-  :root { --spacing: 0.25rem; --line: #d4d4d8; font-family: system-ui, sans-serif; font-size: 14px; }
+  :root { --spacing: 4px; --line: #d4d4d8; font-family: system-ui, sans-serif; font-size: 14px; }
   body { margin: 24px; background: #fff; color: #18181b; }
   .row { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 24px; }
   .trigger { display: inline-flex; align-items: center; justify-content: space-between; width: 180px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
@@ -59,7 +59,40 @@
     <div class="scroller"><div>Row one</div><div>Row two</div><div>Row three</div><div>Row four</div></div>
     <div class="group"><button>Day</button><button>Week</button><button style="border-right:0">Month</button></div>
   </div>
+  <div class="row">
+    <!-- Tally's own select (14 Dec): a native select, the browser's arrow 3px from the border. -->
+    <select id="native" style="height:32px;padding:0 8px 0 12px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit"><option>Last 7 days</option><option>Last 30 days</option></select>
+    <!-- appearance:none with a background-image chevron 1px from the border. -->
+    <select id="bgchev" style="appearance:none;width:160px;height:32px;padding:0 0 0 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M4 6l4 4 4-4' stroke='black' fill='none'/%3E%3C/svg%3E&quot;) no-repeat right 1px center"><option>Last 7 days</option></select>
+    <!-- Must pass: a React Bits style select, its arrow drawn 12px in. -->
+    <select id="nativegood" style="appearance:none;width:160px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M4 6l4 4 4-4' stroke='black' fill='none'/%3E%3C/svg%3E&quot;) no-repeat right 12px center"><option>Last 7 days</option></select>
+    <!-- Must pass: a Tailwind v4 sr-only label inside a framed icon button. -->
+    <button id="iconbtn" style="width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/></svg><span style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0">Actions</span></button>
+  </div>
+  <div class="row">
+    <!-- A zoom control 2px from the canvas's top edge: under one step. -->
+    <div id="zoomcanvas" style="position:relative;width:300px;height:120px;border:1px solid var(--line);border-radius:12px;background:#fafafa"><button style="position:absolute;top:2px;right:12px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit">Zoom in</button></div>
+  </div>
+  <div class="row">
+    <div class="journey" style="border:1px solid var(--line);border-radius:12px;padding:16px;width:320px">
+      <svg id="paths" width="288" height="120" viewBox="0 0 288 120" aria-label="Journey">
+        <g id="lines"></g>
+        <circle class="node" cx="40" cy="60" r="14" data-step="/" style="cursor:pointer" fill="#18181b"/>
+        <circle class="node" cx="144" cy="30" r="14" data-step="/work" style="cursor:pointer" fill="#18181b"/>
+        <circle class="node" cx="248" cy="90" r="14" data-step="/contact" style="cursor:pointer" fill="#18181b"/>
+      </svg>
+      <div id="tip" role="tooltip" hidden style="position:absolute;background:#18181b;color:#fff;padding:4px 8px;border-radius:6px">40% dropoff</div>
+    </div>
+  </div>
 <script>
+  // A journey that draws its paths only once a node is picked (Umami's, 14 Dec), with a hover tooltip.
+  const lines = document.getElementById("lines"), tip = document.getElementById("tip");
+  for (const n of document.querySelectorAll(".node")) {
+    n.addEventListener("click", () => { lines.innerHTML = '<path d="M40 60 L144 30 L248 90" stroke="#2563eb" stroke-width="4" fill="none"/>'; });
+    n.addEventListener("mouseenter", () => { tip.hidden = false; });
+    n.addEventListener("mouseleave", () => { tip.hidden = true; });
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") lines.innerHTML = ""; });
   const t = document.getElementById("flush"), lb = document.getElementById("lb-flush");
   t.addEventListener("click", () => { const open = lb.hidden; lb.hidden = !open; t.setAttribute("aria-expanded", String(open)); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { lb.hidden = true; t.setAttribute("aria-expanded", "false"); } });

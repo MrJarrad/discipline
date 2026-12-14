@@ -26,7 +26,10 @@ period that steps). The features a page offers are recorded with them, never ins
 of 14 Dec read Umami's pages at rest and missed its open dropdowns, menus, hovers and popovers.
 Each page runs `capture-states.mjs` (STAGE1-ARTIFACTS.md § Interaction states): every kind of
 control in each state it has, rest, hover, focus, open (the panel, an item hovered, the selected
-item), selected, filled and loading, as screenshots, paint changes and insets in `states.json`.
+item), selected, filled and loading, as screenshots, paint changes and insets in `states.json`, and
+every kind of data mark (a chart node, bar or row) hovered and picked, with what it drew. Where the
+product's source is public (Umami's is), read the component behind each control and chart too: it
+names the states and props a screen may never show.
 Empty states need a record with no data: open them on a fresh test record (§ 3) and add their
 screenshots beside the file. A state the product does not have is written down as absent; one the
 walk could not reach is a ledger row marked not covered, with why.

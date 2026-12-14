@@ -10,7 +10,7 @@ import { mkdtempSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { paintDelta, parseArgs, kindsIn } from "./capture-states.mjs";
+import { paintDelta, parseArgs, kindsIn, markKindsIn, drawnDelta } from "./capture-states.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = pathToFileURL(join(here, "..", "..", "..", "hooks", "scripts", "lib", "fixtures", "inset-fixture.html")).href;
@@ -47,4 +47,17 @@ browserTest("opens the select, measures the open listbox, picks another tab, and
   assert.ok(v.controls.every((c) => c.states.focus.focusVisible === true), "keyboard focus did not show :focus-visible");
   assert.ok(v.pageInsets.some((d) => /an icon sits 1px from the right edge of button#flush/.test(d)));
   assert.ok(v.unobserved.some((u) => u.state === "empty"));
+  // The native selects are walked too, their options read (Tally's are native).
+  assert.ok(v.controls.some((c) => c.kind === "select" && c.states.open?.native && c.states.open.items.length), JSON.stringify(v.controls.map((c) => [c.kind, Object.keys(c.states)])));
+  // The journey's nodes are data marks: hovering one shows its tooltip, picking one draws the path the rest state lacks.
+  const node = v.marks.find((m) => m.kind === "circle in a chart");
+  assert.equal(node?.states.hover?.showed?.text, "40% dropoff", JSON.stringify(v.marks));
+  assert.ok(node.states.picked.drew.added >= 1, JSON.stringify(node.states.picked));
+  assert.ok(existsSync(join(out, node.states.picked.around)));
+  assert.deepEqual(markKindsIn(doc), ["circle in a chart"]);
+});
+
+test("a pick's change is counted: added, removed and restyled elements (DISC-516)", () => {
+  assert.deepEqual(drawnDelta({ a: "x", b: "y", c: "z" }, { a: "x", b: "y2", d: "w" }), { added: 1, removed: 1, restyled: 1 });
+  assert.equal(drawnDelta(null, {}), null);
 });

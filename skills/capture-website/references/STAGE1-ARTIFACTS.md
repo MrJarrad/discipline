@@ -31,11 +31,17 @@ What Stage 1 banks:
 - **Interaction states** (`states.json` + `states/*.png`, `capture-states.mjs`, DISC-516) — on every capture
   with a control, not only when interactivity seems to matter: a page read at rest misses what its controls
   show (Tally's Umami walk, 14 Dec 2026). Per kind of control (select, menu, dialog, disclosure, tabs, toggle,
-  input, button, link; up to three of each, by class) and viewport: rest, hover, keyboard focus (whether
+  input, button, link; every select, menu, dialog and disclosure, up to three of the rest per class, the
+  skipped ones counted under `unobserved`) and viewport: rest, hover, keyboard focus (whether
   `:focus-visible` shows), open (the panel's role, items, selected item, an item hovered), selected (another
   tab or toggle picked), filled (an input typed into), a tooltip if one shows; each a clipped screenshot plus
   what changed in paint. Open panels and the page carry their **insets** (how far content sits from each box's
   edge, in the site's own spacing steps: `hooks/scripts/lib/inset-lib.mjs`), so "their select's chevron sits
   12px in" is a number. Loading frames come from a throttled first paint. Empty states need a record with no
-  data, so they are listed `unobserved` for the walk to open by hand. Signed-in screens: `--profile <dir>
-  --headed` once to sign in, then the same script (PRODUCT-WALK.md § 3).
+  data, so they are listed `unobserved` for the walk to open by hand. **Data marks** (a chart's nodes, bars
+  and points, a table's rows: anything with a click or hover of its own, two per kind) record rest, hover
+  (the tooltip or detail that showed) and picked, with the chart around them and `drew`: how many elements
+  the pick added, removed or restyled. Umami's journey draws its lines only once a node is picked; at rest it
+  is columns of boxes (DISC-516). `capture-motion.mjs` likewise hovers one of each kind of target (link,
+  button, tab, row, summary, chart mark, pointer card), up to 40, not the page's first 12 links. Signed-in
+  screens: `--profile <dir> --headed` once to sign in, then the same script (PRODUCT-WALK.md § 3).

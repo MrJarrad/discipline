@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// inset-check — is anything on this page jammed against the edge of the box it sits in? (DISC-516)
+// inset-check — is anything on this page jammed against the edge of the box it sits in? (DISC-517)
 // Why. Tally's select chevrons sat against the trigger's border and the journey canvas's buttons touched its edge
 // (Jarrad, 14 Dec 2026). design-craft's "nothing crammed" was prose, audit-build needs a Figma frame and the live walk
 // only compares a preview with a base, and walks only portfolio previews. This loads any page (a product's preview, a
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
-import { readInsetsInPage, insetFindings } from "./lib/inset-lib.mjs";
+import { readInsetsInPage, insetFindings, measureNativeArrows } from "./lib/inset-lib.mjs";
 
 export const EXIT = { OK: 0, FINDINGS: 1, UNREADABLE: 3 };
 export const VIEWPORTS = [
@@ -70,7 +70,7 @@ export async function check({ url, only, unit, require: req = createRequire(join
       if (res && res.status() >= 400) throw new Error(`${url} answered ${res.status()}`);
       await page.waitForTimeout(800);
       const home = page.url();
-      findings.push(...insetFindings(await page.evaluate(readInsetsInPage, { unit }), { viewport: vp.name, state: "at rest" }));
+      findings.push(...insetFindings(await measureNativeArrows(page, await page.evaluate(readInsetsInPage, { unit })), { viewport: vp.name, state: "at rest" }));
       const count = Math.min(MAX_OVERLAYS, await page.evaluate((f) => eval(`(${f})`)().length, pageOpeners.toString()));
       for (let j = 0; j < count; j++) {
         const h = (await page.evaluateHandle(([f, n]) => eval(`(${f})`)()[n] ?? null, [pageOpeners.toString(), j])).asElement();
@@ -84,7 +84,7 @@ export async function check({ url, only, unit, require: req = createRequire(join
         const n = await page.evaluate(markOpened);
         if (n) {
           opened.push(`${vp.name}: ${name}`);
-          findings.push(...insetFindings(await page.evaluate(readInsetsInPage, { within: "[data-inset-open]", unit }), { viewport: vp.name, state: `${name} open` }).map((f) => ({ ...f, key: `${f.key} in ${name}` })));
+          findings.push(...insetFindings(await measureNativeArrows(page, await page.evaluate(readInsetsInPage, { within: "[data-inset-open]", unit })), { viewport: vp.name, state: `${name} open` }).map((f) => ({ ...f, key: `${f.key} in ${name}` })));
         }
         await page.keyboard.press("Escape");
         await page.waitForTimeout(300);

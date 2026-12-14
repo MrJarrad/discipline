@@ -180,6 +180,13 @@ browserTest("a preview identical to its base gives no findings", { timeout: 4200
   } finally { base.close(); prev.close(); }
 });
 
+test("an inset the base has too is excused only when the preview is no tighter (DISC-517)", () => {
+  const f = (gap) => ({ kind: "inset", viewport: "desktop", state: "default", key: "div.canvas bottom", detail: "x", measured: { gap } });
+  const [same, tighter] = need("markOnBase")([f(3), { ...f(0), key: "div.canvas bottom" }], [f(3)]);
+  assert.equal(same.onBase, true);
+  assert.ok(!tighter.onBase && /tighter/.test(tighter.detail));
+});
+
 test("states multiply into every combination; none means the default state", () => {
   const combos = need("stateCombos");
   assert.deepEqual(combos([]), [{}]);

@@ -21,7 +21,7 @@
 //   (stacking: a pinned or landmark element another layer paints over counts as not shown)
 //   inset     text, an icon or a small box sits closer to the painted edge of the box it is in than the page's
 //             spacing step allows (a chevron against a select's border, buttons touching a canvas's edge), at load
-//             and inside each open overlay (lib/inset-lib.mjs, DISC-516)
+//             and inside each open overlay (lib/inset-lib.mjs, DISC-517)
 //   drawn     a canvas paints differently from the base (WebGL scenes the DOM cannot see), live cells masked
 // Then it opens every kind of overlay on the preview (an opener: aria-haspopup, or aria-expanded=false with
 // aria-controls), with a real click or tap, films the opening and the closing frame by frame, and reports:
@@ -55,7 +55,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePng } from "./lib/png-lib.mjs";
 import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
-import { readInsetsInPage, insetFindings } from "./lib/inset-lib.mjs";
+import { readInsetsInPage, insetFindings, measureNativeArrows } from "./lib/inset-lib.mjs";
 
 export const EXIT = { OK: 0, FINDINGS: 1, UNREADABLE: 3 };
 export const VIEWPORTS = [
@@ -558,6 +558,8 @@ export function markOnBase(preview, base, slack = FILM.baseSlack) {
   return preview.map((f) => {
     const b = BASE_KINDS.has(f.kind) && seen.get(id(f));
     if (!b) return f;
+    // An inset the change made tighter (3px to 0px) is this change's, whatever the base had.
+    if (f.kind === "inset" && f.measured && b.measured && f.measured.gap < b.measured.gap - 0.5) return { ...f, detail: `${f.detail}; the base has it too, at ${b.measured.gap}px: this one is tighter` };
     // Only as bad as the base's, give or take frame timing: a flash over far more of the page is this change's.
     if (f.cells != null && b.cells != null && f.cells > Math.ceil(b.cells * slack)) return { ...f, detail: `${f.detail}; the base shows it too, but over ${b.cells} cells: this one is worse` };
     return { ...f, onBase: true };
@@ -767,7 +769,7 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
     if (!shown) { out.push({ ...ctx("opening"), kind: "dead", detail: `${touch ? "tapped" : "clicked"} twice, and nothing opened within ${(FILM_MAX_MS + OPEN_WAIT_MS) / 1000} s of either` }); return; }
     await page.evaluate(settleInPage);
     // What only the open state shows: options against the listbox's edge.
-    for (const f of insetFindings(await page.evaluate(readInsetsInPage, { within: "[data-live-walk-open]" }))) out.push({ ...ctxBase, stop: `opened ${name}`, ...f, key: `${f.key} in ${name}` });
+    for (const f of insetFindings(await measureNativeArrows(page, await page.evaluate(readInsetsInPage, { within: "[data-live-walk-open]" })))) out.push({ ...ctxBase, stop: `opened ${name}`, ...f, key: `${f.key} in ${name}` });
     if (!touch) {
       const list = await page.evaluateHandle(() => window.__liveWalk.overlay.controls());
       const handles = [...(await list.getProperties()).values()].map((p) => p.asElement()).filter(Boolean);
@@ -852,7 +854,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
     await page.evaluate(settleInPage);
     log(`${name}: snapshot`);
     const snap = await page.evaluate(() => window.__liveWalk.snapshot());
-    if (name === "load") snap.inset = await page.evaluate(readInsetsInPage, {});
+    if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
     log(`${name}: frames`);
     const f0 = decodePng(await page.screenshot());
     await page.waitForTimeout(400);
