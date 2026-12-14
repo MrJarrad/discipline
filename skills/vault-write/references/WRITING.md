@@ -49,6 +49,19 @@ record, filed in `references/` — never as authored body prose inside a project
 ---
 ## How to write
 
+### A reference keeps its link — `refs:`
+
+A reference the operator gives (a URL, a Figma link, a file) is stored **verbatim with the decision it informs**: the full URL with its query and `node-id`, a file as its vault path once intake has filed it. It goes in that decision's or ruling's `refs:` frontmatter, one entry each, link first, then what it informs:
+
+```yaml
+refs:
+  - "https://www.reactbits.dev/text-animations/count-up — the 88 count (lock row 3)"
+```
+
+**Every record that restates the decision carries the same link**: a rulings summary of lock rows, a ruling, a brief, a handover. A name alone ("the Counter effect") is not a reference; a later thread has to guess the page, which is how Portfolio guessed the Time Circuits count (ruling `2026-12-14-references-keep-their-link`). A note no operator reference informs, but that uses the word, says `refs: none`.
+
+The vault's pre-commit runs `scripts/vault-refs-lint.mjs`: it refuses a decision or ruling that drops a reference link held by evidence it cites, a `refs:` entry that is a name, and a new decision or ruling that names a reference with no link beside it.
+
 ### Frontmatter — placement is the aspect folder, not a `type:` field
 
 Under thing-then-aspect, the folder position (`projects/<name>/decisions/`,
