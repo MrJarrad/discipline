@@ -14,7 +14,7 @@ import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { decide, lookups } from "./system-source-gate.mjs";
-import { rawUi, header, headerProblem } from "../scripts/lib/system-source-lib.mjs";
+import { rawUi, header, headerProblem, forgetComposed } from "../scripts/lib/system-source-lib.mjs";
 import { stagedSystemProblems } from "../scripts/lib/system-source-staged.mjs";
 import { checkRepo } from "../scripts/system-source-check.mjs";
 
@@ -40,7 +40,7 @@ function repo({ system = true, git = false } = {}) {
 const write = (file, content) => ({ tool_name: "Write", tool_input: { file_path: file, content } });
 const call = (name, input = {}) => JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name, input }] } });
 const SEARCHED = call("mcp__plugin_discipline_react-bits-pro__search_library", { query: "select" });
-const go = (input, opts = {}) => decide({ session_id: "s1", ...input }, { transcript: SEARCHED, ...opts }).deny;
+const go = (input, opts = {}) => { forgetComposed(); return decide({ session_id: "s1", ...input }, { transcript: SEARCHED, ...opts }).deny; };
 /* A file on disk, as an install or an earlier build left it. */
 function install(root, rel, text) {
   mkdirSync(dirname(join(root, rel)), { recursive: true });
@@ -109,8 +109,13 @@ test("shadcn's ui folder, tests and a repo with no system pass; a Pro block is j
   const shell = join(r, "src/dashboard/components/blocks/app-shell-1.tsx");
   assert.match(go(write(shell, "<aside><button /></aside>")), /app-shell-1\.tsx:1 renders <button>/);
   assert.match(go(write(shell, "<aside><button /></aside>")), /records no `system:` line/);
-  const fitted = "/* system: Button */\nimport { Button } from '@/components/ui/button';\nexport default () => <aside><Button />\n{/* system-exempt: Pro app-shell-1's own collapse handle (TY-75) */}\n<button /></aside>;";
+  const fitted = "/* system: Button */\nimport { Button } from '@/components/ui/button';\nexport default () => <aside><Button />\n{/* system-exempt: Pro app-shell-1's own collapse handle (TY-67) */}\n<button /></aside>;";
   assert.equal(go(write(shell, fitted)), null, "a marked native, naming the item and the row");
+  // Round 6, amber 2: a hand-written file in the ui folder by a name shadcn does not ship is judged like any file.
+  assert.match(go(write(join(r, "src/dashboard/components/ui/site-select.tsx"), native)), /site-select\.tsx:1 renders <select>/);
+  // Round 6, amber 1: a marked exception says why and cites where he agreed it.
+  for (const why of ["x", "Jarrad said fine", "agreed in XX-1 by him"])
+    assert.match(go(write(join(r, "src/dashboard/blocks/marked.tsx"), `// system: Card\nimport { Card } from '@/components/ui/card';\n<Card><select /> {/* system-exempt: ${why} */}</Card>`)), /renders <select>/, why);
   assert.equal(go(write(join(r, "src/dashboard/blocks/range.test.tsx"), native)), null);
   assert.equal(go(write(join(repo({ system: false }), "src/dashboard/blocks/range.tsx"), native)), null);
 });
@@ -122,12 +127,24 @@ test("a page composing a block: the block counts as the system's only when its o
   const page = "/* system: @reactbits-pro/app-shell-1 */\nimport AppShell from '@/components/blocks/app-shell-1';\n<AppShell />";
   install(r, "src/dashboard/components/blocks/app-shell-1.tsx", "/* system: Button */\nimport { Button } from '@/components/ui/button';\nexport default () => <aside><Button /></aside>;");
   assert.equal(headerProblem(page, sys, true, at), null);
+  forgetComposed();
   install(r, "src/dashboard/components/blocks/app-shell-1.tsx", "/* system: Button\n   custom: collapse rail drawn by hand, see TY-12 */\nimport { Button } from '@/components/ui/button';\nexport default () => <aside><Button /></aside>;");
   assert.match(headerProblem(page, sys, true, at), /not composed of the design system/, "a block with a custom piece is not the system's");
+  forgetComposed();
   install(r, "src/dashboard/components/blocks/app-shell-1.tsx", "export default () => <aside><div /></aside>;");
   assert.match(headerProblem(page, sys, true, at), /not composed of the design system/, "a block with no record");
+  forgetComposed();
   install(r, "src/dashboard/components/blocks/app-shell-1.tsx", "/* system: Button */\nimport { Button } from '@/components/ui/button';\nexport default () => <aside><Button /><select /></aside>;");
   assert.match(headerProblem(page, sys, true, at), /not composed of the design system/, "a block with a native control");
+  // Round 6, red: two pieces from one block, and a diamond, were refused because the second visit read as a cycle.
+  forgetComposed();
+  install(r, "src/dashboard/components/blocks/stats.tsx", "/* system: Card */\nimport { Card } from '@/components/ui/card';\nexport const StatCard = () => <Card />;\nexport const StatGrid = () => <div><Card /></div>;");
+  assert.equal(headerProblem("/* system: StatCard, StatGrid */\nimport { StatCard, StatGrid } from '@/components/blocks/stats';\n<StatGrid><StatCard /></StatGrid>", sys, true, at), null, "two names from one block");
+  install(r, "src/dashboard/components/blocks/left.tsx", "/* system: StatCard */\nimport { StatCard } from './stats';\nexport const Left = () => <StatCard />;");
+  install(r, "src/dashboard/components/blocks/right.tsx", "/* system: StatCard */\nimport { StatCard } from './stats';\nexport const Right = () => <StatCard />;");
+  forgetComposed();
+  assert.equal(headerProblem("/* system: Left, Right */\nimport { Left } from '@/components/blocks/left';\nimport { Right } from '@/components/blocks/right';\n<Left /><Right />", sys, true, at), null, "a diamond");
+  forgetComposed();
   // Two blocks naming each other do not vouch for each other.
   install(r, "src/dashboard/components/blocks/a.tsx", "/* system: B */\nimport { B } from './b';\nexport const A = () => <B />;");
   install(r, "src/dashboard/components/blocks/b.tsx", "/* system: A */\nimport { A } from './a';\nexport const B = () => <A />;");

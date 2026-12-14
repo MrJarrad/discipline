@@ -28,7 +28,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { shellCommands } from "./git-command-target.mjs";
 import { resolveVault } from "./resolve-vault.mjs";
 
 export const USE = {
@@ -59,7 +58,9 @@ const ROLE_KIND = { menu: "menu", menubar: "menu", listbox: "listbox", combobox:
 const NATIVE = { select: "select", dialog: "dialog", details: "details", button: "button", textarea: "textarea", table: "table", hr: "separator", progress: "progress", meter: "progress" };
 export const MARKUP = /\.(tsx|jsx|vue|svelte|astro|html?|mdx)$/i;
 export const SKIP = /(^|[\/\\])(node_modules|\.git|\.next|dist|build|out|coverage|__tests__|tests?|e2e|fixtures|stories)[\/\\]|\.(test|spec|stories)\.[a-z]+$|\.d\.ts$/i;
-const EXEMPT = /system-exempt:\s*[A-Za-z0-9]/;
+const EXEMPT = /system-exempt:\s*([^*\n]*?)\s*(\*\/|-->|$)/;
+/* A marked exception counts when it says why and cites where the operator agreed it, as a custom piece must. */
+const exempted = (line) => { const m = EXEMPT.exec(line || ""); return !!m && m[1].split(/\s+/).filter(Boolean).length >= 3 && citesReal(m[1]); };
 const COMMENT_ONLY = /^\s*(\/\/|\/\*|\*|\{\s*\/\*|<!--)/;
 
 const ICONS = { lucide: "lucide-react", tabler: "@tabler/icons-react", radix: "@radix-ui/react-icons", phosphor: "@phosphor-icons/react", hugeicons: "@hugeicons/react", remixicon: "@remixicon/react" };
@@ -109,6 +110,13 @@ export function systemOf(file) {
 
 /* Whether a path is in the `ui` alias folder (src/, app/ or any parent prefix allowed: the alias resolves through tsconfig). */
 export const inUiFolder = (rel, ui) => ui != null && `/${rel.split(sep).join("/")}`.includes(ui ? `/${ui}/` : "/");
+
+/* shadcn's own ui items (https://ui.shadcn.com/r/index.json, type registry:ui, read 14 Dec 2026). A new file in the ui folder
+   by another name is not a primitive the CLI wrote, so it is judged like any file (a hand-written ui/site-select.tsx). */
+export const SHADCN_UI = new Set("accordion alert alert-dialog aspect-ratio attachment avatar badge breadcrumb bubble button button-group calendar card carousel chart checkbox code-block collapsible combobox command context-menu dialog direction drawer dropdown-menu empty field form hover-card input input-group input-otp item kbd label marker menubar message message-scroller native-select navigation-menu pagination popover progress questionnaire radio-group resizable scroll-area select separator sheet sidebar skeleton slider sonner spinner switch table tabs textarea toast toggle toggle-group tooltip trace use-mobile use-toast".split(" "));
+/* The primitive a ui-folder path is: its file name, or its folder for a primitive split into files (Svelte's ui/select/*). */
+const primitiveOf = (rel, ui) => { const parts = `/${rel.split(sep).join("/")}`.split(`/${ui}/`).pop().split("/"); return (parts.length > 1 ? parts[0] : parts[0].replace(/\.[a-z]+$/i, "")).toLowerCase(); };
+export const isPrimitive = (rel, ui) => inUiFolder(rel, ui) && SHADCN_UI.has(primitiveOf(rel, ui));
 
 /* Whether text holds markup a person sees: a closing or self-closing tag (a TypeScript generic has neither). */
 const uncomment = (t) => String(t || "").replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
@@ -173,22 +181,29 @@ export function resolveImport(file, spec, sys) {
   return files.find((f) => noExt(f) === tail || noExt(f).endsWith(`/${tail}`)) || null;
 }
 
-/* Whether an import comes from the design system: the `ui` alias, the icon package, a file in the ui folder, or a file whose
-   own record is true and names only system pieces (a Pro block composed of shadcn primitives; a page's own block built the
-   same way). Followed through such files, each once. */
-export function fromSystem(file, spec, sys, seen = new Set()) {
+/* Whether an import comes from the design system: the `ui` alias, the icon package, one of shadcn's primitives in the ui folder,
+   or a file whose own record is true, names no custom piece and renders no native control (a Pro block composed of shadcn
+   primitives; a page's own block built the same way). `path`: the files being followed down this branch, so a cycle is not
+   the system; each file's answer is kept for the run. */
+const composed = new Map();
+export function fromSystem(file, spec, sys, path = new Set()) {
   if (spec === sys.uiAlias || spec.startsWith(`${sys.uiAlias}/`)) return true;
   if (sys.icons && (spec === sys.icons || spec.startsWith(`${sys.icons}/`))) return true;
   const hit = resolveImport(file, spec, sys);
   if (!hit) return false;
-  if (inUiFolder(hit, sys.ui)) return true;
-  if (seen.has(hit)) return false;
-  seen.add(hit);
+  if (isPrimitive(hit, sys.ui)) return true;
+  const key = `${sys.root}\0${hit}`;
+  if (composed.has(key)) return composed.get(key);
+  if (path.has(hit)) return false;
   let text;
   try { text = readFileSync(join(sys.root, hit), "utf8"); } catch { return false; }
   const h = header(text);
-  return !!h && !h.installed && !h.custom.length && h.pieces.length > 0 && headerProblem(text, sys, true, { file: join(sys.root, hit), seen }) === null && rawUi(text).length === 0;
+  const ok = !!h && !h.installed && !h.custom.length && h.pieces.length > 0 && rawUi(text).length === 0 &&
+    headerProblem(text, sys, true, { file: join(sys.root, hit), path: new Set([...path, hit]) }) === null;
+  composed.set(key, ok);
+  return ok;
 }
+export const forgetComposed = () => { composed.clear(); listings.clear(); }; // tests: files change between cases
 
 /* The tool calls the assistant made in a transcript: [{ name, input, failed }] (a prompt or tool result that mentions one is
    not a call; `failed` when its result came back as an error). */
@@ -233,27 +248,27 @@ function citesReal(c) {
 const COMPONENT = /^[A-Z][\w$]*(\.[A-Z][\w$]*)?$/;
 const ITEM = /^(@[\w-]+\/)?[a-z0-9][\w.-]*$/;
 /* What is wrong with a file's record, or null. `required`: the file must carry one (it became UI). opts.file: its path, to
-   resolve imports. A record is true when each named component is imported from the system (the ui alias or folder, the icon
-   package, a file the install ledger records), each named registry item is imported from a recorded file of that item, and
-   each custom piece says what it is and cites where the operator agreed it (a backlog row or ruling). A hand-written
-   `system: installed` line is refused: only the install hook says what the registry wrote. */
+   resolve imports. A record is true when each named component is imported from the system (the ui alias, a shadcn primitive,
+   the icon package, or a block composed of them: fromSystem), each named registry item is imported from such a block, and
+   each custom piece says what it is and cites where the operator agreed it (a backlog row or ruling). A `system: installed`
+   line is refused: nothing is trusted for where it came from. */
 export function headerProblem(text, sys, required, opts = {}) {
   const h = header(text);
   if (!h) return required ? "records no `system:` line naming the system components or blocks it composes (or a `custom: <what and why, with the row or ruling where the operator agreed it>`)" : null;
   const file = opts.file || join(sys.root, "_.tsx");
-  if (h.installed) return `says \`system: installed ${h.installed}\`, a claim nothing trusts: a block from a registry is judged like any file, so give it a \`system:\` line naming the primitives it imports (and swap or mark its native controls); delete the line`;
+  if (h.installed) return `says \`system: installed ${h.installed}\`, a claim nothing trusts: a block from a registry is judged like any file. Give it a \`system:\` line naming the shadcn primitives it imports, or, when it imports none (a React Bits Pro effect like CountUp), \`custom: ${h.installed} from React Bits Pro, <what it does>\` citing the row that chose it; delete the line`;
   const { names, paths } = importsOf(text);
   const bad = [];
   for (const p of h.pieces) {
     if (COMPONENT.test(p)) {
       const spec = names.get(p.split(".")[0]);
       if (!spec) bad.push(`${p} (not imported)`);
-      else if (!fromSystem(file, spec, sys, opts.seen)) bad.push(`${p} (imported from ${spec}, which is not the design system: its ui folder, the icon package, or a block whose own record is true with no custom piece and no native control)`);
+      else if (!fromSystem(file, spec, sys, opts.path)) bad.push(`${p} (imported from ${spec}, which is not the design system: its ui folder, the icon package, or a block whose own record is true with no custom piece and no native control)`);
     } else if (ITEM.test(p)) {
       const slug = p.split("/").pop();
       const from = paths.filter((q) => q.split("/").some((s) => s.replace(CODE, "") === slug));
       if (!from.length) bad.push(`${p} (no import from it)`);
-      else if (!from.some((q) => fromSystem(file, q, sys, opts.seen))) bad.push(`${p} (imported from ${from[0]}, which is not composed of the design system: a block counts when its own \`system:\` record is true, names no custom piece and it renders no native control)`);
+      else if (!from.some((q) => fromSystem(file, q, sys, opts.path))) bad.push(`${p} (imported from ${from[0]}, which is not composed of the design system: a block counts when its own \`system:\` record is true, names no custom piece and it renders no native control)`);
     } else bad.push(`"${p}" (name a component, like Card, or a registry item, like @reactbits-pro/app-shell-9)`);
   }
   if (bad.length) return `names ${bad.join(", ")} on its \`system:\` line`;
@@ -293,7 +308,7 @@ export function rawUi(text) {
   const out = [];
   const push = (index, kind, what) => {
     const n = lineOf(index), above = lines[n - 2] || "";
-    if (EXEMPT.test(lines[n - 1] || "") || (n > 1 && COMMENT_ONLY.test(above) && EXEMPT.test(above))) return;
+    if (exempted(lines[n - 1]) || (n > 1 && COMMENT_ONLY.test(above) && exempted(above))) return;
     out.push({ line: n, kind, what, use: USE[kind] });
   };
   for (const { tag, attrs, index } of openingTags(s)) {
@@ -342,14 +357,17 @@ export const becomesUi = (file, before, after) => !isUi(file, before) && !header
 export function changeProblems(file, before, after, sys = systemOf(file)) {
   if (!sys || !MARKUP.test(file)) return [];
   const rel = relative(sys.root, file);
-  if (rel.startsWith("..") || SKIP.test(rel) || inUiFolder(rel, sys.ui)) return [];
+  if (rel.startsWith("..") || SKIP.test(rel)) return [];
+  // shadcn's primitives are the CLI's; a new file in the ui folder by another name is judged like any file.
+  if (inUiFolder(rel, sys.ui) && (String(before || "").trim() || isPrimitive(rel, sys.ui))) return [];
   const out = [];
   if (becomesUi(file, before, after) || header(before) || header(after)) {
     const p = headerProblem(after, sys, true, { file });
     if (p) out.push(`${rel} ${p}`);
   }
-  const had = countKinds(fileFindings(file, before, sys)), seen = {};
-  const added = fileFindings(file, after, sys).filter((c) => (seen[c.what] = (seen[c.what] || 0) + 1) > (had[c.what] || 0));
+  const find = (t) => rawUi(t).map((c) => ({ ...c, file: rel }));
+  const had = countKinds(find(before)), seen = {};
+  const added = find(after).filter((c) => (seen[c.what] = (seen[c.what] || 0) + 1) > (had[c.what] || 0));
   return [...added.map(advice), ...out];
 }
 
@@ -359,6 +377,7 @@ export const HOW =
   "`npx shadcn@latest search`), install it (install_command, or `npx shadcn@latest add <name>`) and compose it. Open each UI " +
   "file with a comment line `system: <the components and blocks it imports>`; a piece the system lacks goes on a " +
   "`custom: <what and why, citing the row or ruling where the operator agreed it>` line (an email template, an OG image or a " +
-  "static page is one). A block installed from a registry is judged like any file: give it a `system:` line naming the " +
-  "primitives it imports, and swap its native controls or mark them. A native element the " +
-  "operator agreed is marked `system-exempt: <why>` on its line.";
+  "static page is one). A block installed from a registry is judged like any file: a `system:` line naming the shadcn " +
+  "primitives it imports, or, when it imports none (a React Bits Pro effect), `custom: <item> from React Bits Pro, <what it " +
+  "does>` citing the row that chose it; swap its native controls. A native element the operator agreed is marked " +
+  "`system-exempt: <why, citing the row or ruling>` on its line.";

@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOW, MARKUP, SKIP, becomesUi, changeProblems, inUiFolder, systemOf, toolCalls } from "../scripts/lib/system-source-lib.mjs";
+import { HOW, MARKUP, SKIP, becomesUi, changeProblems, isPrimitive, systemOf, toolCalls } from "../scripts/lib/system-source-lib.mjs";
 
 const TAG = "system-source-gate:";
 const read = (p) => { try { return readFileSync(String(p), "utf8"); } catch { return ""; } };
@@ -55,7 +55,7 @@ export function decide(input, opts = {}) {
   if (rel.startsWith("..") || SKIP.test(rel)) return { deny: null, state };
 
   const problems = changeProblems(ba.path, ba.before, ba.after, sys);
-  const isNew = becomesUi(ba.path, ba.before, ba.after) && !inUiFolder(rel, sys.ui);
+  const isNew = becomesUi(ba.path, ba.before, ba.after) && !isPrimitive(rel, sys.ui);
   const session = String(input.session_id || "") && `${input.session_id}${input.agent_id ? `:${input.agent_id}` : ""}`;
   let next = state;
   if (isNew && session && opts.transcript != null) {
