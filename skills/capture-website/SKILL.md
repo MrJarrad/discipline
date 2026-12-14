@@ -21,7 +21,8 @@ footer, sitemap if present) and record page inventory + intent (home / pricing /
 blog post, etc.). For the target page(s), skim once and record section order top-to-
 bottom by name (hero, logo-strip, feature-grid, testimonial, footer). This is the
 skeleton — capture.mjs's geometry.json rects get read against it, not the reverse.
-Values captured against no skeleton are noise.
+Values captured against no skeleton are noise. **A product or competitor review targets every
+page, section and function, signed-in screens included:** [references/PRODUCT-WALK.md](references/PRODUCT-WALK.md).
 
 **Stage 1 — deterministic extraction (scripted, one command per script):**
 
