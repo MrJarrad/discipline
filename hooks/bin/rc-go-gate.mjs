@@ -6,7 +6,7 @@
    answers). A turn woken by a coordinator relay, another thread or a scheduled wake answers no message of his, so the session
    starts without his go for the step and its own permission check refuses a live change.
    A go is asked and answered in its thread (OPERATOR-REPLIES § Asks, vault ruling 2026-12-14-a-go-is-typed-in-its-thread), so
-   the thread names that message:
+   the thread names that message. Whether a message is a go is the thread's read, not this hook's (a wording check leaks):
      message_id given     passes when this thread's transcript holds a message of his (from="human") with that id; an id it
                           cannot find is held once an hour (a compacted history may have lost it), then passes.
      message_id missing   passes when the turn's latest wake is a message of his; otherwise refused, naming the fix.
@@ -43,8 +43,8 @@ export function wakes(jsonl) {
 }
 
 const FIX =
-  "Ask the go in this thread, naming every step it covers, Mac steps included, and start the session on his answer " +
-  "(message_id). A go he gave in the project chat and the coordinator forwarded covers cloud steps only (OPERATOR-REPLIES § Asks).";
+  "Ask the go in this thread, naming every step it covers, Mac steps included, and start the session on the message where he " +
+  "typed that go (message_id), never on another message of his. A go he gave in the project chat and the coordinator forwarded covers cloud steps only (OPERATOR-REPLIES § Asks).";
 
 /** "ok", "unknown-id" (held once) or a refusal reason. */
 export function verdict(input, jsonl) {
@@ -76,7 +76,7 @@ function run() {
     if (v === "ok") return;
     if (v === "unknown-id") {
       if (heldBefore(`${input.session_id}:${input.tool_input.message_id}`, now())) return;
-      reason = `${TAG} held once. message_id ${input.tool_input.message_id} is not a message Jarrad wrote in this thread's history. Name his go typed here; if it is his and fell out of a compacted history, start again: the same call passes within the hour. ${FIX}`;
+      reason = `${TAG} held once. message_id ${input.tool_input.message_id} is not a message Jarrad wrote in this thread's history. Name the message where he typed the go for this step; any other message of his starts the session without it and it refuses again. If it is his and fell out of a compacted history, start again: the same call passes within the hour. ${FIX}`;
     } else reason = v;
   } catch { return; }
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }));
