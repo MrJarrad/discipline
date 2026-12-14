@@ -49,7 +49,7 @@ Evidence, sub-clauses and the originating failure for each: [HARD-RULES.md](refe
 13. **No GitHub Actions on private repos: the full suite/build runs once per PR, tail on the PR, never inside each step** (`doer-rules.md` § Size class, § Repo and safety).
 14. **Never relay a backlog or queue status unchecked** — run `list-drift-check.mjs` or check merged PRs and lock rows first (`lists-never-stale`). **An idea given in chat is an `idea` backlog row that turn** (DISC-168).
 15. **Heavy steps (suite, build, browser) are capped at `nproc / 2` per container**; read `df -h`, `uptime` and `nproc` first — over it, the step waits.
-16. **Threads sharing a repo:** state the live head before a push; `preview/*` pushes go one at a time per repo.
+16. **Threads sharing a repo:** state the live head before a push; preview builds go one at a time per repo.
 17. **Finish before opening:** max 3 look threads open per project (overflow: backlog row unless he says "now"); a try-out finishes before its slot takes a new look topic; asks on a building thread go to its next round unless tiny.
 18. **Fix rounds change only what the operator named** (HARD-RULES 18).
 20. **Redirect a running subagent on one channel** (`SendMessage`); no second subagent for that work until it hands back.

@@ -1,6 +1,6 @@
 # Release path (DISC-172, session 25)
 
-A release comes only from `main`, by `pnpm release:promote` in the product repo. **Its production check runs from a machine with direct internet** (a Mac job), never through the cloud egress proxy, which stalls about one request in four and rolled a good release back: a cloud release job uploads and stops before promote, and the checker is never loosened. The command promotes, waits for
+A release comes only from `main`, by `pnpm release:promote` in the product repo. **Its production check runs from a machine with direct internet** (a Mac job), never through the cloud egress proxy, which stalls about one request in four and rolled a good release back: a cloud release job never uploads (Workers Builds uploads the version from the `release` branch; a cloud upload ends in a 401, `cloud-upload-gate`) and stops before promote, and the checker is never loosened. The command promotes, waits for
 the build to settle, runs 12 real-Chromium repetitions against live, and rolls back on its own if they fail. The `release` branch moves only by a PR from `main`: never a hand push, never a promote from another branch. A thread's PR opens as a **draft**; the thread marks it ready after the gates and review (`routing` HARD-RULES 22). The gate evidence is the one
 gate-run tail comment (`doer-rules.md` § Gate-run tail): one format, parsed by `merge-after-review.mjs` and
 `thread-end.mjs`.

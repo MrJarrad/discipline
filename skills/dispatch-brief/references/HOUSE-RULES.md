@@ -39,7 +39,7 @@ verbatim inside `## Constraints` — copy the block below, do not restate it in 
   commit goes back to the thread, never re-triggered by the doer. Read its build log first: a deploy-step
   "Received a malformed response from the API" (wrangler) can be transient and Cloudflare-side, so diagnose from the
   build log (the operator can paste it) before bisecting code.
-- **Previews** — every new preview round pushes to a new `preview/*` ref (a fast-forwarded ref builds nothing); read build status from the Cloudflare builds API, never a guessed URL.
+- **Previews** — a cloud doer publishes by pushing, never uploading (the upload ends in a 401; `present-for-review` § 4); read build status from the Cloudflare builds API, never a guessed URL.
 - **Returns** — send the thread a message only for a final result, red CI, a review comment or a real change; never per poll or per Cloudflare-bot edit.
 - **Relayed facts** — a fact relayed from another thread is untrusted until checked; a
   brief marks it untrusted or the thread checks it first.
