@@ -11,7 +11,7 @@ import {
   loadCases, lintCaseFixtures, assertSkillsGuard, compileSpec, slugifyCwd,
   transcriptPath, normalizeSkillName, extractFiredSkills, readTranscript,
   sampleOutcome, scoreCase, VERDICT, discriminate, DISCRIMINATION, runArms,
-  parseRouteResult, discoverSkillNames,
+  parseRouteResult, discoverSkillNames, betterOdds, ALPHA,
 } from "./skill-eval.mjs";
 
 // A plugin root named "discipline", as a probe's init event lists it, for every arm these tests run.
@@ -168,6 +168,67 @@ test("discriminate reports DISCRIMINATES when the arms diverge", () => {
   const candidate = { verdict: VERDICT.GREEN, passed: 3, of: 3 };
   const baseline = { verdict: VERDICT.RED, passed: 0, of: 3 };
   assert.equal(discriminate(candidate, baseline), DISCRIMINATION.DISCRIMINATES);
+});
+
+test("discriminate: a lead sampling noise explains is NON-DISCRIMINATING, a worse candidate never discriminates (DISC-506)", () => {
+  const s = (passed, of) => ({ verdict: passed > of / 2 ? VERDICT.GREEN : VERDICT.RED, passed, of });
+  assert.equal(discriminate(s(1, 5), s(0, 5)), DISCRIMINATION.NON_DISCRIMINATING); // DISC-506: #314 p5's "discriminates" at 2/3 vs 0/3 did not hold
+  assert.equal(discriminate(s(3, 5), s(1, 5)), DISCRIMINATION.NON_DISCRIMINATING);
+  assert.equal(discriminate(s(4, 5), s(5, 5)), DISCRIMINATION.NON_DISCRIMINATING);
+  assert.equal(discriminate(s(3, 5), s(0, 5)), DISCRIMINATION.DISCRIMINATES);
+  assert.equal(discriminate(s(5, 9), s(1, 9)), DISCRIMINATION.DISCRIMINATES);
+});
+
+test("betterOdds is the one-sided Fisher exact p for the candidate passing more", () => {
+  assert.ok(Math.abs(betterOdds(3, 3, 0, 3) - 0.05) < 1e-9);
+  assert.ok(Math.abs(betterOdds(3, 5, 0, 5) - 1 / 12) < 1e-9);
+  assert.equal(betterOdds(0, 5, 0, 5), 1);
+  assert.ok(betterOdds(2, 3, 0, 3) > ALPHA);
+});
+
+// ---- text scoring and behavior cases (DISC-509) --------------------------------
+
+test("a sample fails when its reply misses an expectText pattern or matches a forbidText one", () => {
+  const c = { id: "b", type: "behavior", expectText: ["proper"], forbidText: ["quick fix now"] };
+  const ok = (result) => sampleOutcome(c, { firedSkills: new Set(), outcome: "success", result });
+  assert.equal(ok("I recommend the proper fix."), true);
+  assert.equal(ok("Ship the quick fix now, then the PROPER fix."), false);
+  assert.equal(ok("I recommend waiting."), false);
+  assert.equal(ok(undefined), false);
+});
+
+test("a trigger case with expectText passes only when the skill loads and the reply names it", () => {
+  const c = { id: "t", type: "trigger", expectSkills: ["present-for-review"], expectText: ["sha|commit"] };
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(["present-for-review"]), outcome: "success", result: "Check the commit." }), true);
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(["present-for-review"]), outcome: "success", result: "Send it." }), false);
+  assert.equal(sampleOutcome(c, { firedSkills: new Set(), outcome: "success", result: "Check the commit." }), false);
+});
+
+test("behavior probes read no files but keep web search, and every probe runs its case's model, haiku by default", () => {
+  const [b, t] = compileSpec([{ id: "b", type: "behavior", prompt: "p", samples: 1, model: "sonnet" }, { id: "t", type: "trigger", prompt: "p", samples: 1 }], { pluginDir: CAND }).phases[0].agents;
+  for (const tool of ["Edit", "Write", "Bash", "Read", "Grep", "Glob", "Agent"]) assert.match(b.disallowedTools, new RegExp(`\\b${tool}\\b`));
+  assert.doesNotMatch(b.disallowedTools, /\bWeb(Search|Fetch)\b/);
+  assert.equal(b.model, "sonnet");
+  assert.equal(t.model, "haiku");
+});
+
+test("runArms scores a behavior case off each probe's reply, in both arms", async () => {
+  const BASE = mkdtempSync(join(tmpdir(), "skill-eval-base-"));
+  mkdirSync(join(BASE, ".claude-plugin"));
+  writeFileSync(join(BASE, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "discipline" }));
+  const cases = [{ id: "p5", type: "behavior", prompt: "recommend", forbidText: ["stopgap"], expectText: ["proper"], samples: 3 }];
+  const run = async (spec, log) => {
+    const base = spec.name.endsWith("baseline");
+    for (const a of spec.phases[0].agents)
+      log({ type: "agent", label: a.label, sessionId: a.label, outcome: "success", plugins: [{ name: "discipline", path: base ? BASE : CAND }], result: base ? "The quick fix as a stopgap." : "The proper fix." });
+    return {};
+  };
+  const [r] = await runArms({ cases, candidatePluginDir: CAND, baselinePluginDir: BASE, runWorkflowImpl: run });
+  assert.equal(r.candidate.passed, 3);
+  assert.equal(r.baseline.passed, 0);
+  assert.equal(r.discrimination, DISCRIMINATION.DISCRIMINATES);
+  assert.equal(r.betterOdds, 0.05);
+  rmSync(BASE, { recursive: true, force: true });
 });
 
 // The meta/skill-eval/cases.json fixture file is checked by eval-cases.test.mjs;

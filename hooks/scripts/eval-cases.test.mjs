@@ -18,11 +18,18 @@ import { JOBS as jobs } from "./workflow-lint.mjs";
 test("the case file holds 18 to 40 cases with unique ids and a known type", () => {
   assert.ok(cases.length >= 18 && cases.length <= 40, `got ${cases.length}`);
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
-  for (const c of cases) assert.ok(["route", "trigger", "fence"].includes(c.type), c.id);
+  for (const c of cases) assert.ok(["route", "trigger", "fence", "behavior"].includes(c.type), c.id);
 });
 
-test("route, trigger and fence are all covered", () => {
-  for (const t of ["route", "trigger", "fence"]) assert.ok(cases.some((c) => c.type === t), t);
+test("route, trigger, fence and behavior are all covered", () => {
+  for (const t of ["route", "trigger", "fence", "behavior"]) assert.ok(cases.some((c) => c.type === t), t);
+});
+
+test("every text pattern compiles and every named model is one a probe can run", () => {
+  for (const c of cases) {
+    for (const p of [...(c.expectText ?? []), ...(c.forbidText ?? [])]) assert.doesNotThrow(() => new RegExp(p, "i"), c.id);
+    if (c.model) assert.ok(["haiku", "sonnet", "opus"].includes(c.model), `${c.id}: model ${c.model}`);
+  }
 });
 
 test("every case has a prompt, provenance and samples, and none names a skill", () => {
@@ -42,7 +49,7 @@ test("every skill and job a case expects or forbids exists in the repo", () => {
 
 test("every case can fail: it expects or forbids something", () => {
   for (const c of cases) {
-    const n = (c.expectSkills?.length ?? 0) + (c.forbidSkills?.length ?? 0) + (c.expectJob ? 1 : 0);
+    const n = (c.expectSkills?.length ?? 0) + (c.forbidSkills?.length ?? 0) + (c.expectJob ? 1 : 0) + (c.expectText?.length ?? 0) + (c.forbidText?.length ?? 0);
     assert.ok(n > 0, c.id);
   }
 });
