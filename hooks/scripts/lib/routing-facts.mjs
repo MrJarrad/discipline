@@ -170,8 +170,10 @@ export function prFacts(prLinks, gh, threadId, now = Date.now, { posts = [], sta
       own.push(`${repo}#${number}`);
       for (const r of prRefs(body, repo)) refs.add(r);
       const verdicts = [`repos/${repo}/issues/${number}/comments?per_page=100`, `repos/${repo}/pulls/${number}/reviews?per_page=100`].flatMap((p) => api(p) || []);
-      const n = verdicts.filter((c) => readVerdict(c.body)?.verdict === "no").length;
-      nos += n;
+      const noVerdicts = verdicts.map((c) => readVerdict(c.body)).filter((v) => v?.verdict === "no");
+      nos += noVerdicts.length;
+      /* A verdict posted as both a comment and a review on one head is one no (DISC-500): redo and caught count heads. */
+      const n = new Set(noVerdicts.map((v) => v.sha)).size;
       if (n >= 2) redo += 1; else if (n === 1) caught += 1;
       const files = api(`repos/${repo}/pulls/${number}/files?per_page=100`) || [];
       ui ||= files.some((f) => isUiFile(f?.filename || ""));

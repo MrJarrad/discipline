@@ -121,7 +121,7 @@ test("review verdicts on the thread's PRs are read as the merge gate reads them"
   assert.deepEqual(three(prFacts([prs[0]], bodyThenLimit, "cmsg_T1")), { nos: 0, unread: 1, prs: 1 }, "a failure after the PR is claimed is unread");
 });
 test("redo is two merge: no on one PR; one no on each of two PRs is caught twice (DISC-498)", () => {
-  const head = "a".repeat(40), no = (n) => ({ body: `## Review — round ${n} of 2, tier FULL, head ${head}\n\nred.\n\nmerge: no` });
+  const no = (n) => ({ body: `## Review — round ${n} of 2, tier FULL, head ${String(n).repeat(40)}\n\nred.\n\nmerge: no` });
   const prs = [{ repo: "o/r", number: 1 }, { repo: "o/r", number: 2 }];
   const gh = (noCount) => (args) => {
     const m = args[1].match(/^repos\/o\/r\/(?:pulls|issues)\/(\d)(\/.*)?$/);
@@ -133,6 +133,17 @@ test("redo is two merge: no on one PR; one no on each of two PRs is caught twice
   assert.deepEqual(r({ 1: 1, 2: 0 }), { nos: 1, redo: 0, caught: 1 });
   assert.deepEqual(r({ 1: 1, 2: 1 }), { nos: 2, redo: 0, caught: 2 });
   assert.deepEqual(r({ 1: 2, 2: 0 }), { nos: 2, redo: 1, caught: 0 });
+  /* DISC-500: the same verdict on one head, posted as a comment and as a review, is one no; a no on a second head is a second. */
+  const both = (heads) => (args) => {
+    if (/^repos\/o\/r\/pulls\/1$/.test(args[1])) return JSON.stringify({ body: "?thread=cmsg_T1" });
+    const mk = (h) => ({ body: `## Review — round 1 of 2, tier LIGHT, head ${h.repeat(40)}\n\nred.\n\nmerge: no` });
+    if (args[1].includes("/issues/1/comments")) return JSON.stringify([mk(heads[0])]);
+    if (args[1].includes("/pulls/1/reviews")) return JSON.stringify([mk(heads[1])]);
+    return "[]";
+  };
+  const twice = (heads) => { const f = prFacts([prs[0]], both(heads), "cmsg_T1"); return { nos: f.nos, redo: f.redo, caught: f.caught }; };
+  assert.deepEqual(twice(["a", "a"]), { nos: 2, redo: 0, caught: 1 }, "one head, two posts");
+  assert.deepEqual(twice(["a", "b"]), { nos: 2, redo: 1, caught: 0 }, "two heads");
 });
 test("the latest links are read; links past the limit or the deadline are unread", () => {
   const three = ({ nos, unread, prs }) => ({ nos, unread, prs });
