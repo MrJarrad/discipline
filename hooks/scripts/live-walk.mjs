@@ -65,8 +65,8 @@ const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell di
 const MAX_HOVERS = 40, GESTURE_MS = 8000;
 /* Overlay films: a frame's cells (FILM.cols x FILM.rows), each read as its mean red, green and blue and its
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
-export const FILM = { cols: 24, rows: 15, live: 10, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
-const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, FILM_QUIET_MS = 300, IDLE_MS = 500, OPEN_WAIT_MS = 4000;
+export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
+const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
@@ -112,6 +112,81 @@ export function foldStops(findings) {
     else rows.set(k, { ...f, stops: [f.stop] });
   }
   return [...rows.values()].map(({ stops, ...f }) => ({ ...f, stop: stops.join(", ") }));
+}
+
+/* ---- the page's time, held during a film (installed in the page before its own scripts run) ---- */
+/** Until a film holds it, the page's clock is its own: every call passes straight to the browser's. While held,
+    performance.now, Date.now, requestAnimationFrame and the page's timers stand still and move only when the walk
+    steps them (window.__liveWalkTime.step), so a film is the same frames at the same moments of the page's time
+    however slowly the machine paints. Released, time carries on from where the steps left it (no jump), and the
+    timers and frames still waiting are handed back to the browser. (Playwright's own clock was tried first: once
+    installed it drives every frame and timer for the whole walk, and the portfolio's scroll then landed short of
+    where its stops are read, 1935 px for 3359 at the middle; this one changes nothing until a film begins.) */
+export function installTimeHold() {
+  const N = { now: performance.now.bind(performance), date: Date.now, raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) };
+  let held = false, shift = 0, vnow = 0, nextId = 1;
+  const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval) , native }
+  const frames = new Map(); // id -> cb, while held
+  const pageNow = () => (held ? vnow : N.now() - shift);
+  performance.now = () => pageNow();
+  Date.now = () => Math.round(N.date() - (N.now() - pageNow()));
+  // An event's timeStamp is on the same clock (a hover's pace gate compares the two).
+  const stamp = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp");
+  if (stamp?.get) Object.defineProperty(Event.prototype, "timeStamp", { ...stamp, get() { return held ? vnow : stamp.get.call(this) - shift; } });
+  const arm = (id, t) => { t.native = N.st(() => fire(id), Math.max(0, t.due - pageNow())); };
+  const fire = (id) => {
+    const t = timers.get(id);
+    if (!t) return;
+    if (t.every != null) { t.due += Math.max(1, t.every); if (!held) arm(id, t); } else timers.delete(id);
+    if (typeof t.cb === "function") t.cb(...t.args); else (0, eval)(String(t.cb));
+  };
+  const add = (cb, ms, args, every) => {
+    const id = nextId++, t = { cb, args, due: pageNow() + Math.max(0, +ms || 0), every };
+    timers.set(id, t);
+    if (!held) arm(id, t);
+    return id;
+  };
+  const clear = (id) => { const t = timers.get(id); if (t) { N.ct(t.native); timers.delete(id); } };
+  window.setTimeout = (cb, ms, ...args) => add(cb, ms, args, null);
+  window.setInterval = (cb, ms, ...args) => add(cb, ms, args, +ms || 0);
+  window.clearTimeout = window.clearInterval = clear;
+  window.requestAnimationFrame = (cb) => {
+    if (!held) return N.raf((ts) => cb(ts - shift));
+    const id = -(nextId++);
+    frames.set(id, cb);
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => (id < 0 ? frames.delete(id) : N.caf(id));
+  Object.defineProperty(window, "__liveWalkTime", { value: {
+    hold() {
+      if (held) return;
+      vnow = pageNow(); held = true;
+      for (const t of timers.values()) N.ct(t.native);
+    },
+    /** Moves the page's time on by ms: timers fall due in order, then one frame runs at the new time. */
+    step(ms) {
+      const until = vnow + ms;
+      for (;;) {
+        let id = null, best = Infinity;
+        for (const [k, t] of timers) if (t.due <= until && t.due < best) { best = t.due; id = k; }
+        if (id == null) break;
+        vnow = Math.max(vnow, best);
+        fire(id);
+      }
+      vnow = until;
+      const run = [...frames.values()];
+      frames.clear();
+      for (const cb of run) cb(vnow);
+    },
+    release() {
+      if (!held) return;
+      shift = N.now() - vnow; held = false;
+      for (const [id, t] of timers) arm(id, t);
+      const run = [...frames.values()];
+      frames.clear();
+      for (const cb of run) N.raf((ts) => cb(ts - shift));
+    },
+  } });
 }
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
@@ -320,6 +395,14 @@ export function installInPage() {
 
 /* ---- judging (pure) ---- */
 
+/** Two reads of a page agree: the same scroll, and every element shown or not as before, in the same place and size
+    to the pixel. */
+export function sameLayout(a, b) {
+  if (a.scrollY !== b.scrollY || a.rows.length !== b.rows.length) return false;
+  const m = new Map(b.rows.map((r) => [r.key, r]));
+  return a.rows.every((r) => { const q = m.get(r.key); return q && q.shown === r.shown && Math.abs(q.x - r.x) <= 1 && Math.abs(q.y - r.y) <= 1 && Math.abs(q.w - r.w) <= 1 && Math.abs(q.h - r.h) <= 1; });
+}
+
 /** Findings that need no base: a control without a pointer cursor, a page that scrolls sideways. */
 export function invariantFindings(snap, ctx) {
   const out = [];
@@ -459,9 +542,8 @@ export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid
   const out = [];
   if (!frames.length) return out;
   const n = grid.cols * grid.rows;
-  // How smoothly the browser painted it: a long gap in a browser with no GPU can be the machine, not the page.
-  const gaps = frames.slice(1).map((f, j) => f.t - frames[j].t).sort((a, b) => a - b);
-  const pace = gaps.length ? ` (filmed at about ${Math.round(1000 / Math.max(1, gaps[Math.floor(gaps.length / 2)]))} fps, longest gap ${Math.round(gaps.at(-1))} ms)` : "";
+  // Films are stepped in the page's own time (filmInput), so the pace is the step, whatever the machine.
+  const pace = frames.length > 1 ? ` (stepped every ${Math.round(frames[1].t - frames[0].t)} ms of the page's time)` : "";
   // Per frame, the cells outside the range between where they started and where they land.
   const out0 = frames.map((f) => {
     const cells = new Set();
@@ -630,30 +712,60 @@ async function notchesToTop(page) {
   if ((await position(page)).y > 0) await page.evaluate(() => scrollTo(0, 0));
 }
 
-/** Films one input: frames painted with no input first (IDLE_MS; the first is the page as it stands), then the
-    input, then every frame until none comes for FILM_QUIET_MS (or FILM_MAX_MS). Cells per frame. */
+/* Films are stepped, not recorded (14 Dec 2026). A browser with no GPU paints the portfolio's desktop at about one
+   frame a second, so a recorder caught a 300 ms fade in one or two frames, at whatever moment the machine happened to
+   paint: the same build walked twice gave a different flash or snap each time, and a base filmed at another pace
+   could not cancel it. Instead the page's own time is held while a film runs (installTimeHold for timers,
+   requestAnimationFrame and performance.now; the document timeline at rate 0 for CSS transitions and animations) and
+   moved on FILM.stepMs at a time, one picture per step. However slowly the machine paints, each film is the same
+   frames at the same moments of the page's time, so a walk gives the same verdict every run, and the base, stepped
+   the same way, is compared under the same conditions. Video keeps playing in real time and is left out as live. */
+async function holdTime(page, cdp) {
+  await page.evaluate(() => window.__liveWalkTime.hold());
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+}
+async function releaseTime(page, cdp) {
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 }).catch(() => {});
+  await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
+}
+/** Moves the page's time on by ms (timers and frames fire, transitions advance), then pictures it. */
+async function step(page, ms) {
+  if (ms > 0) await page.evaluate((n) => { window.__liveWalkTime.step(n); for (const a of document.getAnimations()) if (a.playState === "running") a.currentTime = (a.currentTime ?? 0) + n; }, ms);
+  const png = await page.screenshot();
+  return { png: png.toString("base64"), cells: cellFeatures(decodePng(png)) };
+}
+/** Is the film at rest: no cell (live ones left out) has moved more than FILM.live over the last FILM.quietMs? */
+export function atRest(frames, live, grid = FILM) {
+  const recent = frames.filter((f) => f.t >= frames.at(-1).t - grid.quietMs);
+  if (recent.length < 2 || frames.at(-1).t - recent[0].t < grid.quietMs) return false;
+  return [...liveCells(recent.map((f) => f.cells), grid)].every((i) => live.has(i));
+}
+
+/** Films one input: FILM.idleFrames pictures over IDLE_MS of the page's time with no input first (the last is the
+    page as it stands; cells that change among them are live), then the input, then a picture every FILM.stepMs of
+    the page's time until it has rested for FILM.quietMs (at least FILM.minMs, at most FILM_MAX_MS). */
 async function filmInput(page, input) {
   const cdp = await page.context().newCDPSession(page);
-  const frames = [];
-  let last = Date.now();
-  cdp.on("Page.screencastFrame", (e) => {
-    frames.push({ t: e.metadata.timestamp * 1000, data: e.data });
-    last = Date.now();
-    cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {});
-  });
-  const vp = page.viewportSize();
-  await cdp.send("Page.startScreencast", { format: "png", maxWidth: vp.width, maxHeight: vp.height });
-  await page.waitForTimeout(IDLE_MS);
-  const idleCount = frames.length, t0 = Date.now();
-  if (input) await input();
-  last = Date.now();
-  while (Date.now() - t0 < FILM_MAX_MS && (Date.now() - last < FILM_QUIET_MS || Date.now() - t0 < 400)) await page.waitForTimeout(40);
-  await cdp.send("Page.stopScreencast").catch(() => {});
-  await cdp.detach().catch(() => {});
-  const cells = frames.map((f) => ({ t: f.t, png: f.data, cells: cellFeatures(decodePng(Buffer.from(f.data, "base64"))) }));
-  const idle = cells.slice(0, Math.max(1, idleCount)), film = cells.slice(Math.max(1, idleCount));
-  const first = idle.at(-1), final = film.at(-1) ?? first;
-  return { idle, frames: film, start: first?.cells, end: final?.cells, live: liveCells(idle.map((f) => f.cells)), png: { start: first?.png, end: final?.png } };
+  await holdTime(page, cdp);
+  try {
+    let t = 0;
+    const idle = [{ t, ...(await step(page, 0)) }];
+    for (let k = 1; k < FILM.idleFrames; k++) { t += IDLE_MS / (FILM.idleFrames - 1); idle.push({ t, ...(await step(page, IDLE_MS / (FILM.idleFrames - 1))) }); }
+    const live = liveCells(idle.map((f) => f.cells));
+    if (input) await input();
+    const t0 = t, film = [];
+    while (t - t0 < FILM_MAX_MS) {
+      t += FILM.stepMs;
+      film.push({ t, ...(await step(page, FILM.stepMs)) });
+      if (t - t0 >= FILM.minMs && atRest([idle.at(-1), ...film], live)) break;
+    }
+    const first = idle.at(-1), final = film.at(-1) ?? first;
+    return { idle, frames: film, start: first.cells, end: final.cells, live, png: { start: first.png, end: final.png } };
+  } finally {
+    await releaseTime(page, cdp);
+    await cdp.detach().catch(() => {});
+  }
 }
 
 /** A hand's approach: a site may ignore a press from a pointer still in flight (the portfolio's hover pace gate
@@ -820,10 +932,12 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
 }
 
 /** One side (base or preview) in one viewport and state: the stops, each with its snapshot and two frames. */
-async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
+async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
+  await context.addInitScript(installTimeHold);
   await context.addInitScript(installInPage);
   const page = await context.newPage();
+  if (throttle > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: throttle });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
   log(`${url} ${vp.name}: loading`);
@@ -837,7 +951,18 @@ async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
     log(`${name}: settling`);
     await page.evaluate(settleInPage);
     log(`${name}: snapshot`);
-    const snap = await page.evaluate(() => window.__liveWalk.snapshot());
+    // Settled means nothing still moves, not only that no CSS animation runs: the portfolio moves its page with
+    // its own frame loop (a scroll's glide, a rise), which document.getAnimations() never lists, so a snapshot
+    // could land mid-glide and a link read 8 px up on one walk and 11 px down on the next. Read until two reads
+    // FILM.quietMs apart agree (at most SETTLE_MS).
+    let snap = await page.evaluate(() => window.__liveWalk.snapshot());
+    for (const t0 = Date.now(); Date.now() - t0 < SETTLE_MS; ) {
+      await page.waitForTimeout(FILM.quietMs);
+      const again = await page.evaluate(() => window.__liveWalk.snapshot());
+      const same = sameLayout(snap, again);
+      snap = again;
+      if (same) break;
+    }
     log(`${name}: frames`);
     const f0 = decodePng(await page.screenshot());
     await page.waitForTimeout(400);
@@ -888,7 +1013,7 @@ export function parseArgs(argv) {
   return o;
 }
 
-export async function walk({ url, base, states = [], only, require: req = createRequire(join(process.cwd(), "x")) }) {
+export async function walk({ url, base, states = [], only, throttle = 0, require: req = createRequire(join(process.cwd(), "x")) }) {
   const { chromium } = req("playwright");
   const browser = await chromium.launch(chromiumLaunchOptions());
   const findings = [];
@@ -896,7 +1021,7 @@ export async function walk({ url, base, states = [], only, require: req = create
     for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
       for (const state of stateCombos(states)) {
         const ctx = { viewport: vp.name, state: stateLabel(state) };
-        const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { films: true, ctx }), await walkSide(browser, sideUrl(url, url, state), vp, { films: true, ctx })];
+        const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { films: true, ctx, throttle }), await walkSide(browser, sideUrl(url, url, state), vp, { films: true, ctx, throttle })];
         findings.push(...markOnBase(p.filmed, b.filmed));
         for (const e of p.errors.filter((e) => !b.errors.includes(e))) findings.push({ kind: "error", viewport: vp.name, state: stateLabel(state), stop: "any", key: e, detail: "uncaught page error" });
         p.stops.forEach((ps, i) => {
