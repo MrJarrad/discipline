@@ -346,6 +346,15 @@ test("runArms refuses a probe that answered without reporting its plugins, since
   );
 });
 
+test("runArms refuses a run whose two arms are the same plugin folder, before any probe runs (DISC-503)", async () => {
+  let ran = false;
+  await assert.rejects(
+    runArms({ cases: [{ id: "c", type: "fence", prompt: "p", forbidSkills: ["motion"], samples: 1 }], candidatePluginDir: CAND, baselinePluginDir: `${CAND}/`, runWorkflowImpl: async () => { ran = true; } }),
+    /both run/,
+  );
+  assert.equal(ran, false);
+});
+
 test("the CLI's candidate arm is this checkout when no --candidate-plugin-dir is given (DISC-503)", async () => {
   const { execFileSync } = await import("node:child_process");
   const here = dirname(fileURLToPath(import.meta.url));

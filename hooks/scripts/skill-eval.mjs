@@ -281,11 +281,13 @@ export function pluginName(dir) {
   return JSON.parse(readFileSync(join(dir, ".claude-plugin", "plugin.json"), "utf8")).name;
 }
 
+const realPath = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+
 // wrongRoot(plugins, pluginDir) -> null when the probe loaded pluginDir as its copy of that plugin, else why not.
 // plugins is the probe's init event list. A probe that reported none proves nothing, so it counts as wrong.
 export function wrongRoot(plugins, pluginDir) {
   if (!Array.isArray(plugins)) return "the probe reported no plugins";
-  const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+  const real = realPath;
   const name = pluginName(pluginDir);
   const loaded = plugins.filter((p) => p?.name === name);
   if (loaded.length === 1 && real(loaded[0].path) === real(pluginDir)) return null;
@@ -427,6 +429,10 @@ export async function runArms({ cases, baselinePluginDir, candidatePluginDir, ru
     return observedByCase;
   };
 
+  // Both arms on one folder score a plugin against itself: no verdict, before any probe is spent.
+  if (baselinePluginDir && candidatePluginDir && realPath(baselinePluginDir) === realPath(candidatePluginDir)) {
+    throw new Error(`refused: the candidate and baseline arms both run ${realPath(candidatePluginDir)}; run from the worktree that holds the change, with the baseline on the pre-change tree`);
+  }
   let candidateByCase, baselineByCase;
   try {
     candidateByCase = await runArm("candidate", candidatePluginDir);
