@@ -193,17 +193,27 @@ export function closingRefs(texts, owner, repo) {
   return [...refs.values()];
 }
 /* null, or why the merge would close something that should stay open: an open PR anywhere, or an open issue in another
-   repo. An issue in the merging repo is what "Fixes #12" is for. A reference the gate cannot read is refused too. */
+   repo. An issue in the merging repo is what "Fixes #12" is for, and the PR being merged names itself harmlessly (round 2
+   review of #370: its own commit message quotes the incident). A reference the gate cannot read is refused too. */
 function closesOpenWork(pr, commits, t) {
   const self = `${t.owner}/${t.repo}`.toLowerCase();
-  for (const ref of closingRefs([pr?.title, pr?.body, ...commits.map((c) => c?.commit?.message)], t.owner, t.repo)) {
-    const cross = `${ref.owner}/${ref.repo}`.toLowerCase() !== self;
-    let item;
-    try { item = api(`repos/${ref.owner}/${ref.repo}/issues/${ref.number}`); }
-    catch (e) { return `its text says "${ref.phrase}", which GitHub reads as a closing keyword, and the gate cannot read ${ref.owner}/${ref.repo}#${ref.number} (${e.message}). Reword it (for example "built in" or "see"), then merge`; }
-    if (item?.state === "open" && (cross || item?.pull_request))
-      return `its text says "${ref.phrase}", which GitHub reads as a closing keyword: merging would close the open ${item.pull_request ? "PR" : "issue"} ${ref.owner}/${ref.repo}#${ref.number}. Reword it in the PR title, body or commit message (for example "built in" or "see"; edit the body with \`gh api -X PATCH repos/${t.owner}/${t.repo}/pulls/${t.pullNumber} -F body=@<file>\`), then merge`;
-  }
+  const sources = [["title", pr?.title], ["body", pr?.body], ...commits.map((c) => [`commit ${String(c?.sha || "").slice(0, 7)} message`.replace("  ", " "), c?.commit?.message])];
+  const seen = new Set();
+  for (const [where, text] of sources)
+    for (const ref of closingRefs([text], t.owner, t.repo)) {
+      const key = `${ref.owner}/${ref.repo}#${ref.number}`.toLowerCase();
+      const cross = `${ref.owner}/${ref.repo}`.toLowerCase() !== self;
+      if (seen.has(key) || (!cross && ref.number === Number(t.pullNumber))) continue;
+      seen.add(key);
+      const reword = where === "title" || where === "body"
+        ? `Reword it in the PR ${where} (for example "built in" or "see"; \`gh api -X PATCH repos/${t.owner}/${t.repo}/pulls/${t.pullNumber} -F ${where}=@<file>\`), then merge`
+        : `Reword that commit message (for example "built in" or "see") with a new commit on the branch, then have the new head reviewed and merge`;
+      let item;
+      try { item = api(`repos/${ref.owner}/${ref.repo}/issues/${ref.number}`); }
+      catch (e) { return `its ${where} says "${ref.phrase}", which GitHub reads as a closing keyword, and the gate could not read ${ref.owner}/${ref.repo}#${ref.number} to see whether it is still open (${e.message}). ${reword}`; }
+      if (item?.state === "open" && (cross || item?.pull_request))
+        return `its ${where} says "${ref.phrase}", which GitHub reads as a closing keyword: merging would close the open ${item.pull_request ? "PR" : "issue"} ${ref.owner}/${ref.repo}#${ref.number}. ${reword}`;
+    }
   return null;
 }
 

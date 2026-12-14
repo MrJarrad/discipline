@@ -403,6 +403,15 @@ test("a closing keyword is let through when it closes what is meant to close: a 
   assert.equal(bash(PUT(), github({ ...fx, body: "a prefix MrJarrad/discipline#370 and fixture MrJarrad/discipline#370" })).decision, "allow", "no keyword: no read");
 });
 
+test("the PR being merged may name itself; the refusal says where the phrase is", () => {
+  const fx = { comments: [["MrJarrad", YES]], issues: { "MrJarrad/jhd-portfolio#711": OPEN_PR, "MrJarrad/discipline#370": OPEN_PR } };
+  assert.equal(bash(PUT(), github({ ...fx, commits: ["fix MrJarrad/jhd-portfolio#711 follow-up"], body: "Fixes #711" })).decision, "allow", "its own number");
+  const inCommit = bash(PUT(), github({ ...fx, commits: ["wip", "fix MrJarrad/discipline#370"] }));
+  assert.match(inCommit.reason, /its commit message says "fix MrJarrad\/discipline#370"/);
+  assert.match(inCommit.reason, /new commit on the branch/);
+  assert.match(bash(PUT(), github({ ...fx, title: "Closes MrJarrad/discipline#370" })).reason, /its title says/);
+});
+
 test("a closing reference the gate cannot read is refused, naming it", () => {
   const r = bash(PUT(), github({ comments: [["MrJarrad", YES]], body: "closes Other/private#5" }));
   assert.equal(r.decision, "deny");
