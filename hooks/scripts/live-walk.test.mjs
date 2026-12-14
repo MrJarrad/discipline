@@ -23,6 +23,7 @@ const DEFECT_CSS = {
   "footer-gone-on-desktop": "@media (min-width: 1024px) { footer { display: none; } }",
   "board-dom-off-centre": '[data-name="board"] { left: calc(50% - 40px + 14px); }',
   "header-under-content": "main { position: relative; z-index: 3; background: #fff; }",
+  "card-text-flush": ".card { padding: 16px 16px 16px 0; }",
 };
 const page = (defects) => TEMPLATE
   .replace("/*DEFECTS*/[]", JSON.stringify(defects))
@@ -158,12 +159,32 @@ browserTest("stacking: a header another layer paints over is found from the firs
   } finally { base.close(); prev.close(); }
 });
 
+browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 240000 }, async () => {
+  const base = await serve([]), prev = await serve(["card-text-flush"]), both = await serve(["card-text-flush"]);
+  try {
+    const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
+    const hit = f.find((x) => x.kind === "inset" && x.stop.startsWith("load") && /left edge of div\.card/.test(x.detail));
+    assert.ok(hit && /touches/.test(hit.detail) && !hit.onBase, `flush card text not found: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key} ${x.detail}`))}`);
+    assert.equal(need("judge")(f).unaccounted.some((x) => x.kind === "inset"), true);
+    const g = await need("walk")({ url: prev.url, base: both.url, only: "desktop" });
+    const on = g.filter((x) => x.kind === "inset");
+    assert.ok(on.length && on.every((x) => x.onBase), `inset the base has too was held: ${JSON.stringify(on)}`);
+  } finally { base.close(); prev.close(); both.close(); }
+});
+
 browserTest("a preview identical to its base gives no findings", { timeout: 420000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });
     assert.deepEqual(f.map((x) => `${x.kind} ${x.viewport} ${x.stop} ${x.key}`), []);
   } finally { base.close(); prev.close(); }
+});
+
+test("an inset the base has too is excused only when the preview is no tighter (DISC-517)", () => {
+  const f = (gap) => ({ kind: "inset", viewport: "desktop", state: "default", key: "div.canvas bottom", detail: "x", measured: { gap } });
+  const [same, tighter] = need("markOnBase")([f(3), { ...f(0), key: "div.canvas bottom" }], [f(3)]);
+  assert.equal(same.onBase, true);
+  assert.ok(!tighter.onBase && /tighter/.test(tighter.detail));
 });
 
 test("states multiply into every combination; none means the default state", () => {
