@@ -45,7 +45,10 @@ preview. It drives both the same way, desktop and mobile, in every combination o
 to the middle and the bottom, mouse notches back to the top. Then, on both sides, on a desktop it films the pointer coming over and leaving one
 element of each kind that has a hover (a `:hover` rule that paints or an enter handler: the gallery cards), and it
 opens one overlay of each kind (Read, the Glossary, the CV: any `aria-haspopup`, or `aria-expanded` with
-`aria-controls`, opener) with a real click or tap and films it opening and closing. It reports what he would otherwise find, wherever it is: a control without a pointer cursor,
+`aria-controls`, opener) with a real click or tap and films it opening and closing. Films step the page's own time (timers, frames, transitions and
+video held, one picture per 32 ms) and each stop is read once nothing on the page still moves, so a build walked twice
+gives the same verdict however slowly the machine paints, and the base is filmed under the same conditions: one walk is
+enough, never re-run to shake a finding loose. It reports what he would otherwise find, wherever it is: a control without a pointer cursor,
 inside an open overlay too (its close above all), a sideways scroll, a page error, anything that vanished, appeared,
 moved or paints differently from the base, or sits under another layer, content jammed against the edge of its box
 (at load and inside each open overlay, `lib/inset-lib.mjs`), and on each hover in and out and each opening and closing a flash, a

@@ -38,7 +38,7 @@ let playwright = null;
 try { playwright = createRequire(join(process.cwd(), "x"))("playwright"); } catch {}
 const browserTest = playwright ? test : test.skip;
 
-browserTest("the walk finds all five of his catches on a preview that carries them", { timeout: 420000 }, async () => {
+browserTest("the walk finds all five of his catches on a preview that carries them", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve(ALL);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });
@@ -69,7 +69,7 @@ browserTest("the walk finds all five of his catches on a preview that carries th
 // opened an overlay, so a close without a pointer and every flash, snap or leftover on the way in and out went
 // to Jarrad unseen. Each must be found by opening the overlay with a real click or tap, without being told where.
 const OVERLAY = ["overlay-close-no-pointer", "overlay-blur-snaps", "overlay-flash", "overlay-lingers"];
-browserTest("the walk opens each overlay and finds a close without a pointer, a flash, a snap and a leftover", { timeout: 240000 }, async () => {
+browserTest("the walk opens each overlay and finds a close without a pointer, a flash, a snap and a leftover", { timeout: 600000 }, async () => {
   const base = await serve([]), prev = await serve(OVERLAY);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url });
@@ -95,7 +95,7 @@ browserTest("the walk opens each overlay and finds a close without a pointer, a 
 });
 
 // Alone, with no flash around it: the gallery cards' blur that eases out part way and snaps to the end.
-browserTest("a blur that eases part way and then snaps is found on its own, and only there", { timeout: 120000 }, async () => {
+browserTest("a blur that eases part way and then snaps is found on its own, and only there", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["overlay-blur-snaps"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -105,7 +105,7 @@ browserTest("a blur that eases part way and then snaps is found on its own, and 
 
 // Hover only (the gallery cards, 11 Dec): no click opens anything, so only a walk that films the pointer coming
 // over the card and leaving it sees the blur snap. The clean tiles on the base, and leaving, give nothing.
-browserTest("the walk films the pointer coming over a gallery tile and leaving, and finds a hover blur that snaps", { timeout: 120000 }, async () => {
+browserTest("the walk films the pointer coming over a gallery tile and leaving, and finds a hover blur that snaps", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["hover-blur-snaps"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -141,7 +141,7 @@ browserTest("hover targets: one per kind, outermost, from :hover rules that pain
 });
 
 // Review round 2, amber C: a hover that takes the page elsewhere is said, and the overlays are still walked at home.
-browserTest("a hover that takes the page elsewhere is reported unwalked, and the walk goes on at home", { timeout: 120000 }, async () => {
+browserTest("a hover that takes the page elsewhere is reported unwalked, and the walk goes on at home", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["hover-navigates"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -151,7 +151,7 @@ browserTest("a hover that takes the page elsewhere is reported unwalked, and the
 });
 
 // Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
-browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 120000 }, async () => {
+browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["header-under-content"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -159,7 +159,20 @@ browserTest("stacking: a header another layer paints over is found from the firs
   } finally { base.close(); prev.close(); }
 });
 
-browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 240000 }, async () => {
+// 14 Dec 2026: a cloud browser paints the portfolio's desktop at about one frame a second, and each walk of one
+// build then flagged a different flash or snap. Films step the page's own time, so a machine twenty times slower
+// films the same frames: the same verdicts as at full speed, run after run.
+browserTest("films step the page's own time: at a twentieth of the speed, every run gives the full-speed verdict", { timeout: 1500000 }, async () => {
+  const base = await serve([]), prev = await serve(["hover-blur-snaps"]);
+  try {
+    for (let run = 0; run < 2; run++) {
+      const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop", throttle: 20 });
+      assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}`), ["snap hovering div.tile"], `run ${run + 1}: ${JSON.stringify(f.map((x) => `${x.kind} ${x.stop} ${x.detail}`))}`);
+    }
+  } finally { base.close(); prev.close(); }
+});
+
+browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 600000 }, async () => {
   const base = await serve([]), prev = await serve(["card-text-flush"]), both = await serve(["card-text-flush"]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop" });
@@ -172,7 +185,39 @@ browserTest("inset: text the preview sets against a card's border is found at lo
   } finally { base.close(); prev.close(); both.close(); }
 });
 
-browserTest("a preview identical to its base gives no findings", { timeout: 420000 }, async () => {
+// Review round 1 of #395 (DISC-530): the page's clock, held, must not hang, drop or leak what the page asked for.
+browserTest("the held clock: a 0 ms timer chain ends, a throwing frame spares the rest, nothing runs on the machine's time", { timeout: 60000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    await p.route("http://hold.test/", (r) => r.fulfill({ contentType: "text/html", body: "<p>hold</p>" }));
+    await p.goto("http://hold.test/");
+    const r = await p.evaluate(() => {
+      const T = window.__liveWalkTime, out = {};
+      T.hold();
+      const t0 = performance.now();
+      let early = null; // asked for while held: runs only at a step
+      requestAnimationFrame((ts) => { early = ts; });
+      let n = 0; const chain = () => { if (++n < 1e6) setTimeout(chain, 0); }; setTimeout(chain, 0);
+      let ran = 0; requestAnimationFrame(() => { throw new Error("page bug"); }); requestAnimationFrame(() => { ran++; });
+      const date0 = new Date().getTime(); const now0 = Date.now();
+      T.step(32);
+      out.chain = n; out.early = early - t0; out.ran = ran; out.dateMoved = new Date().getTime() - date0; out.nowMoved = Date.now() - now0;
+      // a frame asked for while held and cancelled after release never runs
+      let cancelled = 0; const id = requestAnimationFrame(() => { cancelled++; });
+      T.release(); cancelAnimationFrame(id);
+      return new Promise((res) => setTimeout(() => res({ ...out, cancelled }), 100));
+    });
+    assert.ok(r.chain > 0 && r.chain <= 9, `a 0 ms chain is clamped to 4 ms steps within 32 ms: ${r.chain}`);
+    assert.equal(r.early, 32, "a frame asked for while held runs at the step's time");
+    assert.equal(r.ran, 1, "a throwing frame does not stop the next");
+    assert.equal(r.dateMoved, 32); assert.equal(r.nowMoved, 32);
+    assert.equal(r.cancelled, 0, "a held frame cancelled after release does not run");
+  } finally { await browser.close(); }
+});
+
+browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
     const f = await need("walk")({ url: prev.url, base: base.url, states: ["time-circuits=on,off"] });
@@ -294,12 +339,29 @@ test("the same problem seen at several stops is one finding naming them, with on
   assert.equal("touch" in f[0], false);
 });
 
+test("a stop is read once the page has stopped moving: two reads that agree to the pixel", () => {
+  const same = need("sameLayout");
+  const snap = (y, extra = {}) => ({ scrollY: 6717, rows: [row("footer", { y: 7400 }), row('a"Instagram"', { y, ...extra })] });
+  assert.equal(same(snap(7480), snap(7480)), true);
+  assert.equal(same(snap(7480), snap(7472)), false, "a link still gliding 8 px");
+  assert.equal(same(snap(7480), snap(7480, { shown: false })), false);
+  assert.equal(same(snap(7480), { ...snap(7480), scrollY: 6700 }), false, "the page itself still scrolling");
+});
+
 /* ---- overlay films: judged from cells, no browser ---- */
 // A one-cell grid keeps each case readable: cells are [red, green, blue, contrast].
 const G1 = { cols: 1, rows: 1, live: 10, flash: 40, flashMs: 250, flashCells: 1, snapMin: 12, snapRatio: 3, snapCells: 1, linger: 14 };
 const cell = (rgb, k = 20) => Float32Array.from([rgb, rgb, rgb, k]);
 const film = (start, end, values, every = 16) => ({ start, end, frames: values.map((v, i) => ({ t: i * every, cells: v })) });
 const ctxF = { viewport: "desktop", state: "default", stop: "opening x", key: "x opening" };
+
+test("a stepped film ends once nothing but the live cells has moved for the quiet stretch", () => {
+  const rest = need("atRest"), g = { ...G1, quietMs: 96 };
+  const at = (vals) => vals.map((v, i) => ({ t: i * 32, cells: cell(v) }));
+  assert.equal(rest(at([200, 150, 100, 100, 100, 100]), new Set(), g), true);
+  assert.equal(rest(at([200, 150, 100, 100, 100]), new Set(), g), false, "still moving 96 ms ago");
+  assert.equal(rest(at([200, 150, 100, 120, 100, 140]), new Set([0]), g), true, "a live cell (video) never holds a film open");
+});
 
 test("flash: a frame outside where the change started and landed; a fade between the two is not one", () => {
   const ff = need("filmFindings");

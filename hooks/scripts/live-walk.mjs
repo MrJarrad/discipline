@@ -69,8 +69,8 @@ const GRID = { cols: 16, rows: 10 }, CELL_DIFF = 14; // drawn content: a cell di
 const MAX_HOVERS = 40, GESTURE_MS = 8000;
 /* Overlay films: a frame's cells (FILM.cols x FILM.rows), each read as its mean red, green and blue and its
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
-export const FILM = { cols: 24, rows: 15, live: 10, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
-const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, FILM_QUIET_MS = 300, IDLE_MS = 500, OPEN_WAIT_MS = 4000;
+export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, netMs: 5000, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
+const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
@@ -116,6 +116,148 @@ export function foldStops(findings) {
     else rows.set(k, { ...f, stops: [f.stop] });
   }
   return [...rows.values()].map(({ stops, ...f }) => ({ ...f, stop: stops.join(", ") }));
+}
+
+/* ---- the page's time, held during a film (installed in the page before its own scripts run) ---- */
+/** Until a film holds it, the page's clock is its own: every call passes straight to the browser's. While held,
+    performance.now, Date.now, requestAnimationFrame and the page's timers stand still and move only when the walk
+    steps them (window.__liveWalkTime.step), so a film is the same frames at the same moments of the page's time
+    however slowly the machine paints. Released, time carries on from where the steps left it (no jump), and the
+    timers and frames still waiting are handed back to the browser. (Playwright's own clock was tried first: once
+    installed it drives every frame and timer for the whole walk, and the portfolio's scroll then landed short of
+    where its stops are read, 1935 px for 3359 at the middle; this one changes nothing until a film begins.) */
+export function installTimeHold() {
+  const N = { now: performance.now.bind(performance), date: Date.now, raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) };
+  let held = false, shift = 0, vnow = 0, nextId = 1;
+  // Video plays on the machine's clock, not the page's: held, it is paused where it stands (a cut to the next shot
+  // mid-film read as a flash on one walk and not the next), and a play() asked for meanwhile waits for the release.
+  // Every media element that ever played is known, in the page or not: a canvas draws its film from video elements
+  // that are never put in the page, which a search of the document would miss.
+  const media = new Set(), known = new Set(), play = HTMLMediaElement.prototype.play;
+  const pause = HTMLMediaElement.prototype.pause;
+  const all = () => new Set([...known, ...document.querySelectorAll("video,audio")]);
+  HTMLMediaElement.prototype.play = function () { known.add(this); if (held) { media.add(this); return Promise.resolve(); } return play.call(this); };
+  HTMLMediaElement.prototype.pause = function () { media.delete(this); return pause.call(this); }; // the page's own pause stands
+  const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval), native }
+  const frames = new Map(); // id -> { cb, native }: every frame goes by our id, so a cancel finds it held or not
+  const pageNow = () => (held ? vnow : N.now() - shift);
+  performance.now = () => pageNow();
+  const epoch = N.date() - N.now(); // the wall clock at performance.now() 0, read once: Date moves exactly as the page's time
+  Date.now = () => Math.floor(epoch + pageNow());
+  // new Date() reads the same clock; with arguments it is the browser's own.
+  const RealDate = Date;
+  window.Date = new Proxy(RealDate, { construct: (T, a, nt) => Reflect.construct(T, a.length ? a : [RealDate.now()], nt) });
+  // An event's timeStamp is on the same clock (a hover's pace gate compares the two).
+  const stamp = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp");
+  if (stamp?.get) Object.defineProperty(Event.prototype, "timeStamp", { ...stamp, get() { return held ? vnow : stamp.get.call(this) - shift; } });
+  // A callback that throws is the page's error, reported as the browser would, never the walk's: the rest still run.
+  const call = (fn, ...args) => { try { if (typeof fn === "function") fn(...args); else (0, eval)(String(fn)); } catch (e) { N.st(() => { throw e; }, 0); } };
+  let depth = 0; // timers set from inside a timer, as the browser counts nesting
+  const arm = (id, t) => { t.native = N.st(() => fire(id), Math.max(0, t.due - pageNow())); };
+  const fire = (id) => {
+    const t = timers.get(id);
+    if (!t) return;
+    // An interval does not catch up in a burst after a slow stretch, as the browser's does not.
+    if (t.every != null) { t.due = Math.max(t.due + t.every, pageNow() + t.every); if (!held) arm(id, t); } else timers.delete(id);
+    depth++;
+    try { call(t.cb, ...t.args); } finally { depth--; }
+  };
+  const add = (cb, ms, args, every) => {
+    // The browser's clamp: from the fifth nested level a timer waits at least 4 ms. Held, a timer that re-arms
+    // itself at 0 ms would otherwise fall due forever within one step.
+    const wait = Math.max(depth >= 4 || held ? 4 : 0, +ms || 0);
+    const id = nextId++, t = { cb, args, due: pageNow() + wait, every: every == null ? null : Math.max(4, every) };
+    timers.set(id, t);
+    if (!held) arm(id, t);
+    return id;
+  };
+  const clear = (id) => { const t = timers.get(id); if (t) { N.ct(t.native); timers.delete(id); } };
+  window.setTimeout = (cb, ms, ...args) => add(cb, ms, args, null);
+  window.setInterval = (cb, ms, ...args) => add(cb, ms, args, +ms || 0);
+  window.clearTimeout = window.clearInterval = clear;
+  // Idle callbacks are timers on the page's clock too (a held page is never idle on the machine's).
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback = (cb, o) => add(() => cb({ didTimeout: false, timeRemaining: () => 10 }), Math.min(50, o?.timeout ?? 50), [], null);
+    window.cancelIdleCallback = clear;
+  }
+  /* A frame the browser runs while time is held (asked for before the hold) waits for the next step instead of
+     running at the machine's time; one asked for while held is handed to the browser on release, still by its id. */
+  const nativeFrame = (id, f) => { f.native = N.raf((ts) => { if (!frames.has(id)) return; if (held) { f.native = null; return; } frames.delete(id); call(f.cb, ts - shift); }); };
+  window.requestAnimationFrame = (cb) => {
+    const id = nextId++, f = { cb, native: null };
+    frames.set(id, f);
+    if (!held) nativeFrame(id, f);
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => { const f = frames.get(id); if (f) { if (f.native != null) N.caf(f.native); frames.delete(id); } };
+  /* CSS transitions and animations, held from the page as well: paused where they stand, moved on by the step, and
+     finished (their events and promises resolve) once a step reaches their end. One that begins while time is held
+     began at the held moment, whatever the machine's clock did meanwhile. (The DevTools playback rate was tried
+     first: at rate 0 the portfolio's scroll fell back to the top when the walk let go.) */
+  const anims = new Set();
+  const catchAnims = (fresh) => {
+    for (const a of document.getAnimations()) {
+      if (a.playState !== "running" || anims.has(a) || !a.playbackRate) continue;
+      if (fresh) a.currentTime = a.playbackRate > 0 ? 0 : (a.effect?.getComputedTiming().endTime ?? 0);
+      a.pause(); anims.add(a);
+    }
+  };
+  const moveAnims = (ms) => {
+    catchAnims(true);
+    for (const a of anims) {
+      const end = a.effect?.getComputedTiming().endTime ?? Infinity, t = (a.currentTime ?? 0) + ms * a.playbackRate;
+      const done = a.playbackRate > 0 ? end !== Infinity && t >= end : t <= 0;
+      if (done) { anims.delete(a); try { a.finish(); } catch { a.currentTime = a.playbackRate > 0 ? end : 0; } } else a.currentTime = t;
+    }
+  };
+  Object.defineProperty(window, "__liveWalkTime", { value: {
+    /** Catches what an input just started (reading the animations brings style up to date, so a :hover transition
+        exists by now) at the held moment. */
+    catch() { if (held) catchAnims(true); },
+    hold() {
+      if (held) return;
+      catchAnims(false);
+      vnow = pageNow(); held = true;
+      for (const t of timers.values()) N.ct(t.native);
+      for (const v of all()) if (!v.paused) { media.add(v); pause.call(v); }
+    },
+    /** Moves the page's time on by ms: timers fall due in order, then one frame runs at the new time. */
+    step(ms) {
+      const until = vnow + ms;
+      for (;;) {
+        let id = null, best = Infinity;
+        for (const [k, t] of timers) if (t.due <= until && t.due < best) { best = t.due; id = k; }
+        if (id == null) break;
+        vnow = Math.max(vnow, best);
+        fire(id);
+      }
+      vnow = until;
+      const run = [...frames.entries()];
+      for (const [id, f] of run) { if (f.native != null) N.caf(f.native); frames.delete(id); }
+      for (const [, f] of run) call(f.cb, vnow);
+      moveAnims(ms);
+    },
+    release() {
+      if (!held) return;
+      shift = N.now() - vnow; held = false;
+      for (const a of anims) if (a.playState === "paused") a.play();
+      anims.clear();
+      for (const [id, t] of timers) arm(id, t);
+      for (const [id, f] of frames) if (f.native == null) nativeFrame(id, f);
+      for (const v of media) play.call(v).catch(() => {});
+      media.clear();
+    },
+    /** For a stop's pictures: every video paused at its first frame, so the base and the preview show the same
+        picture whenever each was loaded; resume() plays again those that were playing. A video that autoplays
+        without play() (the autoplay attribute, in the page) is found in the document. */
+    async stillVideos() {
+      const vids = [...all()];
+      for (const v of vids) if (!v.paused) { media.add(v); pause.call(v); }
+      await Promise.all(vids.map((v) => (v.readyState === 0 || v.currentTime === 0 ? null : new Promise((r) => { v.addEventListener("seeked", r, { once: true }); N.st(r, 3000); v.currentTime = 0; }))));
+      await new Promise((r) => N.raf(() => N.raf(r)));
+    },
+    resume() { if (held) return; for (const v of media) play.call(v).catch(() => {}); media.clear(); },
+  } });
 }
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
@@ -329,6 +471,14 @@ export function installInPage() {
 
 /* ---- judging (pure) ---- */
 
+/** Two reads of a page agree: the same scroll, and every element shown or not as before, in the same place and size
+    to the pixel. */
+export function sameLayout(a, b) {
+  if (a.scrollY !== b.scrollY || a.rows.length !== b.rows.length) return false;
+  const m = new Map(b.rows.map((r) => [r.key, r]));
+  return a.rows.every((r) => { const q = m.get(r.key); return q && q.shown === r.shown && Math.abs(q.x - r.x) <= 1 && Math.abs(q.y - r.y) <= 1 && Math.abs(q.w - r.w) <= 1 && Math.abs(q.h - r.h) <= 1; });
+}
+
 /** Findings that need no base: a control without a pointer cursor, a page that scrolls sideways. */
 export function invariantFindings(snap, ctx) {
   const out = [];
@@ -468,9 +618,8 @@ export function filmFindings({ start, frames, end, live = new Set() }, ctx, grid
   const out = [];
   if (!frames.length) return out;
   const n = grid.cols * grid.rows;
-  // How smoothly the browser painted it: a long gap in a browser with no GPU can be the machine, not the page.
-  const gaps = frames.slice(1).map((f, j) => f.t - frames[j].t).sort((a, b) => a - b);
-  const pace = gaps.length ? ` (filmed at about ${Math.round(1000 / Math.max(1, gaps[Math.floor(gaps.length / 2)]))} fps, longest gap ${Math.round(gaps.at(-1))} ms)` : "";
+  // Films are stepped in the page's own time (filmInput), so the pace is the step, whatever the machine.
+  const pace = frames.length > 1 ? ` (stepped every ${Math.round(frames[1].t - frames[0].t)} ms of the page's time)` : "";
   // Per frame, the cells outside the range between where they started and where they land.
   const out0 = frames.map((f) => {
     const cells = new Set();
@@ -615,70 +764,136 @@ const settleInPage = () => new Promise((resolve) => {
   tick();
 });
 
-async function trackpad(page, dir, total, until = Infinity) {
+/* Gestures run in the page's own time too (14 Dec 2026): the waits between wheel events, and the budget a long page
+   gets before the rest is one jump, are steps of the held clock, not the machine's. On a slow machine a gesture
+   otherwise reached a different point of the page, or a header's hide-on-scroll a different state, on each walk.
+   Chromium's own wheel smoothing is off (walk()), so each event scrolls by its delta at once, as a trackpad does. */
+async function gesture(page, body) {
+  await holdTime(page);
+  const budget = { ms: GESTURE_MS };
+  const wait = async (ms) => { budget.ms -= ms; await advance(page, ms); };
+  try { return await body(wait, budget); } finally { await releaseTime(page); }
+}
+async function trackpad(page, dir, total, wait, budget) {
   let sent = 0;
-  for (const d of [1, 2, 4, 6, 9, 12, 15]) { await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(8); }
-  while (sent < total * 0.6 && Date.now() < until) { await page.mouse.wheel(0, dir * 24); sent += 24; await page.waitForTimeout(8); }
+  for (const d of [1, 2, 4, 6, 9, 12, 15]) { await page.mouse.wheel(0, dir * d); sent += d; await wait(8); }
+  while (sent < total * 0.6 && budget.ms > 0) { await page.mouse.wheel(0, dir * 24); sent += 24; await wait(8); }
   let v = 24;
-  while (v > 0.5 && Date.now() < until) { v *= 0.94; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await page.waitForTimeout(16); }
+  while (v > 0.5 && budget.ms > 0) { v *= 0.94; const d = Math.max(1, Math.round(v)); await page.mouse.wheel(0, dir * d); sent += d; await wait(16); }
 }
 const position = (page) => page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
-/** Real trackpad flicks toward a fraction of the page for up to GESTURE_MS, then the rest in one jump, so a long
-    page costs seconds, not minutes; the gestures have already run every scroll handler on the way. */
-async function scrollTo(page, frac) {
-  const until = Date.now() + GESTURE_MS;
+/** Lets the page's own scroll glide come to rest, in its held time (at most SETTLE_MS of it). A page that scrolls
+    itself (the portfolio does) re-applies its own position on every frame while it glides, so a jump made mid-glide
+    was undone: the walk's "back at the top" was read at scroll 117, then 2200 once the jump went in mid-flight. */
+async function glide(page) {
+  let y = (await position(page)).y;
+  for (let t = 0; t < SETTLE_MS; t += FILM.quietMs) {
+    for (let s = 0; s < FILM.quietMs; s += FILM.stepMs) await advance(page, FILM.stepMs);
+    const now = (await position(page)).y;
+    if (Math.abs(now - y) < 1) return;
+    y = now;
+  }
+}
+/** Real trackpad flicks toward a fraction of the page for up to GESTURE_MS of the page's time, then the rest in one
+    jump, so a long page costs seconds, not minutes; the gestures have already run every scroll handler on the way. */
+const scrollTo = (page, frac) => gesture(page, async (wait, budget) => {
   let { y, max } = await position(page);
-  while (max > 0 && y < max * frac - 2 && Date.now() < until) {
-    await trackpad(page, 1, Math.min(2500, max * frac - y), until);
+  while (max > 0 && y < max * frac - 2 && budget.ms > 0) {
+    await trackpad(page, 1, Math.min(2500, max * frac - y), wait, budget);
     ({ y, max } = await position(page));
   }
-  if (max > 0 && y < max * frac - 2) await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac));
-}
+  if (max > 0 && y < max * frac - 2) { await glide(page); await page.evaluate((t) => scrollTo(0, t), Math.round(max * frac)); await wait(32); }
+});
 /** Mouse notches back up (the way a header comes back), a jump for the rest of a long page, then notches at the top. */
-async function notchesToTop(page) {
-  const notch = async () => { await page.mouse.wheel(0, -100); await page.waitForTimeout(140); };
-  const until = Date.now() + GESTURE_MS;
-  while ((await position(page)).y > 0 && Date.now() < until) await notch();
-  if ((await position(page)).y > 600) await page.evaluate(() => scrollTo(0, 600));
+const notchesToTop = (page) => gesture(page, async (wait, budget) => {
+  const notch = async () => { await page.mouse.wheel(0, -100); await wait(140); };
+  while ((await position(page)).y > 0 && budget.ms > 0) await notch();
+  await glide(page);
+  if ((await position(page)).y > 600) { await page.evaluate(() => scrollTo(0, 600)); await wait(32); }
   for (let i = 0; i < 8 && (await position(page)).y > 0; i++) await notch();
-  if ((await position(page)).y > 0) await page.evaluate(() => scrollTo(0, 0));
+  await glide(page);
+  if ((await position(page)).y > 0) { await page.evaluate(() => scrollTo(0, 0)); await wait(32); }
+});
+
+/* Films are stepped, not recorded (14 Dec 2026). A browser with no GPU paints the portfolio's desktop at about one
+   frame a second, so a recorder caught a 300 ms fade in one or two frames, at whatever moment the machine happened to
+   paint: the same build walked twice gave a different flash or snap each time, and a base filmed at another pace
+   could not cancel it. Instead the page's own time is held while a film runs (installTimeHold: timers,
+   requestAnimationFrame, performance.now, CSS transitions and animations, and video) and
+   moved on FILM.stepMs at a time, one picture per step. However slowly the machine paints, each film is the same
+   frames at the same moments of the page's time, so a walk gives the same verdict every run, and the base, stepped
+   the same way, is compared under the same conditions. Video is held too, and the network is instant in the page's
+   time: before each picture the walk waits for every request in flight and every picture still decoding, so content
+   that arrives arrives at the same step on every walk (a phone overlay's pictures read 8 cells on one walk, 3 on
+   the next). */
+/* Holds nest: a hover's three films (coming over, leaving, still) run in one hold, so no machine time passes
+   between them. Released between films, the page ran for however long the machine took to get to the next one, and
+   the tail of a fade crossed the lingers threshold on one walk and not the next (one cell, a different one each
+   walk, at a quarter of the speed). */
+const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.hold()); page.__holds = (page.__holds ?? 0) + 1; };
+const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
+/** Waits (on the machine's clock, at most FILM.netMs) until no request is in flight and no picture is still
+    decoding. Streaming media is left out: it never finishes, and video is held. */
+async function quiet(page) {
+  const until = Date.now() + FILM.netMs;
+  // A request older than FILM.netMs (a beacon left hanging) no longer holds a step: it would hold every one.
+  const waiting = () => [...(page.__inflight?.values() ?? [])].some((t0) => Date.now() - t0 < FILM.netMs);
+  while (waiting() && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
+  // Pictures on screen still loading. Raced here, on the walk's own clock: in the page every timer is held.
+  const decoded = page.evaluate(() => Promise.all([...document.images].filter((i) => { if (i.complete || !i.currentSrc) return false; const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).map((i) => i.decode().catch(() => {})))).catch(() => {});
+  await Promise.race([decoded, new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
+}
+/** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance. */
+const advance = (page, ms) => page.evaluate((n) => window.__liveWalkTime.step(n), ms);
+async function step(page, ms) {
+  if (ms > 0) await advance(page, ms);
+  await quiet(page);
+  const png = await page.screenshot();
+  return { png: png.toString("base64"), cells: cellFeatures(decodePng(png)) };
+}
+/** Is the film at rest: no cell (live ones left out) has moved more than FILM.live over the last FILM.quietMs? */
+export function atRest(frames, live, grid = FILM) {
+  const recent = frames.filter((f) => f.t >= frames.at(-1).t - grid.quietMs);
+  if (recent.length < 2 || frames.at(-1).t - recent[0].t < grid.quietMs) return false;
+  return [...liveCells(recent.map((f) => f.cells), grid)].every((i) => live.has(i));
 }
 
-/** Films one input: frames painted with no input first (IDLE_MS; the first is the page as it stands), then the
-    input, then every frame until none comes for FILM_QUIET_MS (or FILM_MAX_MS). Cells per frame. */
+/** Films one input: FILM.idleFrames pictures over IDLE_MS of the page's time with no input first (the last is the
+    page as it stands; cells that change among them are live), then the input, then a picture every FILM.stepMs of
+    the page's time until it has rested for FILM.quietMs (at least FILM.minMs, at most FILM_MAX_MS). */
 async function filmInput(page, input) {
-  const cdp = await page.context().newCDPSession(page);
-  const frames = [];
-  let last = Date.now();
-  cdp.on("Page.screencastFrame", (e) => {
-    frames.push({ t: e.metadata.timestamp * 1000, data: e.data });
-    last = Date.now();
-    cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {});
-  });
-  const vp = page.viewportSize();
-  await cdp.send("Page.startScreencast", { format: "png", maxWidth: vp.width, maxHeight: vp.height });
-  await page.waitForTimeout(IDLE_MS);
-  const idleCount = frames.length, t0 = Date.now();
-  if (input) await input();
-  last = Date.now();
-  while (Date.now() - t0 < FILM_MAX_MS && (Date.now() - last < FILM_QUIET_MS || Date.now() - t0 < 400)) await page.waitForTimeout(40);
-  await cdp.send("Page.stopScreencast").catch(() => {});
-  await cdp.detach().catch(() => {});
-  const cells = frames.map((f) => ({ t: f.t, png: f.data, cells: cellFeatures(decodePng(Buffer.from(f.data, "base64"))) }));
-  const idle = cells.slice(0, Math.max(1, idleCount)), film = cells.slice(Math.max(1, idleCount));
-  const first = idle.at(-1), final = film.at(-1) ?? first;
-  return { idle, frames: film, start: first?.cells, end: final?.cells, live: liveCells(idle.map((f) => f.cells)), png: { start: first?.png, end: final?.png } };
+  await holdTime(page);
+  try {
+    let t = 0;
+    const idle = [{ t, ...(await step(page, 0)) }];
+    for (let k = 1; k < FILM.idleFrames; k++) { t += IDLE_MS / (FILM.idleFrames - 1); idle.push({ t, ...(await step(page, IDLE_MS / (FILM.idleFrames - 1))) }); }
+    const live = liveCells(idle.map((f) => f.cells));
+    if (input) await input();
+    await page.evaluate(() => window.__liveWalkTime.catch());
+    const t0 = t, film = [];
+    while (t - t0 < FILM_MAX_MS) {
+      t += FILM.stepMs;
+      film.push({ t, ...(await step(page, FILM.stepMs)) });
+      if (t - t0 >= FILM.minMs && atRest([idle.at(-1), ...film], live)) break;
+    }
+    const first = idle.at(-1), final = film.at(-1) ?? first;
+    return { idle, frames: film, start: first.cells, end: final.cells, live, png: { start: first.png, end: final.png } };
+  } finally {
+    await releaseTime(page);
+  }
 }
 
 /** A hand's approach: a site may ignore a press from a pointer still in flight (the portfolio's hover pace gate
     does), so the pointer travels at about 0.4 px/ms and rests before it presses, as a person's does. */
 function hand(page, vp) {
   let at = [vp.width / 2, vp.height / 2];
-  return async (x, y) => {
+  /* Inside a film the page's time is held, so the rest is not waited out here: the film's steps are the page's
+     time passing with the pointer still, and a transition the move starts is caught at once (filmInput). */
+  return async (x, y, { rest = true } = {}) => {
     const steps = Math.max(4, Math.ceil(Math.hypot(x - at[0], y - at[1]) / 6));
     await page.mouse.move(x, y, { steps });
     at = [x, y];
-    await page.waitForTimeout(250);
+    if (rest) await page.waitForTimeout(250);
   };
 }
 const centre = (b) => [b.x + b.width / 2, b.y + b.height / 2];
@@ -710,9 +925,13 @@ async function walkHovers(page, vp, ctxBase, home = page.url()) {
     const ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
     log(`hover ${name}: filming`);
     await approach(...rest);
-    const into = await filmInput(page, () => approach(...centre(box)));
-    const leave = await filmInput(page, () => approach(...rest));
-    const still = await filmInput(page, null);
+    await holdTime(page);
+    let into, leave, still;
+    try {
+      into = await filmInput(page, () => approach(...centre(box), { rest: false }));
+      leave = await filmInput(page, () => approach(...rest, { rest: false }));
+      still = await filmInput(page, null);
+    } finally { await releaseTime(page); }
     if (away()) throw new Error(`the pointer over ${name} took the page to ${page.url()}`);
     const live = new Set([...into.live, ...leave.live, ...still.live]);
     out.push(...filmFindings({ ...into, live }, ctx("hovering")).map(shots(into)), ...filmFindings({ ...leave, live }, ctx("leaving")).map(shots(leave)));
@@ -836,16 +1055,25 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
 }
 
 /** One side (base or preview) in one viewport and state: the stops, each with its snapshot and two frames. */
-async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
+async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
+  await context.addInitScript(installTimeHold);
   await context.addInitScript(installInPage);
   const page = await context.newPage();
+  // Requests in flight, for quiet(): the network is instant in the page's held time.
+  page.__inflight = new Map();
+  page.on("request", (r) => { if (!["media", "websocket", "eventsource"].includes(r.resourceType())) page.__inflight.set(r, Date.now()); });
+  for (const ev of ["requestfinished", "requestfailed"]) page.on(ev, (r) => page.__inflight.delete(r));
+  if (throttle > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: throttle });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
   log(`${url} ${vp.name}: loading`);
   const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
   if (!res || res.status() >= 400) { await context.close(); throw new Error(`${url} answered ${res ? res.status() : "nothing"}`); }
   const home = page.url(); // where the films start from and come back to, whatever a hover or press does
+  // Loaded means the pictures have arrived too: a phone page swaps its placeholders for pictures as they come, and
+  // a load stop read part way through named different pictures on each walk.
+  await page.waitForLoadState("networkidle", { timeout: SETTLE_MS * 2 }).catch(() => {});
   await page.waitForTimeout(600);
   await page.mouse.move(vp.width / 2, vp.height / 2);
   const stops = [];
@@ -853,12 +1081,34 @@ async function walkSide(browser, url, vp, { films = false, ctx = {} } = {}) {
     log(`${name}: settling`);
     await page.evaluate(settleInPage);
     log(`${name}: snapshot`);
-    const snap = await page.evaluate(() => window.__liveWalk.snapshot());
-    if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
-    log(`${name}: frames`);
-    const f0 = decodePng(await page.screenshot());
-    await page.waitForTimeout(400);
-    const f1 = decodePng(await page.screenshot());
+    // Settled means nothing still moves, not only that no CSS animation runs: the portfolio moves its page with
+    // its own frame loop (a scroll's glide, a rise), which document.getAnimations() never lists, so a snapshot
+    // could land mid-glide and a link read 8 px up on one walk and 11 px down on the next. Read until two reads
+    // FILM.quietMs apart agree (at most SETTLE_MS), in the page's held time like the films: on a busy machine the
+    // page painted a frame every few seconds, so two reads 300 ms apart on the machine's clock agreed with nothing
+    // having run between them, and the stop was read part way back to the top (scroll 117 of 7617).
+    await holdTime(page);
+    let snap, f0, f1;
+    try {
+      const read = async () => { await quiet(page); return page.evaluate(() => window.__liveWalk.snapshot()); };
+      snap = await read();
+      for (let t = 0; t < SETTLE_MS; ) {
+        for (let s = 0; s < FILM.quietMs; s += FILM.stepMs) await advance(page, FILM.stepMs);
+        t += FILM.quietMs;
+        const again = await read();
+        const same = sameLayout(snap, again);
+        snap = again;
+        if (same) break;
+      }
+      if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
+      log(`${name}: frames`);
+      // Two pictures 400 ms of the page's time apart: what moves on its own between them is left out of the compare.
+      await page.evaluate(() => window.__liveWalkTime.stillVideos());
+      f0 = decodePng(await page.screenshot());
+      for (let s = 0; s < 400; s += FILM.stepMs) await advance(page, FILM.stepMs);
+      f1 = decodePng(await page.screenshot());
+      await page.evaluate(() => window.__liveWalkTime.resume());
+    } finally { await releaseTime(page); }
     stops.push({ name, ...snap, frames: [f0, f1] });
     log(`${url} ${vp.name}: ${name} (${snap.rows.length} elements, scroll ${snap.scrollY} of ${snap.scrollHeight})`);
   };
@@ -905,15 +1155,15 @@ export function parseArgs(argv) {
   return o;
 }
 
-export async function walk({ url, base, states = [], only, require: req = createRequire(join(process.cwd(), "x")) }) {
+export async function walk({ url, base, states = [], only, throttle = 0, require: req = createRequire(join(process.cwd(), "x")) }) {
   const { chromium } = req("playwright");
-  const browser = await chromium.launch(chromiumLaunchOptions());
+  const browser = await chromium.launch(chromiumLaunchOptions({ args: ["--disable-smooth-scrolling"] }));
   const findings = [];
   try {
     for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
       for (const state of stateCombos(states)) {
         const ctx = { viewport: vp.name, state: stateLabel(state) };
-        const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { films: true, ctx }), await walkSide(browser, sideUrl(url, url, state), vp, { films: true, ctx })];
+        const [b, p] = [await walkSide(browser, sideUrl(url, base, state), vp, { films: true, ctx, throttle }), await walkSide(browser, sideUrl(url, url, state), vp, { films: true, ctx, throttle })];
         const insets = (side) => insetFindings(side.stops[0].inset, { viewport: vp.name, state: stateLabel(state), stop: "load" });
         findings.push(...markOnBase([...p.filmed, ...insets(p)], [...b.filmed, ...insets(b)]));
         for (const e of p.errors.filter((e) => !b.errors.includes(e))) findings.push({ kind: "error", viewport: vp.name, state: stateLabel(state), stop: "any", key: e, detail: "uncaught page error" });
