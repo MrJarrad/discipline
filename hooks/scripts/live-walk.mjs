@@ -139,6 +139,21 @@ export function installTimeHold() {
   const all = () => new Set([...known, ...document.querySelectorAll("video,audio")]);
   HTMLMediaElement.prototype.play = function () { known.add(this); if (held) { media.add(this); return Promise.resolve(); } return play.call(this); };
   HTMLMediaElement.prototype.pause = function () { media.delete(this); return pause.call(this); }; // the page's own pause stands
+  /* Work the page hands to the browser that finishes on the machine's clock, not the page's (DISC-532): a picture
+     decoded off the page, a bitmap made, a font loaded, a response's body read. Each is counted from its start until
+     it settles, so the walk's wait before a picture (quiet) lets it land before the page's time moves on. The page
+     gets a promise that settles as the browser's did. */
+  const work = new Set();
+  const counted = (fn) => function (...a) {
+    const p = fn.apply(this, a);
+    if (!p || typeof p.then !== "function") return p;
+    const job = { t0: N.now() };
+    work.add(job);
+    return p.then((v) => { work.delete(job); return v; }, (e) => { work.delete(job); throw e; });
+  };
+  for (const [owner, names] of [[window.HTMLImageElement?.prototype, ["decode"]], [window, ["createImageBitmap"]], [window.FontFace?.prototype, ["load"]], [window.FontFaceSet?.prototype, ["load"]], [window.Response?.prototype, ["arrayBuffer", "blob", "json", "text", "formData"]], [window.Request?.prototype, ["arrayBuffer", "blob", "json", "text", "formData"]]]) {
+    for (const n of names) if (owner && typeof owner[n] === "function") owner[n] = counted(owner[n]);
+  }
   const timers = new Map(); // id -> { cb, args, due (page time), every (ms, interval), native }
   const frames = new Map(); // id -> { cb, native }: every frame goes by our id, so a cancel finds it held or not
   const pageNow = () => (held ? vnow : N.now() - shift);
@@ -261,6 +276,16 @@ export function installTimeHold() {
     /** Lets the tasks already waiting run (a response's body read, a worker's answer handled), on the machine's
         timers: the page's own are held. */
     drain: () => new Promise((r) => N.st(() => N.st(r, 0), 0)),
+    /** The page's own work still on the machine's clock (see `counted`), begun within the last maxAge ms. */
+    busy: (maxAge = Infinity) => [...work].filter((j) => N.now() - j.t0 < maxAge).length,
+    /** What the page has asked to run within the next ms of its time: one-off timers due by then, and, with frames,
+        frames it asked for. A film is not over while the page still has something coming (review round 1 of #397,
+        amber 2: a hover that answers after 0.4 s ended up in the next film's still pictures and was left out). */
+    scheduled(ms, { frames: f = true } = {}) {
+      let n = f ? frames.size : 0;
+      for (const t of timers.values()) if (t.every == null && t.due <= pageNow() + ms) n++;
+      return n;
+    },
   } });
 }
 
@@ -883,7 +908,8 @@ async function workersBusy(page, until) {
   try { return (await Promise.race([Promise.all(ask), late])).some((n) => n > 0); } finally { clearTimeout(timer); }
 }
 /** Waits (on the machine's clock, at most FILM.netMs) until nothing the page started is still on its way: no request
-    in flight, no worker still working on a message, the tasks their answers queued run, and no picture on screen
+    in flight, no worker still working on a message, none of the page's own off-clock work (decodes, fonts, response
+    reads: installTimeHold's `counted`) still going, the tasks their answers queued run, and no picture on screen
     still decoding. Each finished piece can start the next (a hover's page fetched, then its picture asked of a
     worker, downloaded, read, answered), so the page counts as quiet only when two checks in a row find nothing.
     Streaming media is left out: it never finishes, and video is held. */
@@ -893,7 +919,9 @@ export async function quiet(page) {
   const waiting = () => [...(page.__inflight?.values() ?? [])].some((t0) => Date.now() - t0 < FILM.netMs);
   for (let calm = 0; calm < 2 && Date.now() < until; ) {
     if (waiting() || (await workersBusy(page, until))) { calm = 0; await new Promise((r) => setTimeout(r, 25)); continue; }
-    await page.evaluate(() => window.__liveWalkTime.drain()).catch(() => {});
+    // Let what finished run its next part, then ask whether the page's own off-clock work is still going.
+    const own = await page.evaluate(async (age) => { await window.__liveWalkTime.drain(); return window.__liveWalkTime.busy(age); }, FILM.netMs).catch(() => 0);
+    if (own) { calm = 0; await new Promise((r) => setTimeout(r, 25)); continue; }
     calm++;
   }
   // Pictures on screen still loading. Raced here, on the walk's own clock: in the page every timer is held.
@@ -930,7 +958,9 @@ async function settleHeld(page) {
     const next = (await step(page, 0)).cells;
     // Agree means no cell moved by more than SETTLE_SLACK, not FILM.live: a slow fade moves a cell a few levels per
     // FILM.quietMs, under what marks a cell live, and still adds up to a leftover over a film.
-    if (!liveCells([prev, next], { ...FILM, live: SETTLE_SLACK }).size) return true;
+    // At rest, and no timer of the page's due within what is left of the settle (a frame loop that paints nothing
+    // new does not hold it: frames are left out here, so a page that always asks for one settles all the same).
+    if (!liveCells([prev, next], { ...FILM, live: SETTLE_SLACK }).size && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms, { frames: false }), SETTLE_MS - t))) return true;
     prev = next;
   }
   return false;
@@ -938,7 +968,8 @@ async function settleHeld(page) {
 
 /** Films one input: the page brought to rest in its held time (settleHeld), then FILM.idleFrames pictures over IDLE_MS of the page's time with no input first (the last is the
     page as it stands; cells that change among them are live), then the input, then a picture every FILM.stepMs of
-    the page's time until it has rested for FILM.quietMs (at least FILM.minMs, at most FILM_MAX_MS). */
+    the page's time until it has rested for FILM.quietMs with nothing of the page's due before FILM_MAX_MS (at least
+    FILM.minMs, at most FILM_MAX_MS). */
 async function filmInput(page, input) {
   // Machine time passed since the last film unless an outer hold (a hover's) already brought the page to rest.
   const settle = !page.__holds;
@@ -955,7 +986,7 @@ async function filmInput(page, input) {
     while (t - t0 < FILM_MAX_MS) {
       t += FILM.stepMs;
       film.push({ t, ...(await step(page, FILM.stepMs)) });
-      if (t - t0 >= FILM.minMs && atRest([idle.at(-1), ...film], live)) break;
+      if (t - t0 >= FILM.minMs && atRest([idle.at(-1), ...film], live) && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms), FILM_MAX_MS - (t - t0)))) break;
     }
     const first = idle.at(-1), final = film.at(-1) ?? first;
     return { idle, frames: film, start: first.cells, end: final.cells, live, png: { start: first.png, end: final.png } };

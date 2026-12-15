@@ -268,6 +268,38 @@ browserTest("the wait before each picture covers the page's workers: an answer i
   } finally { await browser.close(); }
 });
 
+// DISC-532, the third cause: a hover on an older portfolio build blurs the page once a picture it decodes off the page
+// is ready, and that landed one picture earlier on one walk than the next. The page's own work on the machine's
+// clock (decodes, bitmaps, fonts, response reads) is waited for too; a film does not end while a timer of the page's
+// is still due.
+browserTest("the wait before each picture covers the page's own decodes; a film is not over while a timer is due", { timeout: 90000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://decode.test/", (r) => r.fulfill({ contentType: "text/html", body: "<p>decode</p>" }));
+    await p.goto("http://decode.test/");
+    // A large noisy picture, made in the page (no request to wait for), decoded off the page while time is held.
+    await p.evaluate(async () => {
+      const c = document.createElement("canvas"); c.width = c.height = 3000;
+      const g = c.getContext("2d"), d = g.createImageData(3000, 3000);
+      for (let i = 0; i < d.data.length; i++) d.data[i] = (i * 2654435761) >>> 24;
+      g.putImageData(d, 0, 0);
+      window.src = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/png")));
+    });
+    const t0 = await p.evaluate(() => { window.__liveWalkTime.hold(); const i = new Image(); i.src = window.src; i.decode().then(() => { window.decoded = true; }); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ decoded: window.decoded ?? false, t: performance.now(), due: window.__liveWalkTime.scheduled(1000) }));
+    assert.equal(r.decoded, true, "the picture's decode was not waited for");
+    assert.equal(r.t, t0, "the page's time moved while the walk waited");
+    assert.equal(r.due, 0);
+    const due = await p.evaluate(() => { setTimeout(() => {}, 600); return [window.__liveWalkTime.scheduled(500), window.__liveWalkTime.scheduled(700)]; });
+    assert.deepEqual(due, [0, 1], "a timer counts as coming only within the window asked about");
+    await p.evaluate(() => window.__liveWalkTime.release());
+  } finally { await browser.close(); }
+});
+
 browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
