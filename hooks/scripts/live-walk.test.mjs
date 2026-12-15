@@ -308,6 +308,35 @@ browserTest("the wait before each picture covers a worker that listens from its 
   } finally { await browser.close(); server.close(); }
 });
 
+// Review of #397 at 6132d79, amber 1: under a strict script-src that allows blob workers, the walk's wrapper
+// (importScripts of the page's blob) broke the page's own workers. The wrapper holds the page's script itself.
+browserTest("a blob worker still runs, and is counted, under a strict Content-Security-Policy", { timeout: 90000 }, async () => {
+  const page = `<p>csp</p><script>
+    window.answers = {};
+    const src = "addEventListener('message', async (e) => { await new Promise((r) => setTimeout(r, 300)); postMessage(e.data); });";
+    const ws = { classic: new Worker(URL.createObjectURL(new Blob([src]))), module: new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" }) };
+    for (const [k, w] of Object.entries(ws)) { w.onmessage = (e) => { window.answers[k] = e.data; }; w.onerror = () => { window.answers[k] = "error"; }; }
+    window.ask = () => { for (const w of Object.values(ws)) w.postMessage("picture"); };
+  </script>`;
+  const server = createServer((q, r) => { r.writeHead(200, { "content-type": "text/html", "content-security-policy": "script-src 'self' 'unsafe-inline'; worker-src blob:" }); r.end(page); });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await need("watchWorkers")(p);
+    await p.goto(`http://127.0.0.1:${server.address().port}/`);
+    await new Promise((r) => setTimeout(r, 300));
+    const t0 = await p.evaluate(() => { window.__liveWalkTime.hold(); window.ask(); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ answers: window.answers, t: performance.now() }));
+    await p.evaluate(() => window.__liveWalkTime.release());
+    assert.deepEqual(r.answers, { classic: "picture", module: "picture" }, "a blob worker broke or its answer was not waited for");
+    assert.equal(r.t, t0);
+  } finally { await browser.close(); server.close(); }
+});
+
 test("a worker script gets the count after a leading use strict, and a module imports it first", () => {
   const hook = need("hookWorkerScript");
   assert.equal(hook(`"use strict";\nf();`, "function x() {}"), `"use strict";\n(function x() {})();\n\nf();`);
@@ -367,27 +396,35 @@ browserTest("a film runs on through a hover's CSS transition-delay and sees the 
 });
 
 // DISC-535 (review round 2 of #397, amber 2): on a page with a steady beat (a clock re-arming a one-second timer,
-// a frame loop that runs for ever) the settle before every film ran its full 8 s and every film its full 2.5 s. A
-// beat is left out of what is coming; a one-off timer, or the first frames of something new, still count.
-browserTest("a page's steady beat neither holds the settle nor keeps a film running; a new timer still does", { timeout: 90000 }, async () => {
+// a frame loop that runs for ever) the settle before every film ran its full 8 s. The settle leaves the beat out; a
+// film still waits on it, since a frame loop or a poll can carry what the input set going (review of #397 at
+// 6132d79, red 1: a fade a frame loop starts 500 ms after the pointer came, and a poll's answer, went unfilmed).
+browserTest("a page's steady beat does not hold the settle, and a film still sees a change the beat brings late", { timeout: 120000 }, async () => {
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
     const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
     await p.addInitScript(need("installTimeHold"));
     p.__inflight = new Map();
-    await p.route("http://beat.test/", (r) => r.fulfill({ contentType: "text/html", body: `<p id=t>beat</p><script>
+    await p.route("http://beat.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b,#c{margin:100px;width:300px;height:150px;background:#fff}</style><div id=b></div><div id=c></div><script>
       (function tick() { window.ticks = (window.ticks ?? 0) + 1; setTimeout(tick, 1000); })();
-      (function loop() { window.loops = (window.loops ?? 0) + 1; requestAnimationFrame(loop); })();
+      let since = null; b.onpointerenter = () => { since = performance.now(); };
+      (function loop() { if (since != null && performance.now() - since > 500) b.style.background = "#000"; requestAnimationFrame(loop); })();
+      let asked = null; c.onpointerenter = () => { asked = performance.now(); };
+      (function poll() { if (asked != null && performance.now() - asked > 600) c.style.background = "#000"; setTimeout(poll, 100); })();
     </script>` }));
     await p.goto("http://beat.test/");
-    await p.waitForTimeout(3500); // the clock has re-armed itself a few times
+    await p.mouse.move(790, 590);
+    await p.waitForTimeout(3500); // the clock, the loop and the poll have each beaten a few times
     const t = Date.now();
-    const film = await need("filmInput")(p, null);
-    const real = Date.now() - t, filmed = film.frames.at(-1).t - film.idle.at(-1).t;
-    assert.ok(filmed < 1000, `the film ran ${filmed} ms of page time with nothing changing`);
-    assert.ok(real < 6000, `settle and film took ${real} ms`);
-    const due = await p.evaluate(() => { window.__liveWalkTime.hold(); const a = window.__liveWalkTime.scheduled(2000); setTimeout(() => {}, 500); requestAnimationFrame(() => {}); const b = window.__liveWalkTime.scheduled(2000); window.__liveWalkTime.release(); return [a, b]; });
-    assert.deepEqual(due, [0, 2], "the beat counted as coming, or a new timer and frame did not");
+    await need("holdTime")(p);
+    try { assert.equal(await need("settleHeld")(p), true); } finally { await need("releaseTime")(p); }
+    const settle = Date.now() - t;
+    assert.ok(settle < 4000, `the settle took ${settle} ms on a page whose only motion is its beat`);
+    for (const [name, [x, y]] of Object.entries({ "frame loop": [250, 175], poll: [250, 425] })) {
+      const film = await need("filmInput")(p, () => p.mouse.move(x, y, { steps: 2 }));
+      assert.notDeepEqual(film.end, film.start, `the ${name}'s late change was not filmed`);
+      await p.mouse.move(790, 590);
+    }
   } finally { await browser.close(); }
 });
 

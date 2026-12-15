@@ -171,8 +171,9 @@ export function installTimeHold() {
   let depth = 0; // timers set from inside a timer, as the browser counts nesting
   /* A beat (DISC-535): a timer that re-arms itself with the same wait, or a frame that asks for the next, counts
      how many times it has in a row. From STEADY on it is the page's steady pulse (a clock, a poll, a frame loop),
-     not something about to happen, and scheduled() leaves it out: on a page with one, the settle before every film
-     ran its full 8 s and every film its full 2.5 s. */
+     and the settle before a film does not wait for it (scheduled with beats: false): on a page with one, every
+     settle ran its full 8 s. A film still does: a frame loop or a poll can carry a change the input set going
+     (review of #397 at 6132d79, red 1: a fade a frame loop starts 500 ms after the pointer came was not filmed). */
   const STEADY = 3;
   let running = null; // the timer or frame whose callback is running
   const arm = (id, t) => { t.native = N.st(() => fire(id), Math.max(0, t.due - pageNow())); };
@@ -289,11 +290,13 @@ export function installTimeHold() {
     /** What the page has asked to run within the next ms of its time: one-off timers due by then, and, with frames,
         frames it asked for. A film is not over while the page still has something coming (review round 1 of #397,
         amber 2: a hover that answers after 0.4 s ended up in the next film's still pictures and was left out). The
-        page's steady beat (a timer re-armed with the same wait, a frame loop: STEADY times in a row) is not coming. */
-    scheduled(ms, { frames: f = true } = {}) {
+        page's steady beat (a timer re-armed with the same wait, a frame loop: STEADY times in a row) counts unless
+        beats is false. */
+    scheduled(ms, { frames: f = true, beats = true } = {}) {
+      const counts = (x) => beats || x.beat < STEADY;
       let n = 0;
-      if (f) for (const fr of frames.values()) if (fr.beat < STEADY) n++;
-      for (const t of timers.values()) if (t.every == null && t.beat < STEADY && t.due <= pageNow() + ms) n++;
+      if (f) for (const fr of frames.values()) if (counts(fr)) n++;
+      for (const t of timers.values()) if (t.every == null && counts(t) && t.due <= pageNow() + ms) n++;
       /* A held transition or animation still in its delay (a hover's transition-delay) counts as coming from when it
          would begin, as a timer does (review round 2 of #397, amber 1: a .5 s delayed hover ended its film at 416 ms). */
       for (const a of anims) {
@@ -349,7 +352,8 @@ export function installInWorker() {
 /** The page's side of watchWorkers (an init script, given installInWorker's source): each worker the page starts
     runs installInWorker before its own script. A worker from the network is named in __liveWalkWorkerScripts, and
     the walk adds installInWorker to the top of its script as it arrives (hookWorkerScript); one from a blob is
-    started from a blob that installs it and then loads the page's (a blob worker's base was a blob already). */
+    started from a blob holding it and then the page's own script (a blob worker's base was a blob already; a module
+    one's imports run before it, as they would before any line of its own). */
 export function installWorkerHook(src) {
   const Native = window.Worker;
   if (!Native || window.__liveWalkWorkerScripts) return;
@@ -364,8 +368,14 @@ export function installWorkerHook(src) {
     try {
       const abs = new URL(String(url), location.href);
       if (abs.protocol === "blob:") {
-        const body = opts?.type === "module" ? `import "data:text/javascript;base64,${btoa(hook)}";\nimport ${JSON.stringify(abs.href)};` : `${hook}importScripts(${JSON.stringify(abs.href)});`;
-        at = URL.createObjectURL(new Blob([body], { type: "text/javascript" }));
+        // The page's own script, read and started from a blob with the count first: no import or importScripts, which
+        // a strict script-src refuses where worker-src allows the blob (review of #397 at 6132d79, amber 1). A read
+        // the page's connect-src refuses leaves the worker as it was, asked once it starts.
+        const x = new XMLHttpRequest();
+        x.open("GET", abs.href, false);
+        x.send();
+        const lead = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(["'])use strict\1;?/.exec(x.responseText)?.[0] ?? "";
+        at = URL.createObjectURL(new Blob([lead, hook, x.responseText.slice(lead.length)], { type: "text/javascript" }));
       } else scripts.set(abs.href, opts?.type === "module" ? "module" : "classic");
     } catch { /* the browser's own error, below */ }
     const w = Reflect.construct(Native, [at, opts], new.target);
@@ -391,7 +401,8 @@ export function hookWorkerScript(text, src, { module = false, csp = "" } = {}) {
     missed both ways (a data: URL) is still asked once it starts. */
 export async function watchWorkers(page) {
   await page.addInitScript(installWorkerHook, String(installInWorker));
-  // Routed, because a worker fetches its own script: the page's DevTools session never sees that request.
+  // Routed, because a worker fetches its own script: the page's DevTools session never sees that request. Routing
+  // turns the browser's HTTP cache off for the page (each side alike; on the portfolio a sweep took 200 s, not 198 s).
   await page.route("**/*", async (route) => {
     const q = route.request();
     try {
@@ -407,7 +418,9 @@ export async function watchWorkers(page) {
       await route.fulfill({ response: res, headers, body });
     } catch { await route.fallback().catch(() => {}); }
   });
+  // Counted per document, as the page counts the workers it starts: a navigation starts both again (amber 3).
   page.__workersSeen = 0;
+  page.on("framenavigated", (f) => { if (f === page.mainFrame()) page.__workersSeen = 0; });
   page.on("worker", (w) => { page.__workersSeen++; w.evaluate(installInWorker).catch(() => {}); });
 }
 
@@ -981,8 +994,8 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
    between them. Released between films, the page ran for however long the machine took to get to the next one, and
    the tail of a fade crossed the lingers threshold on one walk and not the next (one cell, a different one each
    walk, at a quarter of the speed). */
-const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.hold()); page.__holds = (page.__holds ?? 0) + 1; };
-const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
+export const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.hold()); page.__holds = (page.__holds ?? 0) + 1; };
+export const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
 /** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
     piece of work answers once it is done, so the question waits for it (at most until `until`). */
 async function workersBusy(page, until) {
@@ -1041,7 +1054,7 @@ export function atRest(frames, live, grid = FILM) {
     into view, a glide) was caught at a different point on every walk: the Profile hover's film opened on the
     thumbnails part way through their reveal, and its "leaving" lingers read 54 cells on one walk and 43 on the next.
     Brought to rest first, every film starts from the same picture. Returns whether it came to rest. */
-async function settleHeld(page) {
+export async function settleHeld(page) {
   let prev = (await step(page, 0)).cells;
   for (let t = 0; t < SETTLE_MS; t += FILM.quietMs) {
     for (let s = 0; s < FILM.quietMs; s += FILM.stepMs) await advance(page, FILM.stepMs);
@@ -1050,7 +1063,7 @@ async function settleHeld(page) {
     // FILM.quietMs, under what marks a cell live, and still adds up to a leftover over a film.
     // At rest, and no timer of the page's due within what is left of the settle (a frame loop that paints nothing
     // new does not hold it: frames are left out here, so a page that always asks for one settles all the same).
-    if (!liveCells([prev, next], { ...FILM, live: SETTLE_SLACK }).size && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms, { frames: false }), SETTLE_MS - t))) return true;
+    if (!liveCells([prev, next], { ...FILM, live: SETTLE_SLACK }).size && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms, { frames: false, beats: false }), SETTLE_MS - t))) return true;
     prev = next;
   }
   return false;
