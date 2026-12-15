@@ -357,11 +357,15 @@ export function installInWorker() {
 export function installWorkerHook(src) {
   const Native = window.Worker;
   if (!Native || window.__liveWalkWorkerScripts) return;
-  const scripts = new Map(); // script URL: "module" or "classic"
-  let started = 0; // workers this page has started: the walk waits until it has been told of each (quiet)
+  const scripts = new Map(); // script URL: { kind: "module" or "classic", doc }
+  /* Workers this document has started: the walk waits until it has been told of each (quiet). Each worker carries
+     this document's id, so the walk counts the ones it was told of per document: a hash change or pushState keeps
+     the document and its count, a navigation starts both again (review of #397 at ebb9caa, amber 1). */
+  let started = 0;
+  const doc = Math.random().toString(36).slice(2);
   Object.defineProperty(window, "__liveWalkWorkerScripts", { value: scripts });
-  Object.defineProperty(window, "__liveWalkWorkersStarted", { get: () => started });
-  const hook = `(${src})();\n`;
+  Object.defineProperty(window, "__liveWalkWorkers", { get: () => ({ doc, started }) });
+  const hook = `self.__liveWalkDoc = ${JSON.stringify(doc)};\n(${src})();\n`;
   const Worker = function Worker(url, opts) {
     if (!new.target) return Native(url, opts); // throws, as the browser's does
     let at = url;
@@ -376,7 +380,7 @@ export function installWorkerHook(src) {
         x.send();
         const lead = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(["'])use strict\1;?/.exec(x.responseText)?.[0] ?? "";
         at = URL.createObjectURL(new Blob([lead, hook, x.responseText.slice(lead.length)], { type: "text/javascript" }));
-      } else scripts.set(abs.href, opts?.type === "module" ? "module" : "classic");
+      } else scripts.set(abs.href, { kind: opts?.type === "module" ? "module" : "classic", doc });
     } catch { /* the browser's own error, below */ }
     const w = Reflect.construct(Native, [at, opts], new.target);
     started++;
@@ -389,8 +393,8 @@ export function installWorkerHook(src) {
 /** Where installInWorker goes in a worker script: after a leading "use strict" (code before it would turn strict
     mode off), else at the top. A module script imports it first, so it runs before the modules the script imports,
     unless the script's own Content-Security-Policy may refuse a data: import (then at the top of its own body). */
-export function hookWorkerScript(text, src, { module = false, csp = "" } = {}) {
-  const hook = `(${src})();\n`;
+export function hookWorkerScript(text, src, { module = false, csp = "", doc = null } = {}) {
+  const hook = `${doc == null ? "" : `self.__liveWalkDoc = ${JSON.stringify(doc)};\n`}(${src})();\n`;
   if (module) return !csp || csp.includes("data:") ? `import "data:text/javascript;base64,${Buffer.from(hook).toString("base64")}";\n${text}` : `${hook}${text}`;
   const lead = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(["'])use strict\1;?/.exec(text);
   return lead ? `${lead[0]}\n${hook}${text.slice(lead[0].length)}` : `${hook}${text}`;
@@ -408,20 +412,24 @@ export async function watchWorkers(page) {
     try {
       if (q.resourceType() !== "script") return await route.fallback();
       const kinds = await Promise.all(page.frames().map((f) => f.evaluate((u) => window.__liveWalkWorkerScripts?.get(u) ?? null, q.url()).catch(() => null)));
-      const kind = kinds.find(Boolean);
-      if (!kind) return await route.fallback();
+      const named = kinds.find(Boolean);
+      if (!named) return await route.fallback();
       const res = await route.fetch();
       if (!res.ok()) return await route.fulfill({ response: res });
       const headers = res.headers();
-      const body = hookWorkerScript(await res.text(), String(installInWorker), { module: kind === "module", csp: headers["content-security-policy"] ?? "" });
+      const body = hookWorkerScript(await res.text(), String(installInWorker), { module: named.kind === "module", csp: headers["content-security-policy"] ?? "", doc: named.doc });
       delete headers["content-length"]; delete headers["content-encoding"];
       await route.fulfill({ response: res, headers, body });
     } catch { await route.fallback().catch(() => {}); }
   });
-  // Counted per document, as the page counts the workers it starts: a navigation starts both again (amber 3).
-  page.__workersSeen = 0;
-  page.on("framenavigated", (f) => { if (f === page.mainFrame()) page.__workersSeen = 0; });
-  page.on("worker", (w) => { page.__workersSeen++; w.evaluate(installInWorker).catch(() => {}); });
+  // Counted per document, as the page counts the workers it starts. A worker that carries no document's id (a data:
+  // URL, a redirected script) counts for the main frame's document.
+  page.__workersSeen = new Map();
+  page.on("worker", async (w) => {
+    const doc = (await w.evaluate(installInWorker).then(() => w.evaluate(() => self.__liveWalkDoc ?? null)).catch(() => null))
+      ?? (await page.mainFrame().evaluate(() => window.__liveWalkWorkers?.doc ?? null).catch(() => null));
+    page.__workersSeen.set(doc, (page.__workersSeen.get(doc) ?? 0) + 1);
+  });
 }
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
@@ -1000,9 +1008,9 @@ export const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__
     piece of work answers once it is done, so the question waits for it (at most until `until`). */
 async function workersBusy(page, until) {
   // A worker the page has started but the walk has not been told of yet (it is still loading its script) is busy.
-  const started = (await Promise.all(page.frames().map((f) => f.evaluate(() => window.__liveWalkWorkersStarted ?? 0).catch(() => 0)))).reduce((a, n) => a + n, 0);
-  page.__workersStarted = started;
-  if (started > (page.__workersSeen ?? started)) return true;
+  const docs = (await Promise.all(page.frames().map((f) => f.evaluate(() => window.__liveWalkWorkers ?? null).catch(() => null)))).filter(Boolean);
+  page.__workersUnseen = page.__workersSeen ? docs.filter((d) => d.started > (page.__workersSeen.get(d.doc) ?? 0)) : [];
+  if (page.__workersUnseen.length) return true;
   const ask = page.workers().map((w) => w.evaluate((age) => self.__liveWalkWork?.(age) ?? 0, FILM.netMs).catch(() => 0));
   let timer;
   const late = new Promise((r) => { timer = setTimeout(() => r([]), Math.max(0, until - Date.now())); });
@@ -1026,7 +1034,7 @@ export async function quiet(page) {
     calm++;
   }
   // A worker never reported within FILM.netMs (its script failed to load) stops holding the walk, as a hanging request does.
-  if (page.__workersStarted > (page.__workersSeen ?? Infinity) && Date.now() >= until) page.__workersSeen = page.__workersStarted;
+  if (Date.now() >= until) for (const d of page.__workersUnseen ?? []) page.__workersSeen.set(d.doc, d.started);
   // Pictures on screen still loading. Raced here, on the walk's own clock: in the page every timer is held.
   const decoded = page.evaluate(() => Promise.all([...document.images].filter((i) => { if (i.complete || !i.currentSrc) return false; const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).map((i) => i.decode().catch(() => {})))).catch(() => {});
   await Promise.race([decoded, new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);

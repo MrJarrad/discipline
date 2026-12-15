@@ -286,7 +286,8 @@ browserTest("the wait before each picture covers a worker that listens from its 
     ws.top.postMessage("early"); // posted before the worker's script has run
     window.ask = () => { window.answers = {}; for (const w of Object.values(ws)) w.postMessage("picture"); };
   </script>`;
-  const server = createServer((q, r) => { const js = files[q.url]; r.writeHead(200, { "content-type": js ? "text/javascript" : "text/html" }); r.end(js ?? page); });
+  // The worker scripts come 500 ms after the page has loaded, so the walk is still waiting to be told of them.
+  const server = createServer(async (q, r) => { const js = files[q.url]; if (js) await new Promise((w) => setTimeout(w, 500)); r.writeHead(200, { "content-type": js ? "text/javascript" : "text/html" }); r.end(js ?? page); });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
@@ -305,6 +306,17 @@ browserTest("the wait before each picture covers a worker that listens from its 
     assert.deepEqual(r.answers, { top: "picture", object: "picture", module: "picture" }, "a worker's answer was not waited for");
     assert.equal(r.t, t0, "the page's time moved while the walk waited");
     assert.equal(t0, early);
+    // Review of #397 at 6132d79, amber 3, and at ebb9caa, amber 1: workers are counted per document. A hash change
+    // or pushState keeps the document (no wait for workers already told of); a navigation starts the count again
+    // (a new document's worker is waited for, as the first was).
+    await p.evaluate(() => { location.hash = "moved"; history.pushState({}, "", "/moved"); });
+    const same = Date.now(); await need("quiet")(p);
+    assert.ok(Date.now() - same < 1500, `a hash change or pushState held the walk ${Date.now() - same} ms`);
+    await p.goto(`http://127.0.0.1:${server.address().port}/`);
+    await p.evaluate(() => window.__liveWalkTime.hold());
+    await need("quiet")(p);
+    assert.equal(await p.evaluate(() => window.answers.top ?? null), "early", "after a navigation, a new worker's answer was not waited for");
+    await p.evaluate(() => window.__liveWalkTime.release());
   } finally { await browser.close(); server.close(); }
 });
 
