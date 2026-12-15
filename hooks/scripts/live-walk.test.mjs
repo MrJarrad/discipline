@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodePng } from "./lib/png-lib.mjs";
 
 // Loaded dynamically so a tree without the walk reports each check red, not one load error.
 const lw = await import("./live-walk.mjs").catch(() => ({}));
@@ -437,6 +438,56 @@ browserTest("a page's steady beat does not hold the settle, and a film still see
       assert.notDeepEqual(film.end, film.start, `the ${name}'s late change was not filmed`);
       await p.mouse.move(790, 590);
     }
+  } finally { await browser.close(); }
+});
+
+// DISC-536: a slideshow that advances on its own every 2 s is met at another slide on every walk; between the
+// film coming over a link and the still film after it, it has moved on, which read as lingers in its cells. With no
+// input, whatever moves in the still film moves on its own, and is left out.
+browserTest("a slideshow that advances on its own is left out of a hover's findings", { timeout: 180000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await p.addInitScript(need("installTimeHold"));
+    await p.addInitScript(need("installInPage"));
+    p.__inflight = new Map();
+    // Every slide a colour never shown before, so a slide met later never matches one met earlier.
+    await p.route("http://slides.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0;font:16px sans-serif}#s{width:800px;height:300px}a{display:inline-block;margin:40px;padding:20px;color:#000;cursor:pointer}a:hover{color:#c00}</style>
+      <div id=s></div><a href="#here">A link</a><script>
+      let n = 0; const next = () => { s.style.background = "hsl(" + (n++ * 37) % 360 + " 70% 50%)"; setTimeout(next, 2000); };
+      next(); addEventListener("pointermove", () => { if (n === 1) setTimeout(next, 2000); }); // set going in the page's time, so every run meets the same slides
+    </script>` }));
+    await p.goto("http://slides.test/");
+    await p.waitForTimeout(1000);
+    const f = await need("walkHovers")(p, { width: 800, height: 600 }, { viewport: "desktop", state: "default" });
+    assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}: ${String(x.detail).slice(0, 80)}`), []);
+  } finally { await browser.close(); }
+});
+
+// DISC-536: a video plays on the machine's clock between films, so each walk met the older portfolio build's yardsale
+// card video at another frame (under the Profile hover's blur, a snap on different cells every walk). Held time
+// starts from its first frame. The video: half a second each of red, blue, lime and yellow, looping.
+const FOUR_COLOURS = "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAQ8EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggOk7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYiZNLSiK2b2npyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhA7msoDgibCBILqBIJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYiZNLSiK2b2nmfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVB/+eBAKO+gQAAgBADAJ0BKiAAIAAARwiFhYiFhIgCAgJ1qgP4A/oCCFkMvQD+/W7z/+OZNzDE/45t//FhPA4oyP/xUQCjvoEA+oAQAwCdASogACAAAEcIhYWIhYSIAgICdaoD+AP6AghZDL0A/v1u8//jmTcwxP+Obf/xYTwOKMj/8VEAo72BAfSA0AIAnQEqIAAgAABHCIWFiIWEiAICAnWqA/gCCCEIPQD+/00S//xYV/FhX8WFf/FhX/z8zu3F/OYAo72BAu6A0AIAnQEqIAAgAABHCIWFiIWEiAICAnWqA/gCCCEIPQD+/00S//xYV/FhX8WFf/FhX/z8zu3F/OYAo76BA+iAEAMAnQEqIAAgAABHCIWFiIWEiAICAnWqA/gD+gIIWQy9AP7xcg//JB68nn5/5IR//Znm3/yZf/ZbAKO+gQTigBADAJ0BKiAAIAAARwiFhYiFhIgCAgJ1qgP4A/oCCFkMvQD+8XIP/yQevJ5+f+SEf/2Z5t/8mX/2WwCjvYEF3IDQAgCdASogACAAAEcIhYWIhYSIAgICdaoD+AIIIQg9AP7/E0t//F8X8XxfxfF/8Xxf/PTNeYP8LACjvYEG1oDQAgCdASogACAAAEcIhYWIhYSIAgICdaoD+AIIIQg9AP7/E0t//F8X8XxfxfF/8Xxf/PTNeYP8LAAcU7trQJK7j7OBALeK94EB8YIBn/CBA7uPs4H6t4r3gQHxggGf8IFDu5CzggH0t4r3gQHxggGf8IGDu5CzggLut4r3gQHxggGf8IHCu5GzggPot4v3gQHxggGf8IIBAbuRs4IE4reL94EB8YIBn/CCAUG7kbOCBdy3i/eBAfGCAZ/wggGBu5GzggbWt4v3gQHxggGf8IIBwA==";
+browserTest("held time starts every playing video from its first frame, however long the page ran", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const seen = [];
+    for (const ran of [700, 1300]) {
+      const p = await browser.newPage({ viewport: { width: 200, height: 200 } });
+      await p.addInitScript(need("installTimeHold"));
+      await p.route("http://video.test/v.webm", (r) => r.fulfill({ contentType: "video/webm", body: Buffer.from(FOUR_COLOURS, "base64") }));
+      await p.route("http://video.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}video{width:200px;height:200px;object-fit:fill}</style><video src="/v.webm" muted autoplay loop></video>` }));
+      await p.goto("http://video.test/");
+      await p.waitForFunction(() => document.querySelector("video").currentTime > 0.1);
+      await p.waitForTimeout(ran);
+      await need("holdTime")(p);
+      const png = decodePng(await p.screenshot());
+      const i = (100 * png.width + 100) * 4;
+      seen.push([png.data[i] > 128, png.data[i + 1] > 128, png.data[i + 2] > 128].map(Number).join(""));
+      await need("releaseTime")(p);
+      await p.close();
+    }
+    assert.deepEqual(seen, ["100", "100"], "both start at the first frame, red");
   } finally { await browser.close(); }
 });
 

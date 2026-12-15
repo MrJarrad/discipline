@@ -281,6 +281,14 @@ export function installTimeHold() {
       await Promise.all(vids.map((v) => (v.readyState === 0 || v.currentTime === 0 ? null : new Promise((r) => { v.addEventListener("seeked", r, { once: true }); N.st(r, 3000); v.currentTime = 0; }))));
       await new Promise((r) => N.raf(() => N.raf(r)));
     },
+    /** Every video the hold paused, put at its first frame (DISC-536). A video plays on the machine's clock between
+        films, so each walk met the older portfolio build's yardsale card video at another frame, and under the Profile
+        hover's blur it read as a snap on different cells every walk. Held time starts from the same picture. */
+    async rewind() {
+      const vids = [...media].filter((v) => v.readyState > 0 && v.currentTime !== 0);
+      await Promise.all(vids.map((v) => new Promise((r) => { v.addEventListener("seeked", r, { once: true }); N.st(r, 3000); v.currentTime = 0; })));
+      if (vids.length) await new Promise((r) => N.raf(() => N.raf(r)));
+    },
     resume() { if (held) return; for (const v of media) play.call(v).catch(() => {}); media.clear(); },
     /** Lets the tasks already waiting run (a response's body read, a worker's answer handled), on the machine's
         timers: the page's own are held. */
@@ -1002,7 +1010,7 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
    between them. Released between films, the page ran for however long the machine took to get to the next one, and
    the tail of a fade crossed the lingers threshold on one walk and not the next (one cell, a different one each
    walk, at a quarter of the speed). */
-export const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.hold()); page.__holds = (page.__holds ?? 0) + 1; };
+export const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); }); page.__holds = (page.__holds ?? 0) + 1; };
 export const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
 /** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
     piece of work answers once it is done, so the question waits for it (at most until `until`). */
@@ -1100,6 +1108,9 @@ export async function filmInput(page, input) {
       if (t - t0 >= FILM.minMs && atRest([idle.at(-1), ...film], live) && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms), FILM_MAX_MS - (t - t0)))) break;
     }
     const first = idle.at(-1), final = film.at(-1) ?? first;
+    /* With no input, whatever moves in the film moves on its own (DISC-536): a slideshow on the page's timers that
+       advances every second or two changes too seldom for the idle frames to see, and its turn read as the hover's. */
+    if (!input) for (const i of liveCells([first, ...film].map((f) => f.cells))) live.add(i);
     return { idle, frames: film, start: first.cells, end: final.cells, live, png: { start: first.png, end: final.png } };
   } finally {
     await releaseTime(page);
@@ -1130,7 +1141,7 @@ const shots = (film) => (f) => {
     just outside it, films the pointer coming over it and leaving, and checks the page paints as it did before.
     Judged like an overlay's films: flash, snap, lingers, with the cells that move on their own left out. A hover
     is a desktop thing: a phone has none. */
-async function walkHovers(page, vp, ctxBase, home = page.url()) {
+export async function walkHovers(page, vp, ctxBase, home = page.url()) {
   const out = [];
   if (vp.hasTouch) return out;
   const approach = hand(page, vp), away = () => page.url().split("#")[0] !== home.split("#")[0];
