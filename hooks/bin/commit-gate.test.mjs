@@ -255,6 +255,33 @@ test("DISC-526: a release he asked for now in this thread goes early; another re
   }
 });
 
+// DISC-538: merging main into a branch brings main's version line into the staged diff. That is main's release, already
+// made, not this commit's: only a version beyond origin/main's (and beyond HEAD's) is a release.
+function mainReleasedStaged(dir) {
+  const git = (...a) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" }).trim();
+  execFileSync("git", ["-C", dir, "remote", "add", "origin", "https://github.com/MrJarrad/discipline.git"]);
+  const main = git("commit-tree", git("write-tree"), "-p", "HEAD", "-m", "release: what is staged, just now on main");
+  git("update-ref", "refs/remotes/origin/main", main);
+}
+
+test("DISC-538: merging main's release into a branch inside the window is not a release; a bump past main still is", () => {
+  const dir = makeReleaseRepo("1.73.0", "1.73.0");
+  try {
+    mainReleasedStaged(dir); // origin/main released 1.73.0 just now; HEAD is still 1.72.0; the merge stages 1.73.0
+    const env = { DISCIPLINE_LEDGER_GATE: "0", DISCIPLINE_CADENCE_NO_FETCH: "1" };
+    assert.equal(runGate(dir, 'git commit -m "Merge origin/main"', env).stdout, "", "main's own version is no release of this commit");
+    for (const f of ["plugin.json", "marketplace.json"]) {
+      const file = join(dir, ".claude-plugin", f);
+      writeFileSync(file, readFileSync(file, "utf8").replaceAll('"1.73.0"', '"1.74.0"'));
+    }
+    execFileSync("git", ["-C", dir, "add", "-A"]);
+    const result = runGate(dir, 'git commit -m "release: 1.74.0"', env);
+    assert.match(result.stdout, /Release-cadence gate/, "a version beyond main's inside the window is refused");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // ---- Lesson-ledger gate ---------------------------------------------------
 // A release commit (staged plugin.json version bump) must not land while a
 // fleet lesson or ruling is still `queued`.

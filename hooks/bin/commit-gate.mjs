@@ -17,7 +17,7 @@
    for their whole lives, proposals/INTEGRATION-REPORT.md:87-95) denies the
    commit with the file and defect named, before it ever lands. */
 /* Third, independent gate on the same hook: LESSON LEDGER GATE. A commit whose
-   staged changes bump `.claude-plugin/plugin.json`'s version is a release, and
+   staged changes raise `.claude-plugin/plugin.json`'s version beyond both HEAD's and origin/main's is a release, and
    a release must not ship while a fleet lesson, or a ruling THIS RELEASE
    NAMES, is still `queued` (problem 5, 2026-09-10: nine hoverboard lessons
    written and never shipped). The gate runs hooks/scripts/lesson-ledger.mjs
@@ -110,15 +110,26 @@ if (systemProblems.length) {
 const PLUGIN_MANIFEST = ".claude-plugin/plugin.json";
 const MARKETPLACE_MANIFEST = ".claude-plugin/marketplace.json";
 
-// The `version` value on the staged (+) side of the manifest diff, or null
-// when this commit does not change it. Reading the diff rather than the
-// working file is what distinguishes a release commit from any other commit
-// that happens to touch the manifest.
+// The version this commit releases, or null when it releases none: the `version` on the staged (+) side of the
+// manifest diff, when it is beyond both HEAD's and origin/main's. Reading the diff rather than the working file is what
+// distinguishes a release commit from any other commit that touches the manifest; comparing with origin/main is what
+// keeps a merge of main out (DISC-538): the merge stages main's version line, a release main already made.
+function versionAt(repoCwd, rev) {
+  const show = spawnSync("git", ["-C", repoCwd, "show", `${rev}:${PLUGIN_MANIFEST}`], { encoding: "utf8" });
+  try { return show.status === 0 ? JSON.parse(show.stdout).version ?? null : null; } catch { return null; }
+}
+const versionCore = (v) => String(v).split("-")[0].split(".").map(Number);
+function beyond(a, b) {
+  const [x, y] = [versionCore(a), versionCore(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
 function stagedVersionBump(repoCwd) {
   const diff = spawnSync("git", ["-C", repoCwd, "diff", "--cached", "--", PLUGIN_MANIFEST], { encoding: "utf8" });
   if (diff.status !== 0 || !diff.stdout) return null;
-  const added = diff.stdout.match(/^\+\s*"version":\s*"([^"]+)"/m);
-  return added ? added[1] : null;
+  const added = diff.stdout.match(/^\+\s*"version":\s*"([^"]+)"/m)?.[1];
+  if (!added) return null;
+  return ["HEAD", "origin/main"].every((rev) => { const was = versionAt(repoCwd, rev); return !was || beyond(added, was); }) ? added : null;
 }
 
 // The marketplace manifest's own plugin version, read from the INDEX (staged
@@ -139,7 +150,7 @@ function indexedMarketplaceVersion(repoCwd) {
 // vault dependency, always on. 1.93.1 shipped with plugin.json bumped to
 // 1.93.1 and marketplace.json left at 1.93.0 (queue-1820/1830/.../1880-law's
 // "one matching semver" tests went red the moment 1.93.0's own top-of-file
-// pin rolled past). A release commit (one that bumps plugin.json's version)
+// pin rolled past). A release commit (stagedVersionBump above)
 // must bump marketplace.json's `plugins[0].version` to the same value in the
 // same commit, or be refused before it lands.
 const bumpedTo = stagedVersionBump(cwd);
