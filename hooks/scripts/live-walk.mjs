@@ -269,18 +269,21 @@ export function installTimeHold() {
     async handler until its promise settles. The portfolio reads its pictures in a worker (fetch, decode, smaller
     copies, then the answer): the walk waited for the download, not the reading, so a hover's picture reached the page
     128 ms into its film on one walk and 750 ms into it on the next. A handler that starts work it does not return or
-    await is counted only while it runs; a listener added before this is installed is not counted at all. */
+    await is counted only while it runs; a message it never finishes holds the walk for FILM.netMs at most. Not counted:
+    a listener added before this is installed (a top-level addEventListener, as bundled workers do) and a message
+    posted before it (DISC-533). */
 export function installInWorker() {
   if (self.__liveWalkWork) return;
-  let busy = 0;
+  const busy = new Set(); // when each message still being worked on began
   const wrapped = new WeakMap();
   const track = (fn) => {
     if (typeof fn !== "function") return fn;
     if (!wrapped.has(fn)) wrapped.set(fn, function (e) {
-      busy++;
+      const job = { t0: performance.now() };
+      busy.add(job);
       let r;
-      try { r = fn.call(this, e); } catch (err) { busy--; throw err; }
-      Promise.resolve(r).then(() => busy--, () => busy--);
+      try { r = fn.call(this, e); } catch (err) { busy.delete(job); throw err; }
+      Promise.resolve(r).finally(() => busy.delete(job)); // a rejection still reaches the worker's own unhandledrejection
       return r;
     });
     return wrapped.get(fn);
@@ -294,7 +297,9 @@ export function installInWorker() {
   const add = EventTarget.prototype.addEventListener, remove = EventTarget.prototype.removeEventListener;
   EventTarget.prototype.addEventListener = function (type, fn, o) { return add.call(this, type, this === self && type === "message" ? track(fn) : fn, o); };
   EventTarget.prototype.removeEventListener = function (type, fn, o) { return remove.call(this, type, this === self && type === "message" ? wrapped.get(fn) ?? fn : fn, o); };
-  Object.defineProperty(self, "__liveWalkWork", { value: () => busy });
+  // Messages begun within the last maxAge ms: one the worker never finishes stops holding the walk after that, as a
+  // request left hanging does (review round 1 of #397, amber 1: without it, every picture waited the full 5 s).
+  Object.defineProperty(self, "__liveWalkWork", { value: (maxAge = Infinity) => [...busy].filter((j) => performance.now() - j.t0 < maxAge).length });
 }
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
@@ -872,7 +877,7 @@ const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?
 /** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
     piece of work answers once it is done, so the question waits for it (at most until `until`). */
 async function workersBusy(page, until) {
-  const ask = page.workers().map((w) => w.evaluate(() => self.__liveWalkWork?.() ?? 0).catch(() => 0));
+  const ask = page.workers().map((w) => w.evaluate((age) => self.__liveWalkWork?.(age) ?? 0, FILM.netMs).catch(() => 0));
   let timer;
   const late = new Promise((r) => { timer = setTimeout(() => r([]), Math.max(0, until - Date.now())); });
   try { return (await Promise.race([Promise.all(ask), late])).some((n) => n > 0); } finally { clearTimeout(timer); }

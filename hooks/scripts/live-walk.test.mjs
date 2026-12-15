@@ -236,7 +236,7 @@ browserTest("the held clock: a 0 ms timer chain ends, a throwing frame spares th
 // walk's wait before each picture waited for the download only, so a hover's picture reached the page at a
 // different step on each walk (128 ms into the film on one, 750 ms on the next). The wait now covers the page's
 // workers too: an answer the worker takes machine time over is in before the page's time moves on.
-browserTest("the wait before each picture covers the page's workers: an answer is in before the page's time moves", { timeout: 60000 }, async () => {
+browserTest("the wait before each picture covers the page's workers: an answer is in before the page's time moves", { timeout: 90000 }, async () => {
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
     const p = await browser.newPage();
@@ -245,9 +245,10 @@ browserTest("the wait before each picture covers the page's workers: an answer i
     p.__inflight = new Map();
     // The worker answers after 300 ms of the machine's time, as a decode on a busy machine does.
     await p.route("http://work.test/", (r) => r.fulfill({ contentType: "text/html", body: `<p>work</p><script>
-      const w = new Worker(URL.createObjectURL(new Blob(["onmessage = async (e) => { await new Promise((r) => setTimeout(r, 300)); postMessage(e.data); };"])));
+      const w = new Worker(URL.createObjectURL(new Blob(["onmessage = async (e) => { if (e.data === 'hang') return new Promise(() => {}); await new Promise((r) => setTimeout(r, 300)); postMessage(e.data); };"])));
       w.onmessage = (e) => { window.answered = e.data; };
       window.ask = () => w.postMessage("picture");
+      window.hang = () => w.postMessage("hang");
     </script>` }));
     await p.goto("http://work.test/");
     await new Promise((r) => setTimeout(r, 300)); // the worker started and was told how to count
@@ -257,6 +258,13 @@ browserTest("the wait before each picture covers the page's workers: an answer i
     await p.evaluate(() => window.__liveWalkTime.release());
     assert.equal(r.answered, "picture", "the worker's answer was not waited for");
     assert.equal(r.t, t0, "the page's time moved while the walk waited");
+    // Review round 1 of #397, amber 1: a message the worker never finishes holds the walk once, for FILM.netMs at
+    // most, as a request left hanging does; after that it holds nothing.
+    await p.evaluate(() => window.hang());
+    const once = Date.now(); await need("quiet")(p); const first = Date.now() - once;
+    const again = Date.now(); await need("quiet")(p); const second = Date.now() - again;
+    assert.ok(first <= need("FILM").netMs + 1500, `held ${first} ms for a message never finished`);
+    assert.ok(second < 1500, `a message older than FILM.netMs still held the walk ${second} ms`);
   } finally { await browser.close(); }
 });
 
