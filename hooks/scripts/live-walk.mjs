@@ -284,6 +284,12 @@ export function installTimeHold() {
     scheduled(ms, { frames: f = true } = {}) {
       let n = f ? frames.size : 0;
       for (const t of timers.values()) if (t.every == null && t.due <= pageNow() + ms) n++;
+      /* A held transition or animation still in its delay (a hover's transition-delay) counts as coming from when it
+         would begin, as a timer does (review round 2 of #397, amber 1: a .5 s delayed hover ended its film at 416 ms). */
+      for (const a of anims) {
+        const at = a.currentTime ?? 0, begins = a.effect?.getComputedTiming().delay ?? 0;
+        if (a.playbackRate > 0 && at < begins && begins <= at + ms * a.playbackRate) n++;
+      }
       return n;
     },
   } });
@@ -970,7 +976,7 @@ async function settleHeld(page) {
     page as it stands; cells that change among them are live), then the input, then a picture every FILM.stepMs of
     the page's time until it has rested for FILM.quietMs with nothing of the page's due before FILM_MAX_MS (at least
     FILM.minMs, at most FILM_MAX_MS). */
-async function filmInput(page, input) {
+export async function filmInput(page, input) {
   // Machine time passed since the last film unless an outer hold (a hover's) already brought the page to rest.
   const settle = !page.__holds;
   await holdTime(page);

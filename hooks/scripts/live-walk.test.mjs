@@ -300,6 +300,24 @@ browserTest("the wait before each picture covers the page's own decodes; a film 
   } finally { await browser.close(); }
 });
 
+// Review round 2 of #397, amber 1: a hover whose change waits on a CSS transition-delay was not filmed (the film
+// ended at 416 ms with nothing seen); the same wait on a timer was. A transition still in its delay is coming.
+browserTest("a film runs on through a hover's CSS transition-delay and sees the change land", { timeout: 90000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://delay.test/", (r) => r.fulfill({ contentType: "text/html", body: "<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff;transition:background 0s .5s}#b:hover{background:#000}</style><div id=b></div>" }));
+    await p.goto("http://delay.test/");
+    await p.mouse.move(5, 5);
+    const film = await need("filmInput")(p, () => p.mouse.move(400, 300, { steps: 2 }));
+    const last = film.frames.at(-1).t - film.idle.at(-1).t;
+    assert.ok(last > 500, `the film ended at ${last} ms, before the delayed change began`);
+    assert.notDeepEqual(film.end, film.start, "the delayed change was not filmed");
+  } finally { await browser.close(); }
+});
+
 browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
