@@ -30,6 +30,8 @@
   .tiles { display: flex; gap: 24px; margin: 24px 0; }
   .tile { width: 240px; height: 150px; overflow: hidden; }
   .tile .pic { width: 100%; height: 100%; background: repeating-linear-gradient(90deg, #234 0 16px, #eda 16px 32px); }
+  .reveal { height: 240px; margin: 24px 0; background: #9b9b9b; opacity: 0; }
+  .reveal[hidden] { display: none; }
   /*CSS*/
 </style>
 </head>
@@ -44,6 +46,7 @@
   <div class="stage"><canvas width="1200" height="300"></canvas><div data-name="board"></div></div>
   <div data-name="bandit" hidden></div>
   <div class="long"></div>
+  <div class="reveal" hidden></div>
 </main>
 <footer><a href="#next">Next</a><a href="#projects">Projects</a><a href="#profile">Profile</a></footer>
 <div data-name="glossary-ground" hidden></div>
@@ -141,6 +144,20 @@
       tile.addEventListener("pointerenter", () => { go = setTimeout(() => { location.href = "/other"; }, 450); });
       tile.addEventListener("pointerleave", () => clearTimeout(go));
     }
+  }
+  // reveal-on-view (DISC-532, the portfolio's thumbnails): a picture by the footer fades in over 6 s, in the page's
+  // own frames, each time it comes into view, and the footer's links have a hover. Nothing about it is a defect:
+  // walked on both sides it must give no finding at all, however long the walk takes between scrolling the footer
+  // into view and filming its hover. (Slow, so the old walk's idle pictures, 500 ms, did not see it move.)
+  if (has("reveal-on-view")) {
+    const pic = document.querySelector(".reveal");
+    pic.hidden = false;
+    let t0 = null;
+    const fade = (t) => { if (t0 == null) return; const k = Math.min(1, (t - t0) / 6000); pic.style.opacity = k; if (k < 1) requestAnimationFrame(fade); };
+    new IntersectionObserver(([e]) => {
+      pic.style.opacity = 0; t0 = null;
+      if (e.isIntersecting) { t0 = performance.now(); requestAnimationFrame(fade); }
+    }).observe(pic);
   }
   // The bandit enters only while Time Circuits are on.
   const on = new URLSearchParams(location.search).get("time-circuits") === "on";

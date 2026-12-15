@@ -24,6 +24,7 @@ const DEFECT_CSS = {
   "board-dom-off-centre": '[data-name="board"] { left: calc(50% - 40px + 14px); }',
   "header-under-content": "main { position: relative; z-index: 3; background: #fff; }",
   "card-text-flush": ".card { padding: 16px 16px 16px 0; }",
+  "reveal-on-view": "footer a:hover { background: #ddd; }",
 };
 const page = (defects) => TEMPLATE
   .replace("/*DEFECTS*/[]", JSON.stringify(defects))
@@ -172,6 +173,20 @@ browserTest("films step the page's own time: at a twentieth of the speed, every 
   } finally { base.close(); prev.close(); }
 });
 
+// DISC-532: between films the page runs on the machine's clock (a scroll into view, the hand's approach), so a
+// film began wherever the machine had got the page to: the portfolio's Profile hover opened on thumbnails part way
+// through their reveal, and its "leaving" lingers read 54 cells on one walk and 43 on the next. A film starts from
+// the page at rest in its own time, so a reveal the scroll set going is over before it, at any machine speed.
+browserTest("a film starts from the page at rest: a reveal its scroll set going is over first, at full speed and at a fifth", { timeout: 1500000 }, async () => {
+  const base = await serve(["reveal-on-view"]), prev = await serve(["reveal-on-view"]);
+  try {
+    for (const throttle of [0, 5]) {
+      const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop", throttle });
+      assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}`), [], `throttle ${throttle}: ${JSON.stringify(f.map((x) => `${x.kind} ${x.stop} ${x.detail}`))}`);
+    }
+  } finally { base.close(); prev.close(); }
+});
+
 browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 600000 }, async () => {
   const base = await serve([]), prev = await serve(["card-text-flush"]), both = await serve(["card-text-flush"]);
   try {
@@ -214,6 +229,34 @@ browserTest("the held clock: a 0 ms timer chain ends, a throwing frame spares th
     assert.equal(r.ran, 1, "a throwing frame does not stop the next");
     assert.equal(r.dateMoved, 32); assert.equal(r.nowMoved, 32);
     assert.equal(r.cancelled, 0, "a held frame cancelled after release does not run");
+  } finally { await browser.close(); }
+});
+
+// DISC-532: the portfolio reads its pictures in a worker (download, decode, smaller copies, then the answer). The
+// walk's wait before each picture waited for the download only, so a hover's picture reached the page at a
+// different step on each walk (128 ms into the film on one, 750 ms on the next). The wait now covers the page's
+// workers too: an answer the worker takes machine time over is in before the page's time moves on.
+browserTest("the wait before each picture covers the page's workers: an answer is in before the page's time moves", { timeout: 60000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.on("worker", (w) => { w.evaluate(need("installInWorker")).catch(() => {}); });
+    p.__inflight = new Map();
+    // The worker answers after 300 ms of the machine's time, as a decode on a busy machine does.
+    await p.route("http://work.test/", (r) => r.fulfill({ contentType: "text/html", body: `<p>work</p><script>
+      const w = new Worker(URL.createObjectURL(new Blob(["onmessage = async (e) => { await new Promise((r) => setTimeout(r, 300)); postMessage(e.data); };"])));
+      w.onmessage = (e) => { window.answered = e.data; };
+      window.ask = () => w.postMessage("picture");
+    </script>` }));
+    await p.goto("http://work.test/");
+    await new Promise((r) => setTimeout(r, 300)); // the worker started and was told how to count
+    const t0 = await p.evaluate(() => { window.__liveWalkTime.hold(); window.ask(); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ answered: window.answered ?? null, t: performance.now() }));
+    await p.evaluate(() => window.__liveWalkTime.release());
+    assert.equal(r.answered, "picture", "the worker's answer was not waited for");
+    assert.equal(r.t, t0, "the page's time moved while the walk waited");
   } finally { await browser.close(); }
 });
 
@@ -361,6 +404,10 @@ test("a stepped film ends once nothing but the live cells has moved for the quie
   assert.equal(rest(at([200, 150, 100, 100, 100, 100]), new Set(), g), true);
   assert.equal(rest(at([200, 150, 100, 100, 100]), new Set(), g), false, "still moving 96 ms ago");
   assert.equal(rest(at([200, 150, 100, 120, 100, 140]), new Set([0]), g), true, "a live cell (video) never holds a film open");
+  // DISC-532: the walk's own quiet stretch (300 ms) is not a whole number of 32 ms steps; a film still ends.
+  const g300 = { ...G1, quietMs: 300 };
+  assert.equal(rest(at([200, 150, ...Array(11).fill(100)]), new Set(), g300), true, "at rest for 320 ms of 32 ms steps");
+  assert.equal(rest(at([200, 150, ...Array(9).fill(100)]), new Set(), g300), false, "only 256 ms at rest");
 });
 
 test("flash: a frame outside where the change started and landed; a fade between the two is not one", () => {

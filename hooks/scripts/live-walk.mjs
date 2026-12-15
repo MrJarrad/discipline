@@ -71,6 +71,7 @@ const MAX_HOVERS = 40, GESTURE_MS = 8000;
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
 export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, netMs: 5000, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
 const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
+const SETTLE_SLACK = 1; // a cell's mean channel may differ by this between two pictures of a page at rest (settleHeld)
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
@@ -257,7 +258,43 @@ export function installTimeHold() {
       await new Promise((r) => N.raf(() => N.raf(r)));
     },
     resume() { if (held) return; for (const v of media) play.call(v).catch(() => {}); media.clear(); },
+    /** Lets the tasks already waiting run (a response's body read, a worker's answer handled), on the machine's
+        timers: the page's own are held. */
+    drain: () => new Promise((r) => N.st(() => N.st(r, 0), 0)),
   } });
+}
+
+/* ---- the page's workers (installed in each worker the page starts) ---- */
+/** How many messages a worker is still working on (DISC-532): each message's handler counts until it returns, and an
+    async handler until its promise settles. The portfolio reads its pictures in a worker (fetch, decode, smaller
+    copies, then the answer): the walk waited for the download, not the reading, so a hover's picture reached the page
+    128 ms into its film on one walk and 750 ms into it on the next. A handler that starts work it does not return or
+    await is counted only while it runs; a listener added before this is installed is not counted at all. */
+export function installInWorker() {
+  if (self.__liveWalkWork) return;
+  let busy = 0;
+  const wrapped = new WeakMap();
+  const track = (fn) => {
+    if (typeof fn !== "function") return fn;
+    if (!wrapped.has(fn)) wrapped.set(fn, function (e) {
+      busy++;
+      let r;
+      try { r = fn.call(this, e); } catch (err) { busy--; throw err; }
+      Promise.resolve(r).then(() => busy--, () => busy--);
+      return r;
+    });
+    return wrapped.get(fn);
+  };
+  const own = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(self), "onmessage") ?? Object.getOwnPropertyDescriptor(self, "onmessage");
+  if (own?.set) {
+    let set = own.get.call(self);
+    Object.defineProperty(self, "onmessage", { configurable: true, get: () => set, set(fn) { set = fn; own.set.call(self, track(fn)); } });
+    self.onmessage = set;
+  }
+  const add = EventTarget.prototype.addEventListener, remove = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, o) { return add.call(this, type, this === self && type === "message" ? track(fn) : fn, o); };
+  EventTarget.prototype.removeEventListener = function (type, fn, o) { return remove.call(this, type, this === self && type === "message" ? wrapped.get(fn) ?? fn : fn, o); };
+  Object.defineProperty(self, "__liveWalkWork", { value: () => busy });
 }
 
 /* ---- what a stop records (installed in the page before its own scripts run) ---- */
@@ -832,13 +869,28 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
    walk, at a quarter of the speed). */
 const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.hold()); page.__holds = (page.__holds ?? 0) + 1; };
 const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
-/** Waits (on the machine's clock, at most FILM.netMs) until no request is in flight and no picture is still
-    decoding. Streaming media is left out: it never finishes, and video is held. */
-async function quiet(page) {
+/** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
+    piece of work answers once it is done, so the question waits for it (at most until `until`). */
+async function workersBusy(page, until) {
+  const ask = page.workers().map((w) => w.evaluate(() => self.__liveWalkWork?.() ?? 0).catch(() => 0));
+  let timer;
+  const late = new Promise((r) => { timer = setTimeout(() => r([]), Math.max(0, until - Date.now())); });
+  try { return (await Promise.race([Promise.all(ask), late])).some((n) => n > 0); } finally { clearTimeout(timer); }
+}
+/** Waits (on the machine's clock, at most FILM.netMs) until nothing the page started is still on its way: no request
+    in flight, no worker still working on a message, the tasks their answers queued run, and no picture on screen
+    still decoding. Each finished piece can start the next (a hover's page fetched, then its picture asked of a
+    worker, downloaded, read, answered), so the page counts as quiet only when two checks in a row find nothing.
+    Streaming media is left out: it never finishes, and video is held. */
+export async function quiet(page) {
   const until = Date.now() + FILM.netMs;
   // A request older than FILM.netMs (a beacon left hanging) no longer holds a step: it would hold every one.
   const waiting = () => [...(page.__inflight?.values() ?? [])].some((t0) => Date.now() - t0 < FILM.netMs);
-  while (waiting() && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
+  for (let calm = 0; calm < 2 && Date.now() < until; ) {
+    if (waiting() || (await workersBusy(page, until))) { calm = 0; await new Promise((r) => setTimeout(r, 25)); continue; }
+    await page.evaluate(() => window.__liveWalkTime.drain()).catch(() => {});
+    calm++;
+  }
   // Pictures on screen still loading. Raced here, on the walk's own clock: in the page every timer is held.
   const decoded = page.evaluate(() => Promise.all([...document.images].filter((i) => { if (i.complete || !i.currentSrc) return false; const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).map((i) => i.decode().catch(() => {})))).catch(() => {});
   await Promise.race([decoded, new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
@@ -851,19 +903,43 @@ async function step(page, ms) {
   const png = await page.screenshot();
   return { png: png.toString("base64"), cells: cellFeatures(decodePng(png)) };
 }
-/** Is the film at rest: no cell (live ones left out) has moved more than FILM.live over the last FILM.quietMs? */
+/** Is the film at rest: no cell (live ones left out) has moved more than FILM.live over the last FILM.quietMs? Read
+    from the last frame at least FILM.quietMs old (the quiet stretch need not be a whole number of steps: asked for
+    frames exactly FILM.quietMs apart, 300 ms in 32 ms steps never matched, and every film ran its full 2.5 s). */
 export function atRest(frames, live, grid = FILM) {
-  const recent = frames.filter((f) => f.t >= frames.at(-1).t - grid.quietMs);
-  if (recent.length < 2 || frames.at(-1).t - recent[0].t < grid.quietMs) return false;
-  return [...liveCells(recent.map((f) => f.cells), grid)].every((i) => live.has(i));
+  const end = frames.at(-1).t, from = frames.findLastIndex((f) => f.t <= end - grid.quietMs);
+  if (from < 0) return false;
+  return [...liveCells(frames.slice(from).map((f) => f.cells), grid)].every((i) => live.has(i));
 }
 
-/** Films one input: FILM.idleFrames pictures over IDLE_MS of the page's time with no input first (the last is the
+/** Lets the page come to rest in its held time before a film starts (DISC-532): steps it on until two pictures
+    FILM.quietMs of its time apart agree (within SETTLE_SLACK, at most SETTLE_MS of it). Between films the page runs on the machine's
+    clock (a scroll into view, the hand's approach), and whatever that set going (pictures revealing as they come
+    into view, a glide) was caught at a different point on every walk: the Profile hover's film opened on the
+    thumbnails part way through their reveal, and its "leaving" lingers read 54 cells on one walk and 43 on the next.
+    Brought to rest first, every film starts from the same picture. Returns whether it came to rest. */
+async function settleHeld(page) {
+  let prev = (await step(page, 0)).cells;
+  for (let t = 0; t < SETTLE_MS; t += FILM.quietMs) {
+    for (let s = 0; s < FILM.quietMs; s += FILM.stepMs) await advance(page, FILM.stepMs);
+    const next = (await step(page, 0)).cells;
+    // Agree means no cell moved by more than SETTLE_SLACK, not FILM.live: a slow fade moves a cell a few levels per
+    // FILM.quietMs, under what marks a cell live, and still adds up to a leftover over a film.
+    if (!liveCells([prev, next], { ...FILM, live: SETTLE_SLACK }).size) return true;
+    prev = next;
+  }
+  return false;
+}
+
+/** Films one input: the page brought to rest in its held time (settleHeld), then FILM.idleFrames pictures over IDLE_MS of the page's time with no input first (the last is the
     page as it stands; cells that change among them are live), then the input, then a picture every FILM.stepMs of
     the page's time until it has rested for FILM.quietMs (at least FILM.minMs, at most FILM_MAX_MS). */
 async function filmInput(page, input) {
+  // Machine time passed since the last film unless an outer hold (a hover's) already brought the page to rest.
+  const settle = !page.__holds;
   await holdTime(page);
   try {
+    if (settle) await settleHeld(page);
     let t = 0;
     const idle = [{ t, ...(await step(page, 0)) }];
     for (let k = 1; k < FILM.idleFrames; k++) { t += IDLE_MS / (FILM.idleFrames - 1); idle.push({ t, ...(await step(page, IDLE_MS / (FILM.idleFrames - 1))) }); }
@@ -917,17 +993,20 @@ async function walkHovers(page, vp, ctxBase, home = page.url()) {
     const h = (await page.evaluateHandle((n) => window.__liveWalk.hover.targets()[n] ?? null, j)).asElement();
     if (!h) return;
     await h.scrollIntoViewIfNeeded().catch(() => {});
-    await page.evaluate(settleInPage);
-    const box = await h.boundingBox().catch(() => null);
-    if (!box) return;
-    const name = await h.evaluate((el) => window.__liveWalk.overlay.label(el));
-    const rest = await h.evaluate((el) => window.__liveWalk.hover.restAt(el));
-    const ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
-    log(`hover ${name}: filming`);
-    await approach(...rest);
+    // From here to the last film the page's time is held: it is brought to rest, measured, approached and brought
+    // to rest again, so the first film starts from the same picture on every walk (settleHeld).
     await holdTime(page);
-    let into, leave, still;
+    let into, leave, still, name, ctx;
     try {
+      await settleHeld(page);
+      const box = await h.boundingBox().catch(() => null);
+      if (!box) return;
+      name = await h.evaluate((el) => window.__liveWalk.overlay.label(el));
+      const rest = await h.evaluate((el) => window.__liveWalk.hover.restAt(el));
+      ctx = (phase) => ({ ...ctxBase, stop: `${phase} ${name}`, key: `${name} ${phase}` });
+      log(`hover ${name}: filming`);
+      await approach(...rest, { rest: false });
+      await settleHeld(page);
       into = await filmInput(page, () => approach(...centre(box), { rest: false }));
       leave = await filmInput(page, () => approach(...rest, { rest: false }));
       still = await filmInput(page, null);
@@ -1067,6 +1146,8 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   if (throttle > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: throttle });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
+  // Each worker the page starts says how much it is still working on, for quiet().
+  page.on("worker", (w) => { w.evaluate(installInWorker).catch(() => {}); });
   log(`${url} ${vp.name}: loading`);
   const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
   if (!res || res.status() >= 400) { await context.close(); throw new Error(`${url} answered ${res ? res.status() : "nothing"}`); }
