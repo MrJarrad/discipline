@@ -1,7 +1,8 @@
 /* Release cadence (DISC-526, his card 14 Dec 2026: "Ship on clean review, tell me after"). The discipline plugin releases
    at most once a day, from the daily release train, with no go from him; a build thread never starts its own release.
-   This is the check the commit gate runs on a release commit (one that bumps plugin.json's version): a bump inside
-   WINDOW of the last version bump on the default branch is refused, unless the command names, in
+   This is the check the commit gate runs on a release commit (its staged plugin.json version is not origin/main's,
+   so a merge of main is none: DISC-538): a bump inside WINDOW of the last version bump on the default branch is
+   refused, unless the command names, in
    DISCIPLINE_RELEASE_NOW=<message id>, a message he wrote in this thread asking for it (a release he asked for now). */
 import { spawnSync } from "node:child_process";
 
