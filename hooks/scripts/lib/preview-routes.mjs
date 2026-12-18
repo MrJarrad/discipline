@@ -75,10 +75,10 @@ export function prPreview(body) {
   const m = String(body ?? "").match(/^\s*[-*]?\s*\**preview\**:\**[ \t]*(.+)$/im);
   if (!m) return null;
   const value = m[1].trim();
+  const none = value.match(/^none\b[\s,:;.\u2014-]*(.*)$/i); // read first: a reason may carry a link
+  if (none) return none[1].trim().length >= 12 ? { kind: "none", why: none[1].trim() } : null;
   const urls = [...value.matchAll(/https:\/\/[^\s)\]>"'`]+/g)].map((x) => x[0]);
   if (urls.length) return { kind: "url", urls };
-  const none = value.match(/^none\b[\s,:;.\u2014-]*(.*)$/i);
-  if (none) return none[1].trim().length >= 12 ? { kind: "none", why: none[1].trim() } : null;
   return { kind: "text", text: value };
 }
 
@@ -115,15 +115,15 @@ const same = (a, b) => { try { const x = new URL(a), y = new URL(b); return x.ho
 const PLACEHOLDER = /^(?:pending|tbd|todo|to come|to follow|soon|later|after\b|once\b|coming|n\/?a\b|-+$)/i;
 
 /** null, or why a PR body's preview declaration does not stand for this route. The one test both gates use.
-    web, artifact: a link on the brief's preview-hosts, or `none, <why>`. native, figma: the build he runs (any words but a
-    placeholder), or `none, <why>`. missing: only `none, <why>` (there is no route to make one by). */
+    web, artifact: a link on the brief's preview-hosts, or `none, <why>`. native, figma: the build he runs, named by its
+    number or version (a digit) and not opening with a placeholder, or `none, <why>`. missing: only `none, <why>` (there is no route to make one by). */
 export function declarationProblem(route, body) {
   const decl = prPreview(body);
   const how = route.preview === "missing"
     ? `${route.project} has no preview route yet (${route.row || "its brief names no row"}): build that first; only \`Preview: none, <why nothing anyone sees or does changes>\` passes until then`
     : LINKED.has(route.preview)
       ? `put \`Preview: <link>\` in the PR body, the link on ${route.project}'s preview hosts (${route.hosts.join(", ")}; projects/${route.project}/${route.project}-brief.md, **Preview.**), or \`Preview: none, <why nothing anyone sees or does changes>\``
-      : `put \`Preview: <the build he runs>\` in the PR body (${route.project}'s brief, **Preview.**), or \`Preview: none, <why nothing anyone sees or does changes>\``;
+      : `put \`Preview: <the build he runs, by its number or version>\` in the PR body (${route.project}'s brief, **Preview.**), or \`Preview: none, <why nothing anyone sees or does changes>\``;
   if (!decl) return `declares no preview: ${how}`;
   if (decl.kind === "none") return null;
   if (route.preview === "missing") return `declares a preview, but ${how}`;
@@ -132,7 +132,7 @@ export function declarationProblem(route, body) {
     return null;
   }
   const words = decl.kind === "text" ? decl.text : decl.urls.join(" ");
-  return PLACEHOLDER.test(words.trim()) ? `declares "${words}", a preview still to come, not one he can look at: ${how}` : null;
+  return PLACEHOLDER.test(words.trim()) || !/\d/.test(words) ? `declares "${words}", which names no build he can run (a number or version): ${how}` : null;
 }
 
 /** null, or why a message naming PRs may not go out. readPr(owner, repo, number) → { state, draft, body } or throws.

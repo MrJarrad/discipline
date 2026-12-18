@@ -22,7 +22,7 @@ test("host globs match host and path at a segment end", () => {
   assert.ok(!onRoute("https://preview-a.b-jhd-preview-staging.jh-229.workers.dev.evil.com/", hosts));
 });
 
-test("a PR's Preview: line: a link, a build he ran, or none with its reason; scope lines and a bare none are not one", () => {
+test("a PR's Preview: line: a link, a build he runs, or none with its reason; scope lines and a bare none are not one", () => {
   assert.deepEqual(prPreview("Summary\nPreview: [Open](https://claude.ai/artifact/X1)\n"), { kind: "url", urls: ["https://claude.ai/artifact/X1"] });
   assert.equal(prPreview("**Preview:** none, Worker-only: the API answers the same").kind, "none");
   assert.equal(prPreview("Preview: none"), null);
@@ -75,8 +75,9 @@ test("review round 1: a placeholder or an off-route link is no preview, at send 
   assert.match(previewHeld(ask, routes, open("Preview: https://github.com/MrJarrad/tally/pull/19")), /no preview link on tally's preview hosts/);
   assert.match(declarationProblem(tally, "Preview: pending"), /preview hosts/);
   assert.equal(declarationProblem(tally, "Preview: https://claude.ai/artifact/X"), null);
-  assert.match(declarationProblem(squish, "Preview: pending"), /still to come/);
-  assert.match(declarationProblem(squish, "Preview: TBD"), /still to come/);
+  for (const v of ["pending", "TBD", "not yet", "TBA", "awaiting build", "will relaunch after merge", "?", "pending build 311"])
+    assert.match(declarationProblem(squish, `Preview: ${v}`), /names no build he can run/, v);
+  assert.equal(declarationProblem(tally, "Preview: none, the docs link https://example.com/x only: no screen changes"), null, "review round 2: a none reason may carry a link");
   assert.equal(declarationProblem(squish, "Preview: Squish build 311, to relaunch on the Mac"), null, "laptop-time ask: the planned build");
   assert.equal(previewHeld({ text: "Can I relaunch Squish on your Mac to try squish#5?" }, routes, open("Preview: build 311, to relaunch")), null);
   assert.match(declarationProblem(canvas, "Preview: https://claude.ai/artifact/X"), /no preview route yet \(CV-9\)/);

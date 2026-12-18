@@ -50,7 +50,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 - **DO:** *Preview ready: Home. [Open preview](https://jarrad.design) Check: 1. The pills' edges have no outline, as before. 2. Hover a pill: the fill is unchanged. Say yes, or what's off. Background: the hairline now uses the design system's 1-pixel line.*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
-- **The PR declares it**: `Preview: <link>` in its body (native or Figma: the build he ran; `none, <why>` only when nothing anyone sees or does changes); a message naming the open PR carries that link, and it merges only with the line (`preview-link-gate`, `merge-review-gate`).
+- **The PR declares it**: `Preview: <link>` in its body (native or Figma: its build number; `none, <why>` only when nothing anyone sees or does changes); a message naming the open PR carries that link, and it merges only with the line (`preview-link-gate`, `merge-review-gate`).
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product (fresh, main inside, and nothing changed beyond the PR's `Preview scope:`), which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
 - **The thread loads the link itself first** (§ Before the link goes out); an "unverified" the doer could have checked is sent back, not relayed.
