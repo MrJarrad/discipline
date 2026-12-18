@@ -4,8 +4,15 @@
    goes out only when preview-check passes for that preview now AND `live-walk.mjs --verify` finds a walk of the commit
    it serves with nothing unaccounted: the hook runs both itself, so a push after an earlier pass cannot slip an
    unwalked or old build through. Otherwise it is denied with the failing check's own reason.
-   Messages with no such link: silent. Any crash denies. */
-import { spawnSync } from "node:child_process";
+   DISC-544 (operator 18 Dec 2026, Tally screenshot: "asking to deploy with no preview for viewable update and worse, not
+   being sure how we did previews"). The link checks above only ever woke when a message already carried a Portfolio
+   preview link, so a go ask with no link at all went out unchecked. Now a message naming an open, ready PR of a project
+   with something to view (its brief's `preview:`, lib/preview-routes.mjs) is held until that PR declares its preview
+   (`Preview:` in its body: a link on the brief's preview hosts, the build he runs, or `none, <why>`) and the message carries
+   that link; the link then gets the checks above when it is stamped. A PR gh cannot read (a coordinator has no GitHub
+   access) is not held here; merge-review-gate reads it before it merges.
+   Keyed on the PR reference and the PR body, never on wording. Messages with neither: silent. Any crash denies. */
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +55,14 @@ export function checkBoth(origin, { spawn = spawnCheck, walkRequired = () => tru
   return spawn(WALK, origin, "live-walk", left());
 }
 
+/** One PR read through gh (the session's own credentials), inside the hook's budget; throws when gh cannot read it. */
+const readPr = (deadline) => (owner, repo, number) => {
+  const timeout = Math.min(10000, deadline - Date.now() - 30000);
+  if (timeout < 1000) throw new Error("no time left in the send hook to read it");
+  const pr = JSON.parse(execFileSync("gh", ["api", `repos/${owner}/${repo}/pulls/${number}`], { encoding: "utf8", timeout, stdio: ["ignore", "pipe", "pipe"] }));
+  return { state: pr.state, draft: !!pr.draft, body: pr.body ?? "" };
+};
+
 async function run() {
   const deny = (reason) => {
     console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }));
@@ -56,8 +71,12 @@ async function run() {
   try {
     const { stampedSlug } = await import("../scripts/preview-check.mjs");
     const { walkRequired } = await import("../scripts/live-walk.mjs");
+    const { readRoutes, routesVault, previewHeld } = await import("../scripts/lib/preview-routes.mjs");
     const deadline = Date.now() + 80000;
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
+    const vault = routesVault();
+    const held = vault ? previewHeld(input.tool_input, readRoutes(vault), readPr(deadline)) : null;
+    if (held) deny(`preview-link-gate: not sent: a change he could see is never asked about without the preview to see it (vault ruling 2026-12-18-asks-carry-their-preview). ${held}.`);
     const bad = failing(stampedOrigins(input.tool_input, stampedSlug), (o) => checkBoth(o, { walkRequired, deadline }));
     if (!bad.length) process.exit(0);
     deny(`preview-link-gate: not sent, the preview may show an old build, miss fixes already on main, differ from main beyond its declared scope, or carry defects no walk has looked for. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the checks run on send: node ${CLI} --url <link>, then node ${WALK} --url <link> [--base <last approved link>] [--state name=on,off]).`);

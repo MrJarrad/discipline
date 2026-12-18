@@ -25,7 +25,7 @@ Fail any and **return immediately**, naming it — a moving tree or a red build 
 
 1. **Deterministic gates are green.** On red, return one red finding, "deterministic gate red", with the check and its output.
 2. **One worktree, one agent.** Review on your **own** job-named tree, never a path another job can remove under you (`doer-rules.md` § Repo and safety — also the "pre-existing" rule).
-3. **A look thread review is solicited only with the operator's yes recorded** — mechanism-only changes are exempt and review immediately ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)).
+3. **A look thread review is solicited only with the operator's yes recorded** — mechanism-only changes are exempt and review immediately ([reviewer-preconditions-and-tier.md](references/reviewer-preconditions-and-tier.md)); a PR's `Preview: none, <why>` is a claim the reviewer checks against the diff, red when anyone would see or do something new.
 4. **Round budget remains** (below).
 
 ## Round cap — three rounds, then the step-back
