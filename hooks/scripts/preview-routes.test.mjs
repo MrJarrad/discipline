@@ -2,12 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeVault } from "./lib/fixtures/preview-vault.mjs";
-import { frontmatter, readRoutes, routeForRepo, onRoute, prPreview, prRefs, previewHeld, routesVault, declarationProblem } from "./lib/preview-routes.mjs";
+import { frontmatter, readRoutes, routeForRepo, onRoute, prPreview, prRefs, previewHeld, routesVault, declarationProblem, stampedRoute, stampedSlug, walkRequired, defaultBase } from "./lib/preview-routes.mjs";
 
 
 test("reads each brief's route; a brief without preview: is left out", () => {
   const routes = readRoutes(fakeVault());
-  assert.deepEqual(routes.map((r) => r.project).sort(), ["canvas", "discipline", "portfolio", "squish", "tally"]);
+  assert.deepEqual(routes.map((r) => r.project).sort(), ["canvas", "discipline", "hoverboard", "portfolio", "squish", "tally"]);
   assert.equal(routeForRepo(routes, "mrjarrad", "TALLY").preview, "artifact");
   assert.equal(routeForRepo(routes, "MrJarrad", "handoff-css").project, "discipline");
   assert.equal(routeForRepo(routes, "MrJarrad", "jhd-vault"), null);
@@ -77,6 +77,10 @@ test("review round 1: a placeholder or an off-route link is no preview, at send 
   assert.equal(declarationProblem(tally, "Preview: https://claude.ai/artifact/X"), null);
   for (const v of ["pending", "TBD", "not yet", "TBA", "awaiting build", "will relaunch after merge", "?", "pending build 311"])
     assert.match(declarationProblem(squish, `Preview: ${v}`), /names no build he can run/, v);
+  // DISC-546: a placeholder that carries a number is still no build he can run
+  for (const v of ["not yet, ETA 2 days", "TBA, build 311 soon", "TBD 12 Dec", "awaiting build 311", "will ship in 2 days"])
+    assert.match(declarationProblem(squish, `Preview: ${v}`), /names no build he can run/, v);
+  assert.equal(declarationProblem(squish, "Preview: Squish build 311 (not yet released) relaunched"), null, "a placeholder word later in the line is not a placeholder");
   assert.equal(declarationProblem(tally, "Preview: none, the docs link https://example.com/x only: no screen changes"), null, "review round 2: a none reason may carry a link");
   assert.equal(declarationProblem(squish, "Preview: Squish build 311, to relaunch on the Mac"), null, "laptop-time ask: the planned build");
   assert.equal(previewHeld({ text: "Can I relaunch Squish on your Mac to try squish#5?" }, routes, open("Preview: build 311, to relaunch")), null);
@@ -89,4 +93,30 @@ test("the vault: a thread's clone first, else the coordinator's mirror", () => {
   assert.equal(routesVault({ resolve: () => null, exists: () => true, mirror: "/m", env: {} }), "/m");
   assert.equal(routesVault({ resolve: () => null, exists: () => false, env: {} }), null);
   assert.equal(routesVault({ resolve: () => null, exists: () => true, env: { DISCIPLINE_VAULT_ROOT: "none" } }), null, "an explicit root is final");
+});
+
+test("DISC-545: a link is stamped, walked and compared with a base by its own project's brief, never by a list in a script", () => {
+  const routes = readRoutes(fakeVault());
+  const branch = "https://preview-glow-rebuild-jhd-preview-staging.jh-229.workers.dev/projects/yardsale?x=1";
+  assert.equal(stampedSlug(branch, routes), "MrJarrad/jhd-portfolio");
+  assert.equal(stampedSlug("https://preview.jarrad.design/", routes), "MrJarrad/jhd-portfolio");
+  assert.equal(walkRequired(branch, routes), true);
+  assert.equal(walkRequired("https://preview.jarrad.design/", routes), false);
+  assert.equal(defaultBase(branch, routes), "https://preview.jarrad.design");
+  for (const none of ["https://jarrad.design/", "https://jhd-hoverboard-preview.jh-229.workers.dev/", "https://claude.ai/artifact/X1", "not a url"]) {
+    assert.equal(stampedSlug(none, routes), null, none); // Hoverboard and Tally have not joined: their links are not stamped
+    assert.equal(walkRequired(none, routes), false);
+    assert.equal(defaultBase(none, routes), null);
+  }
+  assert.equal(stampedSlug(branch, null), null); // no brief readable: the gate refuses the message itself
+});
+
+test("DISC-545: a project joins by giving preview-stamp and preview-base in its brief, with no script change", () => {
+  const joined = [{ project: "hoverboard", repos: ["MrJarrad/jhd-hoverboard"], preview: "web", hosts: [], stamp: ["preview-*-jhd-hoverboard-preview.jh-229.workers.dev", "jhd-hoverboard-preview.jh-229.workers.dev"], base: "https://jhd-hoverboard-preview.jh-229.workers.dev", row: null }];
+  const hb = "https://preview-ring-jhd-hoverboard-preview.jh-229.workers.dev/";
+  assert.equal(stampedRoute(hb, joined).project, "hoverboard");
+  assert.equal(stampedSlug(hb, joined), "MrJarrad/jhd-hoverboard");
+  assert.equal(defaultBase(hb, joined), "https://jhd-hoverboard-preview.jh-229.workers.dev");
+  assert.equal(walkRequired("https://jhd-hoverboard-preview.jh-229.workers.dev/", joined), false);
+  assert.equal(stampedSlug(hb, [{ ...joined[0], base: null }]), null); // a stamp host with no base is not joined
 });

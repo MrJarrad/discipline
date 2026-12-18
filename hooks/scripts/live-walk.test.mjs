@@ -12,6 +12,8 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePng } from "./lib/png-lib.mjs";
+import { fakeVault } from "./lib/fixtures/preview-vault.mjs";
+import { readRoutes } from "./lib/preview-routes.mjs";
 
 // Loaded dynamically so a tree without the walk reports each check red, not one load error.
 const lw = await import("./live-walk.mjs").catch(() => ({}));
@@ -531,11 +533,14 @@ test("both sides load the preview's path and query, in the state", () => {
   assert.equal(need("sideUrl")("https://p.example/projects/x", "https://old.example/projects/y", {}), "https://old.example/projects/y");
 });
 
-test("a branch preview is compared with main's preview unless a base is named; main's preview is the base, never walked", () => {
-  assert.equal(need("defaultBase")("https://preview-glow-jhd-preview-staging.jh-229.workers.dev/x"), "https://preview.jarrad.design");
-  assert.equal(need("defaultBase")("https://example.com"), null);
-  assert.equal(need("walkRequired")("https://preview-glow-jhd-preview-staging.jh-229.workers.dev/x"), true);
-  assert.equal(need("walkRequired")("https://preview.jarrad.design/projects/yardsale"), false);
+test("a branch preview is compared with its project's main preview unless a base is named; main's preview is the base, never walked (DISC-545: from the brief)", () => {
+  const routes = readRoutes(fakeVault());
+  const P = "https://preview-glow-jhd-preview-staging.jh-229.workers.dev/x";
+  assert.equal(need("defaultBase")(P, routes), "https://preview.jarrad.design");
+  assert.equal(need("defaultBase")("https://example.com", routes), null);
+  assert.equal(need("walkRequired")(P, routes), true);
+  assert.equal(need("walkRequired")("https://preview.jarrad.design/projects/yardsale", routes), false);
+  assert.equal(need("walkRequired")(P, []), false); // no brief joins it: nothing to walk it against
 });
 
 const row = (key, o = {}) => ({ key, parent: null, shown: true, inView: true, pinned: false, control: false, canvas: false, cursor: "auto", x: 0, y: 0, w: 100, h: 20, vx: 0, vy: 0, ...o });
