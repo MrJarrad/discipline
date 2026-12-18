@@ -1041,6 +1041,16 @@ const animationClock = async (page, rate) => {
   page.__cdp ??= page.context().newCDPSession(page);
   await (await page.__cdp).send("Animation.setPlaybackRate", { playbackRate: rate });
 };
+/** Runs fn in the page and in each frame inside it that has the held clock (installTimeHold is installed in every
+    frame): the browser's animation clock reaches every frame, so each frame's time is held, stepped and released
+    with the page's (review of #407, amber 1: a same-origin iframe's animations stood still for the whole hold).
+    The page's answer is returned and its error thrown; a frame that has gone or never had the clock is left out. */
+const everyFrame = async (page, fn, arg) => {
+  const main = page.mainFrame();
+  const others = page.frames().filter((f) => f !== main).map(async (f) => { if (await f.evaluate(() => !!window.__liveWalkTime)) await f.evaluate(fn, arg); }).map((p) => p.catch(() => {}));
+  const [out] = await Promise.all([main.evaluate(fn, arg), ...others]);
+  return out;
+};
 /** Holds the page's time (installTimeHold) and the browser's animation clock with it (DISC-547). The page's held
     clock covers its timers and frames; CSS transitions and animations run on the browser's clock, and an input is
     delivered on the machine's (a pointer's move took 180 to 240 ms on the older portfolio build), so a transition the
@@ -1051,14 +1061,16 @@ const animationClock = async (page, rate) => {
 export const holdTime = async (page) => {
   if (!page.__holds) {
     await animationClock(page, 0);
-    await page.evaluate(() => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); });
+    // A page that cannot be held leaves the browser's clock running, as it was (review of #407, note 1).
+    try { await everyFrame(page, () => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); }); }
+    catch (e) { await animationClock(page, 1).catch(() => {}); throw e; }
   }
   page.__holds = (page.__holds ?? 0) + 1;
 };
 export const releaseTime = async (page) => {
   page.__holds = Math.max(0, (page.__holds ?? 1) - 1);
   if (page.__holds) return;
-  await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
+  await everyFrame(page, () => window.__liveWalkTime.release()).catch(() => {});
   await animationClock(page, 1).catch(() => {});
 };
 /** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
@@ -1098,7 +1110,7 @@ export async function quiet(page) {
 }
 /** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance, and the events
     that delivers reach the page before the picture (settle). */
-const advance = (page, ms) => page.evaluate(async (n) => { window.__liveWalkTime.step(n); await window.__liveWalkTime.settle(); }, ms);
+const advance = (page, ms) => everyFrame(page, async (n) => { window.__liveWalkTime.step(n); await window.__liveWalkTime.settle(); }, ms);
 async function step(page, ms) {
   if (ms > 0) await advance(page, ms);
   await quiet(page);
@@ -1150,7 +1162,7 @@ export async function filmInput(page, input) {
     for (let k = 1; k < FILM.idleFrames; k++) { t += IDLE_MS / (FILM.idleFrames - 1); idle.push({ t, ...(await step(page, IDLE_MS / (FILM.idleFrames - 1))) }); }
     const live = liveCells(idle.map((f) => f.cells));
     if (input) await input();
-    await page.evaluate(() => window.__liveWalkTime.catch());
+    await everyFrame(page, () => window.__liveWalkTime.catch());
     const t0 = t, film = [];
     while (t - t0 < FILM_MAX_MS) {
       t += FILM.stepMs;
