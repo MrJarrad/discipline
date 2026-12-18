@@ -256,7 +256,7 @@ test("DISC-526: a release he asked for now in this thread goes early; another re
 });
 
 // DISC-538: merging main into a branch brings main's version line into the staged diff. That is main's release, already
-// made, not this commit's: only a version beyond origin/main's (and beyond HEAD's) is a release.
+// made, not this commit's: any other staged version is a release, so the gates fail closed.
 function mainReleasedStaged(dir) {
   const git = (...a) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" }).trim();
   execFileSync("git", ["-C", dir, "remote", "add", "origin", "https://github.com/MrJarrad/discipline.git"]);
@@ -277,6 +277,12 @@ test("DISC-538: merging main's release into a branch inside the window is not a 
     execFileSync("git", ["-C", dir, "add", "-A"]);
     const result = runGate(dir, 'git commit -m "release: 1.74.0"', env);
     assert.match(result.stdout, /Release-cadence gate/, "a version beyond main's inside the window is refused");
+    for (const f of ["plugin.json", "marketplace.json"]) {
+      const file = join(dir, ".claude-plugin", f);
+      writeFileSync(file, readFileSync(file, "utf8").replaceAll('"1.74.0"', '"1.73.0-rc.2"'));
+    }
+    execFileSync("git", ["-C", dir, "add", "-A"]);
+    assert.match(runGate(dir, 'git commit -m "release: 1.73.0-rc.2"', env).stdout, /Release-cadence gate/, "a version that is not main's, ordered or not, is a release");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
