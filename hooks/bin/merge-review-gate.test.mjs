@@ -430,7 +430,7 @@ test("a gate that cannot load merge-after-review.mjs refuses the merge instead o
   assert.match(out.permissionDecisionReason, /failed closed/);
 });
 
-/* DISC-542: a PR in a repo whose project has something to view declares its preview before it merges. */
+/* DISC-544: a PR in a repo whose project has something to view declares its preview before it merges. */
 test("a reviewed PR of a project with something to view merges only once its body declares its preview", async () => {
   const { fakeVault } = await import("../scripts/lib/fixtures/preview-vault.mjs");
   const env = { DISCIPLINE_VAULT_ROOT: fakeVault() };

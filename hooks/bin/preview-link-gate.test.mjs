@@ -59,7 +59,7 @@ test("DISC-471: links share one time budget; one that would run past the hook's 
   assert.match(r.reason, /one link per message/);
 });
 
-/* DISC-542 (operator 18 Dec, Tally): a message naming an open PR of a project with something to view carries its preview. */
+/* DISC-544 (operator 18 Dec, Tally): a message naming an open PR of a project with something to view carries its preview. */
 test("hook: the Tally go ask with no preview is held; carrying the PR's declared preview it goes", async () => {
   const { mkdtempSync, writeFileSync, chmodSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");

@@ -4,7 +4,7 @@
    goes out only when preview-check passes for that preview now AND `live-walk.mjs --verify` finds a walk of the commit
    it serves with nothing unaccounted: the hook runs both itself, so a push after an earlier pass cannot slip an
    unwalked or old build through. Otherwise it is denied with the failing check's own reason.
-   DISC-542 (operator 18 Dec 2026, Tally screenshot: "asking to deploy with no preview for viewable update and worse, not
+   DISC-544 (operator 18 Dec 2026, Tally screenshot: "asking to deploy with no preview for viewable update and worse, not
    being sure how we did previews"). The link checks above only ever woke when a message already carried a Portfolio
    preview link, so a go ask with no link at all went out unchecked. Now a message naming an open, ready PR of a project
    with something to view (its brief's `preview:`, lib/preview-routes.mjs) is held until that PR declares its preview

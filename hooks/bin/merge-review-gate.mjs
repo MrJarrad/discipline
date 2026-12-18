@@ -23,7 +23,7 @@
    Every merge is also refused when its changed paths include evidence, a root probe script or a handover
    (`repoClean` below; DISC-444 repos stay clean by default).
    Every merge of a PR in a repo whose project has something to view (its brief's `preview:`, scripts/lib/preview-routes.mjs)
-   is also refused until the PR body declares its preview (`Preview: <link>`, the build he ran, or `none, <why>`; DISC-542):
+   is also refused until the PR body declares its preview (`Preview: <link>`, the build he ran, or `none, <why>`; DISC-544):
    the backstop for a go asked without naming the PR. No vault to read briefs from: not checked.
    Fails closed: unreadable input, a PR gh cannot read, or any crash denies, naming why. Every import is inside the
    try, so a module that fails to load denies too. */

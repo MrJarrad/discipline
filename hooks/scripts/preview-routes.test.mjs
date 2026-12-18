@@ -1,4 +1,4 @@
-// Run: node --test hooks/scripts/preview-routes.test.mjs (DISC-542)
+// Run: node --test hooks/scripts/preview-routes.test.mjs (DISC-544)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeVault } from "./lib/fixtures/preview-vault.mjs";

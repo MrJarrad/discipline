@@ -1,4 +1,4 @@
-// A vault of briefs carrying preview routes, for the DISC-542 tests (preview-routes, preview-link-gate, merge-review-gate).
+// A vault of briefs carrying preview routes, for the DISC-544 tests (preview-routes, preview-link-gate, merge-review-gate).
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -1,6 +1,6 @@
 /* preview-routes — how each project's previews are made, read from the one place threads read: the project brief's
    frontmatter (vault `projects/<p>/<p>-brief.md`; the vault's brief-preview-check keeps every brief carrying it).
-   DISC-542 (operator 18 Dec 2026, Tally screenshot: a thread asked his go to merge and deploy a change he could see, with
+   DISC-544 (operator 18 Dec 2026, Tally screenshot: a thread asked his go to merge and deploy a change he could see, with
    no preview link, and when he asked for one did not know how Tally previews had been made). Fields:
      repos:          [Owner/repo, ...]  the repos whose PRs are this project's work
      preview:        web | artifact | native | figma | missing | none
