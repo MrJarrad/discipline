@@ -437,8 +437,10 @@ test("a reviewed PR of a project with something to view merges only once its bod
   const reviewed = (body, repo = "jhd-portfolio") => github({ repo, body, comments: [["MrJarrad", YES]] });
   const no = bash(PUT(), reviewed("Every dashboard piece on Pro."), [], env);
   assert.equal(no.decision, "deny");
-  assert.match(no.reason, /declares no preview.*portfolio has something to view.*Preview: <link>/);
+  assert.match(no.reason, /declares no preview: put `Preview: <link>`.*portfolio-brief/);
   assert.equal(bash(PUT(), reviewed("Preview: https://preview-pro-jhd-preview-staging.jh-229.workers.dev/"), [], env).decision, "allow");
+  assert.match(bash(PUT(), reviewed("Preview: pending, after deploy"), [], env).reason, /no preview link on portfolio's preview hosts/, "review round 1: a placeholder is no preview");
+  assert.equal(bash(PUT(), reviewed("Preview: https://github.com/MrJarrad/jhd-portfolio/pull/711"), [], env).decision, "deny", "a link off the route is no preview");
   assert.equal(bash(PUT(), reviewed("Preview: none, the sitemap generator only: no page changes"), [], env).decision, "allow");
   assert.equal(bash(PUT("discipline"), reviewed("", "discipline"), [], env).decision, "allow", "a project with nothing to view");
 });

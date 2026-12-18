@@ -105,7 +105,7 @@ Operator-facing status vocabulary — see `output-styles/discipline.md` § Statu
 
 ## CI
 
-Ruling `no-paid-github` (supersedes `2026-09-23-ci-shape`): **No GitHub Actions run on private repos** — workflows are manual-only, never relied on for merge or re-run; nothing else that bills GitHub (Codespaces, LFS, Packages) is used. Previews build on Cloudflare Workers Builds.
+Ruling `no-paid-github` (supersedes `2026-09-23-ci-shape`): **No GitHub Actions run on private repos** — workflows are manual-only, never relied on for merge or re-run; nothing else that bills GitHub (Codespaces, LFS, Packages) is used. Previews follow the brief's **Preview.** line.
 
 ## Gate-run tail
 

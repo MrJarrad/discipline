@@ -111,7 +111,7 @@ release's work product. An unticked checklist is not a release — it's a plan.
 **Gate shape, every private repo** (ruling `no-paid-github`, `doer-rules.md` § CI): no
 GitHub Actions run — workflows are manual-only. The release gate is the full suite passing
 in a cloud gate-run job, install→typecheck→test→lint→build once, with its tail posted on
-the PR (`doer-rules.md` § Gate-run tail) for the exact commit released. Previews build on Cloudflare Workers Builds.
+the PR (`doer-rules.md` § Gate-run tail) for the exact commit released. Previews follow the project brief's **Preview.** line.
 
 ## Deploy commands stand alone (Change 6, 2026-09-22)
 

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeVault } from "./lib/fixtures/preview-vault.mjs";
-import { frontmatter, readRoutes, routeForRepo, onRoute, prPreview, prRefs, previewHeld, routesVault } from "./lib/preview-routes.mjs";
+import { frontmatter, readRoutes, routeForRepo, onRoute, prPreview, prRefs, previewHeld, routesVault, declarationProblem } from "./lib/preview-routes.mjs";
 
 
 test("reads each brief's route; a brief without preview: is left out", () => {
@@ -41,7 +41,7 @@ test("the Tally ask (18 Dec): an open PR with no preview is held; with its previ
   const routes = readRoutes(fakeVault());
   const ask = { text: "Can I merge [PR 19](https://github.com/MrJarrad/tally/pull/19) and deploy it? Reply \"go\" and I will." };
   const pr = (body, extra = {}) => () => ({ state: "open", draft: false, body, ...extra });
-  assert.match(previewHeld(ask, routes, pr("Every dashboard piece on Pro.")), /declares no preview.*tally's brief says how/);
+  assert.match(previewHeld(ask, routes, pr("Every dashboard piece on Pro.")), /declares no preview: put `Preview: <link>`.*tally-brief/);
   const withLink = pr("Preview: https://claude.ai/artifact/AbC");
   assert.match(previewHeld(ask, routes, withLink), /carry that link/);
   assert.equal(previewHeld({ text: `${ask.text} [Open preview](https://claude.ai/artifact/AbC/)` }, routes, withLink), null);
@@ -59,13 +59,28 @@ test("merged, closed or draft PRs, other projects' kinds and unknown repos pass"
   assert.match(previewHeld(say("Can I merge squish#5?"), routes, () => ({ state: "open", draft: false, body: "" })), /declares no preview/);
 });
 
-test("GitHub unreadable: the brief's hosts decide; a project with no route yet is held", () => {
+test("GitHub unreadable (a coordinator has no GitHub access): never held at send; the merge gate reads it", () => {
   const routes = readRoutes(fakeVault());
-  const fail = () => { throw new Error("gh: HTTP 404"); };
-  assert.match(previewHeld({ text: "go on tally#19?" }, routes, fail), /no preview link on tally's route/);
-  assert.equal(previewHeld({ text: "go on tally#19? https://claude.ai/artifact/Z" }, routes, fail), null);
-  assert.equal(previewHeld({ text: "squish#5 ready" }, routes, fail), null);
-  assert.match(previewHeld({ text: "canvas#3 ready" }, routes, fail), /no preview route yet \(CV-9\)/);
+  const fail = () => { throw new Error("gh: HTTP 403"); };
+  for (const text of ["Done: tally#19 merged and deployed.", "canvas#3 merged", "go on MrJarrad/jhd-portfolio#780?"])
+    assert.equal(previewHeld({ text }, routes, fail), null, text);
+});
+
+test("review round 1: a placeholder or an off-route link is no preview, at send and at merge", () => {
+  const routes = readRoutes(fakeVault());
+  const tally = routeForRepo(routes, "MrJarrad", "tally"), squish = routeForRepo(routes, "MrJarrad", "squish"), canvas = routeForRepo(routes, "MrJarrad", "canvas");
+  const ask = { text: "Can I merge [PR 19](https://github.com/MrJarrad/tally/pull/19) and deploy it?" };
+  const open = (body) => () => ({ state: "open", draft: false, body });
+  assert.match(previewHeld(ask, routes, open("Preview: pending, after deploy")), /declares no preview link on tally's preview hosts/);
+  assert.match(previewHeld(ask, routes, open("Preview: https://github.com/MrJarrad/tally/pull/19")), /no preview link on tally's preview hosts/);
+  assert.match(declarationProblem(tally, "Preview: pending"), /preview hosts/);
+  assert.equal(declarationProblem(tally, "Preview: https://claude.ai/artifact/X"), null);
+  assert.match(declarationProblem(squish, "Preview: pending"), /still to come/);
+  assert.match(declarationProblem(squish, "Preview: TBD"), /still to come/);
+  assert.equal(declarationProblem(squish, "Preview: Squish build 311, to relaunch on the Mac"), null, "laptop-time ask: the planned build");
+  assert.equal(previewHeld({ text: "Can I relaunch Squish on your Mac to try squish#5?" }, routes, open("Preview: build 311, to relaunch")), null);
+  assert.match(declarationProblem(canvas, "Preview: https://claude.ai/artifact/X"), /no preview route yet \(CV-9\)/);
+  assert.equal(declarationProblem(canvas, "Preview: none, the README only: nothing anyone sees changes"), null);
 });
 
 test("the vault: a thread's clone first, else the coordinator's mirror", () => {

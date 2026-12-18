@@ -8,7 +8,9 @@
    being sure how we did previews"). The link checks above only ever woke when a message already carried a Portfolio
    preview link, so a go ask with no link at all went out unchecked. Now a message naming an open, ready PR of a project
    with something to view (its brief's `preview:`, lib/preview-routes.mjs) is held until that PR declares its preview
-   (`Preview:` in its body) and the message carries that link; the link then gets the checks above when it is stamped.
+   (`Preview:` in its body: a link on the brief's preview hosts, the build he runs, or `none, <why>`) and the message carries
+   that link; the link then gets the checks above when it is stamped. A PR gh cannot read (a coordinator has no GitHub
+   access) is not held here; merge-review-gate reads it before it merges.
    Keyed on the PR reference and the PR body, never on wording. Messages with neither: silent. Any crash denies. */
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";

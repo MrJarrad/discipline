@@ -23,7 +23,8 @@
    Every merge is also refused when its changed paths include evidence, a root probe script or a handover
    (`repoClean` below; DISC-444 repos stay clean by default).
    Every merge of a PR in a repo whose project has something to view (its brief's `preview:`, scripts/lib/preview-routes.mjs)
-   is also refused until the PR body declares its preview (`Preview: <link>`, the build he ran, or `none, <why>`; DISC-544):
+   is also refused until the PR body declares its preview (`declarationProblem`: a link on the brief's preview hosts, the
+   build he runs, or `none, <why>`; DISC-544):
    the backstop for a go asked without naming the PR. No vault to read briefs from: not checked.
    Fails closed: unreadable input, a PR gh cannot read, or any crash denies, naming why. Every import is inside the
    try, so a module that fails to load denies too. */
@@ -234,7 +235,7 @@ function repoClean(files, base, head, vault, pathFindings) {
 }
 
 /* Why one merge may not run, or null when it may. */
-function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAPE, MERGE_FORM, pathFindings, shellCommands, routes = [], routeForRepo = () => null, prPreview = () => null }) {
+function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAPE, MERGE_FORM, pathFindings, shellCommands, routes = [], routeForRepo = () => null, declarationProblem = () => null }) {
   if (t.refuse) return `${t.refuse}.`;
   const pr = `${t.owner}/${t.repo}#${t.pullNumber}`;
   const base = `repos/${t.owner}/${t.repo}`;
@@ -249,8 +250,9 @@ function problem(t, input, { notesOnly, reviewVerdict, verdictSays, VERDICT_SHAP
     const closes = closesOpenWork(pull, pages(`${base}/pulls/${t.pullNumber}/commits`), t);
     if (closes) return `${pr} — ${closes}.`;
     const route = routeForRepo(routes, t.owner, t.repo);
-    if (route && route.preview !== "none" && !prPreview(pull?.body))
-      return `${pr} — its PR body declares no preview, and ${route.project} has something to view (${route.project}'s brief, **Preview.**${route.preview === "missing" ? `: no route yet, ${route.row || "no row"}` : ""}). A change he could see merges only after he has seen it (vault ruling 2026-12-18-asks-carry-their-preview): add \`Preview: <link>\` (a native or Figma build: \`Preview: <the build he ran>\`; nothing anyone sees or does changes: \`Preview: none, <why>\`) with \`gh api -X PATCH ${base}/pulls/${t.pullNumber} -F body=@<file>\`, then merge.`;
+    const previewBad = route && route.preview !== "none" ? declarationProblem(route, pull?.body) : null;
+    if (previewBad)
+      return `${pr} — its PR body ${previewBad}. A change he could see merges only after he has seen it (vault ruling 2026-12-18-asks-carry-their-preview); edit the body with \`gh api -X PATCH ${base}/pulls/${t.pullNumber} -F body=@<file>\`, then merge.`;
     const isVault = /^mrjarrad$/i.test(t.owner) && /^jhd-vault$/i.test(t.repo);
     const files = pages(`${base}/pulls/${t.pullNumber}/files`);
     const unclean = repoClean(files.filter((f) => f.status !== "removed"), base, head, isVault, pathFindings);
@@ -297,7 +299,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const vaultRoot = previews.routesVault();
       const routes = vaultRoot ? previews.readRoutes(vaultRoot) : [];
       for (const t of targets) {
-        const why = problem(t, input, { ...review, MERGE_FORM: walker.MERGE_FORM, shellCommands: walker.shellCommands, pathFindings, routes, routeForRepo: previews.routeForRepo, prPreview: previews.prPreview });
+        const why = problem(t, input, { ...review, MERGE_FORM: walker.MERGE_FORM, shellCommands: walker.shellCommands, pathFindings, routes, routeForRepo: previews.routeForRepo, declarationProblem: previews.declarationProblem });
         if (why) deny(why);
       }
     }

@@ -111,15 +111,34 @@ export function links(input) {
 
 const same = (a, b) => { try { const x = new URL(a), y = new URL(b); return x.host === y.host && x.pathname.replace(/\/+$/, "") === y.pathname.replace(/\/+$/, ""); } catch { return false; } };
 
-/** How a route reads in a refusal: the brief's file and its preview kind. */
-const routeWords = (route) => route.preview === "missing"
-  ? `${route.project} has no preview route yet (${route.row || "its brief names no row"}): build that first, since nothing he can look at can be asked about`
-  : `${route.project}'s brief says how its previews are made (projects/${route.project}/${route.project}-brief.md, **Preview.**)`;
+/* A placeholder is no declaration: a preview still to come is not one he can look at. */
+const PLACEHOLDER = /^(?:pending|tbd|todo|to come|to follow|soon|later|after\b|once\b|coming|n\/?a\b|-+$)/i;
+
+/** null, or why a PR body's preview declaration does not stand for this route. The one test both gates use.
+    web, artifact: a link on the brief's preview-hosts, or `none, <why>`. native, figma: the build he runs (any words but a
+    placeholder), or `none, <why>`. missing: only `none, <why>` (there is no route to make one by). */
+export function declarationProblem(route, body) {
+  const decl = prPreview(body);
+  const how = route.preview === "missing"
+    ? `${route.project} has no preview route yet (${route.row || "its brief names no row"}): build that first; only \`Preview: none, <why nothing anyone sees or does changes>\` passes until then`
+    : LINKED.has(route.preview)
+      ? `put \`Preview: <link>\` in the PR body, the link on ${route.project}'s preview hosts (${route.hosts.join(", ")}; projects/${route.project}/${route.project}-brief.md, **Preview.**), or \`Preview: none, <why nothing anyone sees or does changes>\``
+      : `put \`Preview: <the build he runs>\` in the PR body (${route.project}'s brief, **Preview.**), or \`Preview: none, <why nothing anyone sees or does changes>\``;
+  if (!decl) return `declares no preview: ${how}`;
+  if (decl.kind === "none") return null;
+  if (route.preview === "missing") return `declares a preview, but ${how}`;
+  if (LINKED.has(route.preview)) {
+    if (decl.kind !== "url" || !decl.urls.some((u) => onRoute(u, route.hosts))) return `declares no preview link on ${route.project}'s preview hosts: ${how}`;
+    return null;
+  }
+  const words = decl.kind === "text" ? decl.text : decl.urls.join(" ");
+  return PLACEHOLDER.test(words.trim()) ? `declares "${words}", a preview still to come, not one he can look at: ${how}` : null;
+}
 
 /** null, or why a message naming PRs may not go out. readPr(owner, repo, number) → { state, draft, body } or throws.
-    An open, ready PR of a project with something to view must declare its preview (`Preview:` in its body), and a
-    message naming it carries that link, so no ask for his go on a change he could see goes out without the thing to see.
-    A PR GitHub will not show falls back to the brief: the message must carry a link on the route's hosts. */
+    An open, ready PR of a project with something to view must declare its preview (declarationProblem), and a message
+    naming it carries that link, so no ask for his go on a change he could see goes out without the thing to see.
+    A PR GitHub will not show (a coordinator has no GitHub access) is not held here: merge-review-gate reads it at merge. */
 export function previewHeld(input, routes, readPr) {
   const sent = links(input);
   const why = [];
@@ -128,17 +147,15 @@ export function previewHeld(input, routes, readPr) {
     if (!route || route.preview === "none") continue;
     const name = `${ref.owner}/${ref.repo}#${ref.number}`;
     let pr;
-    try { pr = readPr(ref.owner, ref.repo, ref.number); } catch (e) {
-      if (LINKED.has(route.preview) && !sent.some((u) => onRoute(u, route.hosts)))
-        why.push(`${name}: GitHub would not show it (${String(e?.message || e).split("\n")[0]}), and the message carries no preview link on ${route.project}'s route (${route.hosts.join(", ")}); ${routeWords(route)}`);
-      else if (route.preview === "missing") why.push(`${name}: ${routeWords(route)}`);
-      continue;
-    }
+    try { pr = readPr(ref.owner, ref.repo, ref.number); } catch { continue; }
     if (pr?.state !== "open" || pr?.draft) continue;
+    const bad = declarationProblem(route, pr.body);
+    if (bad) { why.push(`${name} ${bad}; then send the message with that link`); continue; }
     const decl = prPreview(pr.body);
-    if (!decl) { why.push(`${name} declares no preview. ${routeWords(route)}. Make it, put \`Preview: <link>\` in the PR body (a native or Figma build: \`Preview: <the build he ran>\`; nothing anyone sees or does changes: \`Preview: none, <why>\`), then send the message with the link`); continue; }
-    if (decl.kind === "url" && !decl.urls.some((d) => sent.some((u) => same(u, d))))
-      why.push(`${name}'s preview is ${decl.urls[0]}: carry that link in the message, opening it (present-for-review § 4)`);
+    if (decl.kind === "url" && LINKED.has(route.preview)) {
+      const own = decl.urls.filter((u) => onRoute(u, route.hosts));
+      if (!own.some((d) => sent.some((u) => same(u, d)))) why.push(`${name}'s preview is ${own[0]}: carry that link in the message, opening it (present-for-review § 4)`);
+    }
   }
   return why.length ? why.join(" | ") : null;
 }
