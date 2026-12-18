@@ -24,6 +24,7 @@ const DEFECT_CSS = {
   "board-dom-off-centre": '[data-name="board"] { left: calc(50% - 40px + 14px); }',
   "header-under-content": "main { position: relative; z-index: 3; background: #fff; }",
   "card-text-flush": ".card { padding: 16px 16px 16px 0; }",
+  "reveal-on-view": "footer a:hover { background: #ddd; }",
 };
 const page = (defects) => TEMPLATE
   .replace("/*DEFECTS*/[]", JSON.stringify(defects))
@@ -172,6 +173,20 @@ browserTest("films step the page's own time: at a twentieth of the speed, every 
   } finally { base.close(); prev.close(); }
 });
 
+// DISC-532: between films the page runs on the machine's clock (a scroll into view, the hand's approach), so a
+// film began wherever the machine had got the page to: the portfolio's Profile hover opened on thumbnails part way
+// through their reveal, and its "leaving" lingers read 54 cells on one walk and 43 on the next. A film starts from
+// the page at rest in its own time, so a reveal the scroll set going is over before it, at any machine speed.
+browserTest("a film starts from the page at rest: a reveal its scroll set going is over first, at full speed and at a fifth", { timeout: 1500000 }, async () => {
+  const base = await serve(["reveal-on-view"]), prev = await serve(["reveal-on-view"]);
+  try {
+    for (const throttle of [0, 5]) {
+      const f = await need("walk")({ url: prev.url, base: base.url, only: "desktop", throttle });
+      assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}`), [], `throttle ${throttle}: ${JSON.stringify(f.map((x) => `${x.kind} ${x.stop} ${x.detail}`))}`);
+    }
+  } finally { base.close(); prev.close(); }
+});
+
 browserTest("inset: text the preview sets against a card's border is found at load; the base's own is listed, not held (DISC-516)", { timeout: 600000 }, async () => {
   const base = await serve([]), prev = await serve(["card-text-flush"]), both = await serve(["card-text-flush"]);
   try {
@@ -214,6 +229,214 @@ browserTest("the held clock: a 0 ms timer chain ends, a throwing frame spares th
     assert.equal(r.ran, 1, "a throwing frame does not stop the next");
     assert.equal(r.dateMoved, 32); assert.equal(r.nowMoved, 32);
     assert.equal(r.cancelled, 0, "a held frame cancelled after release does not run");
+  } finally { await browser.close(); }
+});
+
+// DISC-532: the portfolio reads its pictures in a worker (download, decode, smaller copies, then the answer). The
+// walk's wait before each picture waited for the download only, so a hover's picture reached the page at a
+// different step on each walk (128 ms into the film on one, 750 ms on the next). The wait now covers the page's
+// workers too: an answer the worker takes machine time over is in before the page's time moves on.
+browserTest("the wait before each picture covers the page's workers: an answer is in before the page's time moves", { timeout: 90000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.on("worker", (w) => { w.evaluate(need("installInWorker")).catch(() => {}); });
+    p.__inflight = new Map();
+    // The worker answers after 300 ms of the machine's time, as a decode on a busy machine does.
+    await p.route("http://work.test/", (r) => r.fulfill({ contentType: "text/html", body: `<p>work</p><script>
+      const w = new Worker(URL.createObjectURL(new Blob(["onmessage = async (e) => { if (e.data === 'hang') return new Promise(() => {}); await new Promise((r) => setTimeout(r, 300)); postMessage(e.data); };"])));
+      w.onmessage = (e) => { window.answered = e.data; };
+      window.ask = () => w.postMessage("picture");
+      window.hang = () => w.postMessage("hang");
+    </script>` }));
+    await p.goto("http://work.test/");
+    await new Promise((r) => setTimeout(r, 300)); // the worker started and was told how to count
+    const t0 = await p.evaluate(() => { window.__liveWalkTime.hold(); window.ask(); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ answered: window.answered ?? null, t: performance.now() }));
+    await p.evaluate(() => window.__liveWalkTime.release());
+    assert.equal(r.answered, "picture", "the worker's answer was not waited for");
+    assert.equal(r.t, t0, "the page's time moved while the walk waited");
+    // Review round 1 of #397, amber 1: a message the worker never finishes holds the walk once, for FILM.netMs at
+    // most, as a request left hanging does; after that it holds nothing.
+    await p.evaluate(() => window.hang());
+    const once = Date.now(); await need("quiet")(p); const first = Date.now() - once;
+    const again = Date.now(); await need("quiet")(p); const second = Date.now() - again;
+    assert.ok(first <= need("FILM").netMs + 1500, `held ${first} ms for a message never finished`);
+    assert.ok(second < 1500, `a message older than FILM.netMs still held the walk ${second} ms`);
+  } finally { await browser.close(); }
+});
+
+// DISC-534: bundled workers add their message listener at the top of their script (the older portfolio build's
+// geometry and print-sheet workers do), before a worker could be asked to count; a listener object (handleEvent) and
+// a module worker's imports were missed too. The walk's own wiring (watchWorkers) counts each from its first line.
+browserTest("the wait before each picture covers a worker that listens from its first line, a listener object and a module worker", { timeout: 90000 }, async () => {
+  const slow = "await new Promise((r) => setTimeout(r, 300)); postMessage(e.data);";
+  const files = {
+    "/top.js": `"use strict";\nself.addEventListener("message", async (e) => { ${slow} });`,
+    "/object.js": `self.addEventListener("message", { async handleEvent(e) { ${slow} } });`,
+    "/module.js": `import { reply } from "./dep.js";\naddEventListener("message", (e) => reply(e));`,
+    "/dep.js": `export const reply = async (e) => { ${slow} };`,
+  };
+  const page = `<p>work</p><script>
+    window.answers = {};
+    const ws = { top: new Worker("/top.js"), object: new Worker("/object.js"), module: new Worker("/module.js", { type: "module" }) };
+    for (const [k, w] of Object.entries(ws)) w.onmessage = (e) => { window.answers[k] = e.data; };
+    ws.top.postMessage("early"); // posted before the worker's script has run
+    window.ask = () => { window.answers = {}; for (const w of Object.values(ws)) w.postMessage("picture"); };
+  </script>`;
+  // The worker scripts come 500 ms after the page has loaded, so the walk is still waiting to be told of them.
+  const server = createServer(async (q, r) => { const js = files[q.url]; if (js) await new Promise((w) => setTimeout(w, 500)); r.writeHead(200, { "content-type": js ? "text/javascript" : "text/html" }); r.end(js ?? page); });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await need("watchWorkers")(p);
+    await p.goto(`http://127.0.0.1:${server.address().port}/`);
+    const early = await p.evaluate(() => { window.__liveWalkTime.hold(); return performance.now(); });
+    await need("quiet")(p);
+    assert.equal(await p.evaluate(() => window.answers.top ?? null), "early", "a message posted before the worker's script ran was not waited for");
+    const t0 = await p.evaluate(() => { window.ask(); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ answers: window.answers, t: performance.now() }));
+    await p.evaluate(() => window.__liveWalkTime.release());
+    assert.deepEqual(r.answers, { top: "picture", object: "picture", module: "picture" }, "a worker's answer was not waited for");
+    assert.equal(r.t, t0, "the page's time moved while the walk waited");
+    assert.equal(t0, early);
+    // Review of #397 at 6132d79, amber 3, and at ebb9caa, amber 1: workers are counted per document. A hash change
+    // or pushState keeps the document (no wait for workers already told of); a navigation starts the count again
+    // (a new document's worker is waited for, as the first was).
+    await p.evaluate(() => { location.hash = "moved"; history.pushState({}, "", "/moved"); });
+    const same = Date.now(); await need("quiet")(p);
+    assert.ok(Date.now() - same < 1500, `a hash change or pushState held the walk ${Date.now() - same} ms`);
+    await p.goto(`http://127.0.0.1:${server.address().port}/`);
+    await p.evaluate(() => window.__liveWalkTime.hold());
+    await need("quiet")(p);
+    assert.equal(await p.evaluate(() => window.answers.top ?? null), "early", "after a navigation, a new worker's answer was not waited for");
+    await p.evaluate(() => window.__liveWalkTime.release());
+  } finally { await browser.close(); server.close(); }
+});
+
+// Review of #397 at 6132d79, amber 1: under a strict script-src that allows blob workers, the walk's wrapper
+// (importScripts of the page's blob) broke the page's own workers. The wrapper holds the page's script itself.
+browserTest("a blob worker still runs, and is counted, under a strict Content-Security-Policy", { timeout: 90000 }, async () => {
+  const page = `<p>csp</p><script>
+    window.answers = {};
+    const src = "addEventListener('message', async (e) => { await new Promise((r) => setTimeout(r, 300)); postMessage(e.data); });";
+    const ws = { classic: new Worker(URL.createObjectURL(new Blob([src]))), module: new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" }) };
+    for (const [k, w] of Object.entries(ws)) { w.onmessage = (e) => { window.answers[k] = e.data; }; w.onerror = () => { window.answers[k] = "error"; }; }
+    window.ask = () => { for (const w of Object.values(ws)) w.postMessage("picture"); };
+  </script>`;
+  const server = createServer((q, r) => { r.writeHead(200, { "content-type": "text/html", "content-security-policy": "script-src 'self' 'unsafe-inline'; worker-src blob:" }); r.end(page); });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await need("watchWorkers")(p);
+    await p.goto(`http://127.0.0.1:${server.address().port}/`);
+    await new Promise((r) => setTimeout(r, 300));
+    const t0 = await p.evaluate(() => { window.__liveWalkTime.hold(); window.ask(); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ answers: window.answers, t: performance.now() }));
+    await p.evaluate(() => window.__liveWalkTime.release());
+    assert.deepEqual(r.answers, { classic: "picture", module: "picture" }, "a blob worker broke or its answer was not waited for");
+    assert.equal(r.t, t0);
+  } finally { await browser.close(); server.close(); }
+});
+
+test("a worker script gets the count after a leading use strict, and a module imports it first", () => {
+  const hook = need("hookWorkerScript");
+  assert.equal(hook(`"use strict";\nf();`, "function x() {}"), `"use strict";\n(function x() {})();\n\nf();`);
+  assert.equal(hook(`f();`, "function x() {}"), `(function x() {})();\nf();`);
+  assert.match(hook(`import "./a.js";`, "function x() {}", { module: true }), /^import "data:text\/javascript;base64,[^"]+";\nimport "\.\/a\.js";$/);
+  assert.equal(hook(`import "./a.js";`, "function x() {}", { module: true, csp: "script-src 'self'" }), `(function x() {})();\nimport "./a.js";`);
+});
+
+// DISC-532, the third cause: a hover on an older portfolio build blurs the page once a picture it decodes off the page
+// is ready, and that landed one picture earlier on one walk than the next. The page's own work on the machine's
+// clock (decodes, bitmaps, fonts, response reads) is waited for too; a film does not end while a timer of the page's
+// is still due.
+browserTest("the wait before each picture covers the page's own decodes; a film is not over while a timer is due", { timeout: 90000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage();
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://decode.test/", (r) => r.fulfill({ contentType: "text/html", body: "<p>decode</p>" }));
+    await p.goto("http://decode.test/");
+    // A large noisy picture, made in the page (no request to wait for), decoded off the page while time is held.
+    await p.evaluate(async () => {
+      const c = document.createElement("canvas"); c.width = c.height = 3000;
+      const g = c.getContext("2d"), d = g.createImageData(3000, 3000);
+      for (let i = 0; i < d.data.length; i++) d.data[i] = (i * 2654435761) >>> 24;
+      g.putImageData(d, 0, 0);
+      window.src = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/png")));
+    });
+    const t0 = await p.evaluate(() => { window.__liveWalkTime.hold(); const i = new Image(); i.src = window.src; i.decode().then(() => { window.decoded = true; }); return performance.now(); });
+    await need("quiet")(p);
+    const r = await p.evaluate(() => ({ decoded: window.decoded ?? false, t: performance.now(), due: window.__liveWalkTime.scheduled(1000) }));
+    assert.equal(r.decoded, true, "the picture's decode was not waited for");
+    assert.equal(r.t, t0, "the page's time moved while the walk waited");
+    assert.equal(r.due, 0);
+    const due = await p.evaluate(() => { setTimeout(() => {}, 600); return [window.__liveWalkTime.scheduled(500), window.__liveWalkTime.scheduled(700)]; });
+    assert.deepEqual(due, [0, 1], "a timer counts as coming only within the window asked about");
+    await p.evaluate(() => window.__liveWalkTime.release());
+  } finally { await browser.close(); }
+});
+
+// Review round 2 of #397, amber 1: a hover whose change waits on a CSS transition-delay was not filmed (the film
+// ended at 416 ms with nothing seen); the same wait on a timer was. A transition still in its delay is coming.
+browserTest("a film runs on through a hover's CSS transition-delay and sees the change land", { timeout: 90000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://delay.test/", (r) => r.fulfill({ contentType: "text/html", body: "<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff;transition:background 0s .5s}#b:hover{background:#000}</style><div id=b></div>" }));
+    await p.goto("http://delay.test/");
+    await p.mouse.move(5, 5);
+    const film = await need("filmInput")(p, () => p.mouse.move(400, 300, { steps: 2 }));
+    const last = film.frames.at(-1).t - film.idle.at(-1).t;
+    assert.ok(last > 500, `the film ended at ${last} ms, before the delayed change began`);
+    assert.notDeepEqual(film.end, film.start, "the delayed change was not filmed");
+  } finally { await browser.close(); }
+});
+
+// DISC-535 (review round 2 of #397, amber 2): on a page with a steady beat (a clock re-arming a one-second timer,
+// a frame loop that runs for ever) the settle before every film ran its full 8 s. The settle leaves the beat out; a
+// film still waits on it, since a frame loop or a poll can carry what the input set going (review of #397 at
+// 6132d79, red 1: a fade a frame loop starts 500 ms after the pointer came, and a poll's answer, went unfilmed).
+browserTest("a page's steady beat does not hold the settle, and a film still sees a change the beat brings late", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://beat.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b,#c{margin:100px;width:300px;height:150px;background:#fff}</style><div id=b></div><div id=c></div><script>
+      (function tick() { window.ticks = (window.ticks ?? 0) + 1; setTimeout(tick, 1000); })();
+      let since = null; b.onpointerenter = () => { since = performance.now(); };
+      (function loop() { if (since != null && performance.now() - since > 500) b.style.background = "#000"; requestAnimationFrame(loop); })();
+      let asked = null; c.onpointerenter = () => { asked = performance.now(); };
+      (function poll() { if (asked != null && performance.now() - asked > 600) c.style.background = "#000"; setTimeout(poll, 100); })();
+    </script>` }));
+    await p.goto("http://beat.test/");
+    await p.mouse.move(790, 590);
+    await p.waitForTimeout(3500); // the clock, the loop and the poll have each beaten a few times
+    const t = Date.now();
+    await need("holdTime")(p);
+    try { assert.equal(await need("settleHeld")(p), true); } finally { await need("releaseTime")(p); }
+    const settle = Date.now() - t;
+    assert.ok(settle < 4000, `the settle took ${settle} ms on a page whose only motion is its beat`);
+    for (const [name, [x, y]] of Object.entries({ "frame loop": [250, 175], poll: [250, 425] })) {
+      const film = await need("filmInput")(p, () => p.mouse.move(x, y, { steps: 2 }));
+      assert.notDeepEqual(film.end, film.start, `the ${name}'s late change was not filmed`);
+      await p.mouse.move(790, 590);
+    }
   } finally { await browser.close(); }
 });
 
@@ -361,6 +584,10 @@ test("a stepped film ends once nothing but the live cells has moved for the quie
   assert.equal(rest(at([200, 150, 100, 100, 100, 100]), new Set(), g), true);
   assert.equal(rest(at([200, 150, 100, 100, 100]), new Set(), g), false, "still moving 96 ms ago");
   assert.equal(rest(at([200, 150, 100, 120, 100, 140]), new Set([0]), g), true, "a live cell (video) never holds a film open");
+  // DISC-532: the walk's own quiet stretch (300 ms) is not a whole number of 32 ms steps; a film still ends.
+  const g300 = { ...G1, quietMs: 300 };
+  assert.equal(rest(at([200, 150, ...Array(11).fill(100)]), new Set(), g300), true, "at rest for 320 ms of 32 ms steps");
+  assert.equal(rest(at([200, 150, ...Array(9).fill(100)]), new Set(), g300), false, "only 256 ms at rest");
 });
 
 test("flash: a frame outside where the change started and landed; a fade between the two is not one", () => {
