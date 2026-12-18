@@ -181,7 +181,7 @@ export function installTimeHold() {
     const t = timers.get(id);
     if (!t) return;
     // An interval does not catch up in a burst after a slow stretch, as the browser's does not.
-    if (t.every != null) { t.due = Math.max(t.due + t.every, pageNow() + t.every); if (!held) arm(id, t); } else timers.delete(id);
+    if (t.every != null) { t.due = Math.max(t.due + t.every, pageNow() + t.every); if (!held) { t.left = null; arm(id, t); } } else timers.delete(id);
     depth++; const was = running; running = t;
     try { call(t.cb, ...t.args); } finally { depth--; running = was; }
   };
@@ -243,13 +243,18 @@ export function installTimeHold() {
       if (held) return;
       catchAnims(false);
       vnow = pageNow(); held = true;
-      /* The page's steady pulse (an interval, a timer re-armed STEADY times) starts a fresh beat at the hold, as a
-         video starts at its first frame (DISC-539): its next due otherwise fell wherever the machine's clock had
-         left it, so a 250 ms poll fired 7, 41 or 241 ms into a film depending on the walk, and one walk in three
-         filmed a card's fade a beat early. A one-off timer keeps its due: an input or a load set it going. */
+      /* The page's steady pulse (an interval, a timer re-armed STEADY times) keeps its phase in held time only
+         (DISC-539): its next due otherwise fell wherever the machine's clock had left it, so a 250 ms poll fired 7,
+         41 or 241 ms into a film depending on the walk, and one walk in three filmed a card's fade a beat early.
+         One that has not beaten since the last hold carries on from where held time left it, so a slow one (a 5 s
+         carousel) still turns over a walk of short films (review of #403, amber 1); one that beat on the machine's
+         clock meanwhile starts a fresh beat, as a video starts at its first frame. A one-off timer keeps its due:
+         an input or a load set it going. */
       for (const t of timers.values()) {
         N.ct(t.native);
-        if (t.every != null) t.due = vnow + t.every; else if (t.beat >= STEADY) t.due = vnow + t.wait;
+        if (t.every == null && t.beat < STEADY) continue;
+        t.due = vnow + (t.left ?? t.every ?? t.wait);
+        t.left = null;
       }
       for (const v of all()) if (!v.paused) { media.add(v); pause.call(v); }
     },
@@ -274,7 +279,7 @@ export function installTimeHold() {
       shift = N.now() - vnow; held = false;
       for (const a of anims) if (a.playState === "paused") a.play();
       anims.clear();
-      for (const [id, t] of timers) arm(id, t);
+      for (const [id, t] of timers) { t.left = t.due - vnow; arm(id, t); }
       for (const [id, f] of frames) if (f.native == null) nativeFrame(id, f);
       for (const v of media) play.call(v).catch(() => {});
       media.clear();

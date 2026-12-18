@@ -509,6 +509,8 @@ browserTest("held time starts every playing video from its first frame, however 
 browserTest("a steady poll's change lands at the same moment of a film, however long the page ran first", { timeout: 120000 }, async () => {
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
+    // An interval, and a timer that re-arms itself with the same wait (review of #403, amber 2).
+    for (const pulse of ["setInterval(poll, 250)", "(function again() { poll(); setTimeout(again, 250); })()"]) {
     const seen = [];
     for (const ran of [1000, 1125]) {
       const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
@@ -516,7 +518,8 @@ browserTest("a steady poll's change lands at the same moment of a film, however 
       p.__inflight = new Map();
       await p.route("http://poll.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff}</style><div id=b></div><script>
         let asked = false; b.onpointerenter = () => { asked = true; };
-        setInterval(() => { if (asked) b.style.background = "#000"; }, 250);</script>` }));
+        function poll() { if (asked) b.style.background = "#000"; }
+        ${pulse};</script>` }));
       await p.goto("http://poll.test/");
       await p.mouse.move(5, 5);
       await p.waitForTimeout(ran);
@@ -526,7 +529,31 @@ browserTest("a steady poll's change lands at the same moment of a film, however 
       seen.push(film.frames[k].t - film.idle.at(-1).t);
       await p.close();
     }
-    assert.equal(seen[0], seen[1], `the change landed ${seen[0]} ms into one film and ${seen[1]} ms into the other`);
+    assert.equal(seen[0], seen[1], `${pulse}: the change landed ${seen[0]} ms into one film and ${seen[1]} ms into the other`);
+    }
+  } finally { await browser.close(); }
+});
+
+// Review of #403, amber 1: a pulse slower than one film (a carousel turning every 3 s) must still turn over a walk of
+// short films: its held time carries across the gaps between them, so it is never pushed back a whole beat each hold.
+browserTest("a slow pulse still beats over a walk of short films", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 400, height: 300 } });
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://slow.test/", (r) => r.fulfill({ contentType: "text/html", body: `<div id=b style="width:200px;height:100px"></div><script>
+      window.ticks = 0; setInterval(() => { window.ticks++; }, 3000);</script>` }));
+    await p.goto("http://slow.test/");
+    let held = 0;
+    for (let k = 0; k < 8; k++) {
+      const film = await need("filmInput")(p, null);
+      held += film.frames.at(-1).t;
+      await p.waitForTimeout(100);
+    }
+    const ticks = await p.evaluate(() => window.ticks);
+    assert.ok(held >= 6000, `the films held only ${held} ms of the page's time`);
+    assert.ok(ticks >= Math.floor(held / 3000), `a 3 s pulse beat ${ticks} times over ${held} ms of filmed time`);
   } finally { await browser.close(); }
 });
 
