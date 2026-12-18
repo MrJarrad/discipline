@@ -565,6 +565,31 @@ browserTest("an animation the page starts from a transition event starts at the 
   } finally { await browser.close(); }
 });
 
+// DISC-547: a person's pointer move is not instant. On the older portfolio build the move off a card took 180 to 240 ms
+// of the machine's clock, and the card's leave transitions (its backdrop's blur, tint and opacity) ran unheld all that
+// while; the walk wound them back to their start afterwards, but on some walks one had already ended, its transitionend
+// had cleared the page's blurred still, and the first picture of the film showed a different page. Time held means
+// the browser's own animation clock stands still too, so a transition an input starts starts held, however long the
+// input takes: 32 ms into a 200 ms fade at the first picture, and its end not yet reached.
+browserTest("a transition an input starts is held from its start, however long the input takes", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://slow-move.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff;transition:background-color 200ms linear}#b:hover{background:#000}</style>
+      <div id=b></div><script>b.addEventListener("transitionend", () => { window.ended = (window.ended ?? 0) + 1; });</script>` }));
+    await p.goto("http://slow-move.test/");
+    await p.mouse.move(5, 5);
+    // Over the box, then 400 ms more of the machine's clock before the input is done: twice the transition.
+    const film = await need("filmInput")(p, async () => { await p.mouse.move(400, 300, { steps: 2 }); await p.waitForTimeout(400); });
+    const first = decodePng(Buffer.from(film.frames[0].png, "base64"));
+    const v = first.data[(300 * first.width + 400) * 4];
+    assert.ok(Math.abs(v - 255 * (1 - 32 / 200)) <= 4, `the first picture read ${v}: the fade had run on during the input (32 ms in reads ${Math.round(255 * (1 - 32 / 200))})`);
+    assert.equal(film.frames.findIndex((f) => decodePng(Buffer.from(f.png, "base64")).data[(300 * first.width + 400) * 4] <= 3), Math.ceil(200 / 32) - 1, "the fade did not land at its end in held time");
+  } finally { await browser.close(); }
+});
+
 // Review of #403, amber 1: a pulse slower than one film (a carousel turning every 3 s) must still turn over a walk of
 // short films: its held time carries across the gaps between them, so it is never pushed back a whole beat each hold.
 browserTest("a slow pulse still beats over a walk of short films", { timeout: 120000 }, async () => {

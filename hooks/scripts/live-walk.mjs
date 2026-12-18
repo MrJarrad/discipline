@@ -214,19 +214,18 @@ export function installTimeHold() {
   };
   window.cancelAnimationFrame = (id) => { const f = frames.get(id); if (f) { if (f.native != null) N.caf(f.native); frames.delete(id); } };
   /* CSS transitions and animations, held from the page as well: paused where they stand, moved on by the step, and
-     finished (their events and promises resolve) once a step reaches their end. One that begins while time is held
-     began at the held moment, whatever the machine's clock did meanwhile. (The DevTools playback rate was tried
-     first: at rate 0 the portfolio's scroll fell back to the top when the walk let go.) */
+     finished (their events and promises resolve) once a step reaches their end. The browser's own animation clock
+     stands still while time is held (holdTime, DISC-547), so one an input or a handler starts begins at the held
+     moment and stays there until it is caught here, however long the input took on the machine's clock. */
   const anims = new Set();
-  const catchAnims = (fresh) => {
+  const catchAnims = () => {
     for (const a of document.getAnimations()) {
       if (a.playState !== "running" || anims.has(a) || !a.playbackRate) continue;
-      if (fresh) a.currentTime = a.playbackRate > 0 ? 0 : (a.effect?.getComputedTiming().endTime ?? 0);
       a.pause(); anims.add(a);
     }
   };
   const moveAnims = (ms) => {
-    catchAnims(true);
+    catchAnims();
     for (const a of anims) {
       const end = a.effect?.getComputedTiming().endTime ?? Infinity, t = (a.currentTime ?? 0) + ms * a.playbackRate;
       const done = a.playbackRate > 0 ? end !== Infinity && t >= end : t <= 0;
@@ -237,13 +236,13 @@ export function installTimeHold() {
   // handlers queued. At most 100 ms: a page the browser does not render (hidden) still goes on.
   const settle = () => new Promise((r) => {
     let done = false;
-    const go = () => { if (done) return; done = true; N.st(() => { if (held) catchAnims(true); r(); }, 0); };
+    const go = () => { if (done) return; done = true; N.st(() => { if (held) catchAnims(); r(); }, 0); };
     N.raf(go); N.st(go, 100);
   });
   Object.defineProperty(window, "__liveWalkTime", { value: {
     /** Catches what an input just started (reading the animations brings style up to date, so a :hover transition
         exists by now) at the held moment, then lets the browser deliver what it started (settle). */
-    async catch() { if (held) { catchAnims(true); await settle(); } },
+    async catch() { if (held) { catchAnims(); await settle(); } },
     /** After an input or a step, before the picture (DISC-539): the browser hands a page its transition and animation
         events (transitionrun, transitionend, animationend) only at its next rendering update, which comes on the
         machine's clock. An animation a handler starts then (the older portfolio build redraws its card's blurred
@@ -254,7 +253,7 @@ export function installTimeHold() {
     settle,
     hold() {
       if (held) return;
-      catchAnims(false);
+      catchAnims();
       vnow = pageNow(); held = true;
       /* The page's steady pulse (an interval, a timer re-armed STEADY times) keeps its phase in held time only
          (DISC-539): its next due otherwise fell wherever the machine's clock had left it, so a 250 ms poll fired 7,
@@ -1037,8 +1036,31 @@ const notchesToTop = (page) => gesture(page, async (wait, budget) => {
    between them. Released between films, the page ran for however long the machine took to get to the next one, and
    the tail of a fade crossed the lingers threshold on one walk and not the next (one cell, a different one each
    walk, at a quarter of the speed). */
-export const holdTime = async (page) => { if (!page.__holds) await page.evaluate(() => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); }); page.__holds = (page.__holds ?? 0) + 1; };
-export const releaseTime = async (page) => { page.__holds = Math.max(0, (page.__holds ?? 1) - 1); if (!page.__holds) await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {}); };
+/** The browser's own animation clock (DevTools' animation playback rate), for the page and every frame in it. */
+const animationClock = async (page, rate) => {
+  page.__cdp ??= page.context().newCDPSession(page);
+  await (await page.__cdp).send("Animation.setPlaybackRate", { playbackRate: rate });
+};
+/** Holds the page's time (installTimeHold) and the browser's animation clock with it (DISC-547). The page's held
+    clock covers its timers and frames; CSS transitions and animations run on the browser's clock, and an input is
+    delivered on the machine's (a pointer's move took 180 to 240 ms on the older portfolio build), so a transition the
+    input started ran unheld until the walk caught it afterwards. Winding it back to its start then came too late on
+    some walks: it had ended and its transitionend handler had changed the page. With the browser's clock at rate 0 a
+    transition starts held and stays at its start until a step moves it. The clock runs again on release, so nothing
+    between films (scrolls, a load) is held by it. */
+export const holdTime = async (page) => {
+  if (!page.__holds) {
+    await animationClock(page, 0);
+    await page.evaluate(() => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); });
+  }
+  page.__holds = (page.__holds ?? 0) + 1;
+};
+export const releaseTime = async (page) => {
+  page.__holds = Math.max(0, (page.__holds ?? 1) - 1);
+  if (page.__holds) return;
+  await page.evaluate(() => window.__liveWalkTime.release()).catch(() => {});
+  await animationClock(page, 1).catch(() => {});
+};
 /** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
     piece of work answers once it is done, so the question waits for it (at most until `until`). */
 async function workersBusy(page, until) {
