@@ -1,7 +1,7 @@
 // Run: node --test hooks/scripts/preview-check.test.mjs (DISC-429)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { judgePreview, EXIT, stampedSlug, scopeGlobs, globRe, outOfScope, previewPr } from "./preview-check.mjs";
+import { judgePreview, EXIT, scopeGlobs, globRe, outOfScope, previewPr } from "./preview-check.mjs";
 
 const HEAD = "a".repeat(40), OLD = "b".repeat(40);
 const served = (commit, branch = "preview/x") => ({ commit, branch, builtAt: "2026-11-30T12:00:00Z" });
@@ -96,13 +96,5 @@ test("scope lines and globs", () => {
   assert.ok(!globRe("src/lib/a.ts").test("src/lib/aXts"));
   assert.deepEqual(outOfScope(["a.ts", "b/c.ts"], ["b/**"]), ["a.ts"]);
   assert.deepEqual(scopeGlobs("Preview scope: `src/a.ts`, rebuild/** (the glow), src/b.ts."), ["src/a.ts", "rebuild/**", "src/b.ts"]);
-});
-
-test("stamped hosts: portfolio previews and preview.jarrad.design only", () => {
-  assert.equal(stampedSlug("https://preview-glow-rebuild-jhd-preview-staging.jh-229.workers.dev/projects/yardsale?x=1"), "MrJarrad/jhd-portfolio");
-  assert.equal(stampedSlug("https://preview.jarrad.design/"), "MrJarrad/jhd-portfolio");
-  assert.equal(stampedSlug("https://jarrad.design/"), null);
-  assert.equal(stampedSlug("https://preview-x-jhd-hoverboard-preview.jh-229.workers.dev/"), null);
-  assert.equal(stampedSlug("not a url"), null);
 });
 

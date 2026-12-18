@@ -54,6 +54,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePng } from "./lib/png-lib.mjs";
+import { loadRoutes, defaultBase, walkRequired } from "./lib/preview-routes.mjs";
+export { walkRequired, defaultBase };
 import { chromiumLaunchOptions } from "./lib/browser-launch.mjs";
 import { readInsetsInPage, insetFindings, measureNativeArrows } from "./lib/inset-lib.mjs";
 
@@ -75,13 +77,9 @@ const SETTLE_SLACK = 1; // a cell's mean channel may differ by this between two 
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
 
-const BRANCH_PREVIEW = /^preview-[a-z0-9-]+-jhd-preview-staging\.jh-229\.workers\.dev$/;
 const host = (url) => { try { return new URL(url).hostname; } catch { return ""; } };
-/** A stamped branch preview must be walked before its link goes out. Main's own preview (preview.jarrad.design)
-    is not: it is the base every branch walk compares with, and each change in it was walked as a branch. */
-export const walkRequired = (url) => BRANCH_PREVIEW.test(host(url));
-/** The main-branch preview a stamped preview is compared with when no --base is given. */
-export const defaultBase = (url) => (walkRequired(url) ? "https://preview.jarrad.design" : null);
+/* walkRequired and defaultBase read each project's brief (preview-stamp, preview-base; lib/preview-routes.mjs, DISC-545): a
+   stamped branch preview is walked against its project's main preview, and main's own preview is never walked. */
 
 /** --state "time-circuits=on,off" ... → every combination, as query params ({} when none). */
 export function stateCombos(specs = []) {
@@ -1440,7 +1438,8 @@ async function main(argv) {
     (v.ok ? console.log : console.error)(`live-walk: ${new URL(o.url).origin}: ${v.reason}`);
     process.exit(v.ok ? EXIT.OK : record ? EXIT.FINDINGS : EXIT.UNREADABLE);
   }
-  const base = o.base ?? defaultBase(o.url);
+  const routes = loadRoutes();
+  const base = o.base ?? defaultBase(o.url, routes);
   if (base && host(base) === host(o.url)) { console.error("live-walk: the base is the preview itself, which shows nothing: name the link he last approved, or main's preview"); process.exit(EXIT.UNREADABLE); }
   if (!base) { console.error("live-walk: name the base with --base: the link he last approved for this work, else the main branch's preview"); process.exit(EXIT.UNREADABLE); }
   let raw;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* PreToolUse (messages to the operator) — DISC-429, DISC-460 (scope), DISC-471 (walk). A message carrying a link to a
-   stamped preview (`hooks/scripts/preview-check.mjs` STAMPED: portfolio workers.dev previews and preview.jarrad.design)
+   stamped preview (a project brief's `preview-stamp:` hosts, lib/preview-routes.mjs; today the Portfolio's workers.dev previews and preview.jarrad.design)
    goes out only when preview-check passes for that preview now AND `live-walk.mjs --verify` finds a walk of the commit
    it serves with nothing unaccounted: the hook runs both itself, so a push after an earlier pass cannot slip an
    unwalked or old build through. Otherwise it is denied with the failing check's own reason.
@@ -69,15 +69,16 @@ async function run() {
     process.exit(0);
   };
   try {
-    const { stampedSlug } = await import("../scripts/preview-check.mjs");
-    const { walkRequired } = await import("../scripts/live-walk.mjs");
-    const { readRoutes, routesVault, previewHeld } = await import("../scripts/lib/preview-routes.mjs");
+    const { readRoutes, routesVault, previewHeld, stampedSlug, walkRequired, links } = await import("../scripts/lib/preview-routes.mjs");
     const deadline = Date.now() + 80000;
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     const vault = routesVault();
-    const held = vault ? previewHeld(input.tool_input, readRoutes(vault), readPr(deadline)) : null;
+    const routes = vault ? readRoutes(vault) : null;
+    const held = routes ? previewHeld(input.tool_input, routes, readPr(deadline)) : null;
     if (held) deny(`preview-link-gate: not sent: a change he could see is never asked about without the preview to see it (vault ruling 2026-12-18-asks-carry-their-preview). ${held}.`);
-    const bad = failing(stampedOrigins(input.tool_input, stampedSlug), (o) => checkBoth(o, { walkRequired, deadline }));
+    /* DISC-545: which links are stamped is each project's brief; with no brief readable a preview-looking link cannot be told apart. */
+    if (!routes && links(input.tool_input).some((l) => /(^https:\/\/[^/]*\.jh-229\.workers\.dev|^https:\/\/preview\.jarrad\.design)/i.test(l))) deny("preview-link-gate: not sent: this message links a preview, and no project brief could be read (the vault clone or the mirror under /mnt/project-files/vault) to say whether its build must be checked and walked. Refresh the vault mirror or start from a vault clone, then send again.");
+    const bad = failing(stampedOrigins(input.tool_input, (u) => stampedSlug(u, routes)), (o) => checkBoth(o, { walkRequired: (u) => walkRequired(u, routes), deadline }));
     if (!bad.length) process.exit(0);
     deny(`preview-link-gate: not sent, the preview may show an old build, miss fixes already on main, differ from main beyond its declared scope, or carry defects no walk has looked for. ${bad.map((b) => b.reason).join(" | ")}. Fix it, then send again (the checks run on send: node ${CLI} --url <link>, then node ${WALK} --url <link> [--base <last approved link>] [--state name=on,off]).`);
   } catch (e) {

@@ -19,8 +19,9 @@ Nov). The operator then reports already-fixed issues and cannot review the chang
    scope; the link message names those differences from preview.jarrad.design, and nothing else differs. The
    `preview-link-gate` hook runs the same check on every message
    carrying a stamped preview link and blocks it on any failure. `/api/build` sits behind Cloudflare Access:
-   a cloud session's proxy authorises it; elsewhere the check fails closed (exit 3), so send from cloud. Stamped today: the portfolio previews
-   and preview.jarrad.design (`STAMPED` in the script); a product joins by serving `/api/build`.
+   a cloud session's proxy authorises it; elsewhere the check fails closed (exit 3), so send from cloud. Which previews are stamped is each project's brief (DISC-545): the hosts in its `preview-stamp:` and the main preview in
+   `preview-base:` (today the Portfolio's: its workers.dev previews and preview.jarrad.design). A project joins by serving `/api/build`,
+   one clean trial walk of its own preview, then those two lines in its brief; no script changes.
 2. **A product with no stamp yet:** build the preview by its brief's **Preview.** line (the route; the `preview-hosts` its link must sit on), then, once the Cloudflare builds API shows the build for your sha as the latest
    successful one for the branch (the check run's summary lists `Version ID:`), load the served page in headless
    Chromium and find a string only your sha has (a class, copy or constant from the diff, in the served chunks or

@@ -15,19 +15,11 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
+import { loadRoutes, stampedSlug } from "./lib/preview-routes.mjs";
 
 export const EXIT = { OK: 0, NOT_HEAD: 1, BEHIND_BASE: 2, UNREADABLE: 3, OUT_OF_SCOPE: 4 };
 const MAX_FILES = 300; // GitHub's compare lists at most 300 files: a longer list cannot be checked whole
 const short = (s) => String(s).slice(0, 7);
-
-/** Previews of products that stamp their builds. A link to any of these must pass this check before it is sent. */
-export const STAMPED = [
-  { host: /^preview-[a-z0-9-]+-jhd-preview-staging\.jh-229\.workers\.dev$/, slug: "MrJarrad/jhd-portfolio" },
-  { host: /^preview\.jarrad\.design$/, slug: "MrJarrad/jhd-portfolio" },
-];
-export const stampedSlug = (url) => {
-  try { const h = new URL(url).hostname; return STAMPED.find((s) => s.host.test(h))?.slug ?? null; } catch { return null; }
-};
 
 /** The globs on every "Preview scope:" line of a PR body (comma or space separated, backticks allowed). A token
     that is not a path (prose after the globs) is dropped; a trailing full stop or semicolon is trimmed. */
@@ -116,9 +108,10 @@ const gh = (path) => {
 async function main(args) {
   const get = (f) => { const i = args.indexOf(f); return i === -1 ? undefined : args[i + 1]; };
   const url = get("--url"), base = get("--base") ?? "main";
-  const slug = get("--slug") ?? (url && stampedSlug(url));
+  const routes = loadRoutes();
+  const slug = get("--slug") ?? (url && stampedSlug(url, routes));
   if (args.includes("--help") || !url || !slug) {
-    console.error("Usage: node preview-check.mjs --url <preview url> [--slug <owner/repo>] [--base main]\nExit 0 send the link · 1 not the branch head · 2 base not inside it · 3 could not read · 4 outside its Preview scope.");
+    console.error(`Usage: node preview-check.mjs --url <preview url> [--slug <owner/repo>] [--base main]\n${url && !slug ? (routes ? "That link is on no project's preview-stamp hosts (its brief, vault projects/<p>/<p>-brief.md); pass --slug to check it anyway.\n" : "No project brief could be read (vault clone or mirror), so the link's repo is unknown; pass --slug.\n") : ""}Exit 0 send the link · 1 not the branch head · 2 base not inside it · 3 could not read · 4 outside its Preview scope.`);
     process.exit(args.includes("--help") ? 0 : EXIT.UNREADABLE);
   }
   const origin = new URL(url).origin;

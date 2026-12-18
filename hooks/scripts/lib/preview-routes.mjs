@@ -6,6 +6,9 @@
      preview:        web | artifact | native | figma | missing | none
      preview-hosts:  [host/path glob, ...]  where a web or artifact preview's link lives (`*` = within one segment)
      preview-row:    the backlog row that builds the route, when preview is missing
+     preview-stamp:  [host/path glob, ...]  the hosts whose previews serve /api/build (the build's commit), so preview-check can
+                     test them and live-walk walks them; DISC-545. A project joins after one clean trial walk of its own preview.
+     preview-base:   main's own preview link: the base its branch previews are walked against (given with preview-stamp)
    The brief's **Preview.** line says in words how a thread makes one. Used by preview-link-gate (an ask naming an open PR
    carries that PR's preview) and merge-review-gate (a PR declares its preview before it merges). */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -41,7 +44,7 @@ export function readRoutes(root) {
     if (!existsSync(file)) continue;
     const fm = frontmatter(readFileSync(file, "utf8"));
     if (!fm.preview) continue;
-    out.push({ project: p, repos: [fm.repos ?? []].flat(), preview: fm.preview, hosts: [fm["preview-hosts"] ?? []].flat(), row: fm["preview-row"] || null, file });
+    out.push({ project: p, repos: [fm.repos ?? []].flat(), preview: fm.preview, hosts: [fm["preview-hosts"] ?? []].flat(), stamp: [fm["preview-stamp"] ?? []].flat(), base: fm["preview-base"] || null, row: fm["preview-row"] || null, file });
   }
   return out;
 }
@@ -59,6 +62,20 @@ export const routeForRepo = (routes, owner, repo) => {
   const key = `${owner}/${repo}`.toLowerCase();
   return routes.find((r) => r.repos.some((x) => x.toLowerCase() === key)) ?? null;
 };
+
+/** The project whose stamped previews this link is (DISC-545): its brief lists the host in `preview-stamp:` and gives a
+    `preview-base:`. null for any other link. A host belongs to one brief (the vault's brief-preview-check). */
+export const stampedRoute = (url, routes) => (routes ?? []).find((r) => r.base && r.stamp.length && onRoute(url, r.stamp)) ?? null;
+/** The repo whose PRs a stamped link's build is checked against, else null. */
+export const stampedSlug = (url, routes) => stampedRoute(url, routes)?.repos[0] ?? null;
+const hostOf = (url) => { try { return new URL(url).host.toLowerCase(); } catch { return ""; } };
+/** A stamped branch preview must be walked before its link goes out; main's own preview (the brief's base) is never walked:
+    it is what every branch walk compares with. */
+export const walkRequired = (url, routes) => { const r = stampedRoute(url, routes); return !!r && hostOf(url) !== hostOf(r.base); };
+/** The main preview a stamped branch preview is walked against when no --base is given. */
+export const defaultBase = (url, routes) => (walkRequired(url, routes) ? stampedRoute(url, routes).base : null);
+/** Every brief's routes from the thread's vault or the coordinator's mirror; null when neither can be read. */
+export const loadRoutes = () => { const v = routesVault(); return v ? readRoutes(v) : null; };
 
 /** A host/path glob as a RegExp over `host + pathname`, matching at a segment end. */
 export function hostRe(glob) {
@@ -112,7 +129,7 @@ export function links(input) {
 const same = (a, b) => { try { const x = new URL(a), y = new URL(b); return x.host === y.host && x.pathname.replace(/\/+$/, "") === y.pathname.replace(/\/+$/, ""); } catch { return false; } };
 
 /* A placeholder is no declaration: a preview still to come is not one he can look at. */
-const PLACEHOLDER = /^(?:pending|tbd|todo|to come|to follow|soon|later|after\b|once\b|coming|n\/?a\b|-+$)/i;
+const PLACEHOLDER = /^(?:pending|tbd|tba|todo|to come|to follow|soon|later|after\b|once\b|coming|not yet\b|awaiting\b|will\b|n\/?a\b|-+$|\?+$)/i;
 
 /** null, or why a PR body's preview declaration does not stand for this route. The one test both gates use.
     web, artifact: a link on the brief's preview-hosts, or `none, <why>`. native, figma: the build he runs, named by its
