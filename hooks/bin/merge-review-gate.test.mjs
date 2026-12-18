@@ -64,7 +64,7 @@ function gateOn(input, fixture = {}, transcript = [], env = {}) {
   writeFileSync(transcript_path, transcript.map((l) => JSON.stringify(l)).join("\n") + "\n");
   const r = spawnSync(process.execPath, [gate], {
     input: typeof input === "string" ? input : JSON.stringify({ cwd: tmpdir(), transcript_path, ...input }),
-    encoding: "utf8", env: { ...process.env, PATH: `${gh}:${process.env.PATH}`, GH_REPO: "", ...env },
+    encoding: "utf8", env: { ...process.env, PATH: `${gh}:${process.env.PATH}`, GH_REPO: "", DISCIPLINE_VAULT_ROOT: "none", ...env },
   });
   assert.equal(r.status, 0, r.stderr);
   const out = r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : { permissionDecision: "allow", permissionDecisionReason: "" };
@@ -428,4 +428,17 @@ test("a gate that cannot load merge-after-review.mjs refuses the merge instead o
   const out = JSON.parse(r.stdout).hookSpecificOutput;
   assert.equal(out.permissionDecision, "deny");
   assert.match(out.permissionDecisionReason, /failed closed/);
+});
+
+/* DISC-542: a PR in a repo whose project has something to view declares its preview before it merges. */
+test("a reviewed PR of a project with something to view merges only once its body declares its preview", async () => {
+  const { fakeVault } = await import("../scripts/lib/fixtures/preview-vault.mjs");
+  const env = { DISCIPLINE_VAULT_ROOT: fakeVault() };
+  const reviewed = (body, repo = "jhd-portfolio") => github({ repo, body, comments: [["MrJarrad", YES]] });
+  const no = bash(PUT(), reviewed("Every dashboard piece on Pro."), [], env);
+  assert.equal(no.decision, "deny");
+  assert.match(no.reason, /declares no preview.*portfolio has something to view.*Preview: <link>/);
+  assert.equal(bash(PUT(), reviewed("Preview: https://preview-pro-jhd-preview-staging.jh-229.workers.dev/"), [], env).decision, "allow");
+  assert.equal(bash(PUT(), reviewed("Preview: none, the sitemap generator only: no page changes"), [], env).decision, "allow");
+  assert.equal(bash(PUT("discipline"), reviewed("", "discipline"), [], env).decision, "allow", "a project with nothing to view");
 });

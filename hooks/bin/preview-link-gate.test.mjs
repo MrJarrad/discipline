@@ -58,3 +58,24 @@ test("DISC-471: links share one time budget; one that would run past the hook's 
   assert.equal(r.ok, false);
   assert.match(r.reason, /one link per message/);
 });
+
+/* DISC-542 (operator 18 Dec, Tally): a message naming an open PR of a project with something to view carries its preview. */
+test("hook: the Tally go ask with no preview is held; carrying the PR's declared preview it goes", async () => {
+  const { mkdtempSync, writeFileSync, chmodSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { fakeVault } = await import("../scripts/lib/fixtures/preview-vault.mjs");
+  const stub = (body) => {
+    const dir = mkdtempSync(join(tmpdir(), "plg-gh-"));
+    writeFileSync(join(dir, "gh"), `#!/usr/bin/env node\nconsole.log(JSON.stringify({ state: "open", draft: false, body: ${JSON.stringify(body)} }));\n`);
+    chmodSync(join(dir, "gh"), 0o755);
+    return { PATH: `${dir}:${process.env.PATH}`, DISCIPLINE_VAULT_ROOT: fakeVault() };
+  };
+  const ask = "Can I merge [PR 19](https://github.com/MrJarrad/tally/pull/19) and deploy it? Reply \"go\" and I will.";
+  const held = JSON.parse(run({ tool_input: { text: ask } }, stub("Every dashboard piece on Pro.")).stdout);
+  assert.equal(held.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(held.hookSpecificOutput.permissionDecisionReason, /never asked about without the preview.*MrJarrad\/tally#19 declares no preview/);
+  const env = stub("Preview: https://claude.ai/artifact/AbC");
+  assert.equal(run({ tool_input: { text: `${ask} [Open preview](https://claude.ai/artifact/AbC)` } }, env).stdout.trim(), "");
+  assert.equal(run({ tool_input: { text: "No PR named here." } }, env).stdout.trim(), "");
+});

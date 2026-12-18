@@ -21,7 +21,7 @@ Nov). The operator then reports already-fixed issues and cannot review the chang
    carrying a stamped preview link and blocks it on any failure. `/api/build` sits behind Cloudflare Access:
    a cloud session's proxy authorises it; elsewhere the check fails closed (exit 3), so send from cloud. Stamped today: the portfolio previews
    and preview.jarrad.design (`STAMPED` in the script); a product joins by serving `/api/build`.
-2. **A product with no stamp yet:** once the Cloudflare builds API shows the build for your sha as the latest
+2. **A product with no stamp yet:** build the preview by its brief's **Preview.** line (the route; the `preview-hosts` its link must sit on), then, once the Cloudflare builds API shows the build for your sha as the latest
    successful one for the branch (the check run's summary lists `Version ID:`), load the served page in headless
    Chromium and find a string only your sha has (a class, copy or constant from the diff, in the served chunks or
    CSS; lazily loaded CSS is referenced from the JS chunks, not the HTML). Poll about a minute.

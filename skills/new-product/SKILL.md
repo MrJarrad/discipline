@@ -43,7 +43,7 @@ One vault PR, before or in parallel with the repo:
   measure, where to look, and a "How we work" line that names the Mac route: cloud
   threads build and write to the vault; anything needing his Chrome,
   a real GPU or a local stack starts as a Remote Control session from the thread
-  (`routing` `MAC-JOBS.md` § When a job is Mac work). It is every thread's first read.
+  (`routing` `MAC-JOBS.md` § When a job is Mac work), and a **Preview.** line saying how a thread makes a preview he can look at, with `repos:`, `preview:` and `preview-hosts:` (or `preview-row:`) in frontmatter; the vault's `brief-preview-check.mjs` refuses a brief without them. It is every thread's first read.
 - `projects/<name>/<name>-queue.md` and `projects/<name>/<name>-backlog.md`, each with
   the project's `prefix:` in frontmatter. A prefix belongs to exactly one project: grep
   the other projects' files for it first.

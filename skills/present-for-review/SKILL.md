@@ -38,7 +38,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 ### 2. Identify the live product
 
-**Completion criterion:** Product named from workspace, handover or cockpit. No live product he signs → skip present; go to merge.
+**Completion criterion:** Product and its preview route named from the project brief's **Preview.** line (`preview:` frontmatter; `2026-12-18-asks-carry-their-preview`). `none` → skip present; go to merge. `missing` → its `preview-row` builds the route first.
 
 ### 3. Native Mac — full quit, relaunch signed bundle
 
@@ -50,10 +50,11 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 - **DO:** *Preview ready: Home. [Open preview](https://jarrad.design) Check: 1. The pills' edges have no outline, as before. 2. Hover a pill: the fill is unchanged. Say yes, or what's off. Background: the hairline now uses the design system's 1-pixel line.*
 - **DON'T:** open a tab he has to close, or ask for a hard refresh.
+- **The PR declares it**: `Preview: <link>` in its body (native or Figma: the build he ran; `none, <why>` only when nothing anyone sees or does changes); a message naming the open PR carries that link, and it merges only with the line (`preview-link-gate`, `merge-review-gate`).
 - **One link per ask, never a corrected link underneath** — rebuild the row with the right link, because the stale one gets opened.
 - **Probe the served preview for the new code before relaying**: `preview-check.mjs` on a stamped product (fresh, main inside, and nothing changed beyond the PR's `Preview scope:`), which the send hook enforces; recipe, host claims and unstamped products: [PREVIEW-PROBE.md](references/PREVIEW-PROBE.md).
-- **The thread confirms the link opens hydrated with no error before sending it**, loading it itself; evidence is read after the yes (`link-first-look-rounds`; checks in `doer-rules.md` § Repo and safety), and an "unverified" the doer could have checked is sent back, not relayed.
-- **A cloud thread publishes a preview by pushing, never uploading.** Its own upload always ends in a 401: the proxy replaces wrangler's upload token, whatever the token's scope (DISC-99, PF-1016); `cloud-upload-gate` refuses it first. Push the commit the way the product's CLAUDE.md § Cloud sessions names; Workers Builds uploads it. A preview is not a release and takes no go: a product whose preview needs a push outside the thread's own branch gets a backlog row, never a card.
+- **The thread loads the link itself first** (§ Before the link goes out); an "unverified" the doer could have checked is sent back, not relayed.
+- **A cloud thread publishes a preview by pushing, never uploading.** The proxy replaces wrangler's upload token, so an upload 401s and `cloud-upload-gate` refuses it. Push the way the brief's **Preview.** line names. A preview takes no go; one needing a push outside the thread's own branch is a backlog row, never a card.
 
 ### 5. Native from a cloud thread
 
