@@ -441,26 +441,24 @@ browserTest("a page's steady beat does not hold the settle, and a film still see
   } finally { await browser.close(); }
 });
 
-// DISC-536: a slideshow that advances on its own every 2 s is met at another slide on every walk; between the
-// film coming over a link and the still film after it, it has moved on, which read as lingers in its cells. With no
-// input, whatever moves in the still film moves on its own, and is left out.
-browserTest("a slideshow that advances on its own is left out of a hover's findings", { timeout: 180000 }, async () => {
+// Review of #401, red 1: a hover that restores the page late (here 2.8 s after the pointer leaves) is a lingers finding,
+// whatever the page's own motion; the still film after the hover never excuses it.
+browserTest("a hover that restores the page late still lingers", { timeout: 180000 }, async () => {
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
     const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
     await p.addInitScript(need("installTimeHold"));
     await p.addInitScript(need("installInPage"));
     p.__inflight = new Map();
-    // Every slide a colour never shown before, so a slide met later never matches one met earlier.
-    await p.route("http://slides.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0;font:16px sans-serif}#s{width:800px;height:300px}a{display:inline-block;margin:40px;padding:20px;color:#000;cursor:pointer}a:hover{color:#c00}</style>
-      <div id=s></div><a href="#here">A link</a><script>
-      let n = 0; const next = () => { s.style.background = "hsl(" + (n++ * 37) % 360 + " 70% 50%)"; setTimeout(next, 2000); };
-      next(); addEventListener("pointermove", () => { if (n === 1) setTimeout(next, 2000); }); // set going in the page's time, so every run meets the same slides
+    await p.route("http://late.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0;font:16px sans-serif}a{display:inline-block;margin:40px;padding:20px;color:#000;cursor:pointer}a:hover{color:#c00}#b{width:800px;height:300px;background:#fff}</style>
+      <a id=l href="#here">A link</a><div id=b></div><script>
+      l.addEventListener("mouseenter", () => { b.style.background = "#c00"; });
+      l.addEventListener("mouseleave", () => setTimeout(() => { b.style.background = "#fff"; }, 2800));
     </script>` }));
-    await p.goto("http://slides.test/");
-    await p.waitForTimeout(1000);
+    await p.goto("http://late.test/");
+    await p.waitForTimeout(500);
     const f = await need("walkHovers")(p, { width: 800, height: 600 }, { viewport: "desktop", state: "default" });
-    assert.deepEqual(f.map((x) => `${x.kind} ${x.stop}: ${String(x.detail).slice(0, 80)}`), []);
+    assert.ok(f.some((x) => x.kind === "lingers"), f.map((x) => `${x.kind} ${x.stop}`).join("; ") || "no findings");
   } finally { await browser.close(); }
 });
 
@@ -488,6 +486,19 @@ browserTest("held time starts every playing video from its first frame, however 
       await p.close();
     }
     assert.deepEqual(seen, ["100", "100"], "both start at the first frame, red");
+    // A stream cannot be put back to its start: the hold leaves it where it stands, at once (review of #401, amber 1).
+    const p = await browser.newPage({ viewport: { width: 200, height: 200 } });
+    await p.addInitScript(need("installTimeHold"));
+    await p.route("http://stream.test/", (r) => r.fulfill({ contentType: "text/html", body: `<canvas width=8 height=8></canvas><video muted autoplay></video><script>
+      const c = document.querySelector("canvas"), x = c.getContext("2d"); let n = 0;
+      setInterval(() => { x.fillStyle = n++ % 2 ? "red" : "blue"; x.fillRect(0, 0, 8, 8); }, 50);
+      document.querySelector("video").srcObject = c.captureStream(20);</script>` }));
+    await p.goto("http://stream.test/");
+    await p.waitForFunction(() => document.querySelector("video").currentTime > 0.2);
+    const t0 = Date.now();
+    await need("holdTime")(p);
+    assert.ok(Date.now() - t0 < 1500, `the hold waited ${Date.now() - t0} ms on a stream it cannot seek`);
+    await need("releaseTime")(p);
   } finally { await browser.close(); }
 });
 

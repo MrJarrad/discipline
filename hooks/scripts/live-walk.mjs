@@ -285,7 +285,9 @@ export function installTimeHold() {
         films, so each walk met the older portfolio build's yardsale card video at another frame, and under the Profile
         hover's blur it read as a snap on different cells every walk. Held time starts from the same picture. */
     async rewind() {
-      const vids = [...media].filter((v) => v.readyState > 0 && v.currentTime !== 0);
+      // A stream (srcObject) or a video whose start is gone cannot be put back: it is left where it stands.
+      const canSeek = (v) => !v.srcObject && [...Array(v.seekable.length).keys()].some((i) => v.seekable.start(i) <= 0);
+      const vids = [...media].filter((v) => v.readyState > 0 && v.currentTime !== 0 && canSeek(v));
       await Promise.all(vids.map((v) => new Promise((r) => { v.addEventListener("seeked", r, { once: true }); N.st(r, 3000); v.currentTime = 0; })));
       if (vids.length) await new Promise((r) => N.raf(() => N.raf(r)));
     },
@@ -1108,9 +1110,6 @@ export async function filmInput(page, input) {
       if (t - t0 >= FILM.minMs && atRest([idle.at(-1), ...film], live) && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms), FILM_MAX_MS - (t - t0)))) break;
     }
     const first = idle.at(-1), final = film.at(-1) ?? first;
-    /* With no input, whatever moves in the film moves on its own (DISC-536): a slideshow on the page's timers that
-       advances every second or two changes too seldom for the idle frames to see, and its turn read as the hover's. */
-    if (!input) for (const i of liveCells([first, ...film].map((f) => f.cells))) live.add(i);
     return { idle, frames: film, start: first.cells, end: final.cells, live, png: { start: first.png, end: final.png } };
   } finally {
     await releaseTime(page);
