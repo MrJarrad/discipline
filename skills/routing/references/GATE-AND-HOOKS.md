@@ -38,7 +38,7 @@ READ** so the doer starts working, not re-mapping.
   deterministic gates are green; red findings → thread dispatches the build job
   (`resume`); feel/render gap → thread dispatches a design job for agent evidence;
   merge condition met → thread **`present-for-review`** when live product, then merge
-  remittance; **red still open at the round cap → halt, next: operator** (`skills/merge-review/SKILL.md` § Round cap).
+  remittance; **red still open after round 3 → halt, next: step-back** (`skills/merge-review/SKILL.md` § Round cap).
   Specialists are doers (`doer-rules.md` § You are the doer). Thread silence **after the completion ping** is a
   routing failure. Waiting **inside** the dispatch turn is also a routing failure.
 - **Build complete → review.** Coordinator must not relay a build's "done"/"fixed"/"parity" to the operator. **Merge is gate-run tail PASS on the head sha + no red finding**, remitted by the thread — not a reviewer verdict relayed onward. **Brief gate first:** whole locked table in ACs — slice brief of whole-surface lock → malformed, do not dispatch (`review-the-lock-not-the-slice`). **Paired briefs:** reviewer brief = **same current locked table** as the build, and names the lock's **live path** so the reviewer re-reads it; noted without failing is not a clear review. Do **not** solicit review until the build claims **every locked row** or names operator-deferred rows.

@@ -13,7 +13,7 @@
                                look      how something looks or behaves: --rulings '"<quote>" — <vault path>' (repeat per ruling), or
                                          --rulings none-found with --searched; and --link <https URL he opens to look>. The row prints both (DISC-367)
                                decision  a call between options: --searched on a queue row
-                               go        a yes to start something: --go-for merge|release|visitor-change|second-rollback|mac|destructive, and
+                               go        a yes to start something: --go-for visitor-change|second-rollback|mac|destructive (merge and release are refused: the thread's), and
                                          --searched on a queue row. `release` is refused: the thread starts it (ruling 2026-10-15-release-follows-merge)
                                info      a fact, link, file or login only he has: --searched (the vault was searched first, DISC-272)
             [--searched "<what you searched>"] the grep of the project's queue, decisions and references and what it found (DISC-272, DISC-360)
@@ -111,7 +111,8 @@ export function citedIds(text, prefix) {
 
 /* What an ask of the operator is, declared with --kind. Each kind's needs are flags, checked by name. */
 export const KINDS = ["look", "decision", "go", "info"];
-/* What a go is for. `release` is listed so it can be refused with the rule's reason; the rest are the gos the rules leave with him. */
+/* What a go is for. `release` and `merge` are listed so they can be refused with the rule's reason; the rest are the gos left with him
+   (routing OPERATOR-REPLIES § What needs Jarrad, the one list). */
 export const GO_FOR = ["merge", "release", "visitor-change", "second-rollback", "mac", "destructive"];
 const KIND_REFUSAL = "an ask of the operator names what it asks: --kind look|decision|go|info (look: how something looks or behaves, needs --rulings and --link; " +
   "decision: a call between options; go: a yes to start something, needs --go-for; info: a fact, link, file or login only he has)";
@@ -119,6 +120,9 @@ const RELEASE_REFUSAL = "a release of main changes already merged under the merg
   "(ruling 2026-10-15-release-follows-merge). What stays his has its own flag: a change to what production visitors may see (SITE_MODE holding -> live, a new public route, " +
   "removing the holding page) is --go-for visitor-change; a release whose promote checks failed and auto-rolled back twice is --go-for second-rollback; a look or behaviour " +
   "change is reviewed on preview before promote, so it is --kind look with the preview link";
+const MERGE_REFUSAL = "a reviewed merge is the thread's: product code and plugin work merge on the reviewer's merge: yes with gates green, and plugin " +
+  "releases ship on the daily release train with no go (his card, 14 Dec 2026; routing OPERATOR-REPLIES § What needs Jarrad). What stays his has its own " +
+  "flag: a change visitors would see or do is --go-for visitor-change, a look is --kind look with the preview link, a destructive step is --go-for destructive";
 const SEARCH_REFUSAL = "needs --searched \"<what you grepped in the project's queue, decisions and references, and what it found>\" (at least 3 words, 15 characters): " +
   "an answered call is relayed as built, never re-asked, and a link or file the vault holds is used, never asked for (DISC-272, DISC-360)";
 const RULINGS_REFUSAL = "a look ask quotes the rulings the feature already has: read them first (docs/site card in the product repo, else grep the vault's decisions and answered queue rows) " +
@@ -145,6 +149,7 @@ function askProblem({ kind, to, rulings, searched, link, goFor }) {
   if (kind === "go") {
     if (!GO_FOR.includes(goFor)) return `--kind go: needs --go-for ${GO_FOR.join("|")} (a go that is none of these is a call between options: --kind decision)`;
     if (goFor === "release") return `--kind go --go-for release: ${RELEASE_REFUSAL}`;
+    if (goFor === "merge") return `--kind go --go-for merge: ${MERGE_REFUSAL}`;
   }
   if ((to === "queue" || kind === "info") && thin(searched)) return `--kind ${kind}: ${SEARCH_REFUSAL}`;
   return null;
