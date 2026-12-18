@@ -504,6 +504,90 @@ browserTest("held time starts every playing video from its first frame, however 
   } finally { await browser.close(); }
 });
 
+// DISC-539: a page's steady poll beat on the machine's clock between holds, so held time met it at another phase on
+// every walk (the older portfolio build's 250 ms interval fell due 7, 41 or 241 ms into a film), and one walk in three
+// filmed a card's fade a beat early. Held time starts the pulse on a fresh beat: the poll's change lands at the same
+// moment of the film however long the page ran first.
+browserTest("a steady poll's change lands at the same moment of a film, however long the page ran first", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    // An interval, and a timer that re-arms itself with the same wait (review of #403, amber 2).
+    for (const pulse of ["setInterval(poll, 250)", "(function again() { poll(); setTimeout(again, 250); })()"]) {
+    const seen = [];
+    for (const ran of [1000, 1125]) {
+      const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+      await p.addInitScript(need("installTimeHold"));
+      p.__inflight = new Map();
+      await p.route("http://poll.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff}</style><div id=b></div><script>
+        let asked = false; b.onpointerenter = () => { asked = true; };
+        function poll() { if (asked) b.style.background = "#000"; }
+        ${pulse};</script>` }));
+      await p.goto("http://poll.test/");
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(ran);
+      const film = await need("filmInput")(p, () => p.mouse.move(400, 300, { steps: 2 }));
+      const k = film.frames.findIndex((f) => JSON.stringify(f.cells) !== JSON.stringify(film.start));
+      assert.ok(k >= 0, "the poll's change was not filmed");
+      seen.push(film.frames[k].t - film.idle.at(-1).t);
+      await p.close();
+    }
+    assert.equal(seen[0], seen[1], `${pulse}: the change landed ${seen[0]} ms into one film and ${seen[1]} ms into the other`);
+    }
+  } finally { await browser.close(); }
+});
+
+// DISC-539: the browser hands a page its transition events only at its next rendering update, on the machine's clock.
+// The older portfolio build fades its card's blurred backdrop in from transitionrun, so the fade ran unheld until the
+// next step caught it: the first picture showed it 0, 16 or 32 ms along, a different one each walk. A fade a handler
+// starts from transitionrun starts at the held moment of the input: 32 ms into a 320 ms linear fade, one tenth. Here the
+// transition that sends the event changes nothing on screen (white on white), as the build's custom-property one does:
+// the event waited for whatever rendering update came next, and the fade began a step late on every walk.
+browserTest("an animation the page starts from a transition event starts at the held moment of its cause", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const seen = [];
+    for (let k = 0; k < 4; k++) {
+      const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+      await p.addInitScript(need("installTimeHold"));
+      p.__inflight = new Map();
+      await p.route("http://run.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff;opacity:.5;transition:opacity 100ms linear}#b:hover{opacity:1}</style>
+        <div id=b></div><div id=c style="position:fixed;top:450px;left:200px;width:400px;height:100px;background:#000"></div><script>
+        b.addEventListener("transitionrun", () => { c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "linear" }); });</script>` }));
+      await p.goto("http://run.test/");
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(200 + 37 * k);
+      const film = await need("filmInput")(p, () => p.mouse.move(400, 300, { steps: 2 }));
+      seen.push(film.frames.slice(0, 3).map((f) => { const im = decodePng(Buffer.from(f.png, "base64")); return im.data[(500 * im.width + 400) * 4]; }));
+      await p.close();
+    }
+    // White under black at opacity 0.1, 0.2, 0.3 (32, 64 and 96 ms of a 320 ms fade).
+    for (const s of seen) assert.ok(s.every((v, i) => Math.abs(v - 255 * (1 - 0.1 * (i + 1))) <= 3), `the fade read ${JSON.stringify(seen)} in the first three pictures`);
+  } finally { await browser.close(); }
+});
+
+// Review of #403, amber 1: a pulse slower than one film (a carousel turning every 3 s) must still turn over a walk of
+// short films: its held time carries across the gaps between them, so it is never pushed back a whole beat each hold.
+browserTest("a slow pulse still beats over a walk of short films", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const p = await browser.newPage({ viewport: { width: 400, height: 300 } });
+    await p.addInitScript(need("installTimeHold"));
+    p.__inflight = new Map();
+    await p.route("http://slow.test/", (r) => r.fulfill({ contentType: "text/html", body: `<div id=b style="width:200px;height:100px"></div><script>
+      window.ticks = 0; setInterval(() => { window.ticks++; }, 3000);</script>` }));
+    await p.goto("http://slow.test/");
+    let held = 0;
+    for (let k = 0; k < 8; k++) {
+      const film = await need("filmInput")(p, null);
+      held += film.frames.at(-1).t;
+      await p.waitForTimeout(100);
+    }
+    const ticks = await p.evaluate(() => window.ticks);
+    assert.ok(held >= 6000, `the films held only ${held} ms of the page's time`);
+    assert.ok(ticks >= Math.floor(held / 3000), `a 3 s pulse beat ${ticks} times over ${held} ms of filmed time`);
+  } finally { await browser.close(); }
+});
+
 browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {

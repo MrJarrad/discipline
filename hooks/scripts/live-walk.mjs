@@ -179,7 +179,7 @@ export function installTimeHold() {
     const t = timers.get(id);
     if (!t) return;
     // An interval does not catch up in a burst after a slow stretch, as the browser's does not.
-    if (t.every != null) { t.due = Math.max(t.due + t.every, pageNow() + t.every); if (!held) arm(id, t); } else timers.delete(id);
+    if (t.every != null) { t.due = Math.max(t.due + t.every, pageNow() + t.every); if (!held) { t.left = null; arm(id, t); } } else timers.delete(id);
     depth++; const was = running; running = t;
     try { call(t.cb, ...t.args); } finally { depth--; running = was; }
   };
@@ -233,15 +233,42 @@ export function installTimeHold() {
       if (done) { anims.delete(a); try { a.finish(); } catch { a.currentTime = a.playbackRate > 0 ? end : 0; } } else a.currentTime = t;
     }
   };
+  // The browser's next rendering update (it runs before the frame callbacks it calls), then the tasks its event
+  // handlers queued. At most 100 ms: a page the browser does not render (hidden) still goes on.
+  const settle = () => new Promise((r) => {
+    let done = false;
+    const go = () => { if (done) return; done = true; N.st(() => { if (held) catchAnims(true); r(); }, 0); };
+    N.raf(go); N.st(go, 100);
+  });
   Object.defineProperty(window, "__liveWalkTime", { value: {
     /** Catches what an input just started (reading the animations brings style up to date, so a :hover transition
-        exists by now) at the held moment. */
-    catch() { if (held) catchAnims(true); },
+        exists by now) at the held moment, then lets the browser deliver what it started (settle). */
+    async catch() { if (held) { catchAnims(true); await settle(); } },
+    /** After an input or a step, before the picture (DISC-539): the browser hands a page its transition and animation
+        events (transitionrun, transitionend, animationend) only at its next rendering update, which comes on the
+        machine's clock. An animation a handler starts then (the older portfolio build redraws its card's blurred
+        backdrop and fades it in from transitionrun, and clears it on transitionend) ran unheld until the next step
+        caught it, so the picture showed it 0, 16 or 32 ms along, a different one each walk, and its start came a
+        step late. One rendering update is let through here, its handlers' work run, and anything they started is
+        caught at the held moment. */
+    settle,
     hold() {
       if (held) return;
       catchAnims(false);
       vnow = pageNow(); held = true;
-      for (const t of timers.values()) N.ct(t.native);
+      /* The page's steady pulse (an interval, a timer re-armed STEADY times) keeps its phase in held time only
+         (DISC-539): its next due otherwise fell wherever the machine's clock had left it, so a 250 ms poll fired 7,
+         41 or 241 ms into a film depending on the walk, and one walk in three filmed a card's fade a beat early.
+         One that has not beaten since the last hold carries on from where held time left it, so a slow one (a 5 s
+         carousel) still turns over a walk of short films (review of #403, amber 1); one that beat on the machine's
+         clock meanwhile starts a fresh beat, as a video starts at its first frame. A one-off timer keeps its due:
+         an input or a load set it going. */
+      for (const t of timers.values()) {
+        N.ct(t.native);
+        if (t.every == null && t.beat < STEADY) continue;
+        t.due = vnow + (t.left ?? t.every ?? t.wait);
+        t.left = null;
+      }
       for (const v of all()) if (!v.paused) { media.add(v); pause.call(v); }
     },
     /** Moves the page's time on by ms: timers fall due in order, then one frame runs at the new time. */
@@ -265,7 +292,7 @@ export function installTimeHold() {
       shift = N.now() - vnow; held = false;
       for (const a of anims) if (a.playState === "paused") a.play();
       anims.clear();
-      for (const [id, t] of timers) arm(id, t);
+      for (const [id, t] of timers) { t.left = t.due - vnow; arm(id, t); }
       for (const [id, f] of frames) if (f.native == null) nativeFrame(id, f);
       for (const v of media) play.call(v).catch(() => {});
       media.clear();
@@ -1047,8 +1074,9 @@ export async function quiet(page) {
   const decoded = page.evaluate(() => Promise.all([...document.images].filter((i) => { if (i.complete || !i.currentSrc) return false; const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).map((i) => i.decode().catch(() => {})))).catch(() => {});
   await Promise.race([decoded, new Promise((r) => setTimeout(r, Math.max(0, until - Date.now())))]);
 }
-/** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance. */
-const advance = (page, ms) => page.evaluate((n) => window.__liveWalkTime.step(n), ms);
+/** Moves the held time on by ms: timers fall due, a frame runs, transitions and animations advance, and the events
+    that delivers reach the page before the picture (settle). */
+const advance = (page, ms) => page.evaluate(async (n) => { window.__liveWalkTime.step(n); await window.__liveWalkTime.settle(); }, ms);
 async function step(page, ms) {
   if (ms > 0) await advance(page, ms);
   await quiet(page);
