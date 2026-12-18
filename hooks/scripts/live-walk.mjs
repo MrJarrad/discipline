@@ -243,7 +243,14 @@ export function installTimeHold() {
       if (held) return;
       catchAnims(false);
       vnow = pageNow(); held = true;
-      for (const t of timers.values()) N.ct(t.native);
+      /* The page's steady pulse (an interval, a timer re-armed STEADY times) starts a fresh beat at the hold, as a
+         video starts at its first frame (DISC-539): its next due otherwise fell wherever the machine's clock had
+         left it, so a 250 ms poll fired 7, 41 or 241 ms into a film depending on the walk, and one walk in three
+         filmed a card's fade a beat early. A one-off timer keeps its due: an input or a load set it going. */
+      for (const t of timers.values()) {
+        N.ct(t.native);
+        if (t.every != null) t.due = vnow + t.every; else if (t.beat >= STEADY) t.due = vnow + t.wait;
+      }
       for (const v of all()) if (!v.paused) { media.add(v); pause.call(v); }
     },
     /** Moves the page's time on by ms: timers fall due in order, then one frame runs at the new time. */

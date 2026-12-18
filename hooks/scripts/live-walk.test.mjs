@@ -502,6 +502,34 @@ browserTest("held time starts every playing video from its first frame, however 
   } finally { await browser.close(); }
 });
 
+// DISC-539: a page's steady poll beat on the machine's clock between holds, so held time met it at another phase on
+// every walk (the older portfolio build's 250 ms interval fell due 7, 41 or 241 ms into a film), and one walk in three
+// filmed a card's fade a beat early. Held time starts the pulse on a fresh beat: the poll's change lands at the same
+// moment of the film however long the page ran first.
+browserTest("a steady poll's change lands at the same moment of a film, however long the page ran first", { timeout: 120000 }, async () => {
+  const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
+  try {
+    const seen = [];
+    for (const ran of [1000, 1125]) {
+      const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+      await p.addInitScript(need("installTimeHold"));
+      p.__inflight = new Map();
+      await p.route("http://poll.test/", (r) => r.fulfill({ contentType: "text/html", body: `<style>body{margin:0}#b{margin:200px;width:400px;height:200px;background:#fff}</style><div id=b></div><script>
+        let asked = false; b.onpointerenter = () => { asked = true; };
+        setInterval(() => { if (asked) b.style.background = "#000"; }, 250);</script>` }));
+      await p.goto("http://poll.test/");
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(ran);
+      const film = await need("filmInput")(p, () => p.mouse.move(400, 300, { steps: 2 }));
+      const k = film.frames.findIndex((f) => JSON.stringify(f.cells) !== JSON.stringify(film.start));
+      assert.ok(k >= 0, "the poll's change was not filmed");
+      seen.push(film.frames[k].t - film.idle.at(-1).t);
+      await p.close();
+    }
+    assert.equal(seen[0], seen[1], `the change landed ${seen[0]} ms into one film and ${seen[1]} ms into the other`);
+  } finally { await browser.close(); }
+});
+
 browserTest("a preview identical to its base gives no findings", { timeout: 1200000 }, async () => {
   const base = await serve([]), prev = await serve([]);
   try {
