@@ -32,6 +32,11 @@ test("reading the upload, or a mention with no vault path, does not count", () =
   assert.equal(unfiled([user(BLOCK), called("Read", { file_path: STAGED })]).length, 2);
   assert.equal(unfiled([user(BLOCK), called("Bash", { command: `ls /home/user/jhd-vault; file ${ID}` })]).length, 2);
 });
+test("a skill's loaded text (isMeta) after the upload is not a new turn; a copy that only mentions the vault in another command is not filing", () => {
+  const meta = { type: "user", isMeta: true, message: { content: "Base directory for this skill: ..." } };
+  assert.equal(unfiled([user(BLOCK), called("Skill", { skill: "discipline:vault-write" }), meta]).length, 2);
+  assert.equal(unfiled([user(BLOCK), called("Bash", { command: `cp ${STAGED} /tmp/x.png && ls /home/user/jhd-vault; cp /mnt/user-data/uploads/d5b52ffa-image.png /tmp/` })]).length, 2);
+});
 test("only the latest turn counts: a filed upload from an earlier turn does not excuse a new one", () => {
   assert.deepEqual(unfiled([user(BLOCK), called("Bash", { command: `cp ${STAGED} /home/user/jhd-vault/r.png` }), user("next")]), []);
   assert.equal(unfiled([user("old"), user(BLOCK)]).length, 2);

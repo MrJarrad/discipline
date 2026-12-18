@@ -20,8 +20,8 @@ const idOf = (p) => basename(p, extname(p));
 
 export const uploadsIn = (text) => [...new Set(String(text || "").match(PATH)?.map((p) => p.replace(/[.,;:]+$/, "")) ?? [])];
 
-const userText = (e) => (e?.type !== "user" ? null : typeof e.message?.content === "string" ? e.message.content
-  : Array.isArray(e.message?.content) && !e.message.content.some((p) => p?.type === "tool_result") ? e.message.content.map((p) => p?.text || "").join("\n") : null);
+const userText = (e) => (e?.type !== "user" || e.isMeta ? null : typeof e.message?.content === "string" ? e.message.content
+  : Array.isArray(e.message?.content) && !e.isMeta && !e.message.content.some((p) => p?.type === "tool_result") ? e.message.content.map((p) => p?.text || "").join("\n") : null);
 
 /* The staged paths the latest user turn named that no later call filed in the vault. */
 export function unfiled(entries) {
@@ -30,7 +30,8 @@ export function unfiled(entries) {
   if (at < 0) return [];
   const paths = uploadsIn(userText(entries[at]));
   const calls = entries.slice(at + 1).flatMap((e) => (Array.isArray(e?.message?.content) ? e.message.content : []))
-    .filter((p) => p?.type === "tool_use" && (/^(Write|Edit)$/.test(p.name) || (p.name === "Bash" && COPY.test(p.input?.command || "")))).map((p) => JSON.stringify(p.input || {}));
+    .filter((p) => p?.type === "tool_use" && /^(Write|Edit|Bash)$/.test(p.name))
+    .flatMap((p) => (p.name === "Bash" ? String(p.input?.command || "").split(/&&|\|\||;|\n/).filter((c) => COPY.test(c)) : [JSON.stringify(p.input || {})]));
   return paths.filter((p) => !calls.some((c) => c.includes(idOf(p)) && VAULT.test(c)));
 }
 
@@ -44,7 +45,7 @@ function main(mode) {
       const file = LOG(); try { mkdirSync(dirname(file)); } catch { /* exists */ }
       appendFileSync(file, JSON.stringify({ t: new Date().toISOString(), session: input.session_id || "", text: input.prompt.slice(Math.max(0, i - 300), i + 300) }) + "\n");
     } catch { /* logging never changes the outcome */ }
-    process.stdout.write(`Upload check (DISC-543, bank-on-receipt): this message carries an upload at ${paths.join(", ")}. Before you use it, file it in the vault this turn (the vault-write skill; the copy goes in the vault worktree and keeps the upload's id in its name) — this turn is held at its end until each one is filed.`);
+    process.stdout.write(`Upload check (DISC-543, bank-on-receipt): this message carries an upload at ${paths.join(", ")}. Before you use it, file it in the vault this turn (the vault-write skill; the copy goes in the vault worktree and keeps the upload's id in its name) — this turn is held at its end (it holds once).`);
     return;
   }
   if (input.stop_hook_active || !input.transcript_path) return;
