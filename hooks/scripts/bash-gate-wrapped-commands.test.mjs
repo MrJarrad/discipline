@@ -2,14 +2,12 @@
 // Seams: the Bash gate's exported checks. Run: node --test hooks/scripts/bash-gate-wrapped-commands.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { checkBashKillByName, checkBashForcePush, checkBashMacJob } from "../bin/agent-dispatch-gate.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GOOD_JOB = "---\nrepo: ~/JHD/hoverboard\noutbox: ~/JHD/Drop-outbox/job/\ntime-cap-minutes: 20\nbattery: record\n---\nDo it. No background tasks, no subagents. Record `pmset -g batt` in your report; on battery, label your numbers on battery and run. Cap the job: perl -e 'alarm 600; exec @ARGV' ...; write the report to ~/JHD/Drop-outbox/job/ even if the job stops early or times out.\n";
 const BAD_JOB = "---\nrepo: ~\n---\nx\n";
 const tmp = (p) => mkdtempSync(join(realpathSync(tmpdir()), p));
