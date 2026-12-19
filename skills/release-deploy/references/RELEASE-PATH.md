@@ -27,7 +27,7 @@ A plugin's schema test reads the installed checker, so a schema bump ships only 
 
 ## After a discipline release: propose the setup-script refresh line (DISC-299, DISC-303, s81)
 
-A cloud session loads the plugin as of the Default environment's cached image, and any edit to the environment's setup script rebuilds the image, so each release costs one platform approval; the daily train keeps that to one a day (ruling `2026-11-12-every-session-on-latest-plugin`).
+A cloud session loads the plugin as of the Default environment's cached image, and any edit to the environment's setup script rebuilds the image, so each release costs one platform approval; the daily train keeps that to one a day (ruling `2026-12-03-coordinators-stay-on-the-latest-plugin`).
 
 **The step.** After each discipline release tag the thread runs `node <plugin>/hooks/scripts/setup-refresh-line.mjs --date <today> --release <version> --line`, reads the script with `get_environment`, and proposes the one-line change (the script's first line becomes `# plugin refresh <date> (discipline <version>)`) with `update_environment`: one approval card. The release job never edits the environment.
 

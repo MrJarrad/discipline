@@ -32,7 +32,7 @@ Read [references/DOS-AND-DONTS.md](references/DOS-AND-DONTS.md) when applying it
 
 **Completion criterion:** UI work — the build is up and opening; do **not** wait for review or proof. Non-UI work — the merge condition is met. Never present a partial as the agreed update when the locked table was wider; say what is in and what is missing (`review-the-lock-not-the-slice`).
 
-**Look at every disclosed gap before the operator hears it.** View a gap the doer names at zoom on the running build, then present it in his terms, so a round is not spent on a description (`lean-lane-cadence-2026-09-16`).
+**Look at every disclosed gap before the operator hears it.** View a gap the doer names at zoom on the running build, then present it in his terms, so a round is not spent on a description (`2026-11-26-s115-approved-work-merges-without-second-ask`).
 
 **Evidence never lands in the product repo.** Move renders, probes and reports into the vault under `estate/captures/<product>-evidence/`, each with a manifest row.
 

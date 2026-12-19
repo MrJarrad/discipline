@@ -60,7 +60,7 @@ The builder's evidence is **input to verify, not a verdict to relay**. Sample th
 
 **No small-fix exemption.** Every merge has a reviewer verdict first — a one-line or test-only PR gets a LIGHT pass (`2026-10-09-every-merge-reviewed`). Only exception: records-only vault PRs (HARD-RULES 6); a vault PR changing text agents follow gets a reviewer.
 
-**You never evaluate look.** Visual taste is the operator's (`lean-review-operator-visual`);
+**You never evaluate look.** Visual taste is the operator's (`operator-is-the-cheapest-visual-gate-2026-09-16`);
 a design recommendation in a merge brief is wrong job, not a finding.
 
 **Parity is a file check, and file checks are yours.** Copy strings, node presence, token

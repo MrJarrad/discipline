@@ -1,7 +1,7 @@
 # Cloud-first projects, Drop intake, the Mac bridge
 
 Long-running work for cloud-eligible projects (portfolio, hoverboard) runs in cloud threads; each repo's
-`CLAUDE.md` "Cloud sessions" holds its recipe (`2026-09-30-cloud-first-intake-and-mac-queue`).
+`CLAUDE.md` "Cloud sessions" holds its recipe (`2026-10-03-cloud-by-default`).
 
 - **Asset intake:** `~/JHD/Drop` syncs to private R2 `jhd-drop` (objects expire after 7 days, so a
   re-upload of an expired unchanged file does not happen); Drive My Drive/JHD/Drop is secondary

@@ -18,8 +18,8 @@ on a moving tree or a red build certifies nothing.
    change the operator looks at, do not start until the yes on that build is on record
    — a re-export or "not right" restarts the build, not a review round. Mechanism-only
    changes (generator, plugin, probes, gates, refactors with nothing to look at) skip
-   this precondition and review immediately (operator ruling 2026-09-19,
-   `review-after-sign-off`).
+   this precondition and review immediately (operator ruling 2026-09-19, now
+   `2026-11-26-s115-approved-work-merges-without-second-ask`).
 4. **Round budget remains.** See the round cap below.
 
 **A precondition red is not a code red.** A review that fails on a moving tree (a ruling
