@@ -1283,7 +1283,9 @@ export async function walkHovers(page, vp, ctxBase, home = page.url()) {
   for (let j = 0; j < count; j++) {
     // One that cannot be walked (it throws, the page navigates away) is said, never passed over, and the walk goes on.
     try { await one(j); } catch (e) {
-      out.push({ ...ctxBase, stop: `hover ${j + 1}`, key: `hover ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${String(e.message).split("\n")[0].slice(0, 160)}` });
+      // Gone elsewhere is said as that, whichever step the navigation broke (a film's step meets a page that has gone).
+      const why = away() ? `the pointer over it took the page to ${page.url()}` : String(e.message).split("\n")[0].slice(0, 160);
+      out.push({ ...ctxBase, stop: `hover ${j + 1}`, key: `hover ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${why}` });
       if (away()) await goHome(page, home).catch(() => {});
       await page.mouse.move(2, 2).catch(() => {});
     }
