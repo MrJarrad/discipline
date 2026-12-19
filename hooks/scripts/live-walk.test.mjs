@@ -799,6 +799,9 @@ test("ids are stable across runs, and only ids marked intended are accounted for
   const j = need("judge")(f, [id, "deadbeef"]);
   assert.deepEqual(j.unaccounted.map((x) => x.key), ["footer"]);
   assert.deepEqual(j.unknownIntended, ["deadbeef"]);
+  // A kind past the most the walk films was never filmed: marking it intended does not account for it (DISC-552).
+  const left = { kind: "unwalked", notFilmed: true, ...ctx, key: "div.k13 hover", detail: "not filmed" };
+  assert.deepEqual(need("judge")([left], [need("findingId")(left)]).unaccounted.map((x) => x.key), ["div.k13 hover"]);
 });
 
 test("the send gate passes only a walk of the served commit with nothing unaccounted", () => {

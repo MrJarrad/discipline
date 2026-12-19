@@ -933,7 +933,8 @@ export function markOnBase(preview, base, slack = FILM.baseSlack) {
 export function judge(findings, intended = []) {
   const want = new Set(intended);
   const all = findings.map((f) => ({ ...f, id: findingId(f) }));
-  const unaccounted = all.filter((f) => !want.has(f.id) && !f.onBase);
+  // A kind the walk never filmed has nothing to intend: --intended does not clear it (DISC-552).
+  const unaccounted = all.filter((f) => f.notFilmed || (!want.has(f.id) && !f.onBase));
   return { findings: all, unaccounted, unknownIntended: [...want].filter((id) => !all.some((f) => f.id === id)) };
 }
 
@@ -1239,7 +1240,7 @@ const shots = (film) => (f) => {
     unwalked, keyed by its label so the same one left out on two walks is one finding. */
 async function leftOut(page, out, ctxBase, what, max) {
   const labels = await page.evaluate((w) => (w === "hover" ? window.__liveWalk.hover.targets() : window.__liveWalk.openers()).map((el) => window.__liveWalk.overlay.label(el)), what);
-  for (const name of labels.slice(max)) out.push({ ...ctxBase, stop: `${what} ${name}`, key: `${name} ${what}`, kind: "unwalked", detail: `not filmed: the walk films at most ${max} ${what} kinds a page, ${what === "hover" ? "biggest first" : "in reading order"}` });
+  for (const name of labels.slice(max)) out.push({ ...ctxBase, stop: `${what} ${name}`, key: `${name} ${what}`, kind: "unwalked", notFilmed: true, detail: `not filmed: the walk films at most ${max} ${what} kinds a page, ${what === "hover" ? "biggest first" : "in reading order"}` });
   return Math.min(max, labels.length);
 }
 
