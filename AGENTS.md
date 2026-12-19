@@ -22,11 +22,6 @@ fork it.
 - A release bumps `version` in `.claude-plugin/plugin.json` and `marketplace.json` together
   and adds a `CHANGED.txt` entry; the commit gate checks the lesson ledger on a version bump
   (`DISCIPLINE_VAULT_ROOT`, skipped when no vault is present).
-- After editing `doer-rules.md`, sync product repos:
-  `node hooks/scripts/sync-doer-rules.mjs <target-repo-path> [...]` writes
-  `.cursor/rules/doer-rules.mdc` in each target. `.cursor/rules/` is
-  the always-on layer's path regardless of editor — the directory name is historical,
-  not an editor dependency.
 
 ## Thread start
 The vault's `CLAUDE.md`, then `projects/discipline/discipline-brief.md`.

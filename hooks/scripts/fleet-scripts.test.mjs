@@ -30,10 +30,10 @@ function commandPaths(text) {
   return [...text.matchAll(/(?:bash|node) ((?:~\/JHD\/ai\/discipline\/main|<plugin>)\/\S+)/g)].map((m) => m[1].replace(/^<plugin>\//, INSTALL_PREFIX));
 }
 
-test("new-product names the clone and doer-rules commands", () => {
+test("new-product names the clone command", () => {
   const paths = commandPaths(newProduct);
-  assert.ok(paths.length >= 2, `found ${paths.length} command paths: ${paths.join(", ")}`);
-  for (const tail of ["hooks/scripts/jhd-container-clone.sh", "hooks/scripts/sync-doer-rules.mjs"]) {
+  assert.ok(paths.length >= 1, `found ${paths.length} command paths: ${paths.join(", ")}`);
+  for (const tail of ["hooks/scripts/jhd-container-clone.sh"]) {
     assert.ok(paths.some((p) => p.endsWith(tail)), `new-product no longer names ${tail}`);
   }
 });

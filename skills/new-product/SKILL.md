@@ -65,8 +65,6 @@ create, it joins step 6. Then `add_repo` the new repo so the thread can reach it
 In a worktree, never the root clone (vault `CLAUDE.md` § Cloud setup), one coherent commit:
 
 - `AGENTS.md` and a README.
-- The standing rules: `node <plugin>/hooks/scripts/sync-doer-rules.mjs <worktree>` writes
-  `.cursor/rules/doer-rules.mdc`. Re-run it after any `doer-rules.md` edit.
 - `docs/features/` from `doc-formats`' `feature-docs` templates (start page, inventory
   with `module_root`/`module_dirs` set, one card per feature); the merge gate holds every
   later behaviour change to its card.
@@ -101,6 +99,6 @@ bare-only, finish `main/` once the README exists on the default branch.
 ## Verification
 
 - [ ] Vault PR merged: trio, brief, queue and backlog with a unique prefix
-- [ ] Product repo's first PR open with `AGENTS.md`, `.cursor/rules/doer-rules.mdc` and `docs/features/`
+- [ ] Product repo's first PR open with `AGENTS.md` and `docs/features/`
 - [ ] Board URL and task id in the registry and the brief
 - [ ] `~/JHD/<name>/main` exists on the Mac
