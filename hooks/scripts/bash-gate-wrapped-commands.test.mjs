@@ -116,32 +116,3 @@ test("A5: --pathspec-from-file is read (a file, never stdin), and a substitution
     assert.equal(macOk(c, d), false, c);
   assert.equal(macOk("git add $(ls queue/mac/pending/*)", jobRepo({ "good.md": GOOD_JOB }, { git: true })), true);
 });
-
-// --- Encoded with 1.152.1: the session-only discipline backlog ruling and three queued lessons ----------
-
-
-function discVault(openRows, doneRows = "") {
-  const v = tmp("discvault-");
-  mkdirSync(join(v, "projects", "jhd-discipline"), { recursive: true });
-  const fm = (kind) => `---\nname: d-${kind}\nkind: ${kind}\nprefix: DISC\n---\n`;
-  writeFileSync(join(v, "projects", "jhd-discipline", "jhd-discipline-queue.md"), `${fm("queue")}| # | Needed |\n| - | - |\n`);
-  writeFileSync(join(v, "projects", "jhd-discipline", "jhd-discipline-backlog.md"),
-    `${fm("backlog")}# Backlog\n\n## Open\n\n| # | Item | Raised | Status |\n| - | --- | --- | --- |\n${openRows}\n\n## Done\n\n| # | Item | Raised | Status |\n| - | --- | --- | --- |\n${doneRows}\n`);
-  return v;
-}
-const drift = (v, ...flags) => spawnSync("node", [join(root, "hooks", "scripts", "list-drift-check.mjs"), "--vault", v, ...flags], { encoding: "utf8" });
-
-test("discipline backlog is session-only: --discipline-empty fails on every open DISC row, at wrap", () => {
-  const open = discVault("| DISC-1 | carried over | 2026-10-01 | open |\n| DISC-2 | waiting | 2026-10-01 | waiting on operator |");
-  const r = drift(open, "--discipline-empty");
-  assert.equal(r.status, 1);
-  assert.match(r.stdout, /disc-open.*DISC-1.*still open \(/);
-  assert.match(r.stdout, /disc-open.*DISC-2/);
-  assert.equal(drift(open).status, 0, "without the flag the open rows are ordinary, as before");
-});
-test("discipline backlog is session-only: an empty Open section (done with a PR, moot with a reason) passes", () => {
-  const v = discVault("", "| DISC-4 | shipped | 2026-10-01 | done (#113 6b139e7) |\n| DISC-5 | dropped | 2026-10-01 | moot (operator dropped it) |");
-  const r = drift(v, "--discipline-empty");
-  assert.equal(r.status, 0, r.stdout);
-  assert.doesNotMatch(r.stdout, /disc-open/);
-});

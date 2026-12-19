@@ -119,8 +119,8 @@ export function readVerdict(raw) {
 /* What the latest review on the head says when it is not a yes, for a refusal line. */
 export const verdictSays = (review) => (!review || review.verdict === "yes" ? "" : review.verdict === "no" ? " (the latest review on it says merge: no)" : " (the latest review on it does not end with the verdict line)");
 
-/* Records-only vault PR (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`, which narrows
-   `2026-10-18-coordinator-merges-own-vault-notes`): every changed path is a markdown record and none is text agents
+/* Records-only vault PR (`2026-11-29-vault-prs-reviewed-when-agents-follow-the-text`, which
+   now carries the older notes-only carve-out): every changed path is a markdown record and none is text agents
    follow (matched case-insensitively): CLAUDE.md, CONTEXT.md, `fleet/rulings/`, a project brief at any depth under `projects/`, `coordinator/` CONTRACT, status-doc, neutral-briefs-never-steer or intake-discipline, `scripts/`, `hooks/`,
    `.github/` and `.claude/` (CI, settings), or `queue/mac/` (DISC-289: a Mac job is markdown the runner executes once the
    PR merges). Those need a reviewer's `merge: yes` on the pinned head. The name stays `notesOnly`. */
