@@ -154,6 +154,39 @@ browserTest("a hover that takes the page elsewhere is reported unwalked, and the
   } finally { base.close(); prev.close(); }
 });
 
+// DISC-552: a hover kind past the most the walk films a page is named, never dropped unsaid.
+browserTest("a hover kind past the most the walk films a page is reported unwalked by name (DISC-552)", { timeout: 900000 }, async () => {
+  const kinds = Array.from({ length: 13 }, (_, i) => i + 1);
+  const css = kinds.map((k) => `.k${k} { width: ${300 - k * 10}px; height: 60px; margin: 4px; background: #eee; } .k${k}:hover { background: #333; }`).join("\n");
+  const body = `<!doctype html><style>body { margin: 0; display: flex; flex-wrap: wrap; } ${css}</style>${kinds.map((k) => `<div class="k${k}"></div>`).join("")}`;
+  const s = createServer((req, res) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(body); });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  try {
+    const f = await need("walk")({ url, base: url, only: "desktop" });
+    const left = f.filter((x) => x.kind === "unwalked");
+    assert.deepEqual(left.map((x) => x.key), ["div.k13 hover"], `the smallest of 13 hover kinds was not named as left out: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key} ${x.detail}`))}`);
+    assert.match(left[0].detail, /films at most 12 hover kinds/);
+  } finally { s.close(); }
+});
+
+// Review round 1 of #409, notes 4 and amber 1: the overlay path names one past the most too, in reading order.
+browserTest("an overlay kind past the most the walk films a page is reported unwalked, in reading order (DISC-552)", { timeout: 900000 }, async () => {
+  const n = Array.from({ length: 9 }, (_, i) => i + 1);
+  const body = `<!doctype html><style>body { margin: 0; } button { display: block; margin: 4px; width: 160px; height: 36px; cursor: pointer; } .p { position: fixed; right: 20px; top: 20px; width: 300px; height: 200px; background: #fff; border: 1px solid #000; }</style>
+    ${n.map((k) => `<button class="o${k}" aria-expanded="false" aria-controls="p${k}">Menu ${k}</button><div class="p" id="p${k}" hidden><button class="close" aria-label="Close" style="cursor:pointer">x</button></div>`).join("")}
+    <script>for (const b of document.querySelectorAll("[aria-controls]")) { const p = document.getElementById(b.getAttribute("aria-controls")); const set = (o) => { p.hidden = !o; b.setAttribute("aria-expanded", String(o)); }; b.onclick = () => set(p.hidden); p.querySelector(".close").onclick = () => set(false); }</script>`;
+  const s = createServer((req, res) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(body); });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  try {
+    const f = await need("walk")({ url, base: url, only: "desktop" });
+    const left = f.filter((x) => x.kind === "unwalked");
+    assert.deepEqual(left.map((x) => x.key), ["Menu 9 overlay"], `the last of 9 overlay kinds was not named as left out: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key} ${x.detail}`))}`);
+    assert.match(left[0].detail, /films at most 8 overlay kinds a page, in reading order/);
+  } finally { s.close(); }
+});
+
 // Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
 browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["header-under-content"]);
@@ -766,6 +799,9 @@ test("ids are stable across runs, and only ids marked intended are accounted for
   const j = need("judge")(f, [id, "deadbeef"]);
   assert.deepEqual(j.unaccounted.map((x) => x.key), ["footer"]);
   assert.deepEqual(j.unknownIntended, ["deadbeef"]);
+  // A kind past the most the walk films was never filmed: marking it intended does not account for it (DISC-552).
+  const left = { kind: "unwalked", notFilmed: true, ...ctx, key: "div.k13 hover", detail: "not filmed" };
+  assert.deepEqual(need("judge")([left], [need("findingId")(left)]).unaccounted.map((x) => x.key), ["div.k13 hover"]);
 });
 
 test("the send gate passes only a walk of the served commit with nothing unaccounted", () => {
