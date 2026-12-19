@@ -124,8 +124,10 @@ export function foldStops(findings) {
     however slowly the machine paints. Released, time carries on from where the steps left it (no jump), and the
     timers and frames still waiting are handed back to the browser. (Playwright's own clock was tried first: once
     installed it drives every frame and timer for the whole walk, and the portfolio's scroll then landed short of
-    where its stops are read, 1935 px for 3359 at the middle; this one changes nothing until a film begins.) */
-export function installTimeHold() {
+    where its stops are read, 1935 px for 3359 at the middle; this one changes nothing until a film begins.)
+    With fromStart (DISC-551), a document starts held at 0 from its first line, so a load runs in the page's time too
+    (loadHeld). */
+export function installTimeHold({ fromStart = false } = {}) {
   const N = { now: performance.now.bind(performance), date: Date.now, raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window) };
   let held = false, shift = 0, vnow = 0, nextId = 1;
   // Video plays on the machine's clock, not the page's: held, it is paused where it stands (a cut to the next shot
@@ -340,6 +342,7 @@ export function installTimeHold() {
       return n;
     },
   } });
+  if (fromStart) { shift = N.now(); window.__liveWalkTime.hold(); vnow = 0; }
 }
 
 /* ---- the page's workers (installed in each worker the page starts) ---- */
@@ -1059,20 +1062,51 @@ const everyFrame = async (page, fn, arg) => {
     transition starts held and stays at its start until a step moves it. The clock runs again on release, so nothing
     between films (scrolls, a load) is held by it. */
 export const holdTime = async (page) => {
-  if (!page.__holds) {
+  // Counted before the page is held, so a document that commits meanwhile stays held (releaseStray).
+  page.__holds = (page.__holds ?? 0) + 1;
+  if (page.__holds > 1) return;
+  try {
     await animationClock(page, 0);
     // A page that cannot be held leaves the browser's clock running, as it was (review of #407, note 1).
-    try { await everyFrame(page, () => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); }); }
-    catch (e) { await animationClock(page, 1).catch(() => {}); throw e; }
-  }
-  page.__holds = (page.__holds ?? 0) + 1;
+    await everyFrame(page, () => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); });
+  } catch (e) { page.__holds -= 1; await animationClock(page, 1).catch(() => {}); throw e; }
 };
+/** Every document starts held (installTimeHold with fromStart), and only the walk's own holds keep one held: one that
+    commits while nothing holds the page (a hover in the pass over every control that goes to another page, a page
+    that reloads itself, an iframe added as the page scrolls) gets its time back at once, as before DISC-551. Review
+    round 1 of #408, red 1: held with nobody stepping it, the next wait on the page's own timers never ended. */
+const releaseStray = (page) => page.on("framenavigated", (f) => {
+  if (!page.__holds) f.evaluate(() => window.__liveWalkTime?.release()).catch(() => {});
+});
 export const releaseTime = async (page) => {
   page.__holds = Math.max(0, (page.__holds ?? 1) - 1);
   if (page.__holds) return;
   await everyFrame(page, () => window.__liveWalkTime.release()).catch(() => {});
   await animationClock(page, 1).catch(() => {});
 };
+/** Loads url with the page's time held from the document's first line (installTimeHold with fromStart) and leaves
+    it held: the caller reads what it needs, then releases (releaseTime). The page's time moves only when nothing it
+    asked for is still on its way (quiet) and it has not loaded yet, so a timer that starts a load (a lazy module)
+    falls due as it would. DISC-551: loaded on the machine's clock, the older portfolio build had run 4 to 18 s of its
+    own time by the load stop, depending on how busy the machine was, and its hoverboard canvas was missing, unsized
+    or fading in, a different one on each walk; held, every load reaches the stop at the same moment of its time. */
+export async function loadHeld(page, url, { timeout = 45000 } = {}) {
+  page.__holds = (page.__holds ?? 0) + 1;
+  try {
+    await animationClock(page, 0);
+    const res = await page.goto(url, { waitUntil: "commit", timeout });
+    for (const until = Date.now() + timeout; ; ) {
+      if (Date.now() > until) throw new Error(`${url} did not finish loading within ${timeout / 1000} s`);
+      try {
+        await quiet(page);
+        if (await page.evaluate(() => document.readyState === "complete")) return res;
+        await advance(page, FILM.stepMs);
+      } catch (e) { if (!/context was destroyed/.test(e.message)) throw e; } // the page sent itself on: that one loads now
+    }
+  } catch (e) { await releaseTime(page); throw e; }
+}
+/** Back to where the films start, loaded as the first time (loadHeld), the page's time then running again. */
+const goHome = async (page, home) => { await loadHeld(page, home); await releaseTime(page); };
 /** Is any of the page's workers still working on a message (installInWorker)? A worker in the middle of a long
     piece of work answers once it is done, so the question waits for it (at most until `until`). */
 async function workersBusy(page, until) {
@@ -1206,7 +1240,7 @@ export async function walkHovers(page, vp, ctxBase, home = page.url()) {
   const approach = hand(page, vp), away = () => page.url().split("#")[0] !== home.split("#")[0];
   const count = Math.min(MAX_HOVER_FILMS, await page.evaluate(() => window.__liveWalk.hover.targets().length));
   const one = async (j) => {
-    if (away()) await page.goto(home, { waitUntil: "load" });
+    if (away()) await goHome(page, home);
     const h = (await page.evaluateHandle((n) => window.__liveWalk.hover.targets()[n] ?? null, j)).asElement();
     if (!h) return;
     await h.scrollIntoViewIfNeeded().catch(() => {});
@@ -1237,7 +1271,7 @@ export async function walkHovers(page, vp, ctxBase, home = page.url()) {
     // One that cannot be walked (it throws, the page navigates away) is said, never passed over, and the walk goes on.
     try { await one(j); } catch (e) {
       out.push({ ...ctxBase, stop: `hover ${j + 1}`, key: `hover ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${String(e.message).split("\n")[0].slice(0, 160)}` });
-      if (away()) await page.goto(home, { waitUntil: "load" }).catch(() => {});
+      if (away()) await goHome(page, home).catch(() => {});
       await page.mouse.move(2, 2).catch(() => {});
     }
   }
@@ -1250,7 +1284,7 @@ export async function walkHovers(page, vp, ctxBase, home = page.url()) {
     overlay is in, with the cells that moved on their own in any of them left out. */
 async function walkOverlays(page, vp, ctxBase, home = page.url()) {
   const out = [], touch = !!vp.hasTouch;
-  if (page.url().split("#")[0] !== home.split("#")[0]) await page.goto(home, { waitUntil: "load" });
+  if (page.url().split("#")[0] !== home.split("#")[0]) await goHome(page, home);
   const count = Math.min(MAX_OVERLAYS, await page.evaluate(() => window.__liveWalk.openers().length));
   const press = async (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   const approach = hand(page, vp);
@@ -1280,7 +1314,7 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
         if (!shown) await page.waitForTimeout(200);
       }
     }
-    if (page.url().split("#")[0] !== home.split("#")[0]) { await page.goto(home, { waitUntil: "load" }); return; } // a link, not an overlay
+    if (page.url().split("#")[0] !== home.split("#")[0]) { await goHome(page, home); return; } // a link, not an overlay
     if (!shown) { out.push({ ...ctx("opening"), kind: "dead", detail: `${touch ? "tapped" : "clicked"} twice, and nothing opened within ${(FILM_MAX_MS + OPEN_WAIT_MS) / 1000} s of either` }); return; }
     await page.evaluate(settleInPage);
     // What only the open state shows: options against the listbox's edge.
@@ -1331,7 +1365,7 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
       await page.keyboard.press("Escape");
       await page.evaluate(settleInPage);
       out.push({ ...ctx("closing"), kind: "stuck", detail: `still open after ${how}${(await page.evaluate(() => window.__liveWalk.overlay.stillOpen())) ? " and Escape" : " (Escape closed it)"}` });
-      await page.goto(home, { waitUntil: "load" });
+      await goHome(page, home);
       return;
     }
     if (!touch) await approach(x, y);
@@ -1344,7 +1378,7 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
     // One that cannot be walked (it throws, the page navigates away) is said, never passed over, and the walk goes on.
     try { await one(j); } catch (e) {
       out.push({ ...ctxBase, stop: `overlay ${j + 1}`, key: `overlay ${j + 1}`, kind: "unwalked", detail: `could not be walked: ${String(e.message).split("\n")[0].slice(0, 160)}` });
-      await page.goto(home, { waitUntil: "load" }).catch(() => {});
+      await goHome(page, home).catch(() => {});
     }
   }
   return out;
@@ -1353,9 +1387,10 @@ async function walkOverlays(page, vp, ctxBase, home = page.url()) {
 /** One side (base or preview) in one viewport and state: the stops, each with its snapshot and two frames. */
 async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
-  await context.addInitScript(installTimeHold);
+  await context.addInitScript(installTimeHold, { fromStart: true });
   await context.addInitScript(installInPage);
   const page = await context.newPage();
+  releaseStray(page);
   // Requests in flight, for quiet(): the network is instant in the page's held time.
   page.__inflight = new Map();
   page.on("request", (r) => { if (!["media", "websocket", "eventsource"].includes(r.resourceType())) page.__inflight.set(r, Date.now()); });
@@ -1366,18 +1401,17 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
   log(`${url} ${vp.name}: loading`);
-  const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
+  // Loaded in the page's own time, and held until the load stop is read (loadHeld): loaded means the pictures have
+  // arrived too (quiet), as a phone page swaps its placeholders for pictures as they come.
+  const res = await loadHeld(page, url).catch(async (e) => { await context.close(); throw e; });
   if (!res || res.status() >= 400) { await context.close(); throw new Error(`${url} answered ${res ? res.status() : "nothing"}`); }
   const home = page.url(); // where the films start from and come back to, whatever a hover or press does
-  // Loaded means the pictures have arrived too: a phone page swaps its placeholders for pictures as they come, and
-  // a load stop read part way through named different pictures on each walk.
-  await page.waitForLoadState("networkidle", { timeout: SETTLE_MS * 2 }).catch(() => {});
-  await page.waitForTimeout(600);
   await page.mouse.move(vp.width / 2, vp.height / 2);
   const stops = [];
   const stop = async (name) => {
     log(`${name}: settling`);
-    await page.evaluate(settleInPage);
+    // The load stop's page is held already (loadHeld): its animations stand still until the steps below move them.
+    if (!page.__holds) await page.evaluate(settleInPage);
     log(`${name}: snapshot`);
     // Settled means nothing still moves, not only that no CSS animation runs: the portfolio moves its page with
     // its own frame loop (a scroll's glide, a rise), which document.getAnimations() never lists, so a snapshot
@@ -1396,7 +1430,10 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
         const again = await read();
         const same = sameLayout(snap, again);
         snap = again;
-        if (same) break;
+        // At rest as a film's start is (settleHeld): the same layout, and no timer of the page's due within what is
+        // left of the settle. DISC-551: the older portfolio build's hoverboard starts from a timer after the load,
+        // and a stop read on the layout alone read it before its canvas was there.
+        if (same && !(await page.evaluate((ms) => window.__liveWalkTime.scheduled(ms, { frames: false, beats: false }), SETTLE_MS - t))) break;
       }
       if (name === "load") snap.inset = await measureNativeArrows(page, await page.evaluate(readInsetsInPage, {}));
       log(`${name}: frames`);
@@ -1410,7 +1447,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
     stops.push({ name, ...snap, frames: [f0, f1] });
     log(`${url} ${vp.name}: ${name} (${snap.rows.length} elements, scroll ${snap.scrollY} of ${snap.scrollHeight})`);
   };
-  await stop("load");
+  try { await stop("load"); } finally { await releaseTime(page); }
   if (!vp.hasTouch) {
     // Pointer over every control on screen, in reading order; each one's cursor is read while it is hovered.
     const list = await page.evaluateHandle(() => window.__liveWalk.controls());

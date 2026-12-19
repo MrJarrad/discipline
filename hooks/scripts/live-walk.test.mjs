@@ -615,6 +615,53 @@ browserTest("an iframe's animation is stepped with the page's time", { timeout: 
 
 // Review of #403, amber 1: a pulse slower than one film (a carousel turning every 3 s) must still turn over a walk of
 // short films: its held time carries across the gaps between them, so it is never pushed back a whole beat each hold.
+// DISC-551: a load ran on the machine's clock until the load stop held it, so the stop met the page at 4 to 18 s of its
+// own time on the older portfolio build, whatever the machine made of it, and read its hoverboard absent, unsized or
+// fading in. Loaded in held time, a page reads the same at its load stop however long its pictures take to arrive,
+// and a timer it set going at load has fired by the stop, as a film's start waits for one.
+const servePage = (body, { slowMs = 0 } = {}) => new Promise((resolve) => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const s = createServer((req, res) => {
+    if (req.url.startsWith("/pic.png")) { setTimeout(() => { res.writeHead(200, { "content-type": "image/png" }); res.end(png); }, slowMs); return; }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(body);
+  });
+  s.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() }));
+});
+const lateBox = (id, top) => `const b=document.createElement("div");b.id="${id}";b.style.cssText="position:absolute;left:100px;top:${top}px;width:200px;height:100px;background:#000";document.body.append(b);`;
+const loadPage = ({ timed }) => `<!doctype html><style>body{margin:0;height:900px}</style><img src="/pic.png" width=40 height=40 alt="">
+  <script>(function frame() { if (performance.now() > 2500) { ${lateBox("late", 100)} } else requestAnimationFrame(frame); })();
+  ${timed ? `addEventListener("load", () => setTimeout(() => { ${lateBox("timed", 300)} }, 4000));` : ""}</script>`;
+browserTest("a load stop reads the page at the same moment of its time, however slowly its pictures arrive (DISC-551)", { timeout: 600000 }, async () => {
+  const base = await servePage(loadPage({ timed: false })), prev = await servePage(loadPage({ timed: false }), { slowMs: 3000 });
+  try {
+    const f = (await need("walk")({ url: prev.url, base: base.url, only: "desktop" })).filter((x) => x.stop.startsWith("load"));
+    assert.deepEqual(f.map((x) => `${x.kind} ${x.key}`), [], `the same page loaded slowly read differently at its load stop: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key} ${x.detail}`))}`);
+  } finally { base.close(); prev.close(); }
+});
+browserTest("a load stop waits for a timer the page set going at load (DISC-551)", { timeout: 600000 }, async () => {
+  const base = await servePage(loadPage({ timed: false })), prev = await servePage(loadPage({ timed: true }));
+  try {
+    const f = (await need("walk")({ url: prev.url, base: base.url, only: "desktop" })).filter((x) => x.stop.startsWith("load"));
+    assert.ok(f.some((x) => x.kind === "appeared" && /timed/.test(x.key)), `the box a 4 s timer adds after load was not read at the load stop: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key}`))}`);
+  } finally { base.close(); prev.close(); }
+});
+
+// Review round 1 of #408, red 1: every document starts held, so one the walk did not load itself (a hover in the pass
+// over every control that goes to another page) must get its time back, or the next wait on its timers never ends.
+browserTest("a hover outside a film that goes to another page leaves that page's time running, and the walk ends (DISC-551)", { timeout: 300000 }, async () => {
+  const s = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(req.url.startsWith("/other") ? "<!doctype html><p>elsewhere</p><script>setTimeout(() => document.body.append('later'), 200)</script>" : '<!doctype html><style>body{margin:0}button{margin:100px;width:200px;height:60px;cursor:pointer}</style><button onmouseenter="location.href=\'/other\'">go</button>');
+  });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  try {
+    const walked = need("walk")({ url, base: url, only: "desktop" });
+    const late = new Promise((_, no) => setTimeout(() => no(new Error("the walk had not ended after 120 s: the page it was sent to was left held")), 120000));
+    await Promise.race([walked, late]);
+  } finally { s.close(); }
+});
+
 browserTest("a slow pulse still beats over a walk of short films", { timeout: 120000 }, async () => {
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
