@@ -123,10 +123,11 @@ export function audit({ cards, inventory, files, stale = new Map(), other = [] }
   return { structure, unclaimed, stale: staleList, cards: Object.keys(cards).length, files: files.length };
 }
 
-/* Pure change check: cards the changed files map to must be in the vault's changed files, or an exemption. */
-export function changeCheck({ files, rows, vaultFiles, exempt }) {
+/* Pure change check: cards the changed files map to must be in the vault's changed files, or an exemption. A deleted
+   file needs no inventory row (the paired vault change may already have removed it); one a row still claims names its card. */
+export function changeCheck({ files, rows, vaultFiles, exempt, deleted = [] }) {
   const claimed = claim(files, rows);
-  const unmapped = [...claimed].filter(([, c]) => !c.length).map(([f]) => f);
+  const unmapped = [...claimed].filter(([f, c]) => !c.length && !deleted.includes(f)).map(([f]) => f);
   const need = new Map();
   for (const [f, cs] of claimed) for (const c of cs) need.set(c, [...(need.get(c) || []), f]);
   const present = new Set(vaultFiles.map(cardName).filter(Boolean));
@@ -228,8 +229,8 @@ export function runChange({ vault, project, repos, base, head, vaultFiles }) {
   const files = rows.map((r) => r[1]).filter((f) => inScope(f, p.roots));
   const log = git(clone, "log", "--format=%B", `${base}..${head}`);
   const exempt = EXEMPT.exec(log.out || "")?.[1];
-  const v = changeCheck({ files, rows: parseInventory(inventory, p.other), vaultFiles, exempt });
-  // A deleted file is claimed by its row but needs no new card line of its own; it still names the card to update.
+  const deleted = rows.filter((r) => r[0] === "D").map((r) => r[1]);
+  const v = changeCheck({ files, rows: parseInventory(inventory, p.other), vaultFiles, exempt, deleted });
   return { mode: "change", project, ...v };
 }
 

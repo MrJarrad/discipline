@@ -145,6 +145,23 @@ test("CLI change: a code range without its card fails, with the card in the vaul
   assert.deepEqual([ex.status, ex.v.exempt], [0, "comment only"]);
 });
 
+test("change: a deleted file needs no inventory row; a deleted file a row still claims still names its card", () => {
+  const rows = parseInventory(INVENTORY);
+  const gone = changeCheck({ files: ["src/old.tsx"], deleted: ["src/old.tsx"], rows, vaultFiles: [] });
+  assert.deepEqual([gone.ok, gone.unmapped], [true, []]);
+  const claimed = changeCheck({ files: ["src/badge.tsx"], deleted: ["src/badge.tsx"], rows, vaultFiles: [] });
+  assert.deepEqual(claimed.missing, [{ card: "ds-card-badge", modules: ["src/badge.tsx"] }]);
+});
+
+test("CLI change (DISC-562): deleting a file whose row the paired vault change already removed passes", () => {
+  const { vault, code } = fixture();
+  const inv = join(vault, "projects", "jhd-design-system", "features", "ds-inventory.md");
+  writeFileSync(inv, "# inv\n\n| File | Card |\n| --- | --- |\n| `badge.tsx` | [[ds-card-badge]] |\n");
+  sh(code, "rm", "-q", "src/action.tsx"); sh(code, "commit", "-qm", "retire action");
+  const r = run("change", "--vault", vault, "--project", "ds", "--repo", `jhd-design-system=${code}`, "--base", "HEAD~1", "--head", "HEAD", "--vault-files", "projects/jhd-design-system/features/ds-inventory.md");
+  assert.deepEqual([r.status, r.v.unmapped], [0, []]);
+});
+
 test("CLI: bad usage exits 2", () => {
   assert.equal(spawnSync(process.execPath, [cli, "audit"], { encoding: "utf8" }).status, 2);
 });
