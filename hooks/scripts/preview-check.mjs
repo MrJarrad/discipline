@@ -117,7 +117,9 @@ async function main(args) {
   const origin = new URL(url).origin;
   let served = null;
   try {
-    const res = await fetch(`${origin}/api/build`, { cache: "no-store" });
+    // A preview now and then answers with a 5xx the build did not cause (DISC-563, PF-1919): asked once more before it counts.
+    let res = await fetch(`${origin}/api/build`, { cache: "no-store" });
+    if (res.status >= 500) { await new Promise((r) => setTimeout(r, 2000)); res = await fetch(`${origin}/api/build`, { cache: "no-store" }); }
     if (res.ok) served = await res.json();
   } catch (e) {
     console.error(`could not reach ${origin}/api/build: ${e.message} (in a cloud session run with NODE_USE_ENV_PROXY=1)`);
