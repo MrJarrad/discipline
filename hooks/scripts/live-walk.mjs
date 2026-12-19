@@ -968,8 +968,11 @@ export function verifyRecord(record, served) {
   if (!record.base || host(record.base) === host(record.url)) return { ok: false, reason: "the last walk compared the preview with itself, so it shows nothing: walk it against the link he last approved, or main's preview" };
   if (record.commit !== served.commit) return { ok: false, reason: `the last walk was of ${String(record.commit).slice(0, 7)}, but the preview now serves ${served.commit.slice(0, 7)}: walk it again` };
   if (record.unaccounted > 0) {
-    const unfilmed = record.notFilmed ? `; ${record.notFilmed} of them a hover or overlay kind it did not film, held until the walk's limit covers it (--intended does not clear one)` : "";
-    return { ok: false, reason: `the walk of ${served.commit.slice(0, 7)} left ${record.unaccounted} finding(s) neither fixed nor marked intended${unfilmed} (${record.report})` };
+    const unfilmed = record.notFilmed || 0, rest = record.unaccounted - unfilmed;
+    const parts = [];
+    if (rest > 0) parts.push(`${rest} finding(s) neither fixed nor marked intended`);
+    if (unfilmed > 0) parts.push(`${unfilmed} hover or overlay kind(s) it did not film, held until MAX_HOVER_FILMS or MAX_OVERLAYS in live-walk.mjs is raised to cover them (--intended does not clear one)`);
+    return { ok: false, reason: `the walk of ${served.commit.slice(0, 7)} left ${parts.join(" and ")} (${record.report})` };
   }
   return { ok: true, reason: `walked at ${served.commit.slice(0, 7)}: ${record.findings} finding(s), all marked intended or on the base too` };
 }
@@ -1556,7 +1559,7 @@ const line = (f) => `${f.id}  ${f.kind.padEnd(8)} ${f.viewport}, ${f.state}, ${f
 async function main(argv) {
   const o = parseArgs(argv);
   if (o.help || !o.url) {
-    console.error("Usage: node live-walk.mjs --url <preview link> [--base <url>] [--state name=a,b]... [--intended id,id] [--out dir] [--viewport desktop|mobile]\n       node live-walk.mjs --verify --url <preview link>\nExit 0 nothing unaccounted · 1 findings to fix or mark intended · 3 could not load or read.");
+    console.error("Usage: node live-walk.mjs --url <preview link> [--base <url>] [--state name=a,b]... [--intended id,id] [--out dir] [--viewport desktop|mobile]\n       node live-walk.mjs --verify --url <preview link>\nExit 0 nothing unaccounted · 1 findings to fix or mark intended, or hover or overlay kinds past the walk's limit to raise it for · 3 could not load or read.");
     process.exit(o.help ? 0 : EXIT.UNREADABLE);
   }
   const served = await servedBuild(o.url);

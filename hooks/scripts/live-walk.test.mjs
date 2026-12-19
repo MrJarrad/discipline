@@ -831,7 +831,9 @@ test("a kind the walk did not film is told apart: raise the limit, never --inten
   assert.equal(need("reportMark")(res.findings[1], [res.findings[1].id]), "intended ");
   const C = "a".repeat(40);
   const r = need("verifyRecord")({ url: "https://preview-x-jhd-preview-staging.jh-229.workers.dev/", base: "https://preview.jarrad.design", commit: C, unaccounted: 2, notFilmed: 1, report: "r.md" }, { commit: C });
-  assert.match(r.reason, /1 of them a hover or overlay kind it did not film.*--intended does not clear/);
+  assert.match(r.reason, /left 1 finding\(s\) neither fixed nor marked intended and 1 hover or overlay kind\(s\) it did not film, held until MAX_HOVER_FILMS or MAX_OVERLAYS.*--intended does not clear/);
+  const only = need("verifyRecord")({ url: "https://preview-x-jhd-preview-staging.jh-229.workers.dev/", base: "https://preview.jarrad.design", commit: C, unaccounted: 1, notFilmed: 1, report: "r.md" }, { commit: C });
+  assert.doesNotMatch(only.reason, /marked intended/);
 });
 
 test("the record lives where every session of a cloud project reads it", () => {
