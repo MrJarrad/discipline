@@ -1062,14 +1062,22 @@ const everyFrame = async (page, fn, arg) => {
     transition starts held and stays at its start until a step moves it. The clock runs again on release, so nothing
     between films (scrolls, a load) is held by it. */
 export const holdTime = async (page) => {
-  if (!page.__holds) {
+  // Counted before the page is held, so a document that commits meanwhile stays held (releaseStray).
+  page.__holds = (page.__holds ?? 0) + 1;
+  if (page.__holds > 1) return;
+  try {
     await animationClock(page, 0);
     // A page that cannot be held leaves the browser's clock running, as it was (review of #407, note 1).
-    try { await everyFrame(page, () => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); }); }
-    catch (e) { await animationClock(page, 1).catch(() => {}); throw e; }
-  }
-  page.__holds = (page.__holds ?? 0) + 1;
+    await everyFrame(page, () => { window.__liveWalkTime.hold(); return window.__liveWalkTime.rewind(); });
+  } catch (e) { page.__holds -= 1; await animationClock(page, 1).catch(() => {}); throw e; }
 };
+/** Every document starts held (installTimeHold with fromStart), and only the walk's own holds keep one held: one that
+    commits while nothing holds the page (a hover in the pass over every control that goes to another page, a page
+    that reloads itself, an iframe added as the page scrolls) gets its time back at once, as before DISC-551. Review
+    round 1 of #408, red 1: held with nobody stepping it, the next wait on the page's own timers never ended. */
+const releaseStray = (page) => page.on("framenavigated", (f) => {
+  if (!page.__holds) f.evaluate(() => window.__liveWalkTime?.release()).catch(() => {});
+});
 export const releaseTime = async (page) => {
   page.__holds = Math.max(0, (page.__holds ?? 1) - 1);
   if (page.__holds) return;
@@ -1083,9 +1091,9 @@ export const releaseTime = async (page) => {
     own time by the load stop, depending on how busy the machine was, and its hoverboard canvas was missing, unsized
     or fading in, a different one on each walk; held, every load reaches the stop at the same moment of its time. */
 export async function loadHeld(page, url, { timeout = 45000 } = {}) {
-  await animationClock(page, 0);
   page.__holds = (page.__holds ?? 0) + 1;
   try {
+    await animationClock(page, 0);
     const res = await page.goto(url, { waitUntil: "commit", timeout });
     for (const until = Date.now() + timeout; ; ) {
       if (Date.now() > until) throw new Error(`${url} did not finish loading within ${timeout / 1000} s`);
@@ -1382,6 +1390,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   await context.addInitScript(installTimeHold, { fromStart: true });
   await context.addInitScript(installInPage);
   const page = await context.newPage();
+  releaseStray(page);
   // Requests in flight, for quiet(): the network is instant in the page's held time.
   page.__inflight = new Map();
   page.on("request", (r) => { if (!["media", "websocket", "eventsource"].includes(r.resourceType())) page.__inflight.set(r, Date.now()); });

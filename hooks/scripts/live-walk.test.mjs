@@ -646,6 +646,22 @@ browserTest("a load stop waits for a timer the page set going at load (DISC-551)
   } finally { base.close(); prev.close(); }
 });
 
+// Review round 1 of #408, red 1: every document starts held, so one the walk did not load itself (a hover in the pass
+// over every control that goes to another page) must get its time back, or the next wait on its timers never ends.
+browserTest("a hover outside a film that goes to another page leaves that page's time running, and the walk ends (DISC-551)", { timeout: 300000 }, async () => {
+  const s = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(req.url.startsWith("/other") ? "<!doctype html><p>elsewhere</p><script>setTimeout(() => document.body.append('later'), 200)</script>" : '<!doctype html><style>body{margin:0}button{margin:100px;width:200px;height:60px;cursor:pointer}</style><button onmouseenter="location.href=\'/other\'">go</button>');
+  });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  try {
+    const walked = need("walk")({ url, base: url, only: "desktop" });
+    const late = new Promise((_, no) => setTimeout(() => no(new Error("the walk had not ended after 120 s: the page it was sent to was left held")), 120000));
+    await Promise.race([walked, late]);
+  } finally { s.close(); }
+});
+
 browserTest("a slow pulse still beats over a walk of short films", { timeout: 120000 }, async () => {
   const browser = await playwright.chromium.launch((await import("./lib/browser-launch.mjs")).chromiumLaunchOptions());
   try {
