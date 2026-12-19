@@ -154,6 +154,22 @@ browserTest("a hover that takes the page elsewhere is reported unwalked, and the
   } finally { base.close(); prev.close(); }
 });
 
+// DISC-552: a hover kind past the most the walk films a page is named, never dropped unsaid.
+browserTest("a hover kind past the most the walk films a page is reported unwalked by name (DISC-552)", { timeout: 900000 }, async () => {
+  const kinds = Array.from({ length: 13 }, (_, i) => i + 1);
+  const css = kinds.map((k) => `.k${k} { width: ${300 - k * 10}px; height: 60px; margin: 4px; background: #eee; } .k${k}:hover { background: #333; }`).join("\n");
+  const body = `<!doctype html><style>body { margin: 0; display: flex; flex-wrap: wrap; } ${css}</style>${kinds.map((k) => `<div class="k${k}"></div>`).join("")}`;
+  const s = createServer((req, res) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(body); });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${s.address().port}/`;
+  try {
+    const f = await need("walk")({ url, base: url, only: "desktop" });
+    const left = f.filter((x) => x.kind === "unwalked");
+    assert.deepEqual(left.map((x) => x.key), ["div.k13 hover"], `the smallest of 13 hover kinds was not named as left out: ${JSON.stringify(f.map((x) => `${x.kind} ${x.key} ${x.detail}`))}`);
+    assert.match(left[0].detail, /films at most 12 hover kinds/);
+  } finally { s.close(); }
+});
+
 // Its own preview, so the header that never comes back above cannot stand in for it (review round 2, amber A).
 browserTest("stacking: a header another layer paints over is found from the first frame", { timeout: 360000 }, async () => {
   const base = await serve([]), prev = await serve(["header-under-content"]);

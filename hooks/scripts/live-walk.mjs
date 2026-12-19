@@ -35,8 +35,8 @@
 // And on a desktop it comes over one element of each kind that has a hover (a :hover rule or an enter handler,
 // biggest first: a grid of gallery cards is one kind) from just outside it, films the pointer coming over and
 // leaving, and reports flash, snap and lingers (still painting differently once the pointer has gone) the same way.
-//   unwalked  a hover or an overlay the walk could not finish (it threw, or the page went somewhere else): said,
-//             never passed over
+//   unwalked  a hover or an overlay the walk could not finish (it threw, or the page went somewhere else), or one past
+//             the most it films a page: said, never passed over
 // A film finding the base shows too, and no worse, came with the base: it is listed and does not hold the link.
 // Each finding has a stable id. Fix it, or, when it is the change the link is for, pass its id to --intended
 // and name it in the link's Check list. The result is written where every session of the project reads it, and
@@ -72,7 +72,10 @@ const MAX_HOVERS = 40, GESTURE_MS = 8000;
 /* Overlay films: a frame's cells (FILM.cols x FILM.rows), each read as its mean red, green and blue and its
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
 export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, netMs: 5000, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
-const MAX_HOVER_FILMS = 6, MAX_OVERLAYS = 4, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
+/* At most this many hover kinds and overlay kinds are filmed a page (biggest first); any past it is named as unwalked,
+   never passed over (DISC-552: at 6, the older portfolio build's Profile hover fell off the preview's list unsaid
+   once its header link showed at every load, while the base still filmed it). */
+const MAX_HOVER_FILMS = 12, MAX_OVERLAYS = 8, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
 const SETTLE_SLACK = 1; // a cell's mean channel may differ by this between two pictures of a page at rest (settleHeld)
 const T0 = Date.now();
 const log = (m) => { if (process.env.LIVE_WALK_DEBUG) console.error(`[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`); };
@@ -1230,6 +1233,14 @@ const shots = (film) => (f) => {
   return k < 0 ? f : { ...f, shots: { "1-start": film.png.start, "2-before": (film.frames[k - 1] ?? { png: film.png.start }).png, "3-frame": film.frames[k].png, "4-end": film.png.end } };
 };
 
+/** How many of a page's hover or overlay kinds are filmed (at most max), with each one past that named in out as
+    unwalked, keyed by its label so the same one left out on two walks is one finding. */
+async function leftOut(page, out, ctxBase, what, max) {
+  const labels = await page.evaluate((w) => (w === "hover" ? window.__liveWalk.hover.targets() : window.__liveWalk.openers()).map((el) => window.__liveWalk.overlay.label(el)), what);
+  for (const name of labels.slice(max)) out.push({ ...ctxBase, stop: `${what} ${name}`, key: `${name} ${what}`, kind: "unwalked", detail: `not filmed: the walk films at most ${max} ${what} kinds a page, biggest first` });
+  return Math.min(max, labels.length);
+}
+
 /** On a desktop, comes over one element of each kind that has a hover (a :hover rule or an enter handler) from
     just outside it, films the pointer coming over it and leaving, and checks the page paints as it did before.
     Judged like an overlay's films: flash, snap, lingers, with the cells that move on their own left out. A hover
@@ -1238,7 +1249,7 @@ export async function walkHovers(page, vp, ctxBase, home = page.url()) {
   const out = [];
   if (vp.hasTouch) return out;
   const approach = hand(page, vp), away = () => page.url().split("#")[0] !== home.split("#")[0];
-  const count = Math.min(MAX_HOVER_FILMS, await page.evaluate(() => window.__liveWalk.hover.targets().length));
+  const count = await leftOut(page, out, ctxBase, "hover", MAX_HOVER_FILMS);
   const one = async (j) => {
     if (away()) await goHome(page, home);
     const h = (await page.evaluateHandle((n) => window.__liveWalk.hover.targets()[n] ?? null, j)).asElement();
@@ -1285,7 +1296,7 @@ export async function walkHovers(page, vp, ctxBase, home = page.url()) {
 async function walkOverlays(page, vp, ctxBase, home = page.url()) {
   const out = [], touch = !!vp.hasTouch;
   if (page.url().split("#")[0] !== home.split("#")[0]) await goHome(page, home);
-  const count = Math.min(MAX_OVERLAYS, await page.evaluate(() => window.__liveWalk.openers().length));
+  const count = await leftOut(page, out, ctxBase, "overlay", MAX_OVERLAYS);
   const press = async (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   const approach = hand(page, vp);
   const one = async (j) => {
