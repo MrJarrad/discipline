@@ -54,7 +54,7 @@ inside an open overlay too (its close above all), a sideways scroll, a page erro
 moved or paints differently from the base, or sits under another layer, content jammed against the edge of its box
 (at load and inside each open overlay, `lib/inset-lib.mjs`), and on each hover in and out and each opening and closing a flash, a
 change that snaps the rest of the way in one frame, a close or a hover that leaves something lit, or an overlay that will not
-close (one the base shows too, and no worse, is listed, not held; a hover or overlay it could not finish is reported unwalked). Each finding is fixed, or, when it is the change the
+close (one the base shows too, and no worse, is listed, not held; a hover or overlay it could not finish, or one past the most it films a page (12 hover kinds, 8 overlay kinds), is reported unwalked; one past the most holds the link until `live-walk.mjs` films it, never cleared with `--intended`). Each finding is fixed, or, when it is the change the
 link is for, passed back with `--intended <id>` and named in the Check list. `preview-link-gate` refuses a branch
 preview link until the walk of the commit it serves has nothing unaccounted (main's preview is the base, not walked). When he sends a recording, walk the same states beside the frame read and say which of
 his issues it confirms, corrects or adds to.

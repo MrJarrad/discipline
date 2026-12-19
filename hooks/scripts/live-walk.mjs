@@ -36,7 +36,8 @@
 // biggest first: a grid of gallery cards is one kind) from just outside it, films the pointer coming over and
 // leaving, and reports flash, snap and lingers (still painting differently once the pointer has gone) the same way.
 //   unwalked  a hover or an overlay the walk could not finish (it threw, or the page went somewhere else), or one past
-//             the most it films a page: said, never passed over
+//             the most it films a page: said, never passed over (a kind past the most is cleared by raising the
+//             most, never by --intended)
 // A film finding the base shows too, and no worse, came with the base: it is listed and does not hold the link.
 // Each finding has a stable id. Fix it, or, when it is the change the link is for, pass its id to --intended
 // and name it in the link's Check list. The result is written where every session of the project reads it, and
@@ -72,8 +73,9 @@ const MAX_HOVERS = 40, GESTURE_MS = 8000;
 /* Overlay films: a frame's cells (FILM.cols x FILM.rows), each read as its mean red, green and blue and its
    contrast (the spread of its brightness, which a blur lowers while the means hold). */
 export const FILM = { cols: 24, rows: 15, live: 10, stepMs: 32, netMs: 5000, idleFrames: 4, minMs: 400, quietMs: 300, flash: 40, flashMs: 250, flashCells: 2, snapMin: 12, snapRatio: 3, snapCells: 2, linger: 14, baseSlack: 1.5 };
-/* At most this many hover kinds and overlay kinds are filmed a page (biggest first); any past it is named as unwalked,
-   never passed over (DISC-552: at 6, the older portfolio build's Profile hover fell off the preview's list unsaid
+/* At most this many hover kinds (biggest first) and overlay kinds (in reading order) are filmed a page; any past it is
+   named as unwalked, never passed over, and holds the link until the limit covers it (never --intended: nothing was
+   filmed to intend) (DISC-552: at 6, the older portfolio build's Profile hover fell off the preview's list unsaid
    once its header link showed at every load, while the base still filmed it). */
 const MAX_HOVER_FILMS = 12, MAX_OVERLAYS = 8, MAX_OVERLAY_HOVERS = 20, FILM_MAX_MS = 2500, IDLE_MS = 500, SETTLE_MS = 8000, OPEN_WAIT_MS = 4000;
 const SETTLE_SLACK = 1; // a cell's mean channel may differ by this between two pictures of a page at rest (settleHeld)
@@ -1237,7 +1239,7 @@ const shots = (film) => (f) => {
     unwalked, keyed by its label so the same one left out on two walks is one finding. */
 async function leftOut(page, out, ctxBase, what, max) {
   const labels = await page.evaluate((w) => (w === "hover" ? window.__liveWalk.hover.targets() : window.__liveWalk.openers()).map((el) => window.__liveWalk.overlay.label(el)), what);
-  for (const name of labels.slice(max)) out.push({ ...ctxBase, stop: `${what} ${name}`, key: `${name} ${what}`, kind: "unwalked", detail: `not filmed: the walk films at most ${max} ${what} kinds a page, biggest first` });
+  for (const name of labels.slice(max)) out.push({ ...ctxBase, stop: `${what} ${name}`, key: `${name} ${what}`, kind: "unwalked", detail: `not filmed: the walk films at most ${max} ${what} kinds a page, ${what === "hover" ? "biggest first" : "in reading order"}` });
   return Math.min(max, labels.length);
 }
 
