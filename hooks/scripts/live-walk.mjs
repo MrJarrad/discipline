@@ -44,7 +44,7 @@
 // `preview-link-gate` refuses a stamped preview link until a walk of the commit it serves has nothing unaccounted.
 //   node live-walk.mjs --url <preview link> [--base <url>] [--state name=on,off]... [--intended id,id] [--out dir]
 //   node live-walk.mjs --verify --url <preview link>      (the send gate's question: walked, nothing unaccounted?)
-// Exit 0 nothing unaccounted · 1 findings to fix or mark intended · 3 could not load or read.
+// Exit 0 nothing unaccounted · 1 findings to fix or mark intended (or kinds past its limit to film) · 3 could not load or read.
 // Reopened 14 Dec 2026: on one thread after 1.250.0 Jarrad still found a Glossary close without a pointer cursor,
 // flashes entering and leaving Read view, gallery blur that snapped, and a Time Circuits glow lingering after an
 // overlay closed. The walk never opened an overlay, so none of it was in front of it.
@@ -948,13 +948,29 @@ export function recordDir(env = process.env, exists = existsSync) {
 }
 export const recordPath = (url, dir = recordDir()) => join(dir, `${new URL(url).hostname}.json`);
 
+/** What the walk tells the agent about what is left (DISC-561): a kind it never filmed is cleared by raising the walk's
+    limit, never by --intended, so it is said apart and never marked intended in the report. */
+export function leftText(res, intended = []) {
+  const unfilmed = res.unaccounted.filter((f) => f.notFilmed), rest = res.unaccounted.filter((f) => !f.notFilmed);
+  const out = [];
+  for (const f of res.findings) if (f.notFilmed && intended.includes(f.id)) out.push(`live-walk: --intended ${f.id} names a kind the walk did not film: it stays held until the walk's limit covers it`);
+  if (rest.length) out.push(`live-walk: ${rest.length} finding(s) to fix, or to pass to --intended when they are the change this link is for (and name them in its Check list):`, ...rest.map((f) => "  " + line(f)));
+  if (unfilmed.length) out.push(`live-walk: ${unfilmed.length} hover or overlay kind(s) past the most the walk films a page: raise MAX_HOVER_FILMS or MAX_OVERLAYS in live-walk.mjs so they are filmed (--intended does not clear them):`, ...unfilmed.map((f) => "  " + line(f)));
+  return out;
+}
+/** The report's mark for a finding: intended only where --intended can clear it. */
+export const reportMark = (f, intended = []) => (f.notFilmed ? "not filmed " : intended.includes(f.id) ? "intended " : "");
+
 /** The gate's question for a served commit: was it walked, and is nothing left unaccounted? */
 export function verifyRecord(record, served) {
   if (!served?.commit) return { ok: false, reason: "the preview has no build stamp, so its walk cannot be matched to what it serves" };
   if (!record) return { ok: false, reason: "this preview has not been walked" };
   if (!record.base || host(record.base) === host(record.url)) return { ok: false, reason: "the last walk compared the preview with itself, so it shows nothing: walk it against the link he last approved, or main's preview" };
   if (record.commit !== served.commit) return { ok: false, reason: `the last walk was of ${String(record.commit).slice(0, 7)}, but the preview now serves ${served.commit.slice(0, 7)}: walk it again` };
-  if (record.unaccounted > 0) return { ok: false, reason: `the walk of ${served.commit.slice(0, 7)} left ${record.unaccounted} finding(s) neither fixed nor marked intended (${record.report})` };
+  if (record.unaccounted > 0) {
+    const unfilmed = record.notFilmed ? `; ${record.notFilmed} of them a hover or overlay kind it did not film, held until the walk's limit covers it (--intended does not clear one)` : "";
+    return { ok: false, reason: `the walk of ${served.commit.slice(0, 7)} left ${record.unaccounted} finding(s) neither fixed nor marked intended${unfilmed} (${record.report})` };
+  }
   return { ok: true, reason: `walked at ${served.commit.slice(0, 7)}: ${record.findings} finding(s), all marked intended or on the base too` };
 }
 
@@ -1571,13 +1587,12 @@ async function main(argv) {
     delete f.shots;
     f.detail += `; frames: ${join(shotDir, `${f.id}-*.png`)}`;
   }
-  writeFileSync(report, [`# Live walk: ${o.url}`, `Base: ${base} · states: ${stateCombos(o.states).map(stateLabel).join(" | ")} · served: ${served?.commit ?? "no stamp"}`, "", ...res.findings.map((f) => `- ${o.intended.includes(f.id) ? "intended " : ""}${line(f)}`), ""].join("\n"));
+  writeFileSync(report, [`# Live walk: ${o.url}`, `Base: ${base} · states: ${stateCombos(o.states).map(stateLabel).join(" | ")} · served: ${served?.commit ?? "no stamp"}`, "", ...res.findings.map((f) => `- ${reportMark(f, o.intended)}${line(f)}`), ""].join("\n"));
   mkdirSync(recordDir(), { recursive: true });
-  if (!o.only) writeWhole(path, JSON.stringify({ url: o.url, base, states: o.states, commit: served?.commit ?? null, at: new Date().toISOString(), findings: res.findings.length, intended: o.intended, unaccounted: res.unaccounted.length, report }, null, 2));
+  if (!o.only) writeWhole(path, JSON.stringify({ url: o.url, base, states: o.states, commit: served?.commit ?? null, at: new Date().toISOString(), findings: res.findings.length, intended: o.intended, unaccounted: res.unaccounted.length, notFilmed: res.unaccounted.filter((f) => f.notFilmed).length, report }, null, 2));
   for (const id of res.unknownIntended) console.error(`live-walk: --intended ${id} matches no finding of this walk`);
   if (!res.unaccounted.length) { console.log(`live-walk: nothing unaccounted (${res.findings.length} finding(s) marked intended or on the base too). Report: ${report}`); process.exit(EXIT.OK); }
-  console.error(`live-walk: ${res.unaccounted.length} finding(s) to fix, or to pass to --intended when they are the change this link is for (and name them in its Check list):`);
-  for (const f of res.unaccounted) console.error("  " + line(f));
+  for (const l of leftText(res, o.intended)) console.error(l);
   console.error(`Report: ${report}`);
   process.exit(EXIT.FINDINGS);
 }

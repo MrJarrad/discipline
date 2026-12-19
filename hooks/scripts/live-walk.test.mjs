@@ -816,6 +816,24 @@ test("the send gate passes only a walk of the served commit with nothing unaccou
   assert.match(v(rec({ commit: C, unaccounted: 0, base: "https://preview-x-jhd-preview-staging.jh-229.workers.dev/" }), { commit: C }).reason, /itself/);
 });
 
+// DISC-561: a kind the walk never filmed is said as that, everywhere the agent reads, and never as "mark it intended".
+test("a kind the walk did not film is told apart: raise the limit, never --intended (DISC-561)", () => {
+  const ctx2 = { viewport: "desktop", state: "default" };
+  const left = { kind: "unwalked", notFilmed: true, ...ctx2, stop: "hover div.k13", key: "div.k13 hover", detail: "not filmed" };
+  const moved = { kind: "moved", ...ctx2, stop: "load", key: "footer", detail: "down" };
+  const id = need("findingId")(left);
+  const res = need("judge")([left, moved], [id]);
+  const text = need("leftText")(res, [id]).join("\n");
+  assert.match(text, /--intended \w+ names a kind the walk did not film/);
+  assert.match(text, /1 finding\(s\) to fix, or to pass to --intended[^\n]*\n  \w+ +moved/);
+  assert.match(text, /1 hover or overlay kind\(s\) past the most the walk films a page: raise MAX_HOVER_FILMS or MAX_OVERLAYS[^\n]*\n  \w+ +unwalked/);
+  assert.equal(need("reportMark")(res.findings[0], [id]), "not filmed ");
+  assert.equal(need("reportMark")(res.findings[1], [res.findings[1].id]), "intended ");
+  const C = "a".repeat(40);
+  const r = need("verifyRecord")({ url: "https://preview-x-jhd-preview-staging.jh-229.workers.dev/", base: "https://preview.jarrad.design", commit: C, unaccounted: 2, notFilmed: 1, report: "r.md" }, { commit: C });
+  assert.match(r.reason, /1 of them a hover or overlay kind it did not film.*--intended does not clear/);
+});
+
 test("the record lives where every session of a cloud project reads it", () => {
   const rd = need("recordDir");
   assert.equal(rd({ LIVE_WALK_DIR: "/x" }), "/x");
