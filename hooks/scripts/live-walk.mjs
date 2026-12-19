@@ -1435,6 +1435,9 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   if (throttle > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: throttle });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
+  // Files the host itself failed to serve (a preview's static-file 500s, DISC-563): said apart from the page's defects.
+  const serverErrors = [];
+  page.on("response", (r) => { if (r.status() >= 500) serverErrors.push(`${r.status()} ${new URL(r.url()).pathname}`.slice(0, 160)); });
   log(`${url} ${vp.name}: loading`);
   // Loaded in the page's own time, and held until the load stop is read (loadHeld): loaded means the pictures have
   // arrived too (quiet), as a phone page swaps its placeholders for pictures as they come.
@@ -1504,7 +1507,7 @@ async function walkSide(browser, url, vp, { films = false, ctx = {}, throttle = 
   // overlay's flash the base shows too came with the base (markOnBase).
   const filmed = films ? [...(await walkHovers(page, vp, ctx, home)), ...(await walkOverlays(page, vp, ctx, home))] : [];
   await context.close();
-  return { stops, errors, filmed };
+  return { stops, errors, filmed, serverErrors };
 }
 
 /* ---- CLI ---- */
@@ -1525,6 +1528,16 @@ export function parseArgs(argv) {
   return o;
 }
 
+/** A preview now and then answers a static file with a 5xx the page did not cause (DISC-563: the platform's static-file
+    path under bursts, PF-1919). A side that saw any is walked once more; its second walk stands, and files that still
+    fail then are the side's `serverErrors`, which the caller reports as a finding of their own. */
+export async function walkAgainOnServerErrors(walkOnce, say = log) {
+  const first = await walkOnce();
+  if (!first.serverErrors?.length) return first;
+  say(`the host answered ${first.serverErrors.length} file(s) with a 5xx (${first.serverErrors.slice(0, 3).join(", ")}); walking this side once more`);
+  return { ...(await walkOnce()), retried: first.serverErrors.length };
+}
+
 export async function walk({ url, base, states = [], only, throttle = 0, require: req = createRequire(join(process.cwd(), "x")) }) {
   const { chromium } = req("playwright");
   /* Each side gets a browser of its own (DISC-533): a page drawn second in a browser another page had used drew a
@@ -1537,14 +1550,16 @@ export async function walk({ url, base, states = [], only, throttle = 0, require
     const browser = await chromium.launch(chromiumLaunchOptions({ args: ["--disable-smooth-scrolling", "--run-all-compositor-stages-before-draw"] }));
     try { return await walkSide(browser, u, vp, o); } finally { await browser.close(); }
   };
+  const walkSideOnce = (u, vp, o) => walkAgainOnServerErrors(() => walkOwn(u, vp, o));
   const findings = [];
   for (const vp of VIEWPORTS.filter((v) => !only || v.name === only)) {
     for (const state of stateCombos(states)) {
       const ctx = { viewport: vp.name, state: stateLabel(state) };
-      const [b, p] = [await walkOwn(sideUrl(url, base, state), vp, { films: true, ctx, throttle }), await walkOwn(sideUrl(url, url, state), vp, { films: true, ctx, throttle })];
+      const [b, p] = [await walkSideOnce(sideUrl(url, base, state), vp, { films: true, ctx, throttle }), await walkSideOnce(sideUrl(url, url, state), vp, { films: true, ctx, throttle })];
       const insets = (side) => insetFindings(side.stops[0].inset, { viewport: vp.name, state: stateLabel(state), stop: "load" });
       findings.push(...markOnBase([...p.filmed, ...insets(p)], [...b.filmed, ...insets(b)]));
       for (const e of p.errors.filter((e) => !b.errors.includes(e))) findings.push({ kind: "error", viewport: vp.name, state: stateLabel(state), stop: "any", key: e, detail: "uncaught page error" });
+      for (const e of p.serverErrors.filter((e) => !b.serverErrors.includes(e))) findings.push({ kind: "error", viewport: vp.name, state: stateLabel(state), stop: "any", key: e, detail: `the host answered this file with a 5xx twice (walked again once${p.retried ? `; the first walk saw ${p.retried}` : ""})` });
       p.stops.forEach((ps, i) => {
         const ctx = { viewport: vp.name, state: stateLabel(state), stop: ps.name, touch: !!vp.hasTouch };
         findings.push(...invariantFindings(ps, ctx), ...diffFindings(b.stops[i], ps, ctx), ...drawnFindings(b.stops[i], ps, ctx));

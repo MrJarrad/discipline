@@ -989,3 +989,24 @@ test("a flash the base shows too excuses only one about as big; a worse one hold
   assert.equal(!!worse.onBase, false);
   assert.match(worse.detail, /base shows it too, but over 2 cells/);
 });
+
+// DISC-563: a preview now and then answers a static file with a 5xx the page did not cause (PF-1919). A side that saw one is
+// walked once more and the second walk stands; a clean first walk is never repeated; files that fail twice are still said.
+test("a side that saw a host 5xx is walked once more, and only once", async () => {
+  const again = need("walkAgainOnServerErrors");
+  const said = [];
+  let calls = 0;
+  const flaky = await again(async () => (++calls === 1 ? { serverErrors: ["500 /_next/static/a.js", "500 /b.webp"], stops: [] } : { serverErrors: [], stops: ["second"] }), (m) => said.push(m));
+  assert.equal(calls, 2);
+  assert.deepEqual(flaky.stops, ["second"]);
+  assert.equal(flaky.retried, 2, "the first walk's count is kept, apart from the page's defects");
+  assert.match(said[0], /2 file\(s\) with a 5xx/);
+  calls = 0;
+  const clean = await again(async () => (calls++, { serverErrors: [], stops: [] }), () => {});
+  assert.equal(calls, 1, "a clean walk is not repeated");
+  assert.equal(clean.retried, undefined);
+  calls = 0;
+  const stuck = await again(async () => (calls++, { serverErrors: ["500 /x.js"], stops: [] }), () => {});
+  assert.equal(calls, 2, "never a third walk");
+  assert.deepEqual(stuck.serverErrors, ["500 /x.js"], "files that fail twice stay on the result for the caller to report");
+});
