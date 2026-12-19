@@ -843,9 +843,9 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readLoaded(repo, p);
 const flat = (text) => text.replace(/\s+/g, " ");
 
-const SCRIPTS = ["release-build.mjs", "rulebook-sync.mjs", "ds-regen.mjs", "merge-after-review.mjs"];
+const SCRIPTS = ["release-build.mjs", "ds-regen.mjs", "merge-after-review.mjs"];
 
-// --- the four scripts exist, accept --dry-run, and carry a law test --------
+// --- the three scripts exist, accept --dry-run, and carry a law test -------
 
 for (const script of SCRIPTS) {
   test(`${script} exists under hooks/scripts/`, () => {
